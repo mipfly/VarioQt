@@ -1,0 +1,69 @@
+#include "NmeaParser.h"
+
+#include <QStringList>
+#include <QTime>
+
+#include "NavigationUtils/Coord.h"
+
+#include "UnitsUtils/Speed.h"
+#include "UnitsUtils/Degree.h"
+
+NmeaParser::NmeaParser(QObject *parent) : QObject(parent)
+{
+
+}
+
+void NmeaParser::processRMC(QString msg)
+{
+    QStringList tokens = msg.split(",");
+    Coord fixCoord;
+    Speed fixSpeed;
+    Degree fixCourse;
+    QDate fixDate;
+
+    bool fixValid = false;
+    if(tokens.at(1)!="")
+    {
+        QTime snapTime = QTime::fromString(tokens.at(1),"HHmmss.z");
+        fixCoord.setSnaptime(snapTime);
+    }
+    if(tokens.at(2)!="")
+    {
+        if(tokens.at(2)=="A")fixValid = true;
+        else return;
+    }
+    if(tokens.at(3)!="")
+    {
+        fixCoord.setLat(Latitude::fromNmeaString(tokens.at(3),tokens.at(4)));
+    }
+    if(tokens.at(5)!="")
+    {
+        fixCoord.setLon(Longitude::fromNmeaString(tokens.at(5),tokens.at(6)));
+    }
+    if(tokens.at(7)!="")
+    {
+        fixSpeed = Speed::fromKnots(tokens.at(7).toFloat());
+    }
+    if(tokens.at(8)!="0")
+    {
+        fixCourse = Degree::fromDegrees(tokens.at(8).toFloat());
+    }
+
+    fixDate = QDate::fromString(tokens.at(9),"ddMMyy");
+
+    if(fixValid)
+    {
+        emit fixCoordonateReceived(fixCoord);
+        emit fixCourseReceived(fixCourse);
+        emit fixSpeedReceived(fixSpeed);
+        emit fixDateReceived(fixDate);
+    }
+}
+
+void NmeaParser::parseMessage(QString msg)
+{
+    if(msg.startsWith("$GNRMC"))
+    {
+        processRMC(msg);
+    }
+}

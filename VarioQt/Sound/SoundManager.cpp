@@ -1,0 +1,123 @@
+#include "SoundManager.h"
+
+#include <QSettings>
+#include <QString>
+
+#include "SoundManagerFiles.h"
+
+SoundManager::SoundManager(QObject *parent) : QObject(parent),
+#ifndef __ARMEL__
+    mSoundMixer("Master")
+#else
+    mSoundMixer("Power Amplifier")
+#endif
+{
+    QSettings settings;
+    mVolumePercentage = settings.value("SoundManager/volume",98).toInt();
+    mSquare = settings.value("SoundManager/square",true).toBool();
+    mConfigFile = settings.value("SoundManager/configFile",SoundManagerFiles::defaultFile()).toString();
+    mSilentOnGround = settings.value("SoundManager/silentOnGround",true).toBool();
+    mTasCompensation = settings.value("SoundManager/tasCompensation",0).toFloat();
+
+    mVarioSound.setConfigFilename(SoundManagerFiles::fileToFullPath(mConfigFile));
+    mVarioSound.setSquare(mSquare);
+    mVarioSound.start();
+    mSoundMixer.setVolume(mVolumePercentage);
+}
+
+void SoundManager::doSilentOrFlyingChanged()
+{
+    if(mSilentOnGround && !mFlying)mVarioSound.setSilent(true);
+    else mVarioSound.setSilent(false);
+}
+
+void SoundManager::takeOff()
+{
+    mFlying = true;
+}
+
+void SoundManager::land()
+{
+    mFlying = false;
+}
+
+void SoundManager::setTas(float tasKmh)
+{
+    float kmhDiff = tasKmh - 40;
+    mSoundMixer.setVolume(mVolumePercentage + kmhDiff * mTasCompensation);
+}
+
+void SoundManager::setCmps(int cmps)
+{
+    if(!mTesting)mVarioSound.setCmps(cmps);
+}
+
+float SoundManager::tasCompensation() const
+{
+    return mTasCompensation;
+}
+
+void SoundManager::setTasCompensation(float tasCompensation)
+{
+    mTasCompensation = tasCompensation;
+    QSettings settings;
+    settings.setValue("SoundManager/tasCompensation",tasCompensation);
+}
+
+bool SoundManager::silentOnGround() const
+{
+    return mSilentOnGround;
+}
+
+void SoundManager::setSilentOnGround(bool silentOnGround)
+{
+    mSilentOnGround = silentOnGround;
+    QSettings settings;
+    settings.setValue("SoundManager/silentOnGround",silentOnGround);
+    doSilentOrFlyingChanged();
+}
+
+QString SoundManager::configFile() const
+{
+    return mConfigFile;
+}
+
+void SoundManager::setConfigFile(const QString &configFile)
+{
+    mConfigFile = configFile;
+    QSettings settings;
+    settings.setValue("SoundManager/configFile",configFile);
+    mVarioSound.setConfigFilename(SoundManagerFiles::fileToFullPath(configFile));
+}
+
+bool SoundManager::square() const
+{
+    return mSquare;
+}
+
+void SoundManager::setSquare(bool square)
+{
+    mSquare = square;
+    QSettings settings;
+    settings.setValue("SoundManager/square",square);
+    mVarioSound.setSquare(square);
+}
+
+SoundManager::~SoundManager()
+{
+    mVarioSound.stop();
+    mVarioSound.wait();
+}
+
+int SoundManager::volumePercentage() const
+{
+    return mVolumePercentage;
+}
+
+void SoundManager::setVolumePercentage(int volumePercentage)
+{
+    mVolumePercentage = volumePercentage;
+    QSettings settings;
+    settings.setValue("SoundManager/volume",volumePercentage);
+    mSoundMixer.setVolume(volumePercentage);
+}

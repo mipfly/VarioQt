@@ -1,0 +1,22 @@
+#ifndef DISTANCE_H
+#define DISTANCE_H
+
+#include "BaseUnit.h"
+
+class Distance : public BaseUnit
+{
+public:
+    Distance();
+
+    static Distance fromKiloMeters(float distanceKiloMeters);
+    static Distance fromMeters(float distanceMeters);
+    static Distance fromMiles(float distanceMiles);
+    static Distance fromFeets(float distanceFeets);
+
+    float toKiloMeters();
+    float toMeters();
+    float toMiles();
+    float toFeets();
+};
+
+#endif // DISTANCE_H

@@ -1,0 +1,72 @@
+#include "Aircraft.h"
+
+Aircraft::Aircraft(QObject *parent) : QObject(parent)
+{
+
+}
+
+Coord Aircraft::coord() const
+{
+    return mCoord;
+}
+
+void Aircraft::setCoord(const Coord &coord)
+{
+    mCoord = coord;
+    emit coordChanged(mCoord);
+}
+
+Speed Aircraft::speed() const
+{
+    return mSpeed;
+}
+
+void Aircraft::setSpeed(const Speed &speed)
+{
+    mSpeed = speed;
+    emit speedChanged(mSpeed);
+}
+
+Degree Aircraft::course() const
+{
+    return mCourse;
+}
+
+void Aircraft::setCourse(const Degree &course)
+{
+    mCourse = course;
+    courseChanged(mCourse);
+}
+
+Height Aircraft::gpsHeight() const
+{
+    return mGpsHeight;
+}
+
+void Aircraft::setGpsHeight(const Height &gpsHeight)
+{
+    mGpsHeight = gpsHeight;
+    emit gpsHeightChanged(mGpsHeight);
+}
+
+Height Aircraft::mslHeight() const
+{
+    return mMslHeight;
+}
+
+void Aircraft::setMslHeight(const Height &mslHeight)
+{
+    mMslHeight = mslHeight;
+    mslHeightChanged(mMslHeight);
+}
+
+Speed Aircraft::tas() const
+{
+    return mTas;
+}
+
+void Aircraft::setTas(const Speed &tas)
+{
+    mTas = tas;
+    tasChanged(mTas);
+}

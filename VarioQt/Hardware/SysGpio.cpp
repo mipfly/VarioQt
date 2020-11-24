@@ -1,0 +1,105 @@
+#include "SysGpio.h"
+
+#include <QString>
+#include <QTimer>
+#include <QFile>
+#include <QDebug>
+
+const QString SysGpio::mSysFsBase = "/sys/class/gpio";
+
+SysGpio::SysGpio(int gpioPin, int buttonNumber, QObject *parent) : QObject(parent)
+{
+    mGpioPin = gpioPin;
+    mButtonNumber = buttonNumber;
+    mValuePath = mSysFsBase+"/gpio"+QString::number(gpioPin)+"/value";
+    connect(&mPoolTimer,&QTimer::timeout,
+            this,&SysGpio::poolTimerTick);
+    exportPin();
+}
+
+void SysGpio::writePin(int value)
+{
+    QFile f(mValuePath);
+    f.open(QIODevice::Append);
+    char ch;
+    ch = (value == 1) ? '1' : '0';
+    if(value == 1)f.write(&ch,1);
+    f.close();
+}
+
+int SysGpio::readPin()
+{
+    int ret = 1;
+    QFile f(mValuePath);
+    f.open(QIODevice::ReadOnly);
+    QByteArray r = f.read(1);
+    if(r[0]=='0')ret = 0;
+    f.close();
+    return ret;
+}
+
+void SysGpio::exportPin()
+{
+    qDebug()<<"Exporting gpio"<<mGpioPin<<" as btn"<<mButtonNumber;
+    QFile f(mSysFsBase+"/export");
+    f.open(QIODevice::Append);
+    f.write(QString::number(mGpioPin).toUtf8());
+    f.close();
+}
+
+void SysGpio::setDirection(SysGpio::PinDirection dir)
+{
+    QString directionPath = mSysFsBase+"/gpio"+QString::number(mGpioPin)+"/direction";
+    QFile f(directionPath);
+    if(dir == PinDirection::Input)
+    {
+        f.open(QIODevice::Append);
+        f.write("in");
+        f.close();
+        mPoolTimer.setInterval(25);
+        mPoolTimer.start();
+    }
+    else
+    {
+        QString val;
+        if(readPin()==1)
+            val = "high";
+        else
+            val = "low";
+        f.open(QIODevice::Append);
+        f.write(val.toUtf8());
+        f.close();
+    }
+}
+
+void SysGpio::setLongPressTimeout(int longPressTimeout, int poolInterval)
+{
+    mLongPressTimeout = longPressTimeout;
+    mPoolInterval = poolInterval;
+    mPoolTimer.setInterval(mPoolInterval);
+}
+
+void SysGpio::poolTimerTick()
+{
+    if(readPin() == 0)
+    {
+        if(mPressTime >= 0)mPressTime += mPoolInterval;
+    }
+    else
+    {
+        if(mPressTime>0)
+        {
+            emit gpioPressed(mButtonNumber);
+            mPressTime = 0;
+        }
+        else
+        {
+            mPressTime = 0;
+        }
+    }
+    if(mPressTime>mLongPressTimeout)
+    {
+        emit gpioLongPressed(mButtonNumber);
+        mPressTime = -1;
+    }
+}
