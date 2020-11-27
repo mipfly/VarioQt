@@ -63,7 +63,14 @@ SOURCES += \
     DataSources/LocalServer.cpp \
     Nmea/NmeaParserManager.cpp \
     UnitsUtils/UnitManager.cpp \
-    UnitsUtils/UnitConverter.cpp
+    UnitsUtils/UnitConverter.cpp \
+    Ui/GndSpeedBox.cpp \
+    Ui/Utils/UiElementDescriptor.cpp \
+    Avionics/VarioAverage.cpp \
+    Utils/CircularBuffer.cpp \
+    Avionics/VarioAverageManager.cpp \
+    Hardware/GpioEmulator.cpp \
+    Hardware/HardwareManager.cpp
 
 HEADERS += \
         mainui.h \
@@ -93,7 +100,15 @@ HEADERS += \
     DataSources/LocalServer.h \
     Nmea/NmeaParserManager.h \
     UnitsUtils/UnitManager.h \
-    UnitsUtils/UnitConverter.h
+    UnitsUtils/UnitConverter.h \
+    Ui/GndSpeedBox.h \
+    Ui/Utils/UiElementDescriptor.h \
+    Avionics/VarioAverage.h \
+    Utils/CircularBuffer.h \
+    Avionics/VarioAverageManager.h \
+    Hardware/GpioEmulator.h \
+    Hardware/HardwareManager.h \
+    Hardware/MipFlyOne.h
 
 FORMS += \
         mainui.ui

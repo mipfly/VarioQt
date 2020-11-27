@@ -1,6 +1,7 @@
 #include "Speed.h"
+#include "UnitConverter.h"
 
-Speed::Speed()
+Speed::Speed(const float &value) : BaseUnit(value)
 {
 
 }
@@ -14,5 +15,15 @@ Speed Speed::fromKnots(float speedKnots)
 
 float Speed::toKilometersPerHour()
 {
-    return mValue * 3.6;
+    return UnitConverter::metersPerSecondToKilometersPerHour(mValue);
+}
+
+float Speed::toKnots()
+{
+    return UnitConverter::metersPerSecondToKnots(mValue);
+}
+
+float Speed::toMilesPerHour()
+{
+    return UnitConverter::metersPerSecondToMilesPerHour(mValue);
 }

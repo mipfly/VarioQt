@@ -262,7 +262,7 @@ void SystemDistance::setValuePrefferedFormat(float value)
     }
     if(getPrefferedFormat() == "mi")
     {
-        mValue = UnitConverter::MilesToKilometers\(value);
+        mValue = UnitConverter::MilesToKilometers(value);
     }
 }
 

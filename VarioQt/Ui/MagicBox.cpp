@@ -2,57 +2,58 @@
 
 #include <QPainter>
 #include "Ui/Utils/PixelStr.h"
+#include "Ui/Utils/UiElementDescriptor.h"
 
-MagicBox::MagicBox(QWidget *parent) : QWidget(parent)
+MagicBox::MagicBox(UiElementDescriptor uiDescriptor, QWidget *parent) : QWidget(parent)
 {
-
+    mUiElementDescriptor = uiDescriptor;
 }
 
 bool MagicBox::border() const
 {
-    return mBorder;
+    return mUiElementDescriptor.border;
 }
 
 void MagicBox::setBorder(bool border)
 {
-    mBorder = border;
+    mUiElementDescriptor.border = border;
 }
 
 QString MagicBox::caption() const
 {
-    return mCaption;
+    return mUiElementDescriptor.caption;
 }
 
 void MagicBox::setCaption(const QString &caption)
 {
-    mCaption = caption;
+    mUiElementDescriptor.caption = caption;
 }
 
 int MagicBox::width() const
 {
-    return mWidth;
+    return mUiElementDescriptor.with;
 }
 
 void MagicBox::setWidth(int width)
 {
-    mWidth = width;
-    resize(mWidth,height());
+    mUiElementDescriptor.with = width;
+    resize(mUiElementDescriptor.with,height());
 }
 
 int MagicBox::height() const
 {
-    return mHeight;
+    return mUiElementDescriptor.height;
 }
 
 void MagicBox::setHeight(int height)
 {
-    mHeight = height;
-    resize(width(),mHeight);
+    mUiElementDescriptor.height = height;
+    resize(width(),mUiElementDescriptor.height);
 }
 
 void MagicBox::setUnit(const QString &unit)
 {
-    mUnit = unit;
+    mUiElementDescriptor.unit = unit;
 }
 
 void MagicBox::setValue(const QString &value)
@@ -63,17 +64,17 @@ void MagicBox::setValue(const QString &value)
 
 void MagicBox::setHideUnit(bool hideUnit)
 {
-    mHideUnit = hideUnit;
+    mUiElementDescriptor.hideUnit = hideUnit;
 }
 
 void MagicBox::setValueHeight(int valueHeight)
 {
-    mValueHeight = valueHeight;
+    mUiElementDescriptor.valueHeight = valueHeight;
 }
 
 void MagicBox::setUnitHeight(int unitHeight)
 {
-    mUnitHeight = unitHeight;
+    mUiElementDescriptor.unitHeight = unitHeight;
 }
 
 void MagicBox::paintEvent(QPaintEvent *event)
@@ -82,7 +83,7 @@ void MagicBox::paintEvent(QPaintEvent *event)
     QPainter painter(this);
     painter.setPen(QPen(QColor("black")));
 
-    if(mBorder == true)
+    if(mUiElementDescriptor.border == true)
     {
         painter.drawLine(0, 0, width() - 1, 0);
         painter.drawLine(width() - 1, 0, width() - 1, height() - 1);
@@ -93,25 +94,25 @@ void MagicBox::paintEvent(QPaintEvent *event)
     int captionHeight = 0;
     int unitStrWidth = 0;
 
-    if(mCaption !="")
+    if(mUiElementDescriptor.caption !="")
     {
         painter.fillRect(0,0, width() - 1, 14, QColor("black"));
         painter.setPen(QPen(QColor("white")));
-        PixelStr::drawStr(width()/2, 0, mCaption, 14, painter, Qt::AlignHCenter);
+        PixelStr::drawStr(width()/2, 0, mUiElementDescriptor.caption, 14, painter, Qt::AlignHCenter);
         captionHeight = 14;
     }
     painter.setPen(QPen(QColor("black")));
 
-    if(mUnit != "" && !mHideUnit)
+    if(mUiElementDescriptor.unit != "" && !mUiElementDescriptor.hideUnit)
     {
-        int un_y = (height() + captionHeight - mUnitHeight) / 2;
+        int un_y = (height() + captionHeight - mUiElementDescriptor.unitHeight) / 2;
 
-        unitStrWidth = PixelStr::strWidth(mUnit,mUnitHeight);
+        unitStrWidth = PixelStr::strWidth(mUiElementDescriptor.unit,mUiElementDescriptor.unitHeight);
         int un_x = width() - unitStrWidth - 3;
-        PixelStr::drawStr(un_x, un_y, mUnit, mUnitHeight, painter);
+        PixelStr::drawStr(un_x, un_y, mUiElementDescriptor.unit, mUiElementDescriptor.unitHeight, painter);
     }
 
-    int y = (height() + captionHeight - mValueHeight) / 2;
+    int y = (height() + captionHeight - mUiElementDescriptor.valueHeight) / 2;
     int x = width()-unitStrWidth - 6;
-    PixelStr::drawStr(x, y, mValue, mValueHeight, painter, Qt::AlignRight);
+    PixelStr::drawStr(x, y, mValue, mUiElementDescriptor.valueHeight, painter, Qt::AlignRight);
 }

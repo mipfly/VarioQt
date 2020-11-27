@@ -60,13 +60,15 @@ void Aircraft::setMslHeight(const Height &mslHeight)
     mslHeightChanged(mMslHeight);
 }
 
-Speed Aircraft::tas() const
+Speed Aircraft::verticalSpeed() const
 {
-    return mTas;
+    return mVerticalSpeed;
 }
 
-void Aircraft::setTas(const Speed &tas)
+void Aircraft::setVerticalSpeed(const Speed &verticalSpeed)
 {
-    mTas = tas;
-    tasChanged(mTas);
+    mVerticalSpeed = verticalSpeed;
+    emit verticalSpeedChanged(mVerticalSpeed);
+    int cmps = static_cast<int>(mVerticalSpeed.value() * 100);
+    emit cmpsChanged(cmps);
 }

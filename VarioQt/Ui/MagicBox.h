@@ -3,11 +3,13 @@
 
 #include <QWidget>
 
+#include "Ui/Utils/UiElementDescriptor.h"
+
 class MagicBox : public QWidget
 {
     Q_OBJECT
 public:
-    explicit MagicBox(QWidget *parent = nullptr);
+    explicit MagicBox(UiElementDescriptor uiDescriptor, QWidget *parent = nullptr);
 
     bool border() const;
     void setBorder(bool border);
@@ -32,16 +34,8 @@ public:
     void setUnitHeight(int unitHeight);
 
 protected:
-    bool mBorder;
-    bool mHideUnit;
-    QString mCaption;
-    int mWidth;
-    int mHeight;
-    QString mUnit;
+    UiElementDescriptor mUiElementDescriptor;
     QString mValue;
-
-    int mValueHeight = 22;
-    int mUnitHeight = 14;
 
     virtual void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
 

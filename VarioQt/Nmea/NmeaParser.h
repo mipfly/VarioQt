@@ -7,6 +7,7 @@
 #include "NavigationUtils/Coord.h"
 #include "UnitsUtils/Degree.h"
 #include "UnitsUtils/Speed.h"
+#include "UnitsUtils/Height.h"
 
 class NmeaParser : public QObject
 {
@@ -16,12 +17,16 @@ public:
 
 private:
     void processRMC(QString msg);
+    void processGVAR(QString msg);
 
 signals:
     void fixCoordonateReceived(Coord coord);
     void fixSpeedReceived(Speed speed);
     void fixCourseReceived(Degree degree);
     void fixDateReceived(QDate date);
+
+    void varioVerticalSpeedChanged(Speed speed);
+    void varioMslHeightChanged(Height height);
 
 public slots:
     void parseMessage(QString msg);

@@ -108,7 +108,7 @@ float UnitConverter::KilometersToMiles(float km)
     return km * 0.621371192;
 }
 
-float UnitConverter::MilesToKilometers\(float mi)
+float UnitConverter::MilesToKilometers(float mi)
 {
     return mi * 1.609344;
 }

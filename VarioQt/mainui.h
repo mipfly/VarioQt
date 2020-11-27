@@ -25,6 +25,9 @@ private:
 
 public slots:
     void speedReceive(Speed sp);
+
+protected:
+    void keyPressEvent(QKeyEvent *event) Q_DECL_OVERRIDE;
 };
 
 #endif // MAINUI_H

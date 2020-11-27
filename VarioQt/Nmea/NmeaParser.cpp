@@ -7,6 +7,7 @@
 
 #include "UnitsUtils/Speed.h"
 #include "UnitsUtils/Degree.h"
+#include "UnitsUtils/Height.h"
 
 NmeaParser::NmeaParser(QObject *parent) : QObject(parent)
 {
@@ -60,10 +61,44 @@ void NmeaParser::processRMC(QString msg)
     }
 }
 
+void NmeaParser::processGVAR(QString msg)
+{
+    //$GVAR,verticalSpeed,MSLHeight,temperature,dinamicPressure
+    //[1]verticalSpeed in cm/sec
+    //[2]MSLHeight in meters
+    //[3]temperature interiour in C degrees
+    //[4]differentialPressure in mBars*100
+    //[5]instant tas
+    //[6]pitch*100
+    //[7]roll*100
+    //[8]magnetom_x
+    //[9]magnetom_y
+    //[10]magnetom_z
+    QStringList tokens = msg.split(",");
+    Height height;
+    Speed verticalSpeed;
+
+    if(tokens.at(1)!="")
+    {
+        verticalSpeed = Speed(tokens.at(1).toFloat()/100);
+    }
+    if(tokens.at(2)!="")
+    {
+        height = Height::fromMeters(tokens.at(2).toInt());
+    }
+
+    emit varioVerticalSpeedChanged(verticalSpeed);
+    emit varioMslHeightChanged(height);
+}
+
 void NmeaParser::parseMessage(QString msg)
 {
     if(msg.startsWith("$GNRMC"))
     {
         processRMC(msg);
+    }
+    if(msg.startsWith("$GVAR"))
+    {
+        processGVAR(msg);
     }
 }

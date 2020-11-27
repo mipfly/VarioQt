@@ -1,0 +1,44 @@
+#ifndef VARIOAVERAGEMANAGER_H
+#define VARIOAVERAGEMANAGER_H
+
+#include <QObject>
+
+#include "VarioAverage.h"
+#include "UnitsUtils/Speed.h"
+
+class VarioAverageManager : public QObject
+{
+    Q_OBJECT
+    explicit VarioAverageManager(QObject *parent = nullptr);
+    virtual ~VarioAverageManager() {}
+public:
+    static VarioAverageManager & instance()
+    {
+        static VarioAverageManager instance;
+        return instance;
+    }
+
+    void setAverageSeconds(int seconds);
+    int averageSeconds();
+
+    Speed averageMax() const;
+
+    Speed averageMin() const;
+    void resetMinMax();
+
+private:
+    VarioAverage mVarioAverage;
+    int mAverageSeconds;
+    Speed mAverageMax;
+    Speed mAverageMin;
+
+signals:
+    void averageMaxChanged(Speed speed);
+    void averageMinChanged(Speed speed);
+    void averageChanged(Speed speed);
+
+public slots:
+     void pushValue(Speed speed);
+};
+
+#endif // VARIOAVERAGEMANAGER_H

@@ -1,0 +1,56 @@
+#include "VarioAverageManager.h"
+
+#include <QSettings>
+
+VarioAverageManager::VarioAverageManager(QObject *parent) : QObject(parent)
+{
+    QSettings settings;
+    mAverageSeconds = settings.value("VarioAverageManager/AverageSeconds",30).toInt();
+    mVarioAverage.setAverageSeconds(mAverageSeconds);
+}
+
+void VarioAverageManager::setAverageSeconds(int seconds)
+{
+    mAverageSeconds = seconds;
+    QSettings settings;
+    settings.setValue("VarioAverageManager/AverageSeconds",mAverageSeconds);
+    mVarioAverage.setAverageSeconds(mAverageSeconds);
+}
+
+int VarioAverageManager::averageSeconds()
+{
+    return mAverageSeconds;
+}
+
+Speed VarioAverageManager::averageMax() const
+{
+    return mAverageMax;
+}
+
+Speed VarioAverageManager::averageMin() const
+{
+    return mAverageMin;
+}
+
+void VarioAverageManager::resetMinMax()
+{
+    mAverageMax = 0;
+    mAverageMin = 0;
+}
+
+void VarioAverageManager::pushValue(Speed speed)
+{
+    mVarioAverage.pushValue(speed);
+    if(!mVarioAverage.isDataValid())return;
+    Speed avgSpeed = mVarioAverage.getAverageSpeed();
+    if(avgSpeed>mAverageMax)
+    {
+        mAverageMax = avgSpeed;
+        emit averageMaxChanged(mAverageMax);
+    }
+    if(avgSpeed<mAverageMin)
+    {
+        mAverageMin = avgSpeed;
+        emit averageMinChanged(mAverageMin);
+    }
+}

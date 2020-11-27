@@ -30,8 +30,8 @@ private:
     void exportPin();
 
 signals:
-    void gpioPressed(int pinNumber);
-    void gpioLongPressed(int pinNumber);
+    void gpioPressed(int buttonNumber);
+    void gpioLongPressed(int buttonNumber);
 
 public slots:
 

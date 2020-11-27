@@ -14,42 +14,39 @@ class Aircraft : public QObject
     Q_OBJECT
 public:
     explicit Aircraft(QObject *parent = nullptr);
-
     Coord coord() const;
-    void setCoord(const Coord &coord);
-
     Speed speed() const;
-    void setSpeed(const Speed &speed);
-
     Degree course() const;
-    void setCourse(const Degree &course);
-
     Height gpsHeight() const;
-    void setGpsHeight(const Height &gpsHeight);
-
     Height mslHeight() const;
-    void setMslHeight(const Height &mslHeight);
-
     Speed tas() const;
-    void setTas(const Speed &tas);
+    Speed verticalSpeed() const;
+
 
 private:
     Coord mCoord;
     Speed mSpeed;
+    Speed mVerticalSpeed;
     Degree mCourse;
     Height mGpsHeight;
     Height mMslHeight;
-    Speed mTas;
-
 signals:
     void coordChanged(Coord coord);
     void speedChanged(Speed speed);
+    void verticalSpeedChanged(Speed speed);
+    void cmpsChanged(int cmps);
     void courseChanged(Degree course);
     void gpsHeightChanged(Height gpsHeight);
     void mslHeightChanged(Height mslHeight);
     void tasChanged(Speed tas);
 
 public slots:
+    void setCoord(const Coord &coord);
+    void setSpeed(const Speed &speed);
+    void setCourse(const Degree &course);
+    void setGpsHeight(const Height &gpsHeight);
+    void setMslHeight(const Height &mslHeight);
+    void setVerticalSpeed(const Speed &verticalSpeed);
 };
 
 #endif // AIRCRAFT_H
