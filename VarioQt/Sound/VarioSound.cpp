@@ -166,8 +166,9 @@ void VarioSound::varioSoundTask()
     }
     else
     {
-        computeSineWave(0, 50);
-        if(frames == -EPIPE)snd_pcm_prepare(handle);
+        computeSineWave(0, 100);
+        if(frames == -EPIPE)
+            snd_pcm_prepare(handle);
         frames = snd_pcm_writei(handle, buffer, sineWaveComputedLength); // sending values to sound driver
     }
 }

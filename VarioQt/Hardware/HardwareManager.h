@@ -11,6 +11,7 @@
 class HardwareManager : public QObject
 {
     Q_OBJECT
+private:
     explicit HardwareManager(QObject *parent = nullptr);
     virtual ~HardwareManager() {}
     SysGpio btn1;

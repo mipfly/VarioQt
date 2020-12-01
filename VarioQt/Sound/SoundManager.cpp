@@ -7,14 +7,15 @@
 
 SoundManager::SoundManager(QObject *parent) : QObject(parent),
 #ifndef __ARMEL__
-    mSoundMixer("Master")
+    mSoundMixer("Master"),
 #else
-    mSoundMixer("Power Amplifier")
+    mSoundMixer("Power Amplifier"),
 #endif
+    mVarioSound()
 {
     QSettings settings;
     mVolumePercentage = settings.value("SoundManager/volume",98).toInt();
-    mSquare = settings.value("SoundManager/square",true).toBool();
+    mSquare = settings.value("SoundManager/square",false).toBool();
     mConfigFile = settings.value("SoundManager/configFile",SoundManagerFiles::defaultFile()).toString();
     mSilentOnGround = settings.value("SoundManager/silentOnGround",true).toBool();
     mTasCompensation = settings.value("SoundManager/tasCompensation",0).toFloat();

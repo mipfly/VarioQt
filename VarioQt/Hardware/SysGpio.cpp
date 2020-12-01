@@ -11,6 +11,7 @@ SysGpio::SysGpio(int gpioPin, int buttonNumber, QObject *parent) : QObject(paren
 {
     mGpioPin = gpioPin;
     mButtonNumber = buttonNumber;
+    mPoolInterval = 25;
     mValuePath = mSysFsBase+"/gpio"+QString::number(gpioPin)+"/value";
     connect(&mPoolTimer,&QTimer::timeout,
             this,&SysGpio::poolTimerTick);
@@ -56,7 +57,7 @@ void SysGpio::setDirection(SysGpio::PinDirection dir)
         f.open(QIODevice::Append);
         f.write("in");
         f.close();
-        mPoolTimer.setInterval(25);
+        mPoolTimer.setInterval(mPoolInterval);
         mPoolTimer.start();
     }
     else
@@ -89,6 +90,7 @@ void SysGpio::poolTimerTick()
     {
         if(mPressTime>0)
         {
+            qDebug()<<"BTN pressed:"<<mButtonNumber;
             emit gpioPressed(mButtonNumber);
             mPressTime = 0;
         }
@@ -99,6 +101,7 @@ void SysGpio::poolTimerTick()
     }
     if(mPressTime>mLongPressTimeout)
     {
+        qDebug()<<"BTN long pressed:"<<mButtonNumber;
         emit gpioLongPressed(mButtonNumber);
         mPressTime = -1;
     }

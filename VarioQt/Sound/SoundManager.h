@@ -37,8 +37,9 @@ public:
 
 private:
     explicit SoundManager(QObject *parent = nullptr);
-    VarioSound mVarioSound;
     SoundMixer mSoundMixer;
+    VarioSound mVarioSound;
+
 
     const QString mConfigFilePath;
 

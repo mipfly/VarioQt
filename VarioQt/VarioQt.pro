@@ -70,7 +70,12 @@ SOURCES += \
     Utils/CircularBuffer.cpp \
     Avionics/VarioAverageManager.cpp \
     Hardware/GpioEmulator.cpp \
-    Hardware/HardwareManager.cpp
+    Hardware/HardwareManager.cpp \
+    MenuDialog.cpp \
+    MenuListModel.cpp \
+    Menu/MainMenu.cpp \
+    ApplicationManager.cpp \
+    Ui/BasicSpeedBox.cpp
 
 HEADERS += \
         mainui.h \
@@ -108,9 +113,15 @@ HEADERS += \
     Avionics/VarioAverageManager.h \
     Hardware/GpioEmulator.h \
     Hardware/HardwareManager.h \
-    Hardware/MipFlyOne.h
+    Hardware/MipFlyOne.h \
+    MenuDialog.h \
+    MenuListModel.h \
+    Menu/MainMenu.h \
+    ApplicationManager.h \
+    Ui/BasicSpeedBox.h
 
 FORMS += \
-        mainui.ui
+        mainui.ui \
+    MenuDialog.ui
 
 unix:!macx: LIBS += -lasound -lcrypto

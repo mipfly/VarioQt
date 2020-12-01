@@ -1,0 +1,49 @@
+#ifndef MENUDIALOG_H
+#define MENUDIALOG_H
+
+#include <QDialog>
+
+#include "MenuListModel.h"
+#include "Menu/MainMenu.h"
+
+namespace Ui {
+class MenuDialog;
+}
+
+class MenuDialog : public QDialog
+{
+    Q_OBJECT
+
+public:
+    explicit MenuDialog(QWidget *parent = 0);
+    ~MenuDialog();
+
+    void goBack();
+    void resetToRoot();
+    void checkDescAtLastIndex();
+
+public slots:
+
+    void gpioPressed(int btn);
+    void gpioLongPressed(int btn);
+    void rowChanged(const QModelIndex &current, const QModelIndex &previous);
+
+    void choicePressed(const QModelIndex &index);
+
+private:
+    Ui::MenuDialog *ui;
+    MainMenu rootMenu;
+    MenuListModel *crtMenu;
+
+    QMetaObject::Connection rowChangeConn;
+    QMetaObject::Connection dlgRowChangeConn;
+
+    void setupUI();
+    void checkDescAtIndex(int index);
+
+protected:
+protected :
+    void showEvent( QShowEvent * event )Q_DECL_OVERRIDE;
+};
+
+#endif // MENUDIALOG_H

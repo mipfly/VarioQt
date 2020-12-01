@@ -1,13 +1,13 @@
 #ifndef GNDSPEEDBOX_H
 #define GNDSPEEDBOX_H
 
-#include "MagicBox.h"
+#include "BasicSpeedBox.h"
 
 #include <QTimer>
 
 #include "Ui/Utils/UiElementDescriptor.h"
 
-class GndSpeedBox : public MagicBox
+class GndSpeedBox : public BasicSpeedBox
 {
 public:
     explicit GndSpeedBox(UiElementDescriptor uiDescriptor, QWidget *parent);

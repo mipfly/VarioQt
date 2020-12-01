@@ -1,0 +1,195 @@
+#include "MenuDialog.h"
+#include "ui_MenuDialog.h"
+
+#include <QFont>
+#include <QDebug>
+
+#include "ApplicationManager.h"
+
+MenuDialog::MenuDialog(QWidget *parent) :
+    QDialog(parent),
+    ui(new Ui::MenuDialog),
+    rootMenu(*this ,nullptr, this),
+    crtMenu(&rootMenu)
+{
+    ui->setupUi(this);
+    setupUI();
+    ui->listView->setModel(crtMenu);
+
+    this->ui->listView->setCurrentIndex(crtMenu->index(0, 0));
+
+    rowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, crtMenu, &MenuListModel::rowChanged);
+    dlgRowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &MenuDialog::rowChanged);
+
+    connect(this->ui->listView, SIGNAL(activated(QModelIndex)),
+            this, SLOT(choicePressed(QModelIndex)));
+}
+
+MenuDialog::~MenuDialog()
+{
+    delete ui;
+}
+
+void MenuDialog::goBack()
+{
+    MenuListModel *old = crtMenu;
+    crtMenu = crtMenu->parentMenu();
+    crtMenu->before(*this);
+
+    disconnect(rowChangeConn);
+    disconnect(dlgRowChangeConn);
+
+    ui->listView->setModel(crtMenu);
+    ui->listView->setCurrentIndex(crtMenu->index(crtMenu->savedIndex()));
+    checkDescAtIndex(crtMenu->savedIndex());
+
+    rowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, crtMenu, &MenuListModel::rowChanged);
+    dlgRowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &MenuDialog::rowChanged);
+
+    delete old;
+}
+
+void MenuDialog::resetToRoot()
+{
+    while (crtMenu->parentMenu() != nullptr) {
+        goBack();
+    }
+}
+
+void MenuDialog::checkDescAtLastIndex()
+{
+    checkDescAtIndex(crtMenu->savedIndex());
+}
+
+void MenuDialog::gpioPressed(int btn)
+{
+    if(!isActiveWindow())return;
+
+    int row = ui->listView->currentIndex().row();
+
+    if (btn == 2) {
+        row++;
+        if (row == ui->listView->model()->rowCount())
+            row = 0;
+
+        while(crtMenu->typeForIndex(row) == MenuListModel::MenuType::Caption)
+        {
+            row++;
+            if (row >= ui->listView->model()->rowCount())
+                row = 0;
+        }
+
+        if(row == 1)
+            ui->listView->scrollToTop();
+
+
+        ui->listView->setCurrentIndex(ui->listView->model()->index(row, 0));
+    } else if (btn == 1) {
+        row--;
+
+        if (row < 0)
+            row = ui->listView->model()->rowCount() - 1;
+        while(crtMenu->typeForIndex(row) == MenuListModel::MenuType::Caption)
+        {
+            row--;
+            if (row < 0)
+                row = ui->listView->model()->rowCount() - 1;
+        }
+
+        if(row == 1)
+            ui->listView->scrollToTop();
+
+        ui->listView->setCurrentIndex(ui->listView->model()->index(row, 0));
+    } else if (btn == 3) {
+        choicePressed(ui->listView->currentIndex());
+    }
+}
+
+void MenuDialog::gpioLongPressed(int btn)
+{
+    if(!isActiveWindow())return;
+
+    if (btn == 1) {
+        if (crtMenu->parentMenu() != nullptr) {
+            goBack();
+        }
+    }
+
+    if(btn == 3)
+    {
+        resetToRoot();
+        hide();
+        parentWidget()->activateWindow();
+    }
+}
+
+void MenuDialog::rowChanged(const QModelIndex &current, const QModelIndex &previous)
+{
+    Q_UNUSED ( previous )
+    checkDescAtIndex(current.row());
+}
+
+void MenuDialog::choicePressed(const QModelIndex &index)
+{
+    int row = index.row();
+    MenuListModel::MenuType type = crtMenu->typeForIndex(row);
+
+    if (type == MenuListModel::MenuType::Choice) {
+        crtMenu->execAtIndex(row, *this);
+    } else if (type == MenuListModel::MenuType::List) {
+        MenuListModel *model = crtMenu->modelForIndex(row);
+
+        if (model != nullptr) {
+            crtMenu = model;
+            crtMenu->before(*this);
+
+            disconnect(rowChangeConn);
+            disconnect(dlgRowChangeConn);
+
+            ui->listView->setModel(crtMenu);
+
+            int row = 0;
+            while(row != ui->listView->model()->rowCount() && crtMenu->typeForIndex(row) == MenuListModel::MenuType::Caption)row++;
+            //this->ui->listView->setCurrentIndex(crtMenu->index(row, 0));
+
+            ui->listView->setCurrentIndex(crtMenu->index(row));
+            checkDescAtIndex(0);
+
+            rowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, crtMenu, &MenuListModel::rowChanged);
+            dlgRowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &MenuDialog::rowChanged);
+        }
+    } else if (crtMenu->parentMenu() != nullptr) {
+        goBack();
+    }
+}
+
+void MenuDialog::setupUI()
+{
+    this->setFixedSize(180, 300);
+
+    //TODO implement font selection
+    QFont menuFont(ApplicationManager::menuFontName(),ApplicationManager::menuFontSize());
+    menuFont.setStyleStrategy(QFont::NoAntialias);
+    qDebug()<<"setFont:"<<menuFont;
+    ui->listView->setFont(menuFont);
+    ui->descTextEdit->setFont(menuFont);
+}
+
+void MenuDialog::checkDescAtIndex(int index)
+{
+    QString desc = crtMenu->descAtIndex(index);
+
+    if (!desc.isEmpty()) {
+        ui->descTextEdit->setPlainText(desc);
+        ui->descTextEdit->setVisible(true);
+    } else {
+        ui->descTextEdit->setPlainText("");
+    }
+}
+
+void MenuDialog::showEvent(QShowEvent *event)
+{
+    ui->descTextEdit->setFixedWidth(width());
+    ui->listView->setFixedWidth(width());
+    QWidget::showEvent(event);
+}

@@ -9,16 +9,14 @@
 #include "Avionics/VarioAverageManager.h"
 
 #include "Sound/SoundManager.h"
+#include "ApplicationManager.h"
 
 int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
+    ApplicationManager::init();
 
 #ifdef __ARMEL__
-    SysGpio btn1(136,1);
-    btn1.setDirection(SysGpio::PinDirection::Input);
-    btn1.setLongPressTimeout(500);
-
     Fb2SPIThread fbThread;
     fbThread.start();
 #endif
@@ -53,14 +51,10 @@ int main(int argc, char *argv[])
                      &SoundManager::setCmps
                      );
 
-    /*
-    QObject::connect(&ls,SIGNAL(dataReady(QString)),
-                     &parserManager->instance().parser,
-                     SLOT(parseMessage(QString)));*/
-
     mainui w;
+    a.installEventFilter(&w);
     w.show();
-
+    w.activateWindow();
     a.exec();
     return 0;
 }

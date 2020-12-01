@@ -7,6 +7,8 @@
 MagicBox::MagicBox(UiElementDescriptor uiDescriptor, QWidget *parent) : QWidget(parent)
 {
     mUiElementDescriptor = uiDescriptor;
+    move(mUiElementDescriptor.possition);
+    resize(uiDescriptor.with,mUiElementDescriptor.height);
 }
 
 bool MagicBox::border() const
@@ -37,7 +39,7 @@ int MagicBox::width() const
 void MagicBox::setWidth(int width)
 {
     mUiElementDescriptor.with = width;
-    resize(mUiElementDescriptor.with,height());
+    resize(mUiElementDescriptor.with,mUiElementDescriptor.height);
 }
 
 int MagicBox::height() const
@@ -48,7 +50,7 @@ int MagicBox::height() const
 void MagicBox::setHeight(int height)
 {
     mUiElementDescriptor.height = height;
-    resize(width(),mUiElementDescriptor.height);
+    resize(mUiElementDescriptor.with,mUiElementDescriptor.height);
 }
 
 void MagicBox::setUnit(const QString &unit)

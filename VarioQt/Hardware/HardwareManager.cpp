@@ -6,6 +6,17 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     btn3(MipFlyOne::GPIO3,3),
     btnPower(MipFlyOne::GPIO_POWER,4)
 {
+#ifdef __ARMEL__
+    btn1.setDirection(SysGpio::PinDirection::Input);
+    btn2.setDirection(SysGpio::PinDirection::Input);
+    btn3.setDirection(SysGpio::PinDirection::Input);
+    btnPower.setDirection(SysGpio::PinDirection::Input);
+
+    btn1.setLongPressTimeout(300,25);
+    btn2.setLongPressTimeout(300,25);
+    btn3.setLongPressTimeout(300,25);
+    btnPower.setLongPressTimeout(250,50);
+#endif
     //connect GpioEmulator signals to HM signals
     connect(&gpioEmulator,
             &GpioEmulator::gpioPressed,

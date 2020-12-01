@@ -2,8 +2,7 @@
 #define MAINUI_H
 
 #include <QWidget>
-#include "UnitsUtils/Speed.h"
-#include "Ui/MagicBox.h"
+#include "MenuDialog.h"
 
 namespace Ui {
 class mainui;
@@ -17,17 +16,17 @@ public:
     explicit mainui(QWidget *parent = 0);
     ~mainui();
 
-private:
-    Ui::mainui *ui;
-
-
-    MagicBox *mb;
-
 public slots:
-    void speedReceive(Speed sp);
+    void gpioPressed(int btn);
+    void gpioLongPressed(int btn);
+
+private:
+    MenuDialog menuDialog;
+    Ui::mainui *ui;
+    QList<QWidget*> mWidgetList;
 
 protected:
-    void keyPressEvent(QKeyEvent *event) Q_DECL_OVERRIDE;
+        bool eventFilter( QObject *o, QEvent *e )Q_DECL_OVERRIDE;
 };
 
 #endif // MAINUI_H
