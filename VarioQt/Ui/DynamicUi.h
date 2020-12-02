@@ -20,6 +20,8 @@ public:
     void keyEnter();
     void showPage(int pageNumber);
     void showPage(SpecialPages page);
+    static QString uiFile();
+    static void setUiFile(QString uiFileName);
 
 private:
     QList<BasicUiElement*> mUiElements;

@@ -54,8 +54,7 @@ void DynamicUi::deactivateTermal()
 
 void DynamicUi::scanHead()
 {
-    QSettings settings;
-    QString savedUi = settings.value("uiName","default.xml").toString();
+    QString savedUi = uiFile();
 
     QFile* xmlFile = new QFile("ui/"+savedUi);
     if (!xmlFile->open(QIODevice::ReadOnly | QIODevice::Text)) {
@@ -283,4 +282,17 @@ void DynamicUi::showPage(DynamicUi::SpecialPages page)
     default:
         break;
     }
+}
+
+QString DynamicUi::uiFile()
+{
+    QSettings settings;
+    QString uiFile = settings.value("Ui/uiFileName","default.xml").toString();
+    return uiFile;
+}
+
+void DynamicUi::setUiFile(QString uiFileName)
+{
+    QSettings settings;
+    settings.setValue("Ui/uiFileName",uiFileName);
 }
