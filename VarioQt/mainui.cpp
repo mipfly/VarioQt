@@ -12,18 +12,21 @@
 mainui::mainui(QWidget *parent) :
     QWidget(parent),
     menuDialog(this),
-    ui(new Ui::mainui)
+    ui(new Ui::mainui),
+    mDynamicUi(this)
 {
     ui->setupUi(this);
 
     //**********************TESTS
 
+    /*
     UiElementDescriptor descriptor;
     descriptor.possition = QPoint(0,0);
     descriptor.with = 240/3;
     descriptor.height = 36;
     descriptor.border = true;
     GndSpeedBox *w = new GndSpeedBox(descriptor,this);
+    */
 
     connect(&HardwareManager::instance(),&HardwareManager::gpioPressed,this,&mainui::gpioPressed);
     connect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&mainui::gpioLongPressed);
@@ -37,6 +40,7 @@ mainui::mainui(QWidget *parent) :
 
     //menuDialog.move(this->frameGeometry().x() + (this->width() - menuDialog.width()) / 2, this->frameGeometry().y() + (this->height() - menuDialog.height()) / 2);
     //**********************TESTS
+    mDynamicUi.showPage(1);
 }
 
 mainui::~mainui()
@@ -46,7 +50,21 @@ mainui::~mainui()
 
 void mainui::gpioPressed(int btn)
 {
-
+    if(isActiveWindow())
+    {
+        if(btn==1)
+        {
+            mDynamicUi.keyPrew();
+        }
+        if(btn==2)
+        {
+            mDynamicUi.keyNext();
+        }
+        if(btn==3)
+        {
+            mDynamicUi.keyEnter();
+        }
+    }
 }
 
 void mainui::gpioLongPressed(int btn)
@@ -58,6 +76,10 @@ void mainui::gpioLongPressed(int btn)
             menuDialog.move(this->frameGeometry().x() + (this->width() - menuDialog.width()) / 2, this->frameGeometry().y() + (this->height() - menuDialog.height()) / 2);
             menuDialog.checkDescAtLastIndex();
             menuDialog.show();
+        }
+        if(btn == 2)
+        {
+            mDynamicUi.keyF();
         }
     }
     else

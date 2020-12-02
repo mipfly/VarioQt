@@ -1,0 +1,286 @@
+#include "DynamicUi.h"
+
+#include <QSettings>
+#include <QFile>
+#include <QXmlStreamReader>
+
+#include "Ui/Utils/UiElementDescriptor.h"
+#include "Ui/GndSpeedBox.h"
+
+DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
+{
+    mParent = parentWidget;
+}
+
+void DynamicUi::hideElements()
+{
+    foreach(BasicUiElement *el, mUiElements)
+    {
+        el->deleteLater();
+    }
+    mUiElements.clear();
+}
+
+int DynamicUi::actualPage() const
+{
+    return mActualPage;
+}
+
+void DynamicUi::setActualPage(int actualPage) {
+    mActualPage = actualPage;
+}
+
+/*
+void DynamicUi::activateTermal()
+{
+    if(!functionSet)
+    {
+        pageBeforeTermal = _actualPage;
+        returnToPageBeforeTermal = true;
+        _actualPage = 2;
+        showPage(2);
+    }
+}
+
+void DynamicUi::deactivateTermal()
+{
+    if(returnToPageBeforeTermal && !functionSet)
+    {
+        _actualPage = pageBeforeTermal;
+        showPage(pageBeforeTermal);
+    }
+}
+*/
+
+void DynamicUi::scanHead()
+{
+    QSettings settings;
+    QString savedUi = settings.value("uiName","default.xml").toString();
+
+    QFile* xmlFile = new QFile("ui/"+savedUi);
+    if (!xmlFile->open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return;
+    }
+    QXmlStreamReader* xmlReader = new QXmlStreamReader(xmlFile);
+
+    //Parse the XML until we reach end of it
+    while(!xmlReader->atEnd() && !xmlReader->hasError()) {
+        // Read next element
+        QXmlStreamReader::TokenType token = xmlReader->readNext();
+        //If token is just StartDocument - go to next
+        if(token == QXmlStreamReader::StartDocument) {
+            continue;
+        }
+        //If token is StartElement - read it
+        if(token == QXmlStreamReader::StartElement) {
+
+            if(xmlReader->name() == "head") {
+                continue;
+            }
+
+            if(xmlReader->name() == "version") {
+                mVersion = xmlReader->readElementText().toInt();
+                continue;
+            }
+
+            if(xmlReader->name() == "pages") {
+                mPages = xmlReader->readElementText().toInt();
+                continue;
+            }
+        }
+    }
+
+    //close reader and flush file
+    xmlReader->clear();
+    xmlFile->close();
+}
+
+void DynamicUi::removeFocusFromElements()
+{
+
+    mFunctionSet = false;
+}
+
+void DynamicUi::focusElement()
+{
+    mFunctionSet = true;
+}
+
+void DynamicUi::showElement(QString type, int x, int y, int width, int height, int zoom, QString title, bool border, int size, QString unit, int hideUnit, QString extra1, QString extra2)
+{
+    if(size<14)size=14;
+
+    UiElementDescriptor descriptor;
+    descriptor.possition = QPoint(x,y);
+    descriptor.with = width;
+    descriptor.height = height;
+    descriptor.border = border;
+    descriptor.caption = title;
+    descriptor.valueHeight = size;
+    descriptor.unit = unit;
+    descriptor.hideUnit = hideUnit;
+
+    BasicUiElement *el = nullptr;
+
+    if(type == "BoxGndSpeed" || type == "GndSpeedBox")
+    {
+        el = new GndSpeedBox(descriptor,mParent);
+    }
+
+    if(el != nullptr)
+    {
+        mUiElements.append(el);
+    }
+}
+
+void DynamicUi::keyNext()
+{
+
+    /*Predefined pages, not included in ui.xml file, activated from menu, id > 99*/
+    if (mActualPage >= 100) return;
+
+    if(!mFunctionSet)
+    {
+        scanHead();
+        mActualPage++;
+        if(mActualPage>mPages)
+            mActualPage = 1;
+
+        mReturnToPageBefore = false;
+        showPage(mActualPage);
+    }
+}
+
+void DynamicUi::keyPrew()
+{
+    /*Predefined pages, not included in ui.xml file, activated from menu, id > 99*/
+    if (mActualPage >= 100) return;
+
+    if(!mFunctionSet)
+    {
+        scanHead();
+        mActualPage--;
+        if(mActualPage<=0)
+            mActualPage = mPages;
+
+        mReturnToPageBefore = false;
+        showPage(mActualPage);
+    }
+}
+
+void DynamicUi::keyEnter()
+{
+    showPage(mActualPage);
+}
+
+void DynamicUi::keyF()
+{
+    if(mFunctionSet)
+    {
+        mFunctionSet = false;
+        removeFocusFromElements();
+    }
+    else
+    {
+        //try to focus element
+        focusElement();
+    }
+}
+
+void DynamicUi::showPage(int pageNumber)
+{
+    hideElements();
+    QSettings settings;
+    QString savedUi = settings.value("uiName","default.xml").toString();
+
+    if(savedUi != mOldUi)
+    {
+        mOldUi = savedUi;
+        scanHead();
+    }
+
+    QFile* xmlFile = new QFile("ui/"+savedUi);
+    if (!xmlFile->open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return;
+    }
+    QXmlStreamReader* xmlReader = new QXmlStreamReader(xmlFile);
+
+    int qmlPageIndex = 0;
+    //Parse the XML until we reach end of it
+    while(!xmlReader->atEnd() && !xmlReader->hasError()) {
+        // Read next element
+        QXmlStreamReader::TokenType token = xmlReader->readNext();
+        //qDebug()<<xmlReader->name();
+        //If token is just StartDocument - go to next
+        if(token == QXmlStreamReader::StartDocument) {
+            continue;
+        }
+        //If token is StartElement - read it
+        if(token == QXmlStreamReader::StartElement) {
+
+            if(xmlReader->name() == "page") {
+                qmlPageIndex++;
+                if(qmlPageIndex == pageNumber)
+                {
+                    while(!xmlReader->atEnd() && !xmlReader->hasError()) {
+                        // Read next element
+                        token = xmlReader->readNext();
+                        if(token == QXmlStreamReader::EndElement)
+                        {
+                            if(xmlReader->name() == "page")
+                            {
+                                //page is done. return
+                                xmlReader->clear();
+                                xmlFile->close();
+                            }
+                        }
+                        if(token == QXmlStreamReader::StartElement)
+                        {
+                            if(xmlReader->name() == "ui")
+                            {
+                                //read attributes
+                                QXmlStreamAttributes attribs = xmlReader->attributes();
+
+                                showElement(attribs.value("type").toString(),
+                                            attribs.value("x").toInt(),
+                                            attribs.value("y").toInt(),
+                                            attribs.value("width").toInt(),
+                                            attribs.value("height").toInt(),
+                                            attribs.value("zoom").toInt(),
+                                            attribs.value("title").toString(),
+                                            attribs.value("border").toInt(),
+                                            attribs.value("size").toInt(),
+                                            attribs.value("unit").toString(),
+                                            attribs.value("hideUnit").toInt(),
+                                            attribs.value("extra1").toString(),
+                                            attribs.value("extra2").toString()
+                                            );
+                            }
+                        }
+                    }
+                }
+                else continue;
+            }
+        }
+    }
+
+    //close reader and flush file
+    xmlReader->clear();
+    xmlFile->close();
+}
+
+void DynamicUi::showPage(DynamicUi::SpecialPages page)
+{
+    /* Predefined pages are not defined in xml file */
+    hideElements();
+    switch (page) {
+    case SpecialPages::GpsStatusPage:
+        //showElement("SatelliteStatusPage",0, 0, 240, 320, 0, "", false, 0, "", 0,"","");
+        break;
+    case SpecialPages::TaskStatusPage:
+        //showElement("TaskStatusPage",0, 0, 240, 320, 0, "", false, 0, "", 0,"","");
+        break;
+    default:
+        break;
+    }
+}

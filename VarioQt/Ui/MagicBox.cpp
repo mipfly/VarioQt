@@ -4,7 +4,7 @@
 #include "Ui/Utils/PixelStr.h"
 #include "Ui/Utils/UiElementDescriptor.h"
 
-MagicBox::MagicBox(UiElementDescriptor uiDescriptor, QWidget *parent) : QWidget(parent)
+MagicBox::MagicBox(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiElement(parent)
 {
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);

@@ -1,0 +1,48 @@
+#ifndef DYNAMICUI_H
+#define DYNAMICUI_H
+
+#include <QObject>
+#include <QList>
+#include "Ui/BasicUiElement.h"
+
+class DynamicUi : public QObject
+{
+    Q_OBJECT
+public:
+    enum class SpecialPages{GpsStatusPage = 100,TaskStatusPage};
+    explicit DynamicUi(QWidget *parentWidget, QObject *parent = nullptr);
+    int actualPage() const;
+    void setActualPage(int actualPage);
+
+    void keyNext();
+    void keyPrew();
+    void keyF();
+    void keyEnter();
+    void showPage(int pageNumber);
+    void showPage(SpecialPages page);
+
+private:
+    QList<BasicUiElement*> mUiElements;
+    QWidget *mParent;
+    int mVersion;
+    int mPages;
+    int mActualPage = 1;
+    bool mFunctionSet = false;
+
+    int mPageBeforeAutoChange;
+    bool mReturnToPageBefore = false;
+
+    QString mOldUi = "";
+
+    void hideElements();
+    void scanHead();
+
+    void removeFocusFromElements();
+    void focusElement();
+    void showElement(QString type, int x, int y, int width, int height, int zoom, QString title, bool border, int size, QString unit, int hideUnit, QString extra1, QString extra2);
+signals:
+
+public slots:
+};
+
+#endif // DYNAMICUI_H

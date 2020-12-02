@@ -75,7 +75,9 @@ SOURCES += \
     MenuListModel.cpp \
     Menu/MainMenu.cpp \
     ApplicationManager.cpp \
-    Ui/BasicSpeedBox.cpp
+    Ui/BasicSpeedBox.cpp \
+    Ui/DynamicUi.cpp \
+    Ui/BasicUiElement.cpp
 
 HEADERS += \
         mainui.h \
@@ -118,7 +120,9 @@ HEADERS += \
     MenuListModel.h \
     Menu/MainMenu.h \
     ApplicationManager.h \
-    Ui/BasicSpeedBox.h
+    Ui/BasicSpeedBox.h \
+    Ui/DynamicUi.h \
+    Ui/BasicUiElement.h
 
 FORMS += \
         mainui.ui \

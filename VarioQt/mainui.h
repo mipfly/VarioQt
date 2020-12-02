@@ -2,7 +2,9 @@
 #define MAINUI_H
 
 #include <QWidget>
+
 #include "MenuDialog.h"
+#include "Ui/DynamicUi.h"
 
 namespace Ui {
 class mainui;
@@ -23,7 +25,7 @@ public slots:
 private:
     MenuDialog menuDialog;
     Ui::mainui *ui;
-    QList<QWidget*> mWidgetList;
+    DynamicUi mDynamicUi;
 
 protected:
         bool eventFilter( QObject *o, QEvent *e )Q_DECL_OVERRIDE;

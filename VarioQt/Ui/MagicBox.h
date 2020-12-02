@@ -4,8 +4,9 @@
 #include <QWidget>
 
 #include "Ui/Utils/UiElementDescriptor.h"
+#include "Ui/BasicUiElement.h"
 
-class MagicBox : public QWidget
+class MagicBox : public BasicUiElement
 {
     Q_OBJECT
 public:
