@@ -77,7 +77,9 @@ SOURCES += \
     ApplicationManager.cpp \
     Ui/BasicSpeedBox.cpp \
     Ui/DynamicUi.cpp \
-    Ui/BasicUiElement.cpp
+    Ui/BasicUiElement.cpp \
+    Ui/BasicHeightBox.cpp \
+    Ui/BasicDistanceBox.cpp
 
 HEADERS += \
         mainui.h \
@@ -122,7 +124,9 @@ HEADERS += \
     ApplicationManager.h \
     Ui/BasicSpeedBox.h \
     Ui/DynamicUi.h \
-    Ui/BasicUiElement.h
+    Ui/BasicUiElement.h \
+    Ui/BasicHeightBox.h \
+    Ui/BasicDistanceBox.h
 
 FORMS += \
         mainui.ui \
