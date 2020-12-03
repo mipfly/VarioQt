@@ -10,6 +10,7 @@ GndSpeedBox::GndSpeedBox(UiElementDescriptor uiDescriptor,QWidget *parent = null
 {
     connect(&mRefreshTimer,&QTimer::timeout,this,&GndSpeedBox::refreshTimerTick);
     mRefreshTimer.start(500);
+    refreshTimerTick();
 }
 
 void GndSpeedBox::refreshTimerTick()
