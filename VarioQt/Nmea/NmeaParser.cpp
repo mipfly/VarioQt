@@ -2,6 +2,7 @@
 
 #include <QStringList>
 #include <QTime>
+#include <QDebug>
 
 #include "NavigationUtils/Coord.h"
 
@@ -93,6 +94,7 @@ void NmeaParser::processGVAR(QString msg)
 
 void NmeaParser::parseMessage(QString msg)
 {
+    qDebug()<<msg;
     if(msg.startsWith("$GNRMC"))
     {
         processRMC(msg);

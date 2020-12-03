@@ -7,6 +7,7 @@
 #include "SysGpio.h"
 #include "GpioEmulator.h"
 #include "MipFlyOne.h"
+#include "DataSources/LocalServer.h"
 
 class HardwareManager : public QObject
 {
@@ -18,6 +19,9 @@ private:
     SysGpio btn2;
     SysGpio btn3;
     SysGpio btnPower;
+
+    LocalServerConnection gpsServ;
+    LocalServerConnection varioServ;
 
 public:
     GpioEmulator gpioEmulator;

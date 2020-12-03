@@ -1,10 +1,18 @@
 #include "HardwareManager.h"
 
+#include "Nmea/NmeaParserManager.h"
+#include "Hardware/SysGpio.h"
+#include "Avionics/AircraftManager.h"
+#include "Avionics/VarioAverageManager.h"
+#include "Sound/SoundManager.h"
+
 HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     btn1(MipFlyOne::GPIO1,1),
     btn2(MipFlyOne::GPIO2,2),
     btn3(MipFlyOne::GPIO3,3),
-    btnPower(MipFlyOne::GPIO_POWER,4)
+    btnPower(MipFlyOne::GPIO_POWER,4),
+    gpsServ("/tmp/MipFlyLoggerServerGPS"),
+    varioServ("/tmp/MipFlyLoggerServerVario")
 {
 #ifdef __ARMEL__
     btn1.setDirection(SysGpio::PinDirection::Input);
@@ -17,7 +25,7 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     btn3.setLongPressTimeout(300,25);
     btnPower.setLongPressTimeout(250,50);
 #endif
-    //connect GpioEmulator signals to HM signals
+    //connect GpioEmulator signals to HM signals===================================================
     connect(&gpioEmulator,
             &GpioEmulator::gpioPressed,
             this,
@@ -27,7 +35,7 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             this,
             &HardwareManager::gpioLongPressed);
 
-    //connect SysGpio signals to HM signals
+    //connect SysGpio signals to HM signals========================================================
     connect(&btn1,
             &SysGpio::gpioPressed,
             this,
@@ -63,4 +71,40 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &SysGpio::gpioLongPressed,
             this,
             &HardwareManager::gpioLongPressed);
+
+
+    //connect localServer signals to parser========================================================
+    QObject::connect(&gpsServ,
+                     &LocalServerConnection::dataReady,
+                     &NmeaParserManager::instance().parser,
+                     &NmeaParser::parseMessage);
+    QObject::connect(&varioServ,
+                     &LocalServerConnection::dataReady,
+                     &NmeaParserManager::instance().parser,
+                     &NmeaParser::parseMessage);
+
+    //connect parser signals=======================================================================
+    QObject::connect(&NmeaParserManager::instance().parser,
+                     &NmeaParser::fixSpeedReceived,
+                     &AircraftManager::instance().aircraft,
+                     &Aircraft::setSpeed);
+
+    QObject::connect(&NmeaParserManager::instance().parser,
+                     &NmeaParser::varioVerticalSpeedChanged,
+                     &AircraftManager::instance().aircraft,
+                     &Aircraft::setVerticalSpeed);
+
+
+    QObject::connect(&NmeaParserManager::instance().parser,
+                     &NmeaParser::varioVerticalSpeedChanged,
+                     &VarioAverageManager::instance(),
+                     &VarioAverageManager::pushValue
+                     );
+
+    //connect aircraft signals to sound engine=====================================================
+    QObject::connect(&AircraftManager::instance().aircraft,
+                     &Aircraft::cmpsChanged,
+                     &SoundManager::instance(),
+                     &SoundManager::setCmps
+                     );
 }
