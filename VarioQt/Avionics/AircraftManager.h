@@ -3,6 +3,8 @@
 
 #include <QObject>
 #include "Aircraft.h"
+#include "TakeoffDetect.h"
+#include "LastLift.h"
 
 class AircraftManager : public QObject
 {
@@ -16,7 +18,8 @@ public:
         return instance;
     }
     Aircraft aircraft;
-
+    TakeoffDetect takeoffDetect;
+    LastLift lastLift;
 
 signals:
 

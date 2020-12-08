@@ -80,7 +80,9 @@ SOURCES += \
     Ui/BasicUiElement.cpp \
     Ui/BasicHeightBox.cpp \
     Ui/BasicDistanceBox.cpp \
-    Ui/VarioScale.cpp
+    Ui/VarioScale.cpp \
+    Avionics/TakeoffDetect.cpp \
+    Avionics/LastLift.cpp
 
 HEADERS += \
         mainui.h \
@@ -128,7 +130,9 @@ HEADERS += \
     Ui/BasicUiElement.h \
     Ui/BasicHeightBox.h \
     Ui/BasicDistanceBox.h \
-    Ui/VarioScale.h
+    Ui/VarioScale.h \
+    Avionics/TakeoffDetect.h \
+    Avionics/LastLift.h
 
 FORMS += \
         mainui.ui \

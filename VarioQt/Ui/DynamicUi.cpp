@@ -273,6 +273,9 @@ void DynamicUi::setUiFile(QString uiFileName)
 
 void DynamicUi::showElement(QString type, int x, int y, int width, int height, int zoom, QString title, bool border, int size, QString unit, int hideUnit, QString extra1, QString extra2)
 {
+    Q_UNUSED ( zoom )
+    Q_UNUSED ( extra1 )
+    Q_UNUSED ( extra2 )
     if(size<14)size=14;
 
     UiElementDescriptor descriptor;

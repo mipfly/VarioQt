@@ -65,10 +65,20 @@ Speed Aircraft::verticalSpeed() const
     return mVerticalSpeed;
 }
 
+Coord Aircraft::takeoffCoord() const
+{
+    return mTakeoffCoord;
+}
+
 void Aircraft::setVerticalSpeed(const Speed &verticalSpeed)
 {
     mVerticalSpeed = verticalSpeed;
     emit verticalSpeedChanged(mVerticalSpeed);
     int cmps = static_cast<int>(mVerticalSpeed.value() * 100);
     emit cmpsChanged(cmps);
+}
+
+void Aircraft::doTakeoff()
+{
+    mTakeoffCoord = mCoord;
 }

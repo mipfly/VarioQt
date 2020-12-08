@@ -21,10 +21,11 @@ public:
     Height mslHeight() const;
     Speed tas() const;
     Speed verticalSpeed() const;
-
+    Coord takeoffCoord() const;
 
 private:
     Coord mCoord;
+    Coord mTakeoffCoord;
     Speed mSpeed;
     Speed mVerticalSpeed;
     Degree mCourse;
@@ -47,6 +48,7 @@ public slots:
     void setGpsHeight(const Height &gpsHeight);
     void setMslHeight(const Height &mslHeight);
     void setVerticalSpeed(const Speed &verticalSpeed);
+    void doTakeoff();
 };
 
 #endif // AIRCRAFT_H
