@@ -79,7 +79,8 @@ SOURCES += \
     Ui/DynamicUi.cpp \
     Ui/BasicUiElement.cpp \
     Ui/BasicHeightBox.cpp \
-    Ui/BasicDistanceBox.cpp
+    Ui/BasicDistanceBox.cpp \
+    Ui/VarioScale.cpp
 
 HEADERS += \
         mainui.h \
@@ -126,7 +127,8 @@ HEADERS += \
     Ui/DynamicUi.h \
     Ui/BasicUiElement.h \
     Ui/BasicHeightBox.h \
-    Ui/BasicDistanceBox.h
+    Ui/BasicDistanceBox.h \
+    Ui/VarioScale.h
 
 FORMS += \
         mainui.ui \

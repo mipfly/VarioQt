@@ -25,5 +25,29 @@ void VarioAverage::pushValue(Speed speed)
 {
     mClimbBuffer.pushValue(speed.value()*100);
     if(mClimbBuffer.dataGood())emit averageChanged(Speed(static_cast<float>(mClimbBuffer.average())/100));
+
+    //only consider instant climbs larger than 1m/s
+    int cmps = speed.value()*100;
+    if(cmps>50)
+    {
+        totalClimbCm += cmps/5;
+        total200msClimbTicks ++;
+    }
+    //only consider instant sink larger than 1.5m/s
+    if(cmps<-150)
+    {
+        totalSinkCm += cmps/5;
+        total200msSinkTicks ++;
+    }
+}
+
+Speed VarioAverage::averageClimb()
+{
+    return Speed(float(totalClimbCm/100)/((float)total200msClimbTicks/5));
+}
+
+Speed VarioAverage::averageSink()
+{
+    return Speed(float(totalSinkCm/100)/((float)total200msSinkTicks/5));
 }
 

@@ -13,6 +13,7 @@ public:
     float toKilometersPerHour();
     float toKnots();
     float toMilesPerHour();
+    float toFeetsPerMinute();
 };
 
 #endif // SPEED_H

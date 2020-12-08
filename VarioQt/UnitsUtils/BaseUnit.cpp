@@ -25,11 +25,11 @@ bool operator>=(const BaseUnit &u1, const BaseUnit &u2)
 }
 bool operator<(const BaseUnit &u1, const BaseUnit &u2)
 {
-    return u1.mValue>u2.mValue;
+    return u1.mValue<u2.mValue;
 }
 bool operator<=(const BaseUnit &u1, const BaseUnit &u2)
 {
-    return u1.mValue>=u2.mValue;
+    return u1.mValue<=u2.mValue;
 }
 BaseUnit operator+(const BaseUnit &u1, const BaseUnit &u2)
 {

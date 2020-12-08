@@ -27,6 +27,11 @@ Speed VarioAverageManager::averageMax() const
     return mAverageMax;
 }
 
+Speed VarioAverageManager::average()
+{
+    return mVarioAverage.getAverageSpeed();
+}
+
 Speed VarioAverageManager::averageMin() const
 {
     return mAverageMin;
@@ -53,4 +58,14 @@ void VarioAverageManager::pushValue(Speed speed)
         mAverageMin = avgSpeed;
         emit averageMinChanged(mAverageMin);
     }
+}
+
+Speed VarioAverageManager::averageClimb()
+{
+    return mVarioAverage.averageClimb();
+}
+
+Speed VarioAverageManager::averageSink()
+{
+    return mVarioAverage.averageSink();
 }

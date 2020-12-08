@@ -6,6 +6,7 @@
 
 #include "Ui/Utils/UiElementDescriptor.h"
 #include "Ui/GndSpeedBox.h"
+#include "Ui/VarioScale.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
 {
@@ -103,33 +104,6 @@ void DynamicUi::removeFocusFromElements()
 void DynamicUi::focusElement()
 {
     mFunctionSet = true;
-}
-
-void DynamicUi::showElement(QString type, int x, int y, int width, int height, int zoom, QString title, bool border, int size, QString unit, int hideUnit, QString extra1, QString extra2)
-{
-    if(size<14)size=14;
-
-    UiElementDescriptor descriptor;
-    descriptor.possition = QPoint(x,y);
-    descriptor.with = width;
-    descriptor.height = height;
-    descriptor.border = border;
-    descriptor.caption = title;
-    descriptor.valueHeight = size;
-    descriptor.unit = unit;
-    descriptor.hideUnit = hideUnit;
-
-    BasicUiElement *el = nullptr;
-
-    if(type == "BoxGndSpeed" || type == "GndSpeedBox")
-    {
-        el = new GndSpeedBox(descriptor,mParent);
-    }
-
-    if(el != nullptr)
-    {
-        mUiElements.append(el);
-    }
 }
 
 void DynamicUi::keyNext()
@@ -295,4 +269,35 @@ void DynamicUi::setUiFile(QString uiFileName)
 {
     QSettings settings;
     settings.setValue("Ui/uiFileName",uiFileName);
+}
+
+void DynamicUi::showElement(QString type, int x, int y, int width, int height, int zoom, QString title, bool border, int size, QString unit, int hideUnit, QString extra1, QString extra2)
+{
+    if(size<14)size=14;
+
+    UiElementDescriptor descriptor;
+    descriptor.possition = QPoint(x,y);
+    descriptor.with = width;
+    descriptor.height = height;
+    descriptor.border = border;
+    descriptor.caption = title;
+    descriptor.valueHeight = size;
+    descriptor.unit = unit;
+    descriptor.hideUnit = hideUnit;
+
+    BasicUiElement *el = nullptr;
+
+    if(type == "BoxGndSpeed" || type == "GndSpeedBox")
+    {
+        el = new GndSpeedBox(descriptor,mParent);
+    }
+    if(type == "Vario" || type == "VarioScale")
+    {
+        el = new VarioScale(descriptor,mParent);
+    }
+
+    if(el != nullptr)
+    {
+        mUiElements.append(el);
+    }
 }

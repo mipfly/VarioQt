@@ -15,8 +15,15 @@ public:
     Speed getAverageSpeed();
     bool isDataValid();
 
+    Speed averageClimb();
+    Speed averageSink();
 private:
     CircularBuffer mClimbBuffer;
+    int32_t totalClimbCm = 0;
+    int32_t total200msClimbTicks = 0;
+
+    int32_t totalSinkCm = 0;
+    int32_t total200msSinkTicks = 0;
 
 signals:
     void averageChanged(Speed speed);

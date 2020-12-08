@@ -22,15 +22,19 @@ public:
     int averageSeconds();
 
     Speed averageMax() const;
-
+    Speed average();
     Speed averageMin() const;
     void resetMinMax();
 
+    Speed averageClimb();
+    Speed averageSink();
 private:
     VarioAverage mVarioAverage;
     int mAverageSeconds;
     Speed mAverageMax;
     Speed mAverageMin;
+
+
 
 signals:
     void averageMaxChanged(Speed speed);

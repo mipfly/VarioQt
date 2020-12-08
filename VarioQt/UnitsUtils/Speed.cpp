@@ -27,3 +27,8 @@ float Speed::toMilesPerHour()
 {
     return UnitConverter::metersPerSecondToMilesPerHour(mValue);
 }
+
+float Speed::toFeetsPerMinute()
+{
+    return UnitConverter::metersPerSecondToFeetsPerMinute(mValue);
+}
