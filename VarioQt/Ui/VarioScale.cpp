@@ -134,7 +134,6 @@ void VarioScale::paintEvent(QPaintEvent *event) {
 
     painter.setPen(QPen(QBrush("black"),1));
 
-    mUiElementDescriptor.border = true;
     if (mUiElementDescriptor.border) painter.drawRect(0,0,width()-1,height()-1);
 
     drawBar(painter);
