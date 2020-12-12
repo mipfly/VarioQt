@@ -83,7 +83,13 @@ SOURCES += \
     Ui/VarioScale.cpp \
     Avionics/TakeoffDetect.cpp \
     Avionics/LastLift.cpp \
-    Avionics/TermalingDetectorManager.cpp
+    Avionics/TermalingDetectorManager.cpp \
+    Avionics/Wind.cpp \
+    Avionics/Utils/circRegression/circle.cpp \
+    Avionics/Utils/circRegression/CircleFitByLevenbergMarquardtReduced.cpp \
+    Avionics/Utils/circRegression/data.cpp \
+    Avionics/Utils/circRegression/Utilities.cpp \
+    Avionics/WindManager.cpp
 
 HEADERS += \
         mainui.h \
@@ -134,7 +140,13 @@ HEADERS += \
     Ui/VarioScale.h \
     Avionics/TakeoffDetect.h \
     Avionics/LastLift.h \
-    Avionics/TermalingDetectorManager.h
+    Avionics/TermalingDetectorManager.h \
+    Avionics/Wind.h \
+    Avionics/Utils/circRegression/circle.h \
+    Avionics/Utils/circRegression/data.h \
+    Avionics/Utils/circRegression/mystuff.h \
+    Avionics/Utils/circRegression/Utilities.h \
+    Avionics/WindManager.h
 
 FORMS += \
         mainui.ui \

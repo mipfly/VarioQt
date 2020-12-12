@@ -1,0 +1,38 @@
+#ifndef WINDMANAGER_H
+#define WINDMANAGER_H
+
+#include <QObject>
+
+#include "Wind.h"
+
+class WindManager : public QObject
+{
+    Q_OBJECT
+    explicit WindManager(QObject *parent = nullptr);
+    virtual ~WindManager() {}
+    Wind wind;
+public:
+    static WindManager & instance()
+    {
+        static WindManager instance;
+        return instance;
+    }
+
+    void setNumAverage(int avg);
+    int numAverage();
+
+    void setNumReadings(int read);
+    int numReadings();
+
+    void setRmsError(float error);
+    float getRmsError();
+
+    void setDataSpread(int spread);
+    int dataSpread();
+
+signals:
+
+public slots:
+};
+
+#endif // WINDMANAGER_H
