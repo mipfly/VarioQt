@@ -7,6 +7,7 @@
 #include "Ui/Utils/UiElementDescriptor.h"
 #include "Ui/GndSpeedBox.h"
 #include "Ui/VarioScale.h"
+#include "Ui/Compass.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
 {
@@ -297,6 +298,10 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     if(type == "Vario" || type == "VarioScale")
     {
         el = new VarioScale(descriptor,mParent);
+    }
+    if(type == "Compass")
+    {
+        el = new Compass(descriptor,mParent);
     }
 
     if(el != nullptr)
