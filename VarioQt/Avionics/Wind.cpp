@@ -68,7 +68,7 @@ int Wind::numReadings()
 }
 
 void Wind::setRmsError(float num) {
-    mRmsError = 20;
+    mRmsError = num;
     resetWindSpeed();
 }
 
