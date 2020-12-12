@@ -3,13 +3,14 @@
 
 #include "BaseUnit.h"
 
-class Degree : BaseUnit
+class Angle : public BaseUnit
 {
 public:
-    Degree();
+    Angle();
+    Angle(const BaseUnit &b) : BaseUnit(b){}
 
-    static Degree fromRadians(float rad);
-    static Degree fromDegrees(float degrees);
+    static Angle fromRadians(float rad);
+    static Angle fromDegrees(float degrees);
 
     float toDegrees();
     float toRadians();

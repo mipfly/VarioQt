@@ -22,8 +22,9 @@ private:
 signals:
     void fixCoordonateReceived(Coord coord);
     void fixSpeedReceived(Speed speed);
-    void fixCourseReceived(Degree degree);
+    void fixCourseReceived(Angle degree);
     void fixDateReceived(QDate date);
+    void fixSpeedCourseReceived(Angle course, Speed speed);
 
     void varioVerticalSpeedChanged(Speed speed);
     void varioMslHeightChanged(Height height);

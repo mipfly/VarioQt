@@ -35,7 +35,7 @@ public:
     void setDataSpread(int);
     void setRmsError(float);
 
-    Degree windDir();
+    Angle windDir();
     Speed windSpeed();
     int numAverage() const;
 
@@ -45,11 +45,11 @@ public:
 
     int numReadings();
 signals:
-    void windDirComputeFinis(Degree dir);
-    void windSpeedComputeFinis(Speed speed);
+    void windDirComputeFinish(Angle dir);
+    void windSpeedComputeFinish(Speed speed);
 
 public slots:
-    void push(Speed flightSpeed,Degree flightHeading);
+    void push(Speed flightSpeed, Angle flightCourse);
 };
 
 #endif // WIND_H

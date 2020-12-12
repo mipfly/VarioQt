@@ -1,10 +1,9 @@
 #include "LastLift.h"
 
-#include "VarioAverageManager.h"
-
 LastLift::LastLift(double dacayCmps, double minCmps, QObject *parent)
 {
     Q_UNUSED ( parent )
+    mVarioAverage.setAverageSeconds(3);
     mDecayCmps = dacayCmps;
     mMinCmps = minCmps;
     mTime.start();
@@ -32,7 +31,7 @@ void LastLift::pushCoord(Coord location)
         //        qDebug()<<_lastDecayed;
     }
     //get actual average lift
-    double averageLift = VarioAverageManager::instance().average().value()*100;
+    double averageLift = mVarioAverage.getAverageSpeed().value()*100;
 
     if(averageLift > mLastDecayed && averageLift > mMinCmps)
     {
@@ -41,6 +40,11 @@ void LastLift::pushCoord(Coord location)
         mLastLiftAverageCmps = mLastDecayed = averageLift;
     }
 
-    emit liftDir(Degree::fromRadians(location.bearingTo(mLastLiftCoordonates)));
+    emit liftDir(Angle::fromRadians(location.bearingTo(mLastLiftCoordonates)));
     emit liftDist(location.distanceSphere(mLastLiftCoordonates));
+}
+
+void LastLift::pushVerticalSpeed(Speed speed)
+{
+    mVarioAverage.pushValue(speed);
 }

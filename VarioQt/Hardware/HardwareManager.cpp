@@ -94,11 +94,28 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
                      &AircraftManager::instance().aircraft,
                      &Aircraft::setVerticalSpeed);
 
+    QObject::connect(&NmeaParserManager::instance().parser,
+                     &NmeaParser::fixSpeedCourseReceived,
+                     &AircraftManager::instance().aircraft,
+                     &Aircraft::speedCourseChanged
+                     );
+
+    QObject::connect(&NmeaParserManager::instance().parser,
+                     &NmeaParser::fixCourseReceived,
+                     &AircraftManager::instance().aircraft,
+                     &Aircraft::setCourse
+                     );
 
     QObject::connect(&NmeaParserManager::instance().parser,
                      &NmeaParser::varioVerticalSpeedChanged,
                      &VarioAverageManager::instance(),
                      &VarioAverageManager::pushValue
+                     );
+
+    QObject::connect(&NmeaParserManager::instance().parser,
+                     &NmeaParser::fixCoordonateReceived,
+                     &AircraftManager::instance().aircraft,
+                     &Aircraft::setCoord
                      );
 
     //connect aircraft signals to sound engine=====================================================

@@ -31,8 +31,11 @@ public:
     int dataSpread();
 
 signals:
+    void windDirComputeFinish(Angle dir);
+    void windSpeedComputeFinish(Speed speed);
 
 public slots:
+
 };
 
 #endif // WINDMANAGER_H

@@ -4,12 +4,26 @@
 #include <QtMath>
 
 #include "Utils/PixelStr.h"
+#include "Avionics/AircraftManager.h"
+#include "Avionics/WindManager.h"
 
 Compass::Compass(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiElement(parent)
 {
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);
     resize(uiDescriptor.with,mUiElementDescriptor.height);
+
+    connect(&AircraftManager::instance().aircraft,&Aircraft::courseChanged,
+            this, &Compass::setCourse);
+
+    connect(&AircraftManager::instance().lastLift,&LastLift::liftDir,
+            this, &Compass::setThermalDir);
+
+    connect(&WindManager::instance(),&WindManager::windSpeedComputeFinish,
+            this, &Compass::setWindSpeed);
+
+    connect(&WindManager::instance(),&WindManager::windDirComputeFinish,
+            this, &Compass::setWindDir);
 }
 
 void Compass::resizeEvent(QResizeEvent *event) {
@@ -133,27 +147,27 @@ void Compass::setWindSpeed(Speed speed) {
     }
 }
 
-void Compass::setCourse(Degree course) {
+void Compass::setCourse(Angle course) {
     mHeadingDegrees = (int)course.toDegrees();
-    mCourseStr = QString::number(int(course.toDegrees()));
+    mCourseStr = QString::number(course.toDegrees(),'f',0);
     mHeadingRad = course.toRadians();
     update();
 }
 
-void Compass::setWindDir(Degree dir) {
+void Compass::setWindDir(Angle dir) {
     mWindDegrees = dir.toDegrees();
-    mWindDirectionStr = QString::number(dir.toDegrees());
+    mWindDirectionStr = QString::number(dir.toDegrees(),'f',0);
     mWindDirectionRad = dir.toRadians();
 }
 
-void Compass::setThermalDir(Degree dir) {
+void Compass::setThermalDir(Angle dir) {
     mThermalDirectionRad = dir.toRadians();
 }
 
 void Compass::paintEvent(QPaintEvent *event) {
     Q_UNUSED( event )
-    mWaypointDirection = Degree::fromDegrees(0);
-    mWaypointDirectionOptimised = Degree::fromDegrees(0);
+    mWaypointDirection = Angle::fromDegrees(0);
+    mWaypointDirectionOptimised = Angle::fromDegrees(0);
 
     _xc = ((width() - mRight) / 2) + (mRight/2);
     _yc = (height() - mBottom) / 2 + 2;

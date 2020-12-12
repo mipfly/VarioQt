@@ -1,8 +1,10 @@
 #include "WindManager.h"
 
 #include <QSettings>
+#include <QDebug>
 
 #include "Wind.h"
+#include "Avionics/AircraftManager.h"
 
 WindManager::WindManager(QObject *parent) : QObject(parent)
 {
@@ -11,6 +13,21 @@ WindManager::WindManager(QObject *parent) : QObject(parent)
     wind.setNumReadings(settings.value("WindManager/NumReadings",200).toInt());
     wind.setDataSpread(settings.value("WindManager/DataSpread",80).toInt());
     wind.setRmsError(settings.value("WindManager/RmsError",3.5).toFloat());
+
+    if(!connect(&AircraftManager::instance().aircraft,
+            &Aircraft::speedCourseChanged,
+            &wind,
+            &Wind::push))qDebug()<<"Error connecting";
+
+    connect(&wind,
+            &Wind::windDirComputeFinish,
+            this,
+            &WindManager::windDirComputeFinish);
+
+    connect(&wind,
+            &Wind::windSpeedComputeFinish,
+            this,
+            &WindManager::windSpeedComputeFinish);
 }
 
 void WindManager::setNumAverage(int avg)

@@ -6,7 +6,9 @@
 
 #include "NavigationUtils/Coord.h"
 #include "UnitsUtils/Degree.h"
+#include "UnitsUtils/Speed.h"
 #include "UnitsUtils/Distance.h"
+#include "VarioAverage.h"
 
 class LastLift : public QObject
 {
@@ -19,6 +21,7 @@ private:
     double mMinCmps;
     Coord mLastPushedCoordonate;
     QTime mTime;
+    VarioAverage mVarioAverage;
 
 public:
     LastLift(double dacayCmps = 1, double minCmps = 50, QObject *parent = nullptr);
@@ -26,8 +29,9 @@ public:
     double averageLift();
 public slots:
     void pushCoord(Coord location);
+    void pushVerticalSpeed(Speed speed);
 signals:
-    void liftDir(Degree dir);
+    void liftDir(Angle dir);
     void liftDist(Distance dist);
 };
 

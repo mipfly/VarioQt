@@ -1,30 +1,30 @@
 #include "Degree.h"
 
-Degree::Degree()
+Angle::Angle()
 {
 
 }
 
-Degree Degree::fromRadians(float rad)
+Angle Angle::fromRadians(float rad)
 {
-    Degree d;
+    Angle d;
     d.setValue(rad);
     return d;
 }
 
-Degree Degree::fromDegrees(float degrees)
+Angle Angle::fromDegrees(float degrees)
 {
-    Degree d;
+    Angle d;
     d.setValue(degrees * 0.0174532925);
     return d;
 }
 
-float Degree::toDegrees()
+float Angle::toDegrees()
 {
     return mValue / 0.0174532925;
 }
 
-float Degree::toRadians()
+float Angle::toRadians()
 {
     return mValue;
 }

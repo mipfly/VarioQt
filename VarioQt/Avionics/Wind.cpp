@@ -9,11 +9,11 @@ Wind::Wind(QObject *parent) : QObject(parent)
 
 }
 
-void Wind::push(Speed flightSpeed,Degree flightHeading)
+void Wind::push(Speed flightSpeed,Angle flightCourse)
 {
-    float rad = flightHeading.toRadians();
+    float rad = flightCourse.toRadians();
 
-    float speed = flightSpeed.value();
+    float speed = flightSpeed.toKilometersPerHour();
 
     pushWindXY(speed * cos(rad),speed * sin(rad));
     if(mProcessPostscale--<0)
@@ -68,7 +68,7 @@ int Wind::numReadings()
 }
 
 void Wind::setRmsError(float num) {
-    mRmsError = num;
+    mRmsError = 20;
     resetWindSpeed();
 }
 
@@ -134,7 +134,7 @@ int Wind::process()
 
     //qDebug()<<"spreed="<<spreed;
 
-    if(spreed<mDataSpreed) {
+    if(spreed<(mDataSpreed)) {
         //we should consider at least a spreed of x degrees
         return -1;
     }
@@ -147,24 +147,24 @@ int Wind::process()
 
         if(!qIsFinite(mWindSpeedX))mWindSpeedX = 0;
         if(!qIsFinite(mWindSpeedY))mWindSpeedY = 0;
-        Degree dir = windDir();
+        Angle dir = windDir();
         Speed speed = windSpeed();
 
-        emit windDirComputeFinis(dir);
-        emit windSpeedComputeFinis(speed);
+        emit windDirComputeFinish(dir);
+        emit windSpeedComputeFinish(speed);
     }
     //circle.print();
     return 0;
 }
 
-Degree Wind::windDir()
+Angle Wind::windDir()
 {
     float windDir = atan2(mWindSpeedY,-mWindSpeedX) * 180 / M_PI;
     if(windDir<0)windDir+=360;
-    return Degree::fromDegrees(windDir);
+    return Angle::fromDegrees(windDir);
 }
 
 Speed Wind::windSpeed()
 {
-    return sqrt(mWindSpeedX*mWindSpeedX+mWindSpeedY*mWindSpeedY);
+    return Speed(sqrt(mWindSpeedX*mWindSpeedX+mWindSpeedY*mWindSpeedY)/3.6);
 }

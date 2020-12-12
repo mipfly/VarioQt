@@ -14,14 +14,14 @@ public:
 
 public slots:
     void setWindSpeed(Speed speed);
-    void setCourse(Degree course);
-    void setWindDir(Degree dir);
-    void setThermalDir(Degree dir);
+    void setCourse(Angle course);
+    void setWindDir(Angle dir);
+    void setThermalDir(Angle dir);
 private:
     UiElementDescriptor mUiElementDescriptor;
 
-    Degree mWaypointDirection = Degree::fromDegrees(90);
-    Degree mWaypointDirectionOptimised = Degree::fromDegrees(90);
+    Angle mWaypointDirection = Angle::fromDegrees(90);
+    Angle mWaypointDirectionOptimised = Angle::fromDegrees(90);
 
     float mHeadingRad = 0.0;
     float mWindDirectionRad = 0.0;

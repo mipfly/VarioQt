@@ -20,7 +20,7 @@ void NmeaParser::processRMC(QString msg)
     QStringList tokens = msg.split(",");
     Coord fixCoord;
     Speed fixSpeed;
-    Degree fixCourse;
+    Angle fixCourse;
     QDate fixDate;
 
     bool fixValid = false;
@@ -48,7 +48,7 @@ void NmeaParser::processRMC(QString msg)
     }
     if(tokens.at(8)!="0")
     {
-        fixCourse = Degree::fromDegrees(tokens.at(8).toFloat());
+        fixCourse = Angle::fromDegrees(tokens.at(8).toFloat());
     }
 
     fixDate = QDate::fromString(tokens.at(9),"ddMMyy");
@@ -58,6 +58,7 @@ void NmeaParser::processRMC(QString msg)
         emit fixCoordonateReceived(fixCoord);
         emit fixCourseReceived(fixCourse);
         emit fixSpeedReceived(fixSpeed);
+        emit fixSpeedCourseReceived(fixSpeed,fixCourse);
         emit fixDateReceived(fixDate);
     }
 }
@@ -94,7 +95,6 @@ void NmeaParser::processGVAR(QString msg)
 
 void NmeaParser::parseMessage(QString msg)
 {
-    qDebug()<<msg;
     if(msg.startsWith("$GNRMC"))
     {
         processRMC(msg);

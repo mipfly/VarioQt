@@ -27,12 +27,12 @@ void Aircraft::setSpeed(const Speed &speed)
     emit speedChanged(mSpeed);
 }
 
-Degree Aircraft::course() const
+Angle Aircraft::course() const
 {
     return mCourse;
 }
 
-void Aircraft::setCourse(const Degree &course)
+void Aircraft::setCourse(const Angle &course)
 {
     mCourse = course;
     courseChanged(mCourse);
