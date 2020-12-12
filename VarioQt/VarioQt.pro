@@ -89,7 +89,8 @@ SOURCES += \
     Avionics/Utils/circRegression/CircleFitByLevenbergMarquardtReduced.cpp \
     Avionics/Utils/circRegression/data.cpp \
     Avionics/Utils/circRegression/Utilities.cpp \
-    Avionics/WindManager.cpp
+    Avionics/WindManager.cpp \
+    Ui/Compass.cpp
 
 HEADERS += \
         mainui.h \
@@ -146,7 +147,8 @@ HEADERS += \
     Avionics/Utils/circRegression/data.h \
     Avionics/Utils/circRegression/mystuff.h \
     Avionics/Utils/circRegression/Utilities.h \
-    Avionics/WindManager.h
+    Avionics/WindManager.h \
+    Ui/Compass.h
 
 FORMS += \
         mainui.ui \
