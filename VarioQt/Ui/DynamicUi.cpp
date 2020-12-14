@@ -6,6 +6,7 @@
 
 #include "Ui/Utils/UiElementDescriptor.h"
 #include "Ui/GndSpeedBox.h"
+#include "Ui/GlideBox.h"
 #include "Ui/VarioScale.h"
 #include "Ui/Compass.h"
 
@@ -302,6 +303,10 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     if(type == "Compass")
     {
         el = new Compass(descriptor,mParent);
+    }
+    if(type == "CBoxGlide" || type == "Glide")
+    {
+        el = new GlideBox(descriptor,mParent);
     }
 
     if(el != nullptr)

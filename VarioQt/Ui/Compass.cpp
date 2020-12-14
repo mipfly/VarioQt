@@ -24,6 +24,9 @@ Compass::Compass(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiEle
 
     connect(&WindManager::instance(),&WindManager::windDirComputeFinish,
             this, &Compass::setWindDir);
+
+    mWindDirectionStr = "---";
+    mWindSpeedStr = "--";
 }
 
 void Compass::resizeEvent(QResizeEvent *event) {

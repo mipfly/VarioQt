@@ -90,7 +90,10 @@ SOURCES += \
     Avionics/Utils/circRegression/data.cpp \
     Avionics/Utils/circRegression/Utilities.cpp \
     Avionics/WindManager.cpp \
-    Ui/Compass.cpp
+    Ui/Compass.cpp \
+    Avionics/Glide.cpp \
+    Avionics/GlideManager.cpp \
+    Ui/GlideBox.cpp
 
 HEADERS += \
         mainui.h \
@@ -148,7 +151,10 @@ HEADERS += \
     Avionics/Utils/circRegression/mystuff.h \
     Avionics/Utils/circRegression/Utilities.h \
     Avionics/WindManager.h \
-    Ui/Compass.h
+    Ui/Compass.h \
+    Avionics/Glide.h \
+    Avionics/GlideManager.h \
+    Ui/GlideBox.h
 
 FORMS += \
         mainui.ui \

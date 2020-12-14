@@ -4,6 +4,7 @@
 #include "Hardware/SysGpio.h"
 #include "Avionics/AircraftManager.h"
 #include "Avionics/VarioAverageManager.h"
+#include "Avionics/GlideManager.h"
 #include "Sound/SoundManager.h"
 
 HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
@@ -110,6 +111,18 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
                      &NmeaParser::varioVerticalSpeedChanged,
                      &VarioAverageManager::instance(),
                      &VarioAverageManager::pushValue
+                     );
+
+    QObject::connect(&NmeaParserManager::instance().parser,
+                     &NmeaParser::varioVerticalSpeedChanged,
+                     &GlideManager::instance(),
+                     &GlideManager::setVerticalSpeed
+                     );
+
+    QObject::connect(&NmeaParserManager::instance().parser,
+                     &NmeaParser::fixSpeedReceived,
+                     &GlideManager::instance(),
+                     &GlideManager::setSpeed
                      );
 
     QObject::connect(&NmeaParserManager::instance().parser,
