@@ -1,5 +1,6 @@
 #include "TakeoffDetect.h"
 #include "AircraftManager.h"
+#include "Hardware/TimeManager.h"
 
 TakeoffDetect::TakeoffDetect(QObject *parent) : QObject(parent)
 {
@@ -14,6 +15,7 @@ bool TakeoffDetect::flying() const
 
 void TakeoffDetect::timerTick()
 {
+    if(!TimeManager::instance().dateTimeSet())return;
     Speed speed = AircraftManager::instance().aircraft.speed();
     Speed vSpeed = AircraftManager::instance().aircraft.verticalSpeed();
     if(mFlying)

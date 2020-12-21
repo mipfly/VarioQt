@@ -20,8 +20,7 @@ private:
     SysGpio btn3;
     SysGpio btnPower;
 
-    LocalServerConnection gpsServ;
-    LocalServerConnection varioServ;
+    void connectTakeoffSignals();
 
 public:
     GpioEmulator gpioEmulator;
@@ -31,11 +30,17 @@ public:
         return instance;
     }
 
+    LocalServerConnection gpsServ;
+    LocalServerConnection varioServ;
+    LocalServerConnection loggerServ;
+
 signals:
     void gpioPressed(int button);
     void gpioLongPressed(int button);
 
-public slots:
+private slots:
+    void doTakeoff();
+    void doLand();
 };
 
 #endif // HARDWAREMANAGER_H

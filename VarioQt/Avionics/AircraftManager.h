@@ -24,6 +24,10 @@ public:
 signals:
 
 public slots:
+
+private slots:
+    void doTakeoff();
+    void doLand();
 };
 
 #endif // AIRCRAFTMANAGER_H

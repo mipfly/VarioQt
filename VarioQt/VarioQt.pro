@@ -74,7 +74,6 @@ SOURCES += \
     MenuDialog.cpp \
     MenuListModel.cpp \
     Menu/MainMenu.cpp \
-    ApplicationManager.cpp \
     Ui/BasicSpeedBox.cpp \
     Ui/DynamicUi.cpp \
     Ui/BasicUiElement.cpp \
@@ -93,7 +92,12 @@ SOURCES += \
     Ui/Compass.cpp \
     Avionics/Glide.cpp \
     Avionics/GlideManager.cpp \
-    Ui/GlideBox.cpp
+    Ui/GlideBox.cpp \
+    Ui/GpsHeightBox.cpp \
+    Hardware/TimeManager.cpp \
+    IGC/IgcHeader.cpp \
+    Application/ApplicationManager.cpp \
+    Application/UserData.cpp
 
 HEADERS += \
         mainui.h \
@@ -135,7 +139,6 @@ HEADERS += \
     MenuDialog.h \
     MenuListModel.h \
     Menu/MainMenu.h \
-    ApplicationManager.h \
     Ui/BasicSpeedBox.h \
     Ui/DynamicUi.h \
     Ui/BasicUiElement.h \
@@ -154,7 +157,12 @@ HEADERS += \
     Ui/Compass.h \
     Avionics/Glide.h \
     Avionics/GlideManager.h \
-    Ui/GlideBox.h
+    Ui/GlideBox.h \
+    Ui/GpsHeightBox.h \
+    Hardware/TimeManager.h \
+    IGC/IgcHeader.h \
+    Application/ApplicationManager.h \
+    Application/UserData.h
 
 FORMS += \
         mainui.ui \

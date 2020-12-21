@@ -3,7 +3,7 @@
 
 #include "Threads/Fb2SPIThread.h"
 #include "DataSources/LocalServer.h"
-#include "ApplicationManager.h"
+#include "Application/ApplicationManager.h"
 
 int main(int argc, char *argv[])
 {

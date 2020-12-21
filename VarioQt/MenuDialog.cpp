@@ -4,7 +4,7 @@
 #include <QFont>
 #include <QDebug>
 
-#include "ApplicationManager.h"
+#include "Application/ApplicationManager.h"
 
 MenuDialog::MenuDialog(QWidget *parent) :
     QDialog(parent),

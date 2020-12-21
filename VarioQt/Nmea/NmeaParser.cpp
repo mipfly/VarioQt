@@ -21,7 +21,6 @@ void NmeaParser::processRMC(QString msg)
     Coord fixCoord;
     Speed fixSpeed;
     Angle fixCourse;
-    QDate fixDate;
 
     bool fixValid = false;
     if(tokens.at(1)!="")
@@ -46,12 +45,18 @@ void NmeaParser::processRMC(QString msg)
     {
         fixSpeed = Speed::fromKnots(tokens.at(7).toFloat());
     }
-    if(tokens.at(8)!="0")
+    if(tokens.at(8)!="")
     {
         fixCourse = Angle::fromDegrees(tokens.at(8).toFloat());
     }
-
-    fixDate = QDate::fromString(tokens.at(9),"ddMMyy");
+    if(tokens.at(9)!="")
+    {
+        emit fixDateStrReceived(tokens.at(9));
+    }
+    if(tokens.at(1)!="")
+    {
+        emit fixTimeStrReceived(tokens.at(1));
+    }
 
     if(fixValid)
     {
@@ -59,7 +64,6 @@ void NmeaParser::processRMC(QString msg)
         emit fixCourseReceived(fixCourse);
         emit fixSpeedReceived(fixSpeed);
         emit fixSpeedCourseReceived(fixSpeed,fixCourse);
-        emit fixDateReceived(fixDate);
     }
 }
 
@@ -93,11 +97,28 @@ void NmeaParser::processGVAR(QString msg)
     emit varioMslHeightChanged(height);
 }
 
+void NmeaParser::processGGA(QString msg)
+{
+    QStringList tokens = msg.split(",");
+    Height height;
+    if(tokens.at(9)!="")
+    {
+        float heightMeters = tokens.at(9).toFloat();
+        height = Height::fromMeters(heightMeters);
+    }
+
+    emit fixHeightReceived(height);
+}
+
 void NmeaParser::parseMessage(QString msg)
 {
     if(msg.startsWith("$GNRMC"))
     {
         processRMC(msg);
+    }
+    if(msg.startsWith("$GNGGA"))
+    {
+        processGGA(msg);
     }
     if(msg.startsWith("$GVAR"))
     {

@@ -5,6 +5,7 @@
 #include "Avionics/AircraftManager.h"
 #include "Avionics/VarioAverageManager.h"
 #include "Avionics/GlideManager.h"
+#include "Hardware/TimeManager.h"
 #include "Sound/SoundManager.h"
 
 HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
@@ -13,7 +14,8 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     btn3(MipFlyOne::GPIO3,3),
     btnPower(MipFlyOne::GPIO_POWER,4),
     gpsServ("/tmp/MipFlyLoggerServerGPS"),
-    varioServ("/tmp/MipFlyLoggerServerVario")
+    varioServ("/tmp/MipFlyLoggerServerVario"),
+    loggerServ("/tmp/MipFlyLoggerServerCmd")
 {
 #ifdef __ARMEL__
     btn1.setDirection(SysGpio::PinDirection::Input);
@@ -75,66 +77,117 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
 
 
     //connect localServer signals to parser========================================================
-    QObject::connect(&gpsServ,
-                     &LocalServerConnection::dataReady,
-                     &NmeaParserManager::instance().parser,
-                     &NmeaParser::parseMessage);
-    QObject::connect(&varioServ,
-                     &LocalServerConnection::dataReady,
-                     &NmeaParserManager::instance().parser,
-                     &NmeaParser::parseMessage);
+    connect(&gpsServ,
+            &LocalServerConnection::dataReady,
+            &NmeaParserManager::instance().parser,
+            &NmeaParser::parseMessage);
+    connect(&varioServ,
+            &LocalServerConnection::dataReady,
+            &NmeaParserManager::instance().parser,
+            &NmeaParser::parseMessage);
 
     //connect parser signals=======================================================================
-    QObject::connect(&NmeaParserManager::instance().parser,
-                     &NmeaParser::fixSpeedReceived,
-                     &AircraftManager::instance().aircraft,
-                     &Aircraft::setSpeed);
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixSpeedReceived,
+            &AircraftManager::instance().aircraft,
+            &Aircraft::setSpeed);
 
-    QObject::connect(&NmeaParserManager::instance().parser,
-                     &NmeaParser::varioVerticalSpeedChanged,
-                     &AircraftManager::instance().aircraft,
-                     &Aircraft::setVerticalSpeed);
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::varioVerticalSpeedChanged,
+            &AircraftManager::instance().aircraft,
+            &Aircraft::setVerticalSpeed);
 
-    QObject::connect(&NmeaParserManager::instance().parser,
-                     &NmeaParser::fixSpeedCourseReceived,
-                     &AircraftManager::instance().aircraft,
-                     &Aircraft::speedCourseChanged
-                     );
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixSpeedCourseReceived,
+            &AircraftManager::instance().aircraft,
+            &Aircraft::speedCourseChanged
+            );
 
-    QObject::connect(&NmeaParserManager::instance().parser,
-                     &NmeaParser::fixCourseReceived,
-                     &AircraftManager::instance().aircraft,
-                     &Aircraft::setCourse
-                     );
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixCourseReceived,
+            &AircraftManager::instance().aircraft,
+            &Aircraft::setCourse
+            );
 
-    QObject::connect(&NmeaParserManager::instance().parser,
-                     &NmeaParser::varioVerticalSpeedChanged,
-                     &VarioAverageManager::instance(),
-                     &VarioAverageManager::pushValue
-                     );
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixHeightReceived,
+            &AircraftManager::instance().aircraft,
+            &Aircraft::setGpsHeight
+            );
 
-    QObject::connect(&NmeaParserManager::instance().parser,
-                     &NmeaParser::varioVerticalSpeedChanged,
-                     &GlideManager::instance(),
-                     &GlideManager::setVerticalSpeed
-                     );
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::varioVerticalSpeedChanged,
+            &VarioAverageManager::instance(),
+            &VarioAverageManager::pushValue
+            );
 
-    QObject::connect(&NmeaParserManager::instance().parser,
-                     &NmeaParser::fixSpeedReceived,
-                     &GlideManager::instance(),
-                     &GlideManager::setSpeed
-                     );
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::varioVerticalSpeedChanged,
+            &GlideManager::instance(),
+            &GlideManager::setVerticalSpeed
+            );
 
-    QObject::connect(&NmeaParserManager::instance().parser,
-                     &NmeaParser::fixCoordonateReceived,
-                     &AircraftManager::instance().aircraft,
-                     &Aircraft::setCoord
-                     );
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixSpeedReceived,
+            &GlideManager::instance(),
+            &GlideManager::setSpeed
+            );
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixCoordonateReceived,
+            &AircraftManager::instance().aircraft,
+            &Aircraft::setCoord
+            );
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixTimeStrReceived,
+            &TimeManager::instance(),
+            &TimeManager::setFixTimeStr
+            );
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixDateStrReceived,
+            &TimeManager::instance(),
+            &TimeManager::setFixDateStr
+            );
 
     //connect aircraft signals to sound engine=====================================================
-    QObject::connect(&AircraftManager::instance().aircraft,
-                     &Aircraft::cmpsChanged,
-                     &SoundManager::instance(),
-                     &SoundManager::setCmps
-                     );
+    connect(&AircraftManager::instance().aircraft,
+            &Aircraft::cmpsChanged,
+            &SoundManager::instance(),
+            &SoundManager::setCmps
+            );
+
+    connect(&AircraftManager::instance().takeoffDetect,
+            &TakeoffDetect::takeoff,
+            &SoundManager::instance(),
+            &SoundManager::takeOff);
+
+    connect(&AircraftManager::instance().takeoffDetect,
+            &TakeoffDetect::landed,
+            &SoundManager::instance(),
+            &SoundManager::land);
+}
+
+void HardwareManager::connectTakeoffSignals()
+{
+    connect(&AircraftManager::instance().takeoffDetect,
+            &TakeoffDetect::takeoff,
+            this,
+            &HardwareManager::doTakeoff);
+
+    connect(&AircraftManager::instance().takeoffDetect,
+            &TakeoffDetect::landed,
+            this,
+            &HardwareManager::doLand);
+}
+
+void HardwareManager::doTakeoff()
+{
+    //signal logger to start recording
+}
+
+void HardwareManager::doLand()
+{
+    //signal logger to stop recording
 }
