@@ -97,7 +97,11 @@ SOURCES += \
     Hardware/TimeManager.cpp \
     IGC/IgcHeader.cpp \
     Application/ApplicationManager.cpp \
-    Application/UserData.cpp
+    Application/UserData.cpp \
+    DataSources/BluetoothPrometeusInterface.cpp \
+    Avionics/Ppg.cpp \
+    Ui/PpgDial.cpp \
+    Avionics/PpgManager.cpp
 
 HEADERS += \
         mainui.h \
@@ -162,7 +166,11 @@ HEADERS += \
     Hardware/TimeManager.h \
     IGC/IgcHeader.h \
     Application/ApplicationManager.h \
-    Application/UserData.h
+    Application/UserData.h \
+    DataSources/BluetoothPrometeusInterface.h \
+    Avionics/Ppg.h \
+    Ui/PpgDial.h \
+    Avionics/PpgManager.h
 
 FORMS += \
         mainui.ui \

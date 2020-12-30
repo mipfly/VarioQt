@@ -19,6 +19,7 @@ private:
     void processRMC(QString msg);
     void processGVAR(QString msg);
     void processGGA(QString msg);
+    void processGPRO(QString msg);
 
 signals:
     void fixCoordonateReceived(Coord coord);
@@ -32,6 +33,11 @@ signals:
 
     void varioVerticalSpeedChanged(Speed speed);
     void varioMslHeightChanged(Height height);
+
+    void btRpmReceived(int rpm);
+    void btFuelConsumptionReceived(int consumption);
+    void btFuelCountReceived(int fuelCount);
+    void btFuelResetButtonIndexReceived(int index);
 
 public slots:
     void parseMessage(QString msg);

@@ -121,17 +121,6 @@ void VarioScale::paintEvent(QPaintEvent *event) {
     Q_UNUSED (event)
     QPainter painter(this);
 
-    if (mUiElementDescriptor.unit == "ft/min") {
-        mVarioValueMax = mAverageMax.toFeetsPerMinute();
-        mVarioValueAvg = mAverage.toFeetsPerMinute();
-        mVarioValueMin = mAverageMin.toFeetsPerMinute();
-    } else {
-        mUiElementDescriptor.unit = "m/s";
-        mVarioValueMax = mAverageMax.value();
-        mVarioValueAvg = mAverage.value();
-        mVarioValueMin = mAverageMin.value();
-    }
-
     painter.setPen(QPen(QBrush("black"),1));
 
     if (mUiElementDescriptor.border) painter.drawRect(0,0,width()-1,height()-1);

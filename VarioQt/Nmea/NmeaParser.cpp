@@ -110,8 +110,53 @@ void NmeaParser::processGGA(QString msg)
     emit fixHeightReceived(height);
 }
 
+void NmeaParser::processGPRO(QString msg)
+{
+    QStringList tokens = msg.split(",");
+    int rpm;
+    int consumption;
+    int fuelTicks;
+    int fuelButtonIndex;
+
+    int hjt1;
+    int hjt2;
+
+    if(tokens.at(4)!="")
+    {
+        hjt1 = tokens.at(4).toInt();
+    }
+    if(tokens.at(6)!="")
+    {
+        hjt2 = tokens.at(6).toInt();
+    }
+
+    qDebug()<<"Temp1 "<<hjt1<<" Temp2 "<<hjt2;
+
+    if(tokens.at(1)!="")
+    {
+        fuelTicks = tokens.at(1).toInt();
+        emit btFuelCountReceived(fuelTicks);
+    }
+    if(tokens.at(2)!="")
+    {
+        rpm = tokens.at(2).toInt();
+        emit btRpmReceived(rpm);
+    }
+    if(tokens.at(3)!="")
+    {
+        consumption = tokens.at(3).toInt();
+        emit btFuelConsumptionReceived(consumption);
+    }
+    if(tokens.at(8)!="")
+    {
+        fuelButtonIndex = tokens.at(8).toInt();
+        emit btFuelResetButtonIndexReceived(fuelButtonIndex);
+    }
+}
+
 void NmeaParser::parseMessage(QString msg)
 {
+    //qDebug()<<msg;
     if(msg.startsWith("$GNRMC"))
     {
         processRMC(msg);
@@ -123,5 +168,9 @@ void NmeaParser::parseMessage(QString msg)
     if(msg.startsWith("$GVAR"))
     {
         processGVAR(msg);
+    }
+    if(msg.startsWith("$GPRO"))
+    {
+        processGPRO(msg);
     }
 }

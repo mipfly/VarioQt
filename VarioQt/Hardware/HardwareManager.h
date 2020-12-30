@@ -9,6 +9,8 @@
 #include "MipFlyOne.h"
 #include "DataSources/LocalServer.h"
 
+#include "DataSources/BluetoothPrometeusInterface.h"
+
 class HardwareManager : public QObject
 {
     Q_OBJECT
@@ -19,6 +21,7 @@ private:
     SysGpio btn2;
     SysGpio btn3;
     SysGpio btnPower;
+    BluetoothPrometeusInterface mPrometeusInterface;
 
     void connectTakeoffSignals();
 

@@ -10,6 +10,7 @@
 #include "Ui/GpsHeightBox.h"
 #include "Ui/VarioScale.h"
 #include "Ui/Compass.h"
+#include "Ui/PpgDial.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
 {
@@ -313,6 +314,11 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     {
         el = new GpsHeightBox(descriptor,mParent);
     }
+    if(type == "PpgDial")
+    {
+        el = new PpgDial(descriptor,mParent);
+    }
+
 
     if(el != nullptr)
     {

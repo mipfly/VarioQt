@@ -3,6 +3,7 @@
 #include "Nmea/NmeaParserManager.h"
 #include "Hardware/SysGpio.h"
 #include "Avionics/AircraftManager.h"
+#include "Avionics/PpgManager.h"
 #include "Avionics/VarioAverageManager.h"
 #include "Avionics/GlideManager.h"
 #include "Hardware/TimeManager.h"
@@ -86,7 +87,33 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &NmeaParserManager::instance().parser,
             &NmeaParser::parseMessage);
 
+    //connect BluetoothPrometeusInterface signals to parser========================================
+    connect(&mPrometeusInterface,
+            &BluetoothPrometeusInterface::newData,
+            &NmeaParserManager::instance().parser,
+            &NmeaParser::parseMessage);
+
     //connect parser signals=======================================================================
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::btFuelCountReceived,
+            &PpgManager::instance().ppg,
+            &Ppg::setFuelCount);
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::btFuelResetButtonIndexReceived,
+            &PpgManager::instance(),
+            &PpgManager::setFuelButtonIndex);
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::btRpmReceived,
+            &PpgManager::instance().ppg,
+            &Ppg::setRpm);
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::btFuelConsumptionReceived,
+            &PpgManager::instance().ppg,
+            &Ppg::setFuelConsumption);
+
     connect(&NmeaParserManager::instance().parser,
             &NmeaParser::fixSpeedReceived,
             &AircraftManager::instance().aircraft,
