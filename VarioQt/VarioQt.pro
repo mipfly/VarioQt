@@ -101,7 +101,8 @@ SOURCES += \
     DataSources/BluetoothPrometeusInterface.cpp \
     Avionics/Ppg.cpp \
     Ui/PpgDial.cpp \
-    Avionics/PpgManager.cpp
+    Avionics/PpgManager.cpp \
+    Utils/PowerOffManager.cpp
 
 HEADERS += \
         mainui.h \
@@ -170,7 +171,8 @@ HEADERS += \
     DataSources/BluetoothPrometeusInterface.h \
     Avionics/Ppg.h \
     Ui/PpgDial.h \
-    Avionics/PpgManager.h
+    Avionics/PpgManager.h \
+    Utils/PowerOffManager.h
 
 FORMS += \
         mainui.ui \
