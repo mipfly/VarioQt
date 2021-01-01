@@ -54,5 +54,3 @@ void PowerOffManager::doMassStorageActivate()
 {
     QApplication::exit(140);
 }
-
-

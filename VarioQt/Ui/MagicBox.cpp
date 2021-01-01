@@ -11,6 +11,11 @@ MagicBox::MagicBox(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiE
     resize(uiDescriptor.with,mUiElementDescriptor.height);
 }
 
+MagicBox::MagicBox(QWidget *parent) : BasicUiElement(parent)
+{
+
+}
+
 bool MagicBox::border() const
 {
     return mUiElementDescriptor.border;

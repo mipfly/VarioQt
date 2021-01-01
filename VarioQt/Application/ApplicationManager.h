@@ -8,6 +8,7 @@ class ApplicationManager : public QObject
     Q_OBJECT
     explicit ApplicationManager(QObject *parent = nullptr);
     virtual ~ApplicationManager() {}
+    QList<QWidget *> mOrderedWindgetList;
 public:
     static ApplicationManager & instance()
     {
@@ -18,6 +19,10 @@ public:
     static QString menuFontName();
     static int menuFontSize();
 
+    void pushNewWidget(QWidget *wdg);
+    void deleteWidget(QWidget *wdg);
+    QWidget *getLastWidget();
+    bool isActiveWidget(QWidget *wdg);
 signals:
 
 public slots:

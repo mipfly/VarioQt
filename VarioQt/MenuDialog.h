@@ -42,8 +42,8 @@ private:
     void checkDescAtIndex(int index);
 
 protected:
-protected :
     void showEvent( QShowEvent * event )Q_DECL_OVERRIDE;
+    void hideEvent( QHideEvent * event )Q_DECL_OVERRIDE;
 };
 
 #endif // MENUDIALOG_H

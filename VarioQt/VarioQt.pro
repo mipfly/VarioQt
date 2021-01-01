@@ -102,7 +102,9 @@ SOURCES += \
     Avionics/Ppg.cpp \
     Ui/PpgDial.cpp \
     Avionics/PpgManager.cpp \
-    Utils/PowerOffManager.cpp
+    Utils/PowerOffManager.cpp \
+    Ui/Warning.cpp \
+    Ui/CaptionBox.cpp
 
 HEADERS += \
         mainui.h \
@@ -172,10 +174,14 @@ HEADERS += \
     Avionics/Ppg.h \
     Ui/PpgDial.h \
     Avionics/PpgManager.h \
-    Utils/PowerOffManager.h
+    Utils/PowerOffManager.h \
+    Ui/Warning.h \
+    Ui/CaptionBox.h
 
 FORMS += \
         mainui.ui \
-    MenuDialog.ui
+    MenuDialog.ui \
+    Ui/Warning.ui \
+    Ui/CaptionBox.ui
 
 unix:!macx: LIBS += -lasound -lcrypto

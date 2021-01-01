@@ -11,6 +11,7 @@ class MagicBox : public BasicUiElement
     Q_OBJECT
 public:
     explicit MagicBox(UiElementDescriptor uiDescriptor, QWidget *parent = nullptr);
+    explicit MagicBox(QWidget *parent = nullptr);
 
     bool border() const;
     void setBorder(bool border);

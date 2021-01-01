@@ -5,6 +5,7 @@
 #include <QDebug>
 
 #include "Application/ApplicationManager.h"
+#include "Hardware/HardwareManager.h"
 
 MenuDialog::MenuDialog(QWidget *parent) :
     QDialog(parent),
@@ -63,7 +64,7 @@ void MenuDialog::checkDescAtLastIndex()
 
 void MenuDialog::gpioPressed(int btn)
 {
-    if(!isActiveWindow())return;
+    if(!ApplicationManager::instance().isActiveWidget(this))return;
 
     int row = ui->listView->currentIndex().row();
 
@@ -107,7 +108,7 @@ void MenuDialog::gpioPressed(int btn)
 
 void MenuDialog::gpioLongPressed(int btn)
 {
-    if(!isActiveWindow())return;
+    if(!ApplicationManager::instance().isActiveWidget(this))return;
 
     if (btn == 1) {
         if (crtMenu->parentMenu() != nullptr) {
@@ -119,7 +120,6 @@ void MenuDialog::gpioLongPressed(int btn)
     {
         resetToRoot();
         hide();
-        parentWidget()->activateWindow();
     }
 }
 
@@ -189,7 +189,18 @@ void MenuDialog::checkDescAtIndex(int index)
 
 void MenuDialog::showEvent(QShowEvent *event)
 {
+    connect(&HardwareManager::instance(),&HardwareManager::gpioPressed,this,&MenuDialog::gpioPressed);
+    connect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&MenuDialog::gpioLongPressed);
+    ApplicationManager::instance().pushNewWidget(this);
     ui->descTextEdit->setFixedWidth(width());
     ui->listView->setFixedWidth(width());
     QWidget::showEvent(event);
+}
+
+void MenuDialog::hideEvent(QHideEvent *event)
+{
+    disconnect(&HardwareManager::instance(),&HardwareManager::gpioPressed,this,&MenuDialog::gpioPressed);
+    disconnect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&MenuDialog::gpioLongPressed);
+    ApplicationManager::instance().deleteWidget(this);
+    QWidget::hideEvent(event);
 }

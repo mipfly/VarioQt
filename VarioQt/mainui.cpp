@@ -8,6 +8,7 @@
 #include "Ui/Utils/UiElementDescriptor.h"
 
 #include "Hardware/HardwareManager.h"
+#include "Application/ApplicationManager.h"
 
 mainui::mainui(QWidget *parent) :
     QWidget(parent),
@@ -17,30 +18,11 @@ mainui::mainui(QWidget *parent) :
 {
     ui->setupUi(this);
 
-    //**********************TESTS
-
-    /*
-    UiElementDescriptor descriptor;
-    descriptor.possition = QPoint(0,0);
-    descriptor.with = 240/3;
-    descriptor.height = 36;
-    descriptor.border = true;
-    GndSpeedBox *w = new GndSpeedBox(descriptor,this);
-    */
-
     connect(&HardwareManager::instance(),&HardwareManager::gpioPressed,this,&mainui::gpioPressed);
     connect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&mainui::gpioLongPressed);
 
-    connect(&HardwareManager::instance(),&HardwareManager::gpioPressed,&menuDialog,&MenuDialog::gpioPressed);
-    connect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,&menuDialog,&MenuDialog::gpioLongPressed);
-
-    //foreach (QWidget *w, widgetList) {
-    //    w->deleteLater();
-    //}
-
-    //menuDialog.move(this->frameGeometry().x() + (this->width() - menuDialog.width()) / 2, this->frameGeometry().y() + (this->height() - menuDialog.height()) / 2);
-    //**********************TESTS
     mDynamicUi.showPage(1);
+    ApplicationManager::instance().pushNewWidget(this);
 }
 
 mainui::~mainui()
@@ -50,7 +32,7 @@ mainui::~mainui()
 
 void mainui::gpioPressed(int btn)
 {
-    if(isActiveWindow())
+    if(ApplicationManager::instance().isActiveWidget(this))
     {
         if(btn==1)
         {
@@ -69,7 +51,7 @@ void mainui::gpioPressed(int btn)
 
 void mainui::gpioLongPressed(int btn)
 {
-    if(isActiveWindow())
+    if(ApplicationManager::instance().isActiveWidget(this))
     {
         if(btn == 3)
         {
