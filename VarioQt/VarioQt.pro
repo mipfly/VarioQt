@@ -13,7 +13,7 @@ TEMPLATE = app
 
 QMAKE_CXXFLAGS += -std=c++11
 QMAKE_CXXFLAGS += -Wno-int-to-pointer-cast
-CONFIG += object_parallel_to_source
+#CONFIG += object_parallel_to_source
 
 # The following define makes your compiler emit warnings if you use
 # any feature of Qt which has been marked as deprecated (the exact warnings
@@ -115,7 +115,9 @@ SOURCES += \
     Ui/NumericInputDecimal.cpp \
     Ui/NumericInput.cpp \
     Ui/LetterChooser.cpp \
-    Ui/CoordInput.cpp
+    Ui/CoordInput.cpp \
+    Ui/Battery.cpp \
+    Hardware/VarioPower.cpp
 
 HEADERS += \
         mainui.h \
@@ -196,7 +198,9 @@ HEADERS += \
     Ui/NumericInput.h \
     Ui/NumericInputDecimal.h \
     Ui/LetterChooser.h \
-    Ui/CoordInput.h
+    Ui/CoordInput.h \
+    Ui/Battery.h \
+    Hardware/VarioPower.h
 
 FORMS += \
         mainui.ui \

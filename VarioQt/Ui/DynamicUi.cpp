@@ -11,6 +11,7 @@
 #include "Ui/VarioScale.h"
 #include "Ui/Compass.h"
 #include "Ui/PpgDial.h"
+#include "Ui/Battery.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
 {
@@ -318,6 +319,11 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     {
         el = new PpgDial(descriptor,mParent);
     }
+    if(type == "Battery")
+    {
+        el = new Battery(descriptor,mParent);
+    }
+
 
 
     if(el != nullptr)
