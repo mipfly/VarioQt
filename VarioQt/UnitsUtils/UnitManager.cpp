@@ -288,3 +288,23 @@ float SystemDistance::value()
 {
     return mValue;
 }
+
+SystemCoord::CoordInputFormat SystemCoord::prefferedUnit()
+{
+    QSettings settings;
+    return static_cast<CoordInputFormat>(settings.value("UnitManager/SystemCoord",CoordInputFormat::Decimal).toInt());
+}
+
+void SystemCoord::setPrefferedUnit(SystemCoord::CoordInputFormat unit)
+{
+    QSettings settings;
+    settings.setValue("UnitManager/SystemDistance",unit);
+}
+
+QStringList SystemCoord::unitList()
+{
+    QStringList list;
+    list.append("Decimal");
+    list.append("DMS");
+    return list;
+}

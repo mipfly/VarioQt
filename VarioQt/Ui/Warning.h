@@ -45,8 +45,8 @@ public:
 
 private:
     Ui::Warning *ui;
-    int timeoutSec = 5;
-    bool ignoreFirstGPIO = true;
+    int mTimeoutSec = 5;
+    bool mIgnoreFirstGpio = true;
 
 private slots:
     void timeout();

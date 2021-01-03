@@ -82,13 +82,13 @@ void Warning::setMessage(QString message)
 
 void Warning::setTimeout(int seconds)
 {
-    timeoutSec = seconds;
+    mTimeoutSec = seconds;
 }
 
 void Warning::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
-    QTimer::singleShot(timeoutSec * 1000, this, SLOT(timeout()));
+    QTimer::singleShot(mTimeoutSec * 1000, this, SLOT(timeout()));
     QTimer::singleShot(500, this, SLOT(GPIOActivationTimeout()));
     ApplicationManager::instance().pushNewWidget(this);
 }
@@ -107,14 +107,14 @@ void Warning::timeout()
 
 void Warning::GPIOActivationTimeout()
 {
-    ignoreFirstGPIO = false;
+    mIgnoreFirstGpio = false;
 }
 
 void Warning::gpioPressed(int btn)
 {
     Q_UNUSED ( btn )
-    if(ignoreFirstGPIO)
-        ignoreFirstGPIO = false;
+    if(mIgnoreFirstGpio)
+        mIgnoreFirstGpio = false;
     else
         close();
 }
@@ -122,8 +122,8 @@ void Warning::gpioPressed(int btn)
 void Warning::gpioLongPressed(int btn)
 {
     Q_UNUSED ( btn )
-    if(ignoreFirstGPIO)
-        ignoreFirstGPIO = false;
+    if(mIgnoreFirstGpio)
+        mIgnoreFirstGpio = false;
     else
         close();
 }

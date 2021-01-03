@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>TextInput</class>
+ <widget class="QDialog" name="TextInput">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>240</width>
+    <height>107</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Dialog</string>
+  </property>
+  <widget class="CaptionBox" name="textBox" native="true">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>240</width>
+     <height>50</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="LetterChooser" name="letterChooser" native="true">
+   <property name="geometry">
+    <rect>
+     <x>50</x>
+     <y>60</y>
+     <width>131</width>
+     <height>80</height>
+    </rect>
+   </property>
+  </widget>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>CaptionBox</class>
+   <extends>QWidget</extends>
+   <header>Ui/CaptionBox.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>LetterChooser</class>
+   <extends>QWidget</extends>
+   <header>Ui/LetterChooser.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

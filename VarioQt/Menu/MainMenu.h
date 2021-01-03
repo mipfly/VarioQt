@@ -32,7 +32,8 @@ private:
     {
         Sound,
         Navigation,
-        Task
+        Task,
+        TurnOff
     };
 };
 

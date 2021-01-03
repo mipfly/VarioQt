@@ -89,4 +89,13 @@ private:
     float mValue;
 };
 
+class SystemCoord
+{
+public:
+    enum CoordInputFormat{Decimal,DMS};
+    static CoordInputFormat prefferedUnit();
+    static void setPrefferedUnit(CoordInputFormat unit);
+    static QStringList unitList();
+};
+
 #endif // UNITMANAGER_H

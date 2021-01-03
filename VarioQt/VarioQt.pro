@@ -12,6 +12,8 @@ TARGET = VarioQt
 TEMPLATE = app
 
 QMAKE_CXXFLAGS += -std=c++11
+QMAKE_CXXFLAGS += -Wno-int-to-pointer-cast
+CONFIG += object_parallel_to_source
 
 # The following define makes your compiler emit warnings if you use
 # any feature of Qt which has been marked as deprecated (the exact warnings
@@ -104,7 +106,16 @@ SOURCES += \
     Avionics/PpgManager.cpp \
     Utils/PowerOffManager.cpp \
     Ui/Warning.cpp \
-    Ui/CaptionBox.cpp
+    Ui/CaptionBox.cpp \
+    Ui/ChooseInput.cpp \
+    Ui/LabelBox.cpp \
+    Ui/BorderBox.cpp \
+    Ui/TimeInput.cpp \
+    Ui/TextInput.cpp \
+    Ui/NumericInputDecimal.cpp \
+    Ui/NumericInput.cpp \
+    Ui/LetterChooser.cpp \
+    Ui/CoordInput.cpp
 
 HEADERS += \
         mainui.h \
@@ -176,12 +187,28 @@ HEADERS += \
     Avionics/PpgManager.h \
     Utils/PowerOffManager.h \
     Ui/Warning.h \
-    Ui/CaptionBox.h
+    Ui/CaptionBox.h \
+    Ui/LabelBox.h \
+    Ui/BorderBox.h \
+    Ui/ChooseInput.h \
+    Ui/TimeInput.h \
+    Ui/TextInput.h \
+    Ui/NumericInput.h \
+    Ui/NumericInputDecimal.h \
+    Ui/LetterChooser.h \
+    Ui/CoordInput.h
 
 FORMS += \
         mainui.ui \
     MenuDialog.ui \
     Ui/Warning.ui \
-    Ui/CaptionBox.ui
+    Ui/ChooseInput.ui \
+    Ui/CaptionBox.ui \
+    Ui/TimeInput.ui \
+    Ui/TextInput.ui \
+    Ui/NumericInput.ui \
+    Ui/NumericInputDecimal.ui \
+    Ui/LetterChooser.ui \
+    Ui/CoordInput.ui
 
 unix:!macx: LIBS += -lasound -lcrypto
