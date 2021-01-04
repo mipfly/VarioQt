@@ -12,6 +12,8 @@
 #include "Ui/Compass.h"
 #include "Ui/PpgDial.h"
 #include "Ui/Battery.h"
+#include "Ui/CurrentTimeBox.h"
+#include "Ui/ElapsedTimeBox.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
 {
@@ -292,6 +294,8 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     descriptor.valueHeight = size;
     descriptor.unit = unit;
     descriptor.hideUnit = hideUnit;
+    descriptor.extra1 = extra1;
+    descriptor.extra2 = extra2;
 
     BasicUiElement *el = nullptr;
 
@@ -322,6 +326,14 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     if(type == "Battery")
     {
         el = new Battery(descriptor,mParent);
+    }
+    if(type == "CurrentTimeBox")
+    {
+        el = new CurrentTimeBox(descriptor,mParent);
+    }
+    if(type == "ElapsedTimeBox")
+    {
+        el = new ElapsedTimeBox(descriptor,mParent);
     }
 
 

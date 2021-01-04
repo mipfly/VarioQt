@@ -15,7 +15,7 @@ class VarioSound : public StoppableThread
 public:
     VarioSound(QString varioMixerFile = "soundm/default.txt");
     ~VarioSound();
-    void varioSoundPlayFile(const QString filenameToPlay);
+    void playFile(const QString filenameToPlay);
     void setSilent(bool silent);
 
 public slots:

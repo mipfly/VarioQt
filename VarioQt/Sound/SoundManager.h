@@ -35,6 +35,8 @@ public:
     float tasCompensation() const;
     void setTasCompensation(float tasCompensation);
 
+    void playFile(QString filename);
+
 private:
     explicit SoundManager(QObject *parent = nullptr);
     SoundMixer mSoundMixer;

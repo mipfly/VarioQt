@@ -70,6 +70,16 @@ Coord Aircraft::takeoffCoord() const
     return mTakeoffCoord;
 }
 
+QTime Aircraft::takeoffTime() const
+{
+    return mTakeoffTime;
+}
+
+QTime Aircraft::landTime() const
+{
+    return mLandTime;
+}
+
 void Aircraft::setVerticalSpeed(const Speed &verticalSpeed)
 {
     mVerticalSpeed = verticalSpeed;
@@ -81,4 +91,10 @@ void Aircraft::setVerticalSpeed(const Speed &verticalSpeed)
 void Aircraft::doTakeoff()
 {
     mTakeoffCoord = mCoord;
+    mTakeoffTime = QTime::currentTime();
+}
+
+void Aircraft::doLand()
+{
+    mLandTime = QTime::currentTime();
 }

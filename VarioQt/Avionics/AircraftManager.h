@@ -11,6 +11,7 @@ class AircraftManager : public QObject
     Q_OBJECT
     explicit AircraftManager(QObject *parent = nullptr);
     virtual ~AircraftManager() {}
+    bool mFlying;
 public:
     static AircraftManager & instance()
     {
@@ -20,6 +21,8 @@ public:
     Aircraft aircraft;
     TakeoffDetect takeoffDetect;
     LastLift lastLift;
+
+    bool flying() const;
 
 signals:
 

@@ -2,6 +2,7 @@
 #define AIRCRAFT_H
 
 #include <QObject>
+#include <QTime>
 
 #include "NavigationUtils/Coord.h"
 #include "UnitsUtils/Speed.h"
@@ -22,6 +23,9 @@ public:
     Speed tas() const;
     Speed verticalSpeed() const;
     Coord takeoffCoord() const;
+    QTime takeoffTime() const;
+
+    QTime landTime() const;
 
 private:
     Coord mCoord;
@@ -31,6 +35,8 @@ private:
     Angle mCourse;
     Height mGpsHeight;
     Height mMslHeight;
+    QTime mTakeoffTime;
+    QTime mLandTime;
 signals:
     void coordChanged(Coord coord);
     void speedChanged(Speed speed);
@@ -50,6 +56,7 @@ public slots:
     void setMslHeight(const Height &mslHeight);
     void setVerticalSpeed(const Speed &verticalSpeed);
     void doTakeoff();
+    void doLand();
 };
 
 #endif // AIRCRAFT_H

@@ -90,7 +90,7 @@ void VarioSound::varioSoundInit()
     computeSineWave1Hz(mSquare);
 }
 
-void VarioSound::varioSoundPlayFile(const QString filenameToPlay)
+void VarioSound::playFile(const QString filenameToPlay)
 {
     mFileToPlay = filenameToPlay;
     mPlayFile = 1;

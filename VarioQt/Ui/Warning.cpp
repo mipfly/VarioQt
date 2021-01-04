@@ -24,6 +24,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "Hardware/HardwareManager.h"
 #include "Application/ApplicationManager.h"
+#include "Sound/SoundManager.h"
 
 Warning::Warning(QWidget *parent) :
     QDialog(parent),
@@ -57,7 +58,7 @@ void Warning::showWarningSound(QString caption, QString message, int timeout)
     w->setMessage(message);
     w->setTimeout(timeout);
     w->show();
-#warning    VarioQt::instance().getVarioSound()->varioSoundPlayFile(QSettings().value(Vario::SETTINGS_ONSND, "resources/sounds/bell.wav").toString().toUtf8().data());
+    SoundManager::instance().playFile("bell.wav");
 }
 
 void Warning::showWarningSound(QString caption, QString message, int timeout, QString alarmName)
@@ -67,7 +68,7 @@ void Warning::showWarningSound(QString caption, QString message, int timeout, QS
     w->setMessage(message);
     w->setTimeout(timeout);
     w->show();
-#warning    VarioQt::instance().getVarioSound()->varioSoundPlayFile(QSettings().value(Vario::SETTINGS_ONSND, "resources/sounds/warning.wav resources/sounds/"+alarmName).toString().toUtf8().data());
+    SoundManager::instance().playFile(alarmName);
 }
 
 void Warning::setCaption(QString caption)

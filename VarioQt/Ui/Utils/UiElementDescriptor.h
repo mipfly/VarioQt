@@ -21,6 +21,9 @@ public:
 
     int unitHeight;
     int valueHeight;
+
+    QString extra1;
+    QString extra2;
 };
 
 #endif // UIELEMENTDESCRIPTOR_H

@@ -65,6 +65,11 @@ void SoundManager::setTasCompensation(float tasCompensation)
     settings.setValue("SoundManager/tasCompensation",tasCompensation);
 }
 
+void SoundManager::playFile(QString filename)
+{
+    mVarioSound.playFile("resources/sounds/"+filename);
+}
+
 bool SoundManager::silentOnGround() const
 {
     return mSilentOnGround;

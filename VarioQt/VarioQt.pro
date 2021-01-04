@@ -117,7 +117,10 @@ SOURCES += \
     Ui/LetterChooser.cpp \
     Ui/CoordInput.cpp \
     Ui/Battery.cpp \
-    Hardware/VarioPower.cpp
+    Hardware/VarioPower.cpp \
+    Ui/BasicTimeBox.cpp \
+    Ui/CurrentTimeBox.cpp \
+    Ui/ElapsedTimeBox.cpp
 
 HEADERS += \
         mainui.h \
@@ -200,7 +203,10 @@ HEADERS += \
     Ui/LetterChooser.h \
     Ui/CoordInput.h \
     Ui/Battery.h \
-    Hardware/VarioPower.h
+    Hardware/VarioPower.h \
+    Ui/BasicTimeBox.h \
+    Ui/CurrentTimeBox.h \
+    Ui/ElapsedTimeBox.h
 
 FORMS += \
         mainui.ui \
