@@ -11,7 +11,6 @@ void BluetoothPrometeusInterface::startScan()
 
 BluetoothPrometeusInterface::BluetoothPrometeusInterface(QObject *parent) : QObject(parent)
 {
-    return;
     mDeviceDiscoveryAgent = new QBluetoothDeviceDiscoveryAgent(this);
     mDeviceDiscoveryAgent->setLowEnergyDiscoveryTimeout(5000);
 

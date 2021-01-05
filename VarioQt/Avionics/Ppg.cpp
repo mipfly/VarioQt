@@ -19,8 +19,8 @@ float Ppg::fuelConsumptionLitersPerHour()
 
 Ppg::Ppg(QObject *parent) : QObject(parent)
 {
-    mRpmBuffer.setSize(10);
-    mFuelConsumptionBuffer.setSize(10);
+    mRpmBuffer.setSize(2);
+    mFuelConsumptionBuffer.setSize(2);
 }
 
 int Ppg::rmpAverage()
