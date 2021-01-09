@@ -10,6 +10,7 @@ class Glide : public QObject
 {
     Q_OBJECT
     CircularBuffer mClimbBuffer;
+    CircularBuffer mSpeedBuffer;
     Speed mGndSpeed = 0;
     float mValue;
 public:

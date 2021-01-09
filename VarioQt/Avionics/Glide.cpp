@@ -13,6 +13,7 @@ Glide::Glide(QObject *parent) : QObject(parent)
 void Glide::setAverageSeconds(int seconds)
 {
     mClimbBuffer.setSize(seconds * 10);
+    mSpeedBuffer.setSize(seconds * 10);
 }
 
 void Glide::setSpeed(Speed speed)
@@ -22,13 +23,15 @@ void Glide::setSpeed(Speed speed)
 
 void Glide::setVerticalSpeed(Speed speed)
 {
-    if(speed<0)
+    mClimbBuffer.pushValue(speed.value()*100);
+    mSpeedBuffer.pushValue(mGndSpeed.value()*100);
+
+    if(mClimbBuffer.dataGood() && mSpeedBuffer.dataGood())
     {
-        float glide = mGndSpeed.value()/(-speed.value());
-        mClimbBuffer.pushValue(static_cast<int>(glide*100));
-        if(mClimbBuffer.dataGood())
+        float averageClimb = mClimbBuffer.average();
+        if(averageClimb!=0)
         {
-            mValue = mClimbBuffer.average()/100;
+            mValue = mSpeedBuffer.average() / averageClimb * -1;
             emit glideChanged(mValue);
         }
     }

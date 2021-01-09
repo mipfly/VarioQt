@@ -14,5 +14,8 @@ GlideBox::GlideBox(UiElementDescriptor uiDescriptor,QWidget *parent = nullptr) :
 
 void GlideBox::refreshTimerTick()
 {
-    setValue(QString::number(GlideManager::instance().glide(),'f',1));
+    float glide = GlideManager::instance().glide();
+    if(glide < 100 && glide > 0)
+        setValue(QString::number(glide,'f',1));
+    else setValue("--");
 }
