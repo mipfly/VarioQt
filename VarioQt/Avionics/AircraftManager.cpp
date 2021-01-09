@@ -1,4 +1,5 @@
 #include "AircraftManager.h"
+#include "Ui/Warning.h"
 
 AircraftManager::AircraftManager(QObject *parent) : QObject(parent)
 {
@@ -18,9 +19,11 @@ void AircraftManager::doTakeoff()
 {
     aircraft.doTakeoff();
     mFlying = true;
+    Warning::showWarningSound(tr("INFO"),tr("Takeoff!"),5,"takeoff.wav");
 }
 
 void AircraftManager::doLand()
 {
     mFlying = false;
+    Warning::showWarningSound(tr("INFO"),tr("Landed!"),5,"landed.wav");
 }
