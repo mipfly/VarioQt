@@ -42,6 +42,16 @@ QString IgcHeader::gpsReceiverModel()
     return QString("M8N");
 }
 
+QString IgcHeader::gpsReceiverModelChannels()
+{
+    return QString ("72");
+}
+
+QString IgcHeader::gpsReceiverMaxAltitude()
+{
+    return QString ("5000");
+}
+
 QString IgcHeader::pressureSensorManufacturer()
 {
     return QString("TEConnectivity");
@@ -50,4 +60,9 @@ QString IgcHeader::pressureSensorManufacturer()
 QString IgcHeader::pressureSensorModel()
 {
     return QString("MS5611");
+}
+
+QString IgcHeader::pressureSensorAltitude()
+{
+    return QString("20000");
 }

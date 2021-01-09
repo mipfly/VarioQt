@@ -112,7 +112,7 @@ void NumericInput::gpioPressed(int btn)
 
 void NumericInput::gpioLongPressed(int btn)
 {
-
+    Q_UNUSED (btn)
 }
 
 void NumericInput::setMin(int min)

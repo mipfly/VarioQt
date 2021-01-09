@@ -37,6 +37,11 @@ public:
     LocalServerConnection varioServ;
     LocalServerConnection loggerServ;
 
+    void enableReceive();
+    void disableReceive();
+    void startRec(QString igcName);
+    void stopRec();
+
 signals:
     void gpioPressed(int button);
     void gpioLongPressed(int button);

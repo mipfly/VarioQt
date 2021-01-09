@@ -14,7 +14,7 @@ SoundManager::SoundManager(QObject *parent) : QObject(parent),
     mVarioSound()
 {
     QSettings settings;
-    mVolumePercentage = settings.value("SoundManager/volume",98).toInt();
+    mVolumePercentage = settings.value("SoundManager/volume",20).toInt();
     mSquare = settings.value("SoundManager/square",false).toBool();
     mConfigFile = settings.value("SoundManager/configFile",SoundManagerFiles::defaultFile()).toString();
     mSilentOnGround = settings.value("SoundManager/silentOnGround",true).toBool();

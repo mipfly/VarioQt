@@ -8,6 +8,7 @@
 #include "Avionics/GlideManager.h"
 #include "Hardware/TimeManager.h"
 #include "Sound/SoundManager.h"
+#include "IGC/Igc.h"
 
 HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     btn1(MipFlyOne::GPIO1,1),
@@ -194,6 +195,8 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &TakeoffDetect::landed,
             &SoundManager::instance(),
             &SoundManager::land);
+
+    connectTakeoffSignals();
 }
 
 void HardwareManager::connectTakeoffSignals()
@@ -209,12 +212,46 @@ void HardwareManager::connectTakeoffSignals()
             &HardwareManager::doLand);
 }
 
+void HardwareManager::enableReceive()
+{
+    loggerServ.sendMessage("$CRECEN\r\n");
+    qDebug()<<"$CRECEN\r\n";
+}
+
+void HardwareManager::disableReceive()
+{
+    loggerServ.sendMessage("$CRECDIS\r\n");
+    qDebug()<<"$CRECDIS\r\n";
+}
+
+void HardwareManager::startRec(QString igcName)
+{
+    QString msg = "$STARTREC,"+igcName+"\r\n";
+    loggerServ.sendMessage(msg.toLocal8Bit());
+    qDebug()<<msg;
+}
+
+void HardwareManager::stopRec()
+{
+    loggerServ.sendMessage("$STOPREC\r\n");
+    qDebug()<<"$STOPREC\r\n";
+}
+
 void HardwareManager::doTakeoff()
 {
-    //signal logger to start recording
+#ifdef USE_MIPFLY_LOGGER
+    qDebug()<<"START RECORDING USING MIPFLY_LOGGER";
+    Igc igc;
+    QString igcName = igc.createNewFile();
+    igc.closeFile();
+    startRec(igcName);
+#endif
 }
 
 void HardwareManager::doLand()
 {
-    //signal logger to stop recording
+#ifdef USE_MIPFLY_LOGGER
+    qDebug()<<"STOP RECORDING USING MIPFLY_LOGGER";
+    stopRec();
+#endif
 }

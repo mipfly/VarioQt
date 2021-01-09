@@ -20,6 +20,7 @@ QMAKE_CXXFLAGS += -Wno-int-to-pointer-cast
 # depend on your compiler). Please consult the documentation of the
 # deprecated API in order to know how to port your code away from it.
 DEFINES += QT_DEPRECATED_WARNINGS
+DEFINES += USE_MIPFLY_LOGGER
 
 # You can also make your code fail to compile if you use deprecated APIs.
 # In order to do so, uncomment the following line.
@@ -120,7 +121,8 @@ SOURCES += \
     Hardware/VarioPower.cpp \
     Ui/BasicTimeBox.cpp \
     Ui/CurrentTimeBox.cpp \
-    Ui/ElapsedTimeBox.cpp
+    Ui/ElapsedTimeBox.cpp \
+    IGC/Igc.cpp
 
 HEADERS += \
         mainui.h \
@@ -206,7 +208,8 @@ HEADERS += \
     Hardware/VarioPower.h \
     Ui/BasicTimeBox.h \
     Ui/CurrentTimeBox.h \
-    Ui/ElapsedTimeBox.h
+    Ui/ElapsedTimeBox.h \
+    IGC/Igc.h
 
 FORMS += \
         mainui.ui \

@@ -22,9 +22,15 @@ public:
 
     static QString gpsReceiverModel();
 
+    static QString gpsReceiverModelChannels();
+
+    static QString gpsReceiverMaxAltitude();
+
     static QString pressureSensorManufacturer();
 
     static QString pressureSensorModel();
+
+    static QString pressureSensorAltitude();
 };
 
 #endif // IGCHEADER_H
