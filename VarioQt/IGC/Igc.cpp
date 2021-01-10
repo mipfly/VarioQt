@@ -54,7 +54,7 @@ QString Igc::nameNext()
 QString Igc::createNewFile()
 {
     QString igcFileName = nameNext();
-    mIgcFileHandler.setFileName(igcFileName);
+    mIgcFileHandler.setFileName("flights/"+igcFileName);
     if(!mIgcFileHandler.open(QIODevice::WriteOnly))
     {
         qDebug()<<"Error creating new IGC file!";
