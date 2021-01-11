@@ -104,6 +104,15 @@ void MagicBox::paintEvent(QPaintEvent *event)
     if(mUiElementDescriptor.caption !="")
     {
         painter.fillRect(0,0, width() - 1, 14, QColor("black"));
+
+        QPainterPath path;
+        path.moveTo(0,0);
+        path.lineTo(0,12);
+        path.lineTo(4,0);
+        path.lineTo(0,0);
+
+        painter.fillPath(path,QColor("white"));
+
         painter.setPen(QPen(QColor("white")));
         PixelStr::drawStr(width()/2, 0, mUiElementDescriptor.caption, 14, painter, Qt::AlignHCenter);
         captionHeight = 14;
