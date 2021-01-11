@@ -125,7 +125,10 @@ SOURCES += \
     IGC/Igc.cpp \
     Ui/TakeoffHeightDifferenceBox.cpp \
     Ui/ThermalDistanceBox.cpp \
-    Ui/TakeoffDistanceBox.cpp
+    Ui/TakeoffDistanceBox.cpp \
+    NavigationUtils/Elevation.cpp \
+    NavigationUtils/ElevationManager.cpp \
+    Ui/AglHeightBox.cpp
 
 HEADERS += \
         mainui.h \
@@ -215,7 +218,10 @@ HEADERS += \
     IGC/Igc.h \
     Ui/TakeoffHeightDifferenceBox.h \
     Ui/ThermalDistanceBox.h \
-    Ui/TakeoffDistanceBox.h
+    Ui/TakeoffDistanceBox.h \
+    NavigationUtils/Elevation.h \
+    NavigationUtils/ElevationManager.h \
+    Ui/AglHeightBox.h
 
 FORMS += \
         mainui.ui \

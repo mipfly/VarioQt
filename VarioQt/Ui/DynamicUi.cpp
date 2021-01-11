@@ -17,6 +17,7 @@
 #include "Ui/TakeoffHeightDifferenceBox.h"
 #include "Ui/ThermalDistanceBox.h"
 #include "Ui/TakeoffDistanceBox.h"
+#include "Ui/AglHeightBox.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
 {
@@ -349,6 +350,10 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     if(type == "TakeoffDistanceBox" || type == "LblDistStart")
     {
         el = new TakeoffDistanceBox(descriptor,mParent);
+    }
+    if(type == "AglHeightBox" || type == "CBoxAGL")
+    {
+        el = new AglHeightBox(descriptor,mParent);
     }
 
 
