@@ -8,6 +8,7 @@
 #include "Ui/GndSpeedBox.h"
 #include "Ui/GlideBox.h"
 #include "Ui/GpsHeightBox.h"
+#include "Ui/MslHeightBox.h"
 #include "Ui/VarioScale.h"
 #include "Ui/Compass.h"
 #include "Ui/PpgDial.h"
@@ -322,6 +323,10 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     if(type == "BoxAltitude" || type == "GpsHeightBox")
     {
         el = new GpsHeightBox(descriptor,mParent);
+    }
+    if(type == "MslHeightBox")
+    {
+        el = new MslHeightBox(descriptor,mParent);
     }
     if(type == "PpgDial")
     {

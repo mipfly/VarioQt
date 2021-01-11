@@ -144,6 +144,12 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             );
 
     connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::varioMslHeightChanged,
+            &AircraftManager::instance().aircraft,
+            &Aircraft::setMslHeight
+            );
+
+    connect(&NmeaParserManager::instance().parser,
             &NmeaParser::varioVerticalSpeedChanged,
             &VarioAverageManager::instance(),
             &VarioAverageManager::pushValue

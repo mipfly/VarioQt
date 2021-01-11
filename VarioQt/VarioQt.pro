@@ -128,7 +128,8 @@ SOURCES += \
     Ui/TakeoffDistanceBox.cpp \
     NavigationUtils/Elevation.cpp \
     NavigationUtils/ElevationManager.cpp \
-    Ui/AglHeightBox.cpp
+    Ui/AglHeightBox.cpp \
+    Ui/MslHeightBox.cpp
 
 HEADERS += \
         mainui.h \
@@ -221,7 +222,8 @@ HEADERS += \
     Ui/TakeoffDistanceBox.h \
     NavigationUtils/Elevation.h \
     NavigationUtils/ElevationManager.h \
-    Ui/AglHeightBox.h
+    Ui/AglHeightBox.h \
+    Ui/MslHeightBox.h
 
 FORMS += \
         mainui.ui \
