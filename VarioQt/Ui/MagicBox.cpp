@@ -101,33 +101,44 @@ void MagicBox::paintEvent(QPaintEvent *event)
     int captionHeight = 0;
     int unitStrWidth = 0;
 
+    bool whiteCaption = mUiElementDescriptor.extra2=="wc";
+    QPen blackPen(QColor("black"));
+    QPen whitePen(QColor("white"));
+
     if(mUiElementDescriptor.caption !="")
     {
-        painter.fillRect(0,0, width() - 1, 14, QColor("black"));
+        if(!whiteCaption)painter.fillRect(0,0, width() - 1, 14, QColor("black"));
 
-        QPainterPath path;
-        path.moveTo(0,0);
-        path.lineTo(0,12);
-        path.lineTo(4,0);
-        path.lineTo(0,0);
-
-        painter.fillPath(path,QColor("white"));
-
-        painter.setPen(QPen(QColor("white")));
-        PixelStr::drawStr(width()/2, 0, mUiElementDescriptor.caption, 14, painter, Qt::AlignHCenter);
+        if(whiteCaption)
+            painter.setPen(blackPen);
+        else
+            painter.setPen(whitePen);
+        PixelStr::drawStr(2, 0, mUiElementDescriptor.caption, 14, painter, Qt::AlignLeft);
         captionHeight = 14;
     }
-    painter.setPen(QPen(QColor("black")));
+    painter.setPen(blackPen);
 
     if(mUiElementDescriptor.unit != "" && !mUiElementDescriptor.hideUnit)
     {
-        int un_y = (height() + captionHeight - mUiElementDescriptor.unitHeight) / 2;
+        if(mUiElementDescriptor.caption!="")
+        {
+            if(whiteCaption)
+                painter.setPen(blackPen);
+            else
+                painter.setPen(whitePen);
+            PixelStr::drawStr(width()-1, 0, mUiElementDescriptor.unit, 14, painter, Qt::AlignRight);
+        }
+        else
+        {
+            int un_y = (height() + captionHeight - mUiElementDescriptor.unitHeight) / 2;
 
-        unitStrWidth = PixelStr::strWidth(mUiElementDescriptor.unit,mUiElementDescriptor.unitHeight);
-        int un_x = width() - unitStrWidth - 3;
-        PixelStr::drawStr(un_x, un_y, mUiElementDescriptor.unit, mUiElementDescriptor.unitHeight, painter);
+            unitStrWidth = PixelStr::strWidth(mUiElementDescriptor.unit,mUiElementDescriptor.unitHeight);
+            int un_x = width() - unitStrWidth - 3;
+            PixelStr::drawStr(un_x, un_y, mUiElementDescriptor.unit, mUiElementDescriptor.unitHeight, painter);
+        }
+
     }
-
+    painter.setPen(blackPen);
     int y = (height() + captionHeight - mUiElementDescriptor.valueHeight) / 2;
     int x = width()-unitStrWidth - 6;
     PixelStr::drawStr(x, y, mValue, mUiElementDescriptor.valueHeight, painter, Qt::AlignRight);
