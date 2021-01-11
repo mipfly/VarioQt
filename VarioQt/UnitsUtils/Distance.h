@@ -7,6 +7,7 @@ class Distance : public BaseUnit
 {
 public:
     Distance();
+    Distance(const BaseUnit& b) : BaseUnit(b){}
 
     static Distance fromKiloMeters(float distanceKiloMeters);
     static Distance fromMeters(float distanceMeters);

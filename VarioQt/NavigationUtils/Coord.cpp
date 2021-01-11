@@ -41,7 +41,7 @@ double haversineMeters(const double lat1,const double long1,const double lat2,co
     double c = 2 * atan2(sqrt(a), sqrt(1-a));
     double d = 6367 * c;
 
-    return d;
+    return d*1000;
 }
 
 double vincentyMeters(double lat1, double long1, double lat2, double long2)

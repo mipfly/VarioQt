@@ -122,7 +122,10 @@ SOURCES += \
     Ui/BasicTimeBox.cpp \
     Ui/CurrentTimeBox.cpp \
     Ui/ElapsedTimeBox.cpp \
-    IGC/Igc.cpp
+    IGC/Igc.cpp \
+    Ui/TakeoffHeightDifferenceBox.cpp \
+    Ui/ThermalDistanceBox.cpp \
+    Ui/TakeoffDistanceBox.cpp
 
 HEADERS += \
         mainui.h \
@@ -209,7 +212,10 @@ HEADERS += \
     Ui/BasicTimeBox.h \
     Ui/CurrentTimeBox.h \
     Ui/ElapsedTimeBox.h \
-    IGC/Igc.h
+    IGC/Igc.h \
+    Ui/TakeoffHeightDifferenceBox.h \
+    Ui/ThermalDistanceBox.h \
+    Ui/TakeoffDistanceBox.h
 
 FORMS += \
         mainui.ui \

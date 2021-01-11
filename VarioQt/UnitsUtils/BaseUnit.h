@@ -11,6 +11,7 @@ public:
     void setValue(float value);
 
     friend BaseUnit operator+(const BaseUnit &u1, const BaseUnit &u2);
+    friend BaseUnit operator-(const BaseUnit &u1, const BaseUnit &u2);
     friend bool operator>(const BaseUnit &u1, const BaseUnit &u2);
     friend bool operator>=(const BaseUnit &u1, const BaseUnit &u2);
     friend bool operator<(const BaseUnit &u1, const BaseUnit &u2);

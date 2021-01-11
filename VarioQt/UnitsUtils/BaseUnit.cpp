@@ -14,7 +14,6 @@ void BaseUnit::setValue(float value)
 {
     mValue = value;
 }
-
 bool operator>(const BaseUnit &u1, const BaseUnit &u2)
 {
     return u1.mValue>u2.mValue;
@@ -34,4 +33,8 @@ bool operator<=(const BaseUnit &u1, const BaseUnit &u2)
 BaseUnit operator+(const BaseUnit &u1, const BaseUnit &u2)
 {
     return BaseUnit(u1.mValue+u2.mValue);
+}
+BaseUnit operator-(const BaseUnit &u1, const BaseUnit &u2)
+{
+    return BaseUnit(u1.mValue-u2.mValue);
 }

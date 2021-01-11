@@ -80,6 +80,11 @@ QTime Aircraft::landTime() const
     return mLandTime;
 }
 
+Height Aircraft::takeoffHeight() const
+{
+    return mTakeoffHeight;
+}
+
 void Aircraft::setVerticalSpeed(const Speed &verticalSpeed)
 {
     mVerticalSpeed = verticalSpeed;
@@ -92,6 +97,7 @@ void Aircraft::doTakeoff()
 {
     mTakeoffCoord = mCoord;
     mTakeoffTime = QTime::currentTime();
+    mTakeoffHeight = mGpsHeight;
 }
 
 void Aircraft::doLand()

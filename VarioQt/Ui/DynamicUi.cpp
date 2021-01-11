@@ -14,6 +14,9 @@
 #include "Ui/Battery.h"
 #include "Ui/CurrentTimeBox.h"
 #include "Ui/ElapsedTimeBox.h"
+#include "Ui/TakeoffHeightDifferenceBox.h"
+#include "Ui/ThermalDistanceBox.h"
+#include "Ui/TakeoffDistanceBox.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
 {
@@ -334,6 +337,18 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     if(type == "ElapsedTimeBox")
     {
         el = new ElapsedTimeBox(descriptor,mParent);
+    }
+    if(type == "TakeoffHeightDifferenceBox" || type == "CBoxHDiff")
+    {
+        el = new TakeoffHeightDifferenceBox(descriptor,mParent);
+    }
+    if(type == "ThermalDistanceBox" || type == "LblDistThermal")
+    {
+        el = new ThermalDistanceBox(descriptor,mParent);
+    }
+    if(type == "TakeoffDistanceBox" || type == "LblDistStart")
+    {
+        el = new TakeoffDistanceBox(descriptor,mParent);
     }
 
 
