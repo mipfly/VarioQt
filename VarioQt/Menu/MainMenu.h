@@ -28,6 +28,7 @@ protected:
 private:
     const MenuDialog &menuDialog;
 
+private:
     enum
     {
         Sound,

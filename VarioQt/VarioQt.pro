@@ -129,7 +129,8 @@ SOURCES += \
     NavigationUtils/Elevation.cpp \
     NavigationUtils/ElevationManager.cpp \
     Ui/AglHeightBox.cpp \
-    Ui/MslHeightBox.cpp
+    Ui/MslHeightBox.cpp \
+    Menu/Sound/SoundMenu.cpp
 
 HEADERS += \
         mainui.h \
@@ -223,7 +224,8 @@ HEADERS += \
     NavigationUtils/Elevation.h \
     NavigationUtils/ElevationManager.h \
     Ui/AglHeightBox.h \
-    Ui/MslHeightBox.h
+    Ui/MslHeightBox.h \
+    Menu/Sound/SoundMenu.h
 
 FORMS += \
         mainui.ui \

@@ -2,6 +2,7 @@
 #include "Utils/PowerOffManager.h"
 #include "Ui/ChooseInput.h"
 #include "Ui/Warning.h"
+#include "Menu/Sound/SoundMenu.h"
 
 MainMenu::MainMenu(const MenuDialog &menuDialog,
                    MenuListModel *parentMenu,
@@ -21,13 +22,13 @@ const QString MainMenu::captionForIndex(int index) const
     switch(index)
     {
     case Sound:
-        return QString(tr("SOUND"));
+        return QString(tr("Sound"));
     case Navigation:
-        return QString(tr("NAVIGATION/MAPS"));
+        return QString(tr("Navigation Maps"));
     case Task:
-        return QString(tr("NAVIGATION/TASK"));
+        return QString(tr("Navigation Task"));
     case TurnOff:
-        return QString(tr("TURN OFF"));
+        return QString(tr("Turn Off"));
     default:
         return QString();
     }
@@ -51,8 +52,12 @@ void MainMenu::before(MenuDialog &menuDialog)
 
 MenuListModel* MainMenu::modelForIndex(int index)
 {
-    Q_UNUSED (index)
-    return nullptr;
+    switch (index) {
+    case Sound:
+        return new SoundMenu(this);
+    default:
+        return nullptr;
+    }
 }
 
 const QString MainMenu::descAtIndex(int index) const
