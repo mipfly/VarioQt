@@ -20,10 +20,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <iostream>
 
-#include <QSettings>
-#include <QDebug>
-
-
 SoundMixer::SoundMixer(const char *name)
 {
     snd_mixer_open(&mHandle, 0);
