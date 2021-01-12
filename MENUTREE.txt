@@ -1,0 +1,71 @@
+====================================================================================================
+-Sound		-Volume
+		-Mixer		-GetMixer
+				-List<Mixer>
+		-Volume A./kmh-[X]
+		-Silent On Ground-[On/Off]
+		-Square-[On/Off]
+		-Back
+====================================================================================================
+-Navigation Maps
+====================================================================================================
+-Navigation Task-Info		-Pilot Name
+				-Glider Name
+				-Competition
+		-Waypoints	-Add Wp.
+				-Clear All Wpts.
+				-Save Wp. List
+				-Load Wp. List
+				-Back
+				-List<Waypoints>
+		-Task		-[[[TBD]]]
+		-Import Task	-[[[TBD]]]
+		-Task Info
+		-Back
+====================================================================================================
+-General	-User Interface	-Get Ui
+				-List<Ui>
+		-Connectivity	-GPS Info
+				-Mass Storage
+				-Bluetooth	-Visible [On/Off]
+						-Scan [On/Off]
+						-Back
+						-List<Bluetooth Devices>	-Pair
+										-Connect
+										-Remove
+										-Set Remote
+										-Back
+				-Remote		-Remove remote
+						-Key:Left/Up etc...
+						-Back
+				-WiFi		-[[[TBD]]]
+				-Account
+				-Live-[On/Off]
+				-Activate tty
+				-Telemetry	-GPSPostscale-[X]
+						-VarioPostscale-[X]
+						-Back
+				-Submit C.R.
+		-Localization	-Set Timezone	-Back
+						-List <Timezone>
+				-Language	-List <Language>
+						-Back
+				-Input Units	-Speed [unit]
+						-VSpeed [unit]
+						-Dist. [Unit]
+						-Height [Unit]
+						-Back
+		-Bootload	-Flash std.
+				-Flash instant
+				-Back
+		-Update
+====================================================================================================
+-Flights	-Back
+		-List<Flights>
+====================================================================================================
+-Avionics
+====================================================================================================
+-About
+====================================================================================================
+-Turn Off
+
