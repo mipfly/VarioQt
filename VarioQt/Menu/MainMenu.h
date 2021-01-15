@@ -32,6 +32,7 @@ private:
     enum
     {
         Sound,
+        General,
         Navigation,
         Task,
         TurnOff

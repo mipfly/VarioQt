@@ -3,6 +3,7 @@
 #include "Ui/ChooseInput.h"
 #include "Ui/Warning.h"
 #include "Menu/Sound/SoundMenu.h"
+#include "Menu/General/GeneralMenu.h"
 
 MainMenu::MainMenu(const MenuDialog &menuDialog,
                    MenuListModel *parentMenu,
@@ -14,7 +15,7 @@ MainMenu::MainMenu(const MenuDialog &menuDialog,
 int MainMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 4;
+    return 5;
 }
 
 const QString MainMenu::captionForIndex(int index) const
@@ -23,6 +24,8 @@ const QString MainMenu::captionForIndex(int index) const
     {
     case Sound:
         return QString(tr("Sound"));
+    case General:
+        return QString(tr("General"));
     case Navigation:
         return QString(tr("Navigation Maps"));
     case Task:
@@ -55,6 +58,8 @@ MenuListModel* MainMenu::modelForIndex(int index)
     switch (index) {
     case Sound:
         return new SoundMenu(this);
+    case General:
+        return new GeneralMenu(this);
     default:
         return nullptr;
     }
@@ -65,6 +70,8 @@ const QString MainMenu::descAtIndex(int index) const
     switch(index) {
     case Sound:
         return QString(tr("Sound options"));
+    case General:
+        return QString(tr("General, connectivity and reports options"));
     case Navigation:
         return QString(tr("Maps and navigation options"));
     case Task:
@@ -94,18 +101,17 @@ void MainMenu::execAtIndex(int index, MenuDialog &menuDialog)
         if(ci->choice()==1)
         {
 #ifndef __ARMEL__
-        PowerOffManager *p = new PowerOffManager();
-        p->exitProgram();
-        Warning::showWarning(tr("INFO"), tr("Exiting"), 5);
+            PowerOffManager *p = new PowerOffManager();
+            p->exitProgram();
+            Warning::showWarning(tr("INFO"), tr("Exiting"), 5);
 #else
-        PowerOffManager *p = new PowerOffManager();
-        p->powerOff();
-        //workarround for shutdown not happening bug.
-        system("shutdown -P 2");
-        Warning::showWarning(tr("INFO"), tr("Powering Off!"), 5);
+            PowerOffManager *p = new PowerOffManager();
+            p->powerOff();
+            //workarround for shutdown not happening bug.
+            system("shutdown -P 2");
+            Warning::showWarning(tr("INFO"), tr("Powering Off!"), 5);
 #endif
         }
-
         break;
     }
     default:

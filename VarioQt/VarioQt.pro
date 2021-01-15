@@ -130,7 +130,12 @@ SOURCES += \
     NavigationUtils/ElevationManager.cpp \
     Ui/AglHeightBox.cpp \
     Ui/MslHeightBox.cpp \
-    Menu/Sound/SoundMenu.cpp
+    Menu/Sound/SoundMenu.cpp \
+    Connectivity/Updater.cpp \
+    Connectivity/NetUtils.cpp \
+    Menu/General/GeneralMenu.cpp \
+    Menu/General/ConnectivityMenu.cpp \
+    Connectivity/AccountConnectionManager.cpp
 
 HEADERS += \
         mainui.h \
@@ -225,7 +230,12 @@ HEADERS += \
     NavigationUtils/ElevationManager.h \
     Ui/AglHeightBox.h \
     Ui/MslHeightBox.h \
-    Menu/Sound/SoundMenu.h
+    Menu/Sound/SoundMenu.h \
+    Connectivity/Updater.h \
+    Connectivity/NetUtils.h \
+    Menu/General/GeneralMenu.h \
+    Menu/General/ConnectivityMenu.h \
+    Connectivity/AccountConnectionManager.h
 
 FORMS += \
         mainui.ui \
