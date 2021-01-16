@@ -135,7 +135,8 @@ SOURCES += \
     Connectivity/NetUtils.cpp \
     Menu/General/GeneralMenu.cpp \
     Menu/General/ConnectivityMenu.cpp \
-    Connectivity/AccountConnectionManager.cpp
+    Connectivity/AccountConnectionManager.cpp \
+    Menu/Sound/MixerSelectMenu.cpp
 
 HEADERS += \
         mainui.h \
@@ -235,7 +236,8 @@ HEADERS += \
     Connectivity/NetUtils.h \
     Menu/General/GeneralMenu.h \
     Menu/General/ConnectivityMenu.h \
-    Connectivity/AccountConnectionManager.h
+    Connectivity/AccountConnectionManager.h \
+    Menu/Sound/MixerSelectMenu.h
 
 FORMS += \
         mainui.ui \

@@ -1,6 +1,7 @@
 #include "SoundMenu.h"
 #include "Sound/SoundManager.h"
 #include "Ui/NumericInput.h"
+#include "MixerSelectMenu.h"
 
 SoundMenu::SoundMenu(MenuListModel *parentMenu,
                    QObject *parent)
@@ -125,7 +126,7 @@ MenuListModel *SoundMenu::modelForIndex(int index)
 {
     switch (index) {
     case Mixer:
-        return nullptr;
+        return new MixerSelectMenu(this);
     default:
         return nullptr;
     }
