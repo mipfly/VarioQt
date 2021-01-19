@@ -19,6 +19,11 @@ public:
 private:
     Ui::MainWebBuilderWindow *ui;
     MagicBox *mb;
+    void mouseMoveEvent(QMouseEvent *event);
+    void mousePressEvent(QMouseEvent *event);
+
+    QWidget *actionWidget = nullptr;
+    void mouseReleaseEvent(QMouseEvent *event);
 };
 
 #endif // MAINWEBBUILDERWINDOW_H
