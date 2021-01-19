@@ -23,7 +23,17 @@ private:
     void mousePressEvent(QMouseEvent *event);
 
     QWidget *actionWidget = nullptr;
+    QPoint dragOffset;
+    QPoint lastGood;
+
+    QList<QWidget*> widgetList;
     void mouseReleaseEvent(QMouseEvent *event);
+    bool colides(QWidget *actionWidget, QPoint targetPoint);
+    bool colidesLeft(QWidget *actionWidget, QPoint targetPoint);
+    bool colidesTop(QWidget *actionWidget, QPoint targetPoint);
+    bool colidesRight(QWidget *actionWidget, QPoint targetPoint);
+    bool colidesBottom(QWidget *actionWidget, QPoint targetPoint);
+    bool colidesWidget(QWidget *actionWidget, QPoint targetPoint);
 };
 
 #endif // MAINWEBBUILDERWINDOW_H

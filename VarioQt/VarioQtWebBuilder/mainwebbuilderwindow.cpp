@@ -10,6 +10,11 @@ MainWebBuilderWindow::MainWebBuilderWindow(QWidget *parent) :
 {
     ui->setupUi(this);
 
+    QPalette pal = ui->screen->palette();
+    pal.setColor(QPalette::Background, Qt::lightGray);
+    ui->screen->setAutoFillBackground(true);
+    ui->screen->setPalette(pal);
+
     UiElementDescriptor desc;
     desc.possition = QPoint(0,0);
     desc.height = 50;
@@ -19,7 +24,7 @@ MainWebBuilderWindow::MainWebBuilderWindow(QWidget *parent) :
     mb = new MagicBox(desc,ui->screen);
     mb->setValue("1000");
     mb->setUnit("m");
-
+    widgetList.append((QWidget*)mb);
 
     desc.possition = QPoint(120,0);
     desc.height = 50;
@@ -29,6 +34,17 @@ MainWebBuilderWindow::MainWebBuilderWindow(QWidget *parent) :
     mb = new MagicBox(desc,ui->screen);
     mb->setValue("1000");
     mb->setUnit("m");
+    widgetList.append((QWidget*)mb);
+
+    desc.possition = QPoint(120,50);
+    desc.height = 50;
+    desc.with = 120;
+    desc.caption = "Test";
+    desc.valueHeight = 22;
+    mb = new MagicBox(desc,ui->screen);
+    mb->setValue("1000");
+    mb->setUnit("m");
+    widgetList.append((QWidget*)mb);
 }
 
 MainWebBuilderWindow::~MainWebBuilderWindow()
@@ -36,9 +52,58 @@ MainWebBuilderWindow::~MainWebBuilderWindow()
     delete ui;
 }
 
+bool MainWebBuilderWindow::colides(QWidget * actionWidget, QPoint targetPoint)
+{
+    //first check if we are not outside of parent window
+    if(colidesLeft(actionWidget,targetPoint))return true;
+    if(colidesRight(actionWidget,targetPoint))return true;
+    if(colidesTop(actionWidget,targetPoint))return true;
+    if(colidesBottom(actionWidget,targetPoint))return true;
+    return false;
+}
+
+bool MainWebBuilderWindow::colidesWidget(QWidget * actionWidget, QPoint targetPoint)
+{
+    //w is rect 1
+    //actiomWidget is rect 2 possitioned at targetPoint
+    foreach (QWidget *w, widgetList) {
+        if(w!=actionWidget)
+        {
+            if(     w->x()<targetPoint.x() + actionWidget->width() &&
+                    w->x()+w->width() > targetPoint.x() &&
+                    w->y() < targetPoint.y() + actionWidget->height() &&
+                    w->y() + w->height() > targetPoint.y()
+                    )return true;
+        }
+    }
+    return false;
+}
+
+bool MainWebBuilderWindow::colidesLeft(QWidget * actionWidget, QPoint targetPoint)
+{
+    if(targetPoint.x()<0)return true;
+}
+
+bool MainWebBuilderWindow::colidesRight(QWidget * actionWidget, QPoint targetPoint)
+{
+    if(targetPoint.x()+actionWidget->width()>ui->screen->width())return true;
+}
+
+bool MainWebBuilderWindow::colidesTop(QWidget * actionWidget, QPoint targetPoint)
+{
+    if(targetPoint.y()<0)return true;
+}
+
+bool MainWebBuilderWindow::colidesBottom(QWidget * actionWidget, QPoint targetPoint)
+{
+    if(targetPoint.y()+actionWidget->height()>ui->screen->height())return true;
+}
+
 void MainWebBuilderWindow::mousePressEvent(QMouseEvent *event){
     //qDebug() << event->pos() - ui->screen->pos();
     actionWidget = childAt(event->pos());
+    dragOffset = event->pos() - ui->screen->pos() - actionWidget->pos();
+    lastGood = actionWidget->pos();
 }
 
 void MainWebBuilderWindow::mouseReleaseEvent(QMouseEvent *event){
@@ -49,6 +114,40 @@ void MainWebBuilderWindow::mouseReleaseEvent(QMouseEvent *event){
 void MainWebBuilderWindow::mouseMoveEvent(QMouseEvent *event){
     if(actionWidget!=nullptr)
     {
-        actionWidget->move(event->pos() - ui->screen->pos());
+        QPoint targetPos = event->pos() - ui->screen->pos() - dragOffset;
+        if(!colides(actionWidget,targetPos) && ! colidesWidget(actionWidget,targetPos))
+        {
+            actionWidget->move(event->pos() - ui->screen->pos() - dragOffset);
+            lastGood = actionWidget->pos();
+        }
+        else
+        {
+
+            do
+            {
+                if(colidesLeft(actionWidget,targetPos))targetPos+=QPoint(1,0);
+                if(colidesRight(actionWidget,targetPos))targetPos-=QPoint(1,0);
+                if(colidesTop(actionWidget,targetPos))targetPos+=QPoint(0,1);
+                if(colidesBottom(actionWidget,targetPos))targetPos-=QPoint(0,1);
+            }while(colides(actionWidget,targetPos));
+            if(!colidesWidget(actionWidget,targetPos))
+            {
+                actionWidget->move(targetPos);
+                lastGood = actionWidget->pos();
+            }
+            else
+            {
+                do
+                {
+                    if(targetPos.x()>lastGood.x())targetPos-=QPoint(1,0);
+                    if(targetPos.x()<lastGood.x())targetPos+=QPoint(1,0);
+                    if(targetPos.y()>lastGood.y())targetPos-=QPoint(0,1);
+                    if(targetPos.y()<lastGood.y())targetPos+=QPoint(0,1);
+                }while(colidesWidget(actionWidget,targetPos));
+                actionWidget->move(targetPos);
+                lastGood = actionWidget->pos();
+            }
+
+        }
     }
 }
