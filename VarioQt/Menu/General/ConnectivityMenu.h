@@ -25,6 +25,7 @@ protected:
     const QString captionForIndex(int index) const Q_DECL_OVERRIDE;
     enum
     {
+        Bluetooth,
         Account,
         MenuBack
     };

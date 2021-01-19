@@ -1,4 +1,5 @@
 #include "ConnectivityMenu.h"
+#include "BluetoothMenu.h"
 
 #include "Ui/Warning.h"
 #include "Ui/NumericInputDecimal.h"
@@ -19,12 +20,14 @@ void ConnectivityMenu::before(MenuDialog &menuDialog)
 int ConnectivityMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 2;
+    return 3;
 }
 
 const QString ConnectivityMenu::captionForIndex(int index) const
 {
     switch (index) {
+    case Bluetooth:
+        return QString(tr("Bluetooth"));
     case Account:
         return QString(tr("Accout"));
     case MenuBack:
@@ -39,6 +42,8 @@ MenuListModel::MenuType ConnectivityMenu::typeForIndex(int index) const
     switch (index) {
     case MenuBack:
         return Back;
+    case Bluetooth:
+        return List;
     default:
         return Choice;
     }
@@ -66,6 +71,8 @@ void ConnectivityMenu::execAtIndex(int index, MenuDialog &menuDialog)
 MenuListModel *ConnectivityMenu::modelForIndex(int index)
 {
     switch (index) {
+    case Bluetooth:
+        return new BluetoothMenu(this);
     default:
         return nullptr;
     }
@@ -76,6 +83,8 @@ const QString ConnectivityMenu::descAtIndex(int index) const
     switch (index) {
     case Account:
         return QString(tr("Connect MipFly account to device to share flights, user interfaces, sound profiles, live tracking and other"));
+    case Bluetooth:
+        return QString(tr("Connect and manage Bluetooth capable devices"));
     default:
         return QString();
     }

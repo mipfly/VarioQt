@@ -24,12 +24,12 @@ public:
 protected:
     const QString captionForIndex(int index) const Q_DECL_OVERRIDE;
 
-    AccountConnectionManager accountConnectionManager;
-    Updater updateManager;
-    QStringList mixers;
-    int generalMenuAction = 0;
-    int marquee = 0;
-    QTimer timer;
+    AccountConnectionManager mAccountConnectionManager;
+    Updater mUpdater;
+    QStringList mMixers;
+    int mGeneralMenuAction = 0;
+    int mMarquee = 0;
+    QTimer mTimer;
 
     enum MixerMenuSelectActions
     {

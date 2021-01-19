@@ -11,6 +11,7 @@ void BluetoothPrometeusInterface::startScan()
 
 BluetoothPrometeusInterface::BluetoothPrometeusInterface(QObject *parent) : QObject(parent)
 {
+    return;
     mDeviceDiscoveryAgent = new QBluetoothDeviceDiscoveryAgent(this);
     mDeviceDiscoveryAgent->setLowEnergyDiscoveryTimeout(5000);
 
@@ -33,8 +34,6 @@ bool BluetoothPrometeusInterface::connected()
 
 void BluetoothPrometeusInterface::addDevice(const QBluetoothDeviceInfo &device)
 {
-    //"{0000ffe0-0000-1000-8000-00805f9b34fb}" BT-TX
-    //"{}"
     qDebug()<<device.name();
     if(device.name()=="Prometeus")
     {

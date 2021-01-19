@@ -136,7 +136,10 @@ SOURCES += \
     Menu/General/GeneralMenu.cpp \
     Menu/General/ConnectivityMenu.cpp \
     Connectivity/AccountConnectionManager.cpp \
-    Menu/Sound/MixerSelectMenu.cpp
+    Menu/Sound/MixerSelectMenu.cpp \
+    Menu/General/BluetoothMenu.cpp \
+    Menu/General/BluetoothDeviceMenu.cpp \
+    Hardware/BTUtil.cpp
 
 HEADERS += \
         mainui.h \
@@ -237,7 +240,10 @@ HEADERS += \
     Menu/General/GeneralMenu.h \
     Menu/General/ConnectivityMenu.h \
     Connectivity/AccountConnectionManager.h \
-    Menu/Sound/MixerSelectMenu.h
+    Menu/Sound/MixerSelectMenu.h \
+    Menu/General/BluetoothMenu.h \
+    Menu/General/BluetoothDeviceMenu.h \
+    Hardware/BTUtil.h
 
 FORMS += \
         mainui.ui \
