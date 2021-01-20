@@ -26,6 +26,8 @@ private:
     QPoint dragOffset;
     QPoint lastGood;
 
+    QList<int> snapX,snapY;
+
     QList<QWidget*> widgetList;
     void mouseReleaseEvent(QMouseEvent *event);
     bool colides(QWidget *actionWidget, QPoint targetPoint);
@@ -34,6 +36,8 @@ private:
     bool colidesRight(QWidget *actionWidget, QPoint targetPoint);
     bool colidesBottom(QWidget *actionWidget, QPoint targetPoint);
     bool colidesWidget(QWidget *actionWidget, QPoint targetPoint);
+    void addToUniqueList(QList<int> &list, int item);
+    void computeGridLists(QWidget *actionWidget);
 };
 
 #endif // MAINWEBBUILDERWINDOW_H

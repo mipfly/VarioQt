@@ -18,7 +18,7 @@ MainWebBuilderWindow::MainWebBuilderWindow(QWidget *parent) :
     UiElementDescriptor desc;
     desc.possition = QPoint(0,0);
     desc.height = 50;
-    desc.with = 120;
+    desc.with = 80;
     desc.caption = "Test";
     desc.valueHeight = 22;
     mb = new MagicBox(desc,ui->screen);
@@ -28,7 +28,7 @@ MainWebBuilderWindow::MainWebBuilderWindow(QWidget *parent) :
 
     desc.possition = QPoint(120,0);
     desc.height = 50;
-    desc.with = 120;
+    desc.with = 80;
     desc.caption = "Test";
     desc.valueHeight = 22;
     mb = new MagicBox(desc,ui->screen);
@@ -38,7 +38,37 @@ MainWebBuilderWindow::MainWebBuilderWindow(QWidget *parent) :
 
     desc.possition = QPoint(120,50);
     desc.height = 50;
-    desc.with = 120;
+    desc.with = 80;
+    desc.caption = "Test";
+    desc.valueHeight = 22;
+    mb = new MagicBox(desc,ui->screen);
+    mb->setValue("1000");
+    mb->setUnit("m");
+    widgetList.append((QWidget*)mb);
+
+    desc.possition = QPoint(120,50);
+    desc.height = 50;
+    desc.with = 80;
+    desc.caption = "Test";
+    desc.valueHeight = 22;
+    mb = new MagicBox(desc,ui->screen);
+    mb->setValue("1000");
+    mb->setUnit("m");
+    widgetList.append((QWidget*)mb);
+
+    desc.possition = QPoint(120,50);
+    desc.height = 50;
+    desc.with = 80;
+    desc.caption = "Test";
+    desc.valueHeight = 22;
+    mb = new MagicBox(desc,ui->screen);
+    mb->setValue("1000");
+    mb->setUnit("m");
+    widgetList.append((QWidget*)mb);
+
+    desc.possition = QPoint(120,50);
+    desc.height = 50;
+    desc.with = 80;
     desc.caption = "Test";
     desc.valueHeight = 22;
     mb = new MagicBox(desc,ui->screen);
@@ -82,21 +112,25 @@ bool MainWebBuilderWindow::colidesWidget(QWidget * actionWidget, QPoint targetPo
 bool MainWebBuilderWindow::colidesLeft(QWidget * actionWidget, QPoint targetPoint)
 {
     if(targetPoint.x()<0)return true;
+    return false;
 }
 
 bool MainWebBuilderWindow::colidesRight(QWidget * actionWidget, QPoint targetPoint)
 {
     if(targetPoint.x()+actionWidget->width()>ui->screen->width())return true;
+    return false;
 }
 
 bool MainWebBuilderWindow::colidesTop(QWidget * actionWidget, QPoint targetPoint)
 {
     if(targetPoint.y()<0)return true;
+    return false;
 }
 
 bool MainWebBuilderWindow::colidesBottom(QWidget * actionWidget, QPoint targetPoint)
 {
     if(targetPoint.y()+actionWidget->height()>ui->screen->height())return true;
+    return false;
 }
 
 void MainWebBuilderWindow::mousePressEvent(QMouseEvent *event){
@@ -111,10 +145,34 @@ void MainWebBuilderWindow::mouseReleaseEvent(QMouseEvent *event){
     actionWidget = nullptr;
 }
 
+void MainWebBuilderWindow::addToUniqueList(QList<int> &list,int item)
+{
+    foreach (int li, list) {
+       if(li == item)return;
+    }
+    list.append(item);
+}
+
+void MainWebBuilderWindow::computeGridLists(QWidget * actionWidget)
+{
+    snapX.clear();
+    snapY.clear();
+    foreach (QWidget *w, widgetList) {
+        if(w != actionWidget)
+        {
+            addToUniqueList(snapX,w->x());
+            addToUniqueList(snapX,w->x()+w->width());
+            addToUniqueList(snapY,w->y());
+            addToUniqueList(snapY,w->y()+w->height());
+        }
+    }
+}
+
 void MainWebBuilderWindow::mouseMoveEvent(QMouseEvent *event){
     if(actionWidget!=nullptr)
     {
         QPoint targetPos = event->pos() - ui->screen->pos() - dragOffset;
+        QPoint bullsEye = targetPos;
         if(!colides(actionWidget,targetPos) && ! colidesWidget(actionWidget,targetPos))
         {
             actionWidget->move(event->pos() - ui->screen->pos() - dragOffset);
@@ -122,14 +180,16 @@ void MainWebBuilderWindow::mouseMoveEvent(QMouseEvent *event){
         }
         else
         {
-
+            int bailOut = 0;
             do
             {
+                bailOut++;
                 if(colidesLeft(actionWidget,targetPos))targetPos+=QPoint(1,0);
                 if(colidesRight(actionWidget,targetPos))targetPos-=QPoint(1,0);
                 if(colidesTop(actionWidget,targetPos))targetPos+=QPoint(0,1);
                 if(colidesBottom(actionWidget,targetPos))targetPos-=QPoint(0,1);
-            }while(colides(actionWidget,targetPos));
+            }while(targetPos != bullsEye && bailOut<120);
+
             if(!colidesWidget(actionWidget,targetPos))
             {
                 actionWidget->move(targetPos);
@@ -137,15 +197,92 @@ void MainWebBuilderWindow::mouseMoveEvent(QMouseEvent *event){
             }
             else
             {
+                //move last good twards the target
+                int bailOut = 0;
+                QPoint lastGoodIntermediate = lastGood;
+                QPoint lastGoodX,lastGoodY;
                 do
                 {
-                    if(targetPos.x()>lastGood.x())targetPos-=QPoint(1,0);
-                    if(targetPos.x()<lastGood.x())targetPos+=QPoint(1,0);
-                    if(targetPos.y()>lastGood.y())targetPos-=QPoint(0,1);
-                    if(targetPos.y()<lastGood.y())targetPos+=QPoint(0,1);
-                }while(colidesWidget(actionWidget,targetPos));
-                actionWidget->move(targetPos);
+                    lastGoodX = lastGoodIntermediate;
+                    bailOut++;
+                    if(lastGoodIntermediate.x()>targetPos.x())lastGoodIntermediate-=QPoint(1,0);
+                    if(lastGoodIntermediate.x()<targetPos.x())lastGoodIntermediate+=QPoint(1,0);
+                }while(!colidesWidget(actionWidget,lastGoodIntermediate) && bailOut < 100);
+
+                lastGoodIntermediate = lastGood;
+                do
+                {
+                    lastGoodY = lastGoodIntermediate;
+                    bailOut++;
+                    if(lastGoodIntermediate.y()>targetPos.y())lastGoodIntermediate-=QPoint(0,1);
+                    if(lastGoodIntermediate.y()<targetPos.y())lastGoodIntermediate+=QPoint(0,1);
+                }while(!colidesWidget(actionWidget,lastGoodIntermediate) && bailOut < 100);
+
+                lastGood = QPoint(lastGoodX.x(),lastGoodY.y());
+
+                actionWidget->move(lastGood);
                 lastGood = actionWidget->pos();
+            }
+
+        }
+        if(QGuiApplication::keyboardModifiers().testFlag(Qt::ControlModifier))
+        {
+            computeGridLists(actionWidget);
+            //align y
+            //align top
+            int yError = 10;
+            foreach(int snap, snapY)
+            {
+                if(abs(actionWidget->y() - snap)<yError &&
+                        !colides(actionWidget,QPoint(actionWidget->x(),snap)) &&
+                        !colidesWidget(actionWidget,QPoint(actionWidget->x(),snap))
+                        )
+                {
+                    actionWidget->move(QPoint(actionWidget->x(),snap));
+                    lastGood = actionWidget->pos();
+                    yError = abs(actionWidget->y() - snap);
+                }
+
+            }
+            foreach(int snap, snapY)
+            {
+                if(abs(actionWidget->y()+actionWidget->height() - snap)<yError &&
+                        !colides(actionWidget,QPoint(actionWidget->x(),snap - actionWidget->height())) &&
+                        !colidesWidget(actionWidget,QPoint(actionWidget->x(),snap - actionWidget->height()))
+                        )
+                {
+                    actionWidget->move(QPoint(actionWidget->x(),snap - actionWidget->height()));
+                    lastGood = actionWidget->pos();
+                    yError = abs(actionWidget->y()+actionWidget->height() - snap);
+                }
+            }
+
+            int xError = 10;
+            foreach(int snap, snapX)
+            {
+                if(abs(actionWidget->x() - snap)<xError &&
+                        !colides(actionWidget,QPoint(snap,actionWidget->y())) &&
+                        !colidesWidget(actionWidget,QPoint(snap,actionWidget->y()))
+                        )
+                {
+                    actionWidget->move(QPoint(snap,actionWidget->y()));
+                    lastGood = actionWidget->pos();
+                    xError = abs(actionWidget->x() - snap);
+                }
+
+            }
+
+            foreach(int snap, snapX)
+            {
+                if(abs(actionWidget->x()+actionWidget->width() - snap)<xError &&
+                        !colides(actionWidget,QPoint(snap - actionWidget->width(),actionWidget->y())) &&
+                        !colidesWidget(actionWidget,QPoint(snap - actionWidget->width(),actionWidget->y()))
+                        )
+                {
+                    actionWidget->move(QPoint(snap - actionWidget->width(),actionWidget->y()));
+                    lastGood = actionWidget->pos();
+                    xError = abs(actionWidget->x()+actionWidget->width() - snap);
+                }
             }
 
         }
