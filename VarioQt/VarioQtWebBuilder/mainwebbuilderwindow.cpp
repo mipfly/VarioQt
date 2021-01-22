@@ -209,6 +209,7 @@ void MainWebBuilderWindow::mouseMoveEvent(QMouseEvent *event){
                     if(lastGoodIntermediate.x()<targetPos.x())lastGoodIntermediate+=QPoint(1,0);
                 }while(!colidesWidget(actionWidget,lastGoodIntermediate) && bailOut < 100);
 
+                bailOut = 0;
                 lastGoodIntermediate = lastGood;
                 do
                 {
