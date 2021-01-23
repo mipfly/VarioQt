@@ -24,5 +24,10 @@ int main(int argc, char *argv[])
     w.show();
     w.activateWindow();
     a.exec();
+#ifdef __ARMEL__
+    fbThread.stop();
+    fbThread.wait();
+    qDebug()<<"fbThread thread closed";
+#endif
     return 0;
 }
