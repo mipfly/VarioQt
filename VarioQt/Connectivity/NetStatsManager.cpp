@@ -1,6 +1,7 @@
 #include "NetStatsManager.h"
 #include "Hardware/BTUtil.h"
 
+#include <QtConcurrent/QtConcurrent>
 
 NetStatsManager::NetStatsManager(QObject *parent) : QObject(parent)
 {
@@ -12,7 +13,7 @@ void NetStatsManager::reconnectBnep()
 {
     if(netStats.stats() == NetStats::NoConnection)
     {
-        BTUtil::connectBnep();
+        QtConcurrent::run(BTUtil::connectBnep);
     }
     netStats.checkStatus();
 }
