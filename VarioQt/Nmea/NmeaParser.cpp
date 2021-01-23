@@ -64,7 +64,13 @@ void NmeaParser::processRMC(QString msg)
         emit fixCourseReceived(fixCourse);
         emit fixSpeedReceived(fixSpeed);
         emit fixSpeedCourseReceived(fixSpeed,fixCourse);
+        emit fixSignalGood(true);
     }
+    else
+    {
+        emit fixSignalGood(false);
+    }
+    emit fixDataGood();
 }
 
 void NmeaParser::processGVAR(QString msg)

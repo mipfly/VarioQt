@@ -39,6 +39,9 @@ signals:
     void btFuelCountReceived(int fuelCount);
     void btFuelResetButtonIndexReceived(int index);
 
+    void fixDataGood();
+    void fixSignalGood(bool fixGood);
+
 public slots:
     void parseMessage(QString msg);
 };

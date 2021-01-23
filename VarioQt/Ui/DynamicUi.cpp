@@ -19,6 +19,8 @@
 #include "Ui/ThermalDistanceBox.h"
 #include "Ui/TakeoffDistanceBox.h"
 #include "Ui/AglHeightBox.h"
+#include "Ui/GpsStatus.h"
+#include "Ui/BnepStatus.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
 {
@@ -360,7 +362,14 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     {
         el = new AglHeightBox(descriptor,mParent);
     }
-
+    if(type == "GpsStatus" || type == "GPSBox")
+    {
+        el = new GpsStatus(descriptor,mParent);
+    }
+    if(type == "BnepStatus" || type == "BNEPBox")
+    {
+        el = new BnepStatus(descriptor,mParent);
+    }
 
 
     if(el != nullptr)

@@ -4,6 +4,7 @@
 #include "Threads/Fb2SPIThread.h"
 #include "DataSources/LocalServer.h"
 #include "Application/ApplicationManager.h"
+#include "Connectivity/NetStatsManager.h"
 #include "Sound/SoundManager.h"
 
 int main(int argc, char *argv[])
@@ -16,6 +17,8 @@ int main(int argc, char *argv[])
     fbThread.start();
 #endif
     SoundManager::instance().playFile("bell.wav");
+    NetStatsManager::instance();
+
     mainui w;
     a.installEventFilter(&w);
     w.show();

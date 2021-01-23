@@ -139,7 +139,11 @@ SOURCES += \
     Menu/Sound/MixerSelectMenu.cpp \
     Menu/General/BluetoothMenu.cpp \
     Menu/General/BluetoothDeviceMenu.cpp \
-    Hardware/BTUtil.cpp
+    Hardware/BTUtil.cpp \
+    Ui/GpsStatus.cpp \
+    Ui/BnepStatus.cpp \
+    Connectivity/NetStats.cpp \
+    Connectivity/NetStatsManager.cpp
 
 HEADERS += \
         mainui.h \
@@ -243,7 +247,11 @@ HEADERS += \
     Menu/Sound/MixerSelectMenu.h \
     Menu/General/BluetoothMenu.h \
     Menu/General/BluetoothDeviceMenu.h \
-    Hardware/BTUtil.h
+    Hardware/BTUtil.h \
+    Ui/GpsStatus.h \
+    Ui/BnepStatus.h \
+    Connectivity/NetStats.h \
+    Connectivity/NetStatsManager.h
 
 FORMS += \
         mainui.ui \

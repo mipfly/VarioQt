@@ -9,6 +9,8 @@ class NmeaParserManager : public QObject
     Q_OBJECT
     explicit NmeaParserManager(QObject *parent = nullptr);
     virtual ~NmeaParserManager() {}
+    bool mGpsSignalGood = false;
+    bool mGpsDataGood = false;
 public:
     static NmeaParserManager & instance()
     {
@@ -17,10 +19,17 @@ public:
     }
     NmeaParser parser;
 
+    bool gpsSignalGood() const;
+
+    bool gpsDataGood() const;
 
 signals:
 
 public slots:
+
+private slots:
+    void fixSignalGoodReceived(bool fix);
+    void fixDataGoodReceived();
 };
 
 #endif // NMEAPARSERMANAGER_H
