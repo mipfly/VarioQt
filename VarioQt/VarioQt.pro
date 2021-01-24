@@ -143,7 +143,14 @@ SOURCES += \
     Ui/GpsStatus.cpp \
     Ui/BnepStatus.cpp \
     Connectivity/NetStats.cpp \
-    Connectivity/NetStatsManager.cpp
+    Connectivity/NetStatsManager.cpp \
+    Menu/FlightsMenu.cpp \
+    Menu/BaseMenu.cpp \
+    Utils/FileUtils.cpp \
+    Connectivity/IgcUploader.cpp \
+    Ui/GlideDetails.cpp \
+    Ui/FlightPlotUi.cpp \
+    IGC/IgcParser.cpp
 
 HEADERS += \
         mainui.h \
@@ -251,7 +258,14 @@ HEADERS += \
     Ui/GpsStatus.h \
     Ui/BnepStatus.h \
     Connectivity/NetStats.h \
-    Connectivity/NetStatsManager.h
+    Connectivity/NetStatsManager.h \
+    Menu/FlightsMenu.h \
+    Menu/BaseMenu.h \
+    Utils/FileUtils.h \
+    Connectivity/IgcUploader.h \
+    Ui/GlideDetails.h \
+    Ui/FlightPlotUi.h \
+    IGC/IgcParser.h
 
 FORMS += \
         mainui.ui \
@@ -264,6 +278,7 @@ FORMS += \
     Ui/NumericInput.ui \
     Ui/NumericInputDecimal.ui \
     Ui/LetterChooser.ui \
-    Ui/CoordInput.ui
+    Ui/CoordInput.ui \
+    Ui/GlideDetails.ui
 
 unix:!macx: LIBS += -lasound -lcrypto

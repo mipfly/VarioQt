@@ -1,0 +1,41 @@
+#ifndef FLIGHTSMENU_H
+#define FLIGHTSMENU_H
+
+#include "MenuListModel.h"
+
+#include "Utils/FileList.h"
+#include "Connectivity/IgcUploader.h"
+
+class FlightsMenu : public MenuListModel
+{
+    Q_OBJECT
+public:
+    FlightsMenu(MenuListModel *parentMenu = nullptr,
+             QObject *parent = Q_NULLPTR);
+
+    int rowCount(const QModelIndex &parent) const Q_DECL_OVERRIDE;
+    MenuType typeForIndex(int index) const Q_DECL_OVERRIDE;
+    void before(MenuDialog &menuDialog) Q_DECL_OVERRIDE;
+
+    void execAtIndex(int index, MenuDialog &menuDialog) Q_DECL_OVERRIDE;
+    MenuListModel* modelForIndex(int index) Q_DECL_OVERRIDE;
+
+    const QString descAtIndex(int index) const Q_DECL_OVERRIDE;
+
+protected:
+    const QString captionForIndex(int index) const Q_DECL_OVERRIDE;
+    enum
+    {
+        MenuItem1,
+        MenuBack
+    };
+
+private slots:
+    void messageReceived(QString msg, QString capt);
+private:
+    FileList mFlights;
+    QStringList mFlightNameList;
+    IGCUploader mIgcUploader;
+};
+
+#endif // FLIGHTSMENU_H

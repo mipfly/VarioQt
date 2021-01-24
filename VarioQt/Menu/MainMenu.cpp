@@ -4,6 +4,7 @@
 #include "Ui/Warning.h"
 #include "Menu/Sound/SoundMenu.h"
 #include "Menu/General/GeneralMenu.h"
+#include "Menu/FlightsMenu.h"
 
 MainMenu::MainMenu(const MenuDialog &menuDialog,
                    MenuListModel *parentMenu,
@@ -15,7 +16,7 @@ MainMenu::MainMenu(const MenuDialog &menuDialog,
 int MainMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 5;
+    return 6;
 }
 
 const QString MainMenu::captionForIndex(int index) const
@@ -30,6 +31,8 @@ const QString MainMenu::captionForIndex(int index) const
         return QString(tr("Navigation Maps"));
     case Task:
         return QString(tr("Navigation Task"));
+    case Flights:
+        return QString(tr("Flights"));
     case TurnOff:
         return QString(tr("Turn Off"));
     default:
@@ -60,6 +63,8 @@ MenuListModel* MainMenu::modelForIndex(int index)
         return new SoundMenu(this);
     case General:
         return new GeneralMenu(this);
+    case Flights:
+        return new FlightsMenu(this);
     default:
         return nullptr;
     }
@@ -76,6 +81,8 @@ const QString MainMenu::descAtIndex(int index) const
         return QString(tr("Maps and navigation options"));
     case Task:
         return QString(tr("Task navigation options"));
+    case Flights:
+        return QString(tr("Manage recorded flights"));
     case TurnOff:
         return QString(tr("Turn off or restart the device"));
     default:
@@ -92,7 +99,7 @@ void MainMenu::execAtIndex(int index, MenuDialog &menuDialog)
         ChooseInput *ci = new ChooseInput;
         ci->setCaption(tr("Power off"));
         ci->setValue(tr("Power Off"));
-        ci->setChouse1(tr("Power Off"));
+        ci->setChouse1(tr("Pwr. Off"));
         ci->setChouse2(tr("Restart"));
         ci->setChouse3(tr("Cancel"));
 

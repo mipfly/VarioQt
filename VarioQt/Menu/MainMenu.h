@@ -35,6 +35,7 @@ private:
         General,
         Navigation,
         Task,
+        Flights,
         TurnOff
     };
 };
