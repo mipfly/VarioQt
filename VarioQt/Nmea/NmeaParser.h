@@ -21,6 +21,8 @@ private:
     void processGGA(QString msg);
     void processGPRO(QString msg);
 
+    void processGVER(QString msg);
+    void processGSN(QString msg);
 signals:
     void fixCoordonateReceived(Coord coord);
     void fixSpeedReceived(Speed speed);
@@ -33,6 +35,9 @@ signals:
 
     void varioVerticalSpeedChanged(Speed speed);
     void varioMslHeightChanged(Height height);
+
+    void varioFirmwareVersionReceived(QString version);
+    void varioSerialNumberReceived(QString serial);
 
     void btRpmReceived(int rpm);
     void btFuelConsumptionReceived(int consumption);

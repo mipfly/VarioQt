@@ -36,6 +36,8 @@ private:
         Navigation,
         Task,
         Flights,
+        Avionics,
+        About,
         TurnOff
     };
 };

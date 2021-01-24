@@ -5,6 +5,9 @@
 #include "Menu/Sound/SoundMenu.h"
 #include "Menu/General/GeneralMenu.h"
 #include "Menu/FlightsMenu.h"
+#include "Application/Version.h"
+#include "Nmea/NmeaParserManager.h"
+#include "Connectivity/AccountConnectionManager.h"
 
 MainMenu::MainMenu(const MenuDialog &menuDialog,
                    MenuListModel *parentMenu,
@@ -16,7 +19,7 @@ MainMenu::MainMenu(const MenuDialog &menuDialog,
 int MainMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 6;
+    return 8;
 }
 
 const QString MainMenu::captionForIndex(int index) const
@@ -33,6 +36,10 @@ const QString MainMenu::captionForIndex(int index) const
         return QString(tr("Navigation Task"));
     case Flights:
         return QString(tr("Flights"));
+    case Avionics:
+        return QString(tr("Avionics"));
+    case About:
+        return QString(tr("About"));
     case TurnOff:
         return QString(tr("Turn Off"));
     default:
@@ -83,6 +90,22 @@ const QString MainMenu::descAtIndex(int index) const
         return QString(tr("Task navigation options"));
     case Flights:
         return QString(tr("Manage recorded flights"));
+    case Avionics:
+        return QString(tr("Flight algorithms related settings"));
+    case About:
+    {
+        QString ret = Version::VarioQTVersion()+"\n";
+        ret += Version::OSVersion()+"\n";
+        ret += Version::getFirmwareVersion()+"\n";
+
+
+        ret+= "id = " + AccountConnectionManager().accountId();
+
+        ret += "\n\n"+(QString)__DATE__ + " " + (QString)__TIME__"\n";
+        ret += NmeaParserManager::instance().varioSerialNumber();
+
+        return ret;
+    }
     case TurnOff:
         return QString(tr("Turn off or restart the device"));
     default:

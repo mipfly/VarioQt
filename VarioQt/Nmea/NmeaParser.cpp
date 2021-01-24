@@ -160,6 +160,30 @@ void NmeaParser::processGPRO(QString msg)
     }
 }
 
+void NmeaParser::processGVER(QString msg)
+{
+    QStringList tokens = msg.split(",");
+    if(tokens.size()<3)return;
+    QString vers;
+    if(tokens.at(1)!="")
+    {
+        if(tokens.at(1).front()=='B')vers = "Standard";
+        else vers = "Instant";
+    }
+    if(tokens.at(2)!="")
+    {
+        vers += ":"+tokens.at(2);
+    }
+    emit varioFirmwareVersionReceived(vers);
+}
+
+void NmeaParser::processGSN(QString msg)
+{
+    QStringList tokens = msg.split(",");
+    if(tokens.count()<2)return;
+    emit varioSerialNumberReceived(tokens.at(1));
+}
+
 void NmeaParser::parseMessage(QString msg)
 {
     //qDebug()<<msg;
@@ -178,5 +202,13 @@ void NmeaParser::parseMessage(QString msg)
     if(msg.startsWith("$GPRO"))
     {
         processGPRO(msg);
+    }
+    if(msg.startsWith("$GVER"))
+    {
+        processGVER(msg);
+    }
+    if(msg.startsWith("$GSN"))
+    {
+        processGSN(msg);
     }
 }

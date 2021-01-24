@@ -150,7 +150,8 @@ SOURCES += \
     Connectivity/IgcUploader.cpp \
     Ui/GlideDetails.cpp \
     Ui/FlightPlotUi.cpp \
-    IGC/IgcParser.cpp
+    IGC/IgcParser.cpp \
+    Application/Version.cpp
 
 HEADERS += \
         mainui.h \
@@ -265,7 +266,8 @@ HEADERS += \
     Connectivity/IgcUploader.h \
     Ui/GlideDetails.h \
     Ui/FlightPlotUi.h \
-    IGC/IgcParser.h
+    IGC/IgcParser.h \
+    Application/Version.h
 
 FORMS += \
         mainui.ui \
