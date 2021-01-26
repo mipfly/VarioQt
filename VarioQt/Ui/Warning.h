@@ -43,10 +43,13 @@ public:
     void showEvent(QShowEvent * event) Q_DECL_OVERRIDE;
     void hideEvent(QHideEvent *event) Q_DECL_OVERRIDE;
 
+    void setIgnoreGpio(bool ignoreGpio);
+
 private:
     Ui::Warning *ui;
     int mTimeoutSec = 5;
     bool mIgnoreFirstGpio = true;
+    bool mIgnoreGpio = false;
 
 private slots:
     void timeout();

@@ -17,6 +17,7 @@ NmeaParser::NmeaParser(QObject *parent) : QObject(parent)
 
 void NmeaParser::processRMC(QString msg)
 {
+    emit fixDataGood();
     QStringList tokens = msg.split(",");
     Coord fixCoord;
     Speed fixSpeed;
@@ -70,7 +71,6 @@ void NmeaParser::processRMC(QString msg)
     {
         emit fixSignalGood(false);
     }
-    emit fixDataGood();
 }
 
 void NmeaParser::processGVAR(QString msg)
@@ -136,7 +136,7 @@ void NmeaParser::processGPRO(QString msg)
         hjt2 = tokens.at(6).toInt();
     }
 
-    qDebug()<<"Temp1 "<<hjt1<<" Temp2 "<<hjt2;
+    //qDebug()<<"Temp1 "<<hjt1<<" Temp2 "<<hjt2;
 
     if(tokens.at(1)!="")
     {

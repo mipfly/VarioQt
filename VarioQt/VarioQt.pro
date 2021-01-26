@@ -4,7 +4,7 @@
 #
 #-------------------------------------------------
 
-QT       += core gui bluetooth network multimedia positioning
+QT       += core gui bluetooth network multimedia positioning serialport
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
@@ -151,7 +151,9 @@ SOURCES += \
     Ui/GlideDetails.cpp \
     Ui/FlightPlotUi.cpp \
     IGC/IgcParser.cpp \
-    Application/Version.cpp
+    Application/Version.cpp \
+    Hardware/Bootloader.cpp \
+    Menu/General/BootloaderMenu.cpp
 
 HEADERS += \
         mainui.h \
@@ -267,7 +269,9 @@ HEADERS += \
     Ui/GlideDetails.h \
     Ui/FlightPlotUi.h \
     IGC/IgcParser.h \
-    Application/Version.h
+    Application/Version.h \
+    Hardware/Bootloader.h \
+    Menu/General/BootloaderMenu.h
 
 FORMS += \
         mainui.ui \

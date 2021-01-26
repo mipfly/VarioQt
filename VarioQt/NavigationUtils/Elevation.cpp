@@ -86,7 +86,7 @@ int Elevation::getElevation(const Coord &coord)
         }
     }
 
-    qDebug()<<"if we are here no buffered files were found";
+    //qDebug()<<"if we are here no buffered files were found";
     if(mFuture.isRunning())
     {
         qDebug()<<"LRZip thread is still running";

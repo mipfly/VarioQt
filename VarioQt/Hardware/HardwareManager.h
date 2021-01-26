@@ -37,6 +37,8 @@ public:
     LocalServerConnection varioServ;
     LocalServerConnection loggerServ;
 
+    const int RESETPINNUMBER = 134;
+
     void enableReceive();
     void disableReceive();
     void startRec(QString igcName);

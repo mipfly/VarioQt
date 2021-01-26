@@ -24,7 +24,7 @@ void SysGpio::writePin(int value)
     f.open(QIODevice::Append);
     char ch;
     ch = (value == 1) ? '1' : '0';
-    if(value == 1)f.write(&ch,1);
+    f.write(&ch,1);
     f.close();
 }
 

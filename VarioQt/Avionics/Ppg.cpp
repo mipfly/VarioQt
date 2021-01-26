@@ -49,7 +49,7 @@ void Ppg::setFuelCount(int count)
         mFuelResetCount = count;
     }
     mFuelCount = count;
-    qDebug()<<"Fuel level="<<fuelLevelLiters()<<" Liters";
+    //qDebug()<<"Fuel level="<<fuelLevelLiters()<<" Liters";
     emit fuelLevelChanged(fuelLevelLiters());
 }
 
