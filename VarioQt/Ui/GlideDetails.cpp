@@ -23,6 +23,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "IGC/IgcParser.h"
 #include <QDebug>
 #include "Application/ApplicationManager.h"
+#include "Hardware/HardwareManager.h"
 
 GlideDetails::GlideDetails(QWidget *parent) :
     QDialog(parent),
@@ -32,6 +33,9 @@ GlideDetails::GlideDetails(QWidget *parent) :
 
     ui->lblDistance->setValue("Dist km:");
     ui->lblFlightTime->setValue("Flight time:");
+
+    connect(&HardwareManager::instance(),&HardwareManager::gpioPressed,this,&GlideDetails::gpioPressed);
+    connect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&GlideDetails::gpioLongPressed);
 }
 
 GlideDetails::~GlideDetails()
