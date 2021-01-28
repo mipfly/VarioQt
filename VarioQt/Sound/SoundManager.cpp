@@ -24,6 +24,7 @@ SoundManager::SoundManager(QObject *parent) : QObject(parent),
     mVarioSound.setSquare(mSquare);
     mVarioSound.start();
     mSoundMixer.setVolume(mVolumePercentage);
+    doSilentOrFlyingChanged();
 }
 
 void SoundManager::doSilentOrFlyingChanged()

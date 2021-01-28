@@ -22,13 +22,17 @@ public slots:
     void gpioPressed(int btn);
     void gpioLongPressed(int btn);
 
+    void displayMessage(QString caption, QString message);
+    void updateAvailableProcess();
+    void updateSuccessfullProcess();
+
 private:
     MenuDialog menuDialog;
     Ui::mainui *ui;
     DynamicUi mDynamicUi;
 
 protected:
-        bool eventFilter( QObject *o, QEvent *e )Q_DECL_OVERRIDE;
+    bool eventFilter( QObject *o, QEvent *e )Q_DECL_OVERRIDE;
 };
 
 #endif // MAINUI_H

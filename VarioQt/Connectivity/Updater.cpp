@@ -27,11 +27,11 @@ void Updater::grabUpdateFiles()
     system("rm -r /mnt/mipfly/temp/update/*");
     if(updateToBeta == false)
     {
-        grabUpdateFuture = QtConcurrent::run(NetUtils::wget,NetUtils::host + QString("downloads/directUpdates/update.zip"),QString("/mnt/mipfly/temp/update"));
+        grabUpdateFuture = QtConcurrent::run(NetUtils::wget,NetUtils::host + QString("downloads/directUpdates2/update.zip"),QString("/mnt/mipfly/temp/update"));
     }
     else
     {
-        grabUpdateFuture = QtConcurrent::run(NetUtils::wget,NetUtils::host + QString("downloads/directUpdatesBeta/update.zip"),QString("/mnt/mipfly/temp/update"));
+        grabUpdateFuture = QtConcurrent::run(NetUtils::wget,NetUtils::host + QString("downloads/directUpdatesBeta2/update.zip"),QString("/mnt/mipfly/temp/update"));
     }
     grabUpdateWatcher.setFuture(grabUpdateFuture);
 }

@@ -153,7 +153,8 @@ SOURCES += \
     IGC/IgcParser.cpp \
     Application/Version.cpp \
     Hardware/Bootloader.cpp \
-    Menu/General/BootloaderMenu.cpp
+    Menu/General/BootloaderMenu.cpp \
+    Application/UpdateManager.cpp
 
 HEADERS += \
         mainui.h \
@@ -271,7 +272,8 @@ HEADERS += \
     IGC/IgcParser.h \
     Application/Version.h \
     Hardware/Bootloader.h \
-    Menu/General/BootloaderMenu.h
+    Menu/General/BootloaderMenu.h \
+    Application/UpdateManager.h
 
 FORMS += \
         mainui.ui \

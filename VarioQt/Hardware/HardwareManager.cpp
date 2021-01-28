@@ -44,7 +44,7 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     connect(&btn1,
             &SysGpio::gpioPressed,
             this,
-            &HardwareManager::gpioPressed),Qt::QueuedConnection;
+            &HardwareManager::gpioPressed,Qt::QueuedConnection);
     connect(&btn1,
             &SysGpio::gpioLongPressed,
             this,

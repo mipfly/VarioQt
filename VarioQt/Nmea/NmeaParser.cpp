@@ -124,20 +124,6 @@ void NmeaParser::processGPRO(QString msg)
     int fuelTicks;
     int fuelButtonIndex;
 
-    int hjt1;
-    int hjt2;
-
-    if(tokens.at(4)!="")
-    {
-        hjt1 = tokens.at(4).toInt();
-    }
-    if(tokens.at(6)!="")
-    {
-        hjt2 = tokens.at(6).toInt();
-    }
-
-    //qDebug()<<"Temp1 "<<hjt1<<" Temp2 "<<hjt2;
-
     if(tokens.at(1)!="")
     {
         fuelTicks = tokens.at(1).toInt();

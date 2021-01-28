@@ -4,11 +4,14 @@
 #include <QDebug>
 #include <QKeyEvent>
 
-#include "Ui/GndSpeedBox.h"
-#include "Ui/Utils/UiElementDescriptor.h"
+#include "Ui/Warning.h"
+#include "Ui/ChooseInput.h"
 
 #include "Hardware/HardwareManager.h"
 #include "Application/ApplicationManager.h"
+#include "Application/UpdateManager.h"
+#include "Avionics/AircraftManager.h"
+#include "Utils/PowerOffManager.h"
 
 mainui::mainui(QWidget *parent) :
     QWidget(parent),
@@ -23,6 +26,9 @@ mainui::mainui(QWidget *parent) :
 
     mDynamicUi.showPage(1);
     ApplicationManager::instance().pushNewWidget(this);
+    connect(&UpdateManager::instance(),&UpdateManager::newVersionAvailable,this,&mainui::updateAvailableProcess);
+    connect(&UpdateManager::instance(),&UpdateManager::newMessage,this,&mainui::displayMessage);
+    connect(&UpdateManager::instance(),&UpdateManager::success,this,&mainui::updateSuccessfullProcess);
 }
 
 mainui::~mainui()
@@ -68,6 +74,36 @@ void mainui::gpioLongPressed(int btn)
     {
         qDebug()<<"MainUi is not the active window";
     }
+}
+
+void mainui::displayMessage(QString caption, QString message)
+{
+    Warning::showWarning(caption,message);
+}
+
+void mainui::updateAvailableProcess()
+{
+    if(AircraftManager::instance().flying())return;
+    ChooseInput *ci = new ChooseInput;
+    ci->setCaption(tr("New Update"));
+    ci->setValue(tr("Update?"));
+    ci->setChouse1(tr("Update"));
+    ci->setChouse2(tr("Postpone"));
+    ci->setChouse3(tr("Cancel"));
+
+    ci->exec();
+    if(ci->choice() == 3)UpdateManager::instance().setLatestInstalled();
+    if(ci->choice() == 2)return;
+    if(ci->choice() == 1)UpdateManager::instance().update();
+}
+
+void mainui::updateSuccessfullProcess()
+{
+    PowerOffManager *p = new PowerOffManager();
+    p->powerOff();
+    //workarround for shutdown not happening bug.
+    system("shutdown -P 2");
+    Warning::showWarning(tr("Success"),tr("Powering Off!"), 5);
 }
 
 bool mainui::eventFilter(QObject *o, QEvent *e)
