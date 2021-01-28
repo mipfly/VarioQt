@@ -26,7 +26,9 @@ mainui::mainui(QWidget *parent) :
 
     mDynamicUi.showPage(1);
     ApplicationManager::instance().pushNewWidget(this);
+#ifdef __ARMEL__
     connect(&UpdateManager::instance(),&UpdateManager::newVersionAvailable,this,&mainui::updateAvailableProcess);
+#endif
     connect(&UpdateManager::instance(),&UpdateManager::newMessage,this,&mainui::displayMessage);
     connect(&UpdateManager::instance(),&UpdateManager::success,this,&mainui::updateSuccessfullProcess);
 }
