@@ -3,6 +3,8 @@
 
 #include "Ui/Warning.h"
 #include "Ui/NumericInputDecimal.h"
+#include "Application/ApplicationManager.h"
+#include "Utils/PowerOffManager.h"
 
 ConnectivityMenu::ConnectivityMenu(MenuListModel *parentMenu,
                                    QObject *parent)
@@ -20,7 +22,7 @@ void ConnectivityMenu::before(MenuDialog &menuDialog)
 int ConnectivityMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 3;
+    return 5;
 }
 
 const QString ConnectivityMenu::captionForIndex(int index) const
@@ -30,6 +32,10 @@ const QString ConnectivityMenu::captionForIndex(int index) const
         return QString(tr("Bluetooth"));
     case Account:
         return QString(tr("Accout"));
+    case MassStorage:
+        return QString(tr("Mass Storage"));
+    case Tty:
+        return QString(tr("Activate tty"));
     case MenuBack:
         return QString(tr("Back"));
     default:
@@ -63,6 +69,32 @@ void ConnectivityMenu::execAtIndex(int index, MenuDialog &menuDialog)
             Warning::showWarning(tr("INFO"),tr("Check Conn"));
         }
     }
+    case Tty:
+    {
+        if(ApplicationManager::instance().getTtyMode())
+        {
+            Warning::showWarning(tr("TTY error"), tr("Active"), 1);
+        }
+        else
+        {
+            Warning::showWarning(tr("TTY mode"), tr("ACTIVATED"), 5);
+            system("modprobe g_serial");
+            ApplicationManager::instance().setTtyMode(true);
+        }
+    }
+    case MassStorage:
+    {
+        if(ApplicationManager::instance().getTtyMode())
+        {
+            Warning::showWarning(tr("TTY mode active"), tr("Pls. Reboot!"), 5);
+        }
+        else
+        {
+            PowerOffManager *p = new PowerOffManager();
+            p->massStorageActivate();
+            Warning::showWarning(tr("MASS STORAGE MODE"), tr("HOLD F TO EXIT"), 5);
+        }
+    }
     default:
         break;
     }
@@ -85,6 +117,10 @@ const QString ConnectivityMenu::descAtIndex(int index) const
         return QString(tr("Connect MipFly account to device to share flights, user interfaces, sound profiles, live tracking and other"));
     case Bluetooth:
         return QString(tr("Connect and manage Bluetooth capable devices"));
+    case MassStorage:
+        return QString(tr("Switch to mass storage mode for USB OTG. Tty mode must not be activated in this session"));
+    case Tty:
+        return QString(tr("Enable tty mode. This will enable console debugging via USB OTG. It can lead to unstable system"));
     default:
         return QString();
     }

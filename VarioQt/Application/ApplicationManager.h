@@ -9,6 +9,7 @@ class ApplicationManager : public QObject
     explicit ApplicationManager(QObject *parent = nullptr);
     virtual ~ApplicationManager() {}
     QList<QWidget *> mOrderedWindgetList;
+    bool mTtyMode = false;
 public:
     static ApplicationManager & instance()
     {
@@ -23,6 +24,9 @@ public:
     void deleteWidget(QWidget *wdg);
     QWidget *getLastWidget();
     bool isActiveWidget(QWidget *wdg);
+    bool getTtyMode() const;
+    void setTtyMode(bool ttyMode);
+
 signals:
 
 public slots:

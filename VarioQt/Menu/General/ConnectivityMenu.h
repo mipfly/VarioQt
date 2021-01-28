@@ -27,6 +27,8 @@ protected:
     {
         Bluetooth,
         Account,
+        MassStorage,
+        Tty,
         MenuBack
     };
 

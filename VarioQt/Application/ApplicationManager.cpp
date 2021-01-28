@@ -9,6 +9,16 @@ ApplicationManager::ApplicationManager(QObject *parent) : QObject(parent)
 
 }
 
+bool ApplicationManager::getTtyMode() const
+{
+    return mTtyMode;
+}
+
+void ApplicationManager::setTtyMode(bool ttyMode)
+{
+    mTtyMode = ttyMode;
+}
+
 void ApplicationManager::init()
 {
     QApplication::setOrganizationName("Techswarm");

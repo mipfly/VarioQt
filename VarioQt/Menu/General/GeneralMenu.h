@@ -25,6 +25,7 @@ protected:
     {
         Connectivity,
         Bootloader,
+        Update,
         MenuBack
     };
 };

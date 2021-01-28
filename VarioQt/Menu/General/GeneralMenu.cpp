@@ -2,6 +2,7 @@
 
 #include "ConnectivityMenu.h"
 #include "BootloaderMenu.h"
+#include "Application/UpdateManager.h"
 
 GeneralMenu::GeneralMenu(MenuListModel *parentMenu,
                    QObject *parent)
@@ -16,7 +17,7 @@ void GeneralMenu::before(MenuDialog &menuDialog)
 int GeneralMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 3;
+    return 4;
 }
 
 const QString GeneralMenu::captionForIndex(int index) const
@@ -26,6 +27,8 @@ const QString GeneralMenu::captionForIndex(int index) const
         return QString(tr("Connectivity"));
     case Bootloader:
         return QString(tr("Bootloader"));
+    case Update:
+        return QString(tr("Update"));
     case MenuBack:
         return QString(tr("Back"));
     default:
@@ -50,7 +53,10 @@ void GeneralMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
     Q_UNUSED ( menuDialog )
     switch (index) {
-
+    case Update:
+    {
+        UpdateManager::instance().update();
+    }
     default:
         break;
     }
@@ -75,6 +81,8 @@ const QString GeneralMenu::descAtIndex(int index) const
         return QString(tr("Setup bt or wifi connections, set remote buttons, connect account or change other connectivity and telemetry options. Send crash reports"));
     case Bootloader:
         return QString(tr("Bootload new or different firmware"));
+    case Update:
+        return QString(tr("Update to latest VarioQt version"));
     default:
         return QString();
     }
