@@ -56,7 +56,6 @@ public:
     static CoordDistanceMethod globalDistanceMethod();
 
     Coord();
-    Coord(const Coord &other);
     Coord(const Latitude &lat, const Longitude &lon);
     ~Coord();
     Distance distanceSphere(const Coord &to);

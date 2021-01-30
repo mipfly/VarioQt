@@ -18,7 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "NumericInputDecimal.h"
 #include "ui_NumericInputDecimal.h"
-#include "mainui.h"
+#include <math.h>
 
 #include "Hardware/HardwareManager.h"
 #include "Application/ApplicationManager.h"

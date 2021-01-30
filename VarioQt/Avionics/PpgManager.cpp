@@ -1,5 +1,7 @@
 #include "PpgManager.h"
 
+#include <math.h>
+
 #include <QSettings>
 
 PpgManager::PpgManager(QObject *parent) : QObject(parent)

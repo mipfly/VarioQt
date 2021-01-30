@@ -4,6 +4,7 @@
 
 #include <QDebug>
 #include <QPainter>
+#include <QPainterPath>
 
 #include "Ui/Utils/PixelStr.h"
 
