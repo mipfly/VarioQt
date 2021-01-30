@@ -29,6 +29,8 @@ DEFINES += USE_MIPFLY_LOGGER
 
 
 SOURCES += \
+    Menu/General/UiMenu.cpp \
+    Utils/UiFileList.cpp \
         main.cpp \
         mainui.cpp \
     NavigationUtils/Coord.cpp \
@@ -157,6 +159,8 @@ SOURCES += \
     Application/UpdateManager.cpp
 
 HEADERS += \
+    Menu/General/UiMenu.h \
+    Utils/UiFileList.h \
         mainui.h \
     NavigationUtils/Coord.h \
     NavigationUtils/Geo.h \

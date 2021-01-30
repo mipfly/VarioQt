@@ -1,11 +1,12 @@
 #include "GeneralMenu.h"
 
 #include "ConnectivityMenu.h"
+#include "UiMenu.h"
 #include "BootloaderMenu.h"
 #include "Application/UpdateManager.h"
 
 GeneralMenu::GeneralMenu(MenuListModel *parentMenu,
-                   QObject *parent)
+                         QObject *parent)
     : MenuListModel(parentMenu, parent)
 {}
 
@@ -17,7 +18,7 @@ void GeneralMenu::before(MenuDialog &menuDialog)
 int GeneralMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 4;
+    return 5;
 }
 
 const QString GeneralMenu::captionForIndex(int index) const
@@ -25,6 +26,8 @@ const QString GeneralMenu::captionForIndex(int index) const
     switch (index) {
     case Connectivity:
         return QString(tr("Connectivity"));
+    case UserInterface:
+        return QString(tr("User Interface"));
     case Bootloader:
         return QString(tr("Bootloader"));
     case Update:
@@ -40,6 +43,7 @@ MenuListModel::MenuType GeneralMenu::typeForIndex(int index) const
 {
     switch (index) {
     case Connectivity:
+    case UserInterface:
     case Bootloader:
         return List;
     case MenuBack:
@@ -67,6 +71,8 @@ MenuListModel *GeneralMenu::modelForIndex(int index)
     switch (index) {
     case Connectivity:
         return new ConnectivityMenu(this);
+    case UserInterface:
+        return new UiMenu(this);
     case Bootloader:
         return new BootloaderMenu(this);
     default:
@@ -79,6 +85,8 @@ const QString GeneralMenu::descAtIndex(int index) const
     switch (index) {
     case Connectivity:
         return QString(tr("Setup bt or wifi connections, set remote buttons, connect account or change other connectivity and telemetry options. Send crash reports"));
+    case UserInterface:
+        return QString(tr("Grab or set user interface file. New user interface files can be created in the MipFly account"));
     case Bootloader:
         return QString(tr("Bootload new or different firmware"));
     case Update:

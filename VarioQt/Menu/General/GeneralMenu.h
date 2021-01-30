@@ -24,6 +24,7 @@ protected:
     enum
     {
         Connectivity,
+        UserInterface,
         Bootloader,
         Update,
         MenuBack
