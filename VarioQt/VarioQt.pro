@@ -29,7 +29,12 @@ DEFINES += USE_MIPFLY_LOGGER
 
 
 SOURCES += \
+    Application/TimezoneManager.cpp \
+    Menu/General/LanguageMenu.cpp \
+    Menu/General/LocalizationMenu.cpp \
+    Menu/General/TimezoneMenu.cpp \
     Menu/General/UiMenu.cpp \
+    Menu/General/UnitInputMenu.cpp \
     Utils/UiFileList.cpp \
         main.cpp \
         mainui.cpp \
@@ -159,7 +164,12 @@ SOURCES += \
     Application/UpdateManager.cpp
 
 HEADERS += \
+    Application/TimezoneManager.h \
+    Menu/General/LanguageMenu.h \
+    Menu/General/LocalizationMenu.h \
+    Menu/General/TimezoneMenu.h \
     Menu/General/UiMenu.h \
+    Menu/General/UnitInputMenu.h \
     Utils/UiFileList.h \
         mainui.h \
     NavigationUtils/Coord.h \
@@ -294,3 +304,5 @@ FORMS += \
     Ui/GlideDetails.ui
 
 unix:!macx: LIBS += -lasound -lcrypto
+
+TRANSLATIONS = french.ts swedish.ts italian.ts german.ts turkish.ts

@@ -2,6 +2,7 @@
 #define APPLICATIONMANAGER_H
 
 #include <QObject>
+#include <QTranslator>
 
 class ApplicationManager : public QObject
 {
@@ -19,6 +20,10 @@ public:
     static void init();
     static QString menuFontName();
     static int menuFontSize();
+
+    QTranslator translator;
+
+    void setLanguage(QString language);
 
     void pushNewWidget(QWidget *wdg);
     void deleteWidget(QWidget *wdg);

@@ -3,6 +3,7 @@
 #include "ConnectivityMenu.h"
 #include "UiMenu.h"
 #include "BootloaderMenu.h"
+#include "LocalizationMenu.h"
 #include "Application/UpdateManager.h"
 
 GeneralMenu::GeneralMenu(MenuListModel *parentMenu,
@@ -18,7 +19,7 @@ void GeneralMenu::before(MenuDialog &menuDialog)
 int GeneralMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 5;
+    return 6;
 }
 
 const QString GeneralMenu::captionForIndex(int index) const
@@ -26,6 +27,8 @@ const QString GeneralMenu::captionForIndex(int index) const
     switch (index) {
     case Connectivity:
         return QString(tr("Connectivity"));
+    case Localization:
+        return QString(tr("Localization"));
     case UserInterface:
         return QString(tr("User Interface"));
     case Bootloader:
@@ -45,6 +48,7 @@ MenuListModel::MenuType GeneralMenu::typeForIndex(int index) const
     case Connectivity:
     case UserInterface:
     case Bootloader:
+    case Localization:
         return List;
     case MenuBack:
         return Back;
@@ -71,6 +75,8 @@ MenuListModel *GeneralMenu::modelForIndex(int index)
     switch (index) {
     case Connectivity:
         return new ConnectivityMenu(this);
+    case Localization:
+        return new LocalizationMenu(this);
     case UserInterface:
         return new UiMenu(this);
     case Bootloader:
@@ -85,6 +91,8 @@ const QString GeneralMenu::descAtIndex(int index) const
     switch (index) {
     case Connectivity:
         return QString(tr("Setup bt or wifi connections, set remote buttons, connect account or change other connectivity and telemetry options. Send crash reports"));
+    case Localization:
+        return QString(tr("Set timezone, input units format and language"));
     case UserInterface:
         return QString(tr("Grab or set user interface file. New user interface files can be created in the MipFly account"));
     case Bootloader:
