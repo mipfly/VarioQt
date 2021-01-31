@@ -35,6 +35,7 @@ SOURCES += \
     Menu/General/TimezoneMenu.cpp \
     Menu/General/UiMenu.cpp \
     Menu/General/UnitInputMenu.cpp \
+    Ui/VarioScaleUi.cpp \
     Utils/UiFileList.cpp \
         main.cpp \
         mainui.cpp \
@@ -170,6 +171,7 @@ HEADERS += \
     Menu/General/TimezoneMenu.h \
     Menu/General/UiMenu.h \
     Menu/General/UnitInputMenu.h \
+    Ui/VarioScaleUi.h \
     Utils/UiFileList.h \
         mainui.h \
     NavigationUtils/Coord.h \
