@@ -22,7 +22,7 @@ void prepareOffsets(int height, const int font);
 void PixelStr::drawStr(int x, int y, const QString &str, int height, QPainter &painter, Qt::Alignment pan, int drawLimit) {
 
     QByteArray ba;
-    ba = str.toLocal8Bit();
+    ba = str.toLatin1();
 
     unsigned char *st = (unsigned char*)(ba.data());
     unsigned char *s = st;
@@ -67,7 +67,7 @@ void PixelStr::drawStr(int x, int y, const QString &str, int height, QPainter &p
 void PixelStr::drawStrWithCursor(int x, int y, const QString &str, int height, QPainter &painter, Qt::Alignment pan, int cursorPos)
 {
     QByteArray ba;
-    ba = str.toLocal8Bit();
+    ba = str.toLatin1();
 
     unsigned char *st = (unsigned char*)(ba.data());
     unsigned char *s = st;
@@ -128,7 +128,7 @@ void PixelStr::drawStrWithCursor(int x, int y, const QString &str, int height, Q
 int PixelStr::strWidth(QString &str, int height)
 {
     QByteArray ba;
-    ba = str.toLocal8Bit();
+    ba = str.toLatin1();
     return str_width((unsigned char*)(ba.data()),height, ARIAL);
 }
 
@@ -231,7 +231,7 @@ void prepareOffsets(int height, const int font)
             offset_table = fontArial34h_offset_table;
             width_table = fontArial34h_width_table;
             index_table = fontArial34h_index_table;
-            //            height = 34;
+            //            hetoLocal8Bitight = 34;
             step = 1;
             break;
         case 37:
