@@ -28,7 +28,7 @@ public:
     NetUtils();
     static bool internetExists();
     static void wget(QString url, QString path);
-    static void uploadFile(QString url, QString path, QString usrId, QString usrKey);
+    static int uploadFile(QString url, QString path, QString usrId, QString usrKey, bool fwToXcContest);
     static void wgetNamed(QString url, QString path);
 
 #ifdef __ARMEL__

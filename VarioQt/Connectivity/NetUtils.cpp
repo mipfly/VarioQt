@@ -21,6 +21,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QString>
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
 
 #ifdef __ARMEL__
     const QString NetUtils::host = "https://mipfly.com/";
@@ -68,7 +69,7 @@ void NetUtils::wget(QString url, QString path)
     system(qPrintable(cmd));
 }
 
-void NetUtils::uploadFile(QString url, QString path, QString usrId, QString usrKey)
+int NetUtils::uploadFile(QString url, QString path, QString usrId, QString usrKey, bool fwToXcContest)
 {
     //curl -F "file=@localfile;filename=nameinpost" url.com
     QString cmd = "curl -F 'igc=@";
@@ -77,7 +78,16 @@ void NetUtils::uploadFile(QString url, QString path, QString usrId, QString usrK
     cmd+="-F id='"+usrId+"' ";
     cmd+="-F key='"+usrKey+"' ";
 
+    if(fwToXcContest)cmd+="-F uploadXcontest='1' ";
+
     cmd+=url;
     qDebug()<<cmd;
-    system(qPrintable(cmd));
+    QProcess proc;
+    proc.execute(cmd);
+    proc.waitForFinished();
+    QString res =  proc.readAll();
+    bool ok;
+    int resultCode = res.toInt(&ok);
+    if(!ok)resultCode = -1;
+    return resultCode;
 }

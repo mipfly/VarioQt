@@ -106,9 +106,10 @@ void IGCUploader::managerFinished(QNetworkReply *reply)
     }
     QString replyStr = reply->readLine();
     qDebug()<<replyStr;
-    int resultCode = replyStr.toInt();
-
-    if(resultCode == 1)
+    bool ok;
+    int resultCode = replyStr.toInt(&ok);
+    if(!ok)resultCode = -1;
+    if(resultCode == 1 || resultCode == -1)
     {
         emit message(tr("Fail 7"),tr("ERROR"));
         mUploadInProgress = false;
@@ -143,7 +144,7 @@ void IGCUploader::managerFinished(QNetworkReply *reply)
         }
         QString url = NetUtils::host+"uploadIgc";
 
-        mIgcUploadFuture = QtConcurrent::run(NetUtils::uploadFile,url,mFilename,mUserId,mUserKey);
+        mIgcUploadFuture = QtConcurrent::run(NetUtils::uploadFile,url,mFilename,mUserId,mUserKey,mFwToXcContest);
         mIgcUploadWatcher.setFuture(mIgcUploadFuture);
     }
 }
@@ -162,6 +163,14 @@ void IGCUploader::internetExistsFinished()
 
 void IGCUploader::IGCUploadFinished()
 {
-    emit message(tr("File Sent"),tr("INFO"));
+    int retCode = mIgcUploadFuture.result();
+    if(retCode == 0 || retCode == 11)
+        emit message(tr("File Sent"),tr("INFO"));
+    if(retCode == 10)
+        emit message(tr("Not Responding"),tr("ERROR"));
+    if(retCode == 12)
+        emit message(tr("Duplicate"),tr("ERROR"));
+    if(retCode == 13)
+        emit message(tr("No Profile"),tr("ERROR"));
     mUploadInProgress = false;
 }

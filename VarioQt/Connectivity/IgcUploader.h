@@ -52,8 +52,8 @@ private:
     QFuture<bool> mInternetExistsFuture;
     QFutureWatcher<bool> mInternetExistsWtcher;
 
-    QFuture<void> mIgcUploadFuture;
-    QFutureWatcher<void> mIgcUploadWatcher;
+    QFuture<int> mIgcUploadFuture;
+    QFutureWatcher<int> mIgcUploadWatcher;
 
     QString mFilename;
     QString mUserId;

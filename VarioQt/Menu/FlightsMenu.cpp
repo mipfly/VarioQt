@@ -108,7 +108,7 @@ void FlightsMenu::execAtIndex(int index, MenuDialog &menuDialog)
         AccountConnectionManager acm;
         mIgcUploader.setUserId(acm.accountId());
         mIgcUploader.setUserKey(acm.accountKey());
-        mIgcUploader.setFilename("flights/" + mFlightNameList.at(index) + ".igc");
+        mIgcUploader.setFilename("flights/" + mFlightNameListWithExtension.at(index));
         mIgcUploader.upload(fwToXcContest);
 
         dataChanged(QModelIndex(), QModelIndex());
