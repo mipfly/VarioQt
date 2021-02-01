@@ -154,7 +154,8 @@ SOURCES += \
     Application/Version.cpp \
     Hardware/Bootloader.cpp \
     Menu/General/BootloaderMenu.cpp \
-    Application/UpdateManager.cpp
+    Application/UpdateManager.cpp \
+    Utils/IgcFileList.cpp
 
 HEADERS += \
         mainui.h \
@@ -273,7 +274,8 @@ HEADERS += \
     Application/Version.h \
     Hardware/Bootloader.h \
     Menu/General/BootloaderMenu.h \
-    Application/UpdateManager.h
+    Application/UpdateManager.h \
+    Utils/IgcFileList.h
 
 FORMS += \
         mainui.ui \

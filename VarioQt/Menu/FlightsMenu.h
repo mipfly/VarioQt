@@ -3,7 +3,7 @@
 
 #include "MenuListModel.h"
 
-#include "Utils/FileList.h"
+#include "Utils/IgcFileList.h"
 #include "Connectivity/IgcUploader.h"
 
 class FlightsMenu : public MenuListModel
@@ -33,8 +33,9 @@ protected:
 private slots:
     void messageReceived(QString msg, QString capt);
 private:
-    FileList mFlights;
+    IgcFileList mFlights;
     QStringList mFlightNameList;
+    QStringList mFlightNameListWithExtension;
     IGCUploader mIgcUploader;
 };
 
