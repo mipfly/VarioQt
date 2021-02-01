@@ -304,12 +304,6 @@ Coord::Coord()
 {
 }
 
-Coord::Coord(const Coord &other) {
-    mLat = other.mLat;
-    mLon = other.mLon;
-    mSnaptime = other.mSnaptime;
-    mGpsHeight = other.mGpsHeight;
-}
 
 Coord::Coord(const Latitude &lat, const Longitude &lon)
     : mLat(lat.toDouble()), mLon(lon.toDouble())

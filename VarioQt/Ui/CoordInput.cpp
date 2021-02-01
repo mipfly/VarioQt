@@ -19,6 +19,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "CoordInput.h"
 #include "ui_CoordInput.h"
 
+#include <math.h>
+
 #include "NavigationUtils/Coord.h"
 #include "Hardware/HardwareManager.h"
 #include "Application/ApplicationManager.h"

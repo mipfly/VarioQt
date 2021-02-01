@@ -21,6 +21,7 @@ public:
     void goBack();
     void resetToRoot();
     void checkDescAtLastIndex();
+    void selectIndex(int index);
 
 public slots:
 

@@ -3,10 +3,13 @@
 #include <QFontDatabase>
 #include <QApplication>
 #include <QDebug>
+#include <QSettings>
 
 ApplicationManager::ApplicationManager(QObject *parent) : QObject(parent)
 {
-
+    QSettings settings;
+    QString language = settings.value("ApplicationManager/language","English").toString();
+    translator.load("languages/"+language);
 }
 
 bool ApplicationManager::getTtyMode() const
@@ -43,6 +46,13 @@ QString ApplicationManager::menuFontName()
 int ApplicationManager::menuFontSize()
 {
     return 12;
+}
+
+void ApplicationManager::setLanguage(QString language)
+{
+    QSettings settings;
+    settings.setValue("ApplicationManager/language",language);
+    translator.load("languages/"+language);
 }
 
 void ApplicationManager::pushNewWidget(QWidget *wdg)

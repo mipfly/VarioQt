@@ -62,6 +62,11 @@ void MenuDialog::checkDescAtLastIndex()
     checkDescAtIndex(crtMenu->savedIndex());
 }
 
+void MenuDialog::selectIndex(int index)
+{
+    ui->listView->setCurrentIndex(ui->listView->model()->index(index, 0));
+}
+
 void MenuDialog::gpioPressed(int btn)
 {
     if(!ApplicationManager::instance().isActiveWidget(this))return;

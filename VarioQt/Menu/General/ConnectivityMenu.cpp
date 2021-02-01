@@ -68,6 +68,7 @@ void ConnectivityMenu::execAtIndex(int index, MenuDialog &menuDialog)
             qDebug()<<"Check internet connection...";
             Warning::showWarning(tr("INFO"),tr("Check Conn"));
         }
+        break;
     }
     case Tty:
     {
@@ -81,6 +82,7 @@ void ConnectivityMenu::execAtIndex(int index, MenuDialog &menuDialog)
             system("modprobe g_serial");
             ApplicationManager::instance().setTtyMode(true);
         }
+        break;
     }
     case MassStorage:
     {
@@ -94,6 +96,7 @@ void ConnectivityMenu::execAtIndex(int index, MenuDialog &menuDialog)
             p->massStorageActivate();
             Warning::showWarning(tr("MASS STORAGE MODE"), tr("HOLD F TO EXIT"), 5);
         }
+        break;
     }
     default:
         break;
