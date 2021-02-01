@@ -21,12 +21,12 @@ UiMenu::UiMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(paren
 int UiMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return mUiFileNames.count();
+    return mUiFileNames.count()+2;
 }
 
 const QString UiMenu::captionForIndex(int index) const
 {
-    if(index==0)return QString(tr("Get mixers"));
+    if(index==0)return QString(tr("Get UI"));
     if(index-1 < mUiFileNames.count())
     {
         QString str = mUiFileNames[index-1];
