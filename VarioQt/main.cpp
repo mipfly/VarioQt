@@ -21,6 +21,7 @@ int main(int argc, char *argv[])
 
     mainui w;
     a.installEventFilter(&w);
+    a.installTranslator(&ApplicationManager::instance().translator);
     w.show();
     w.activateWindow();
     a.exec();
