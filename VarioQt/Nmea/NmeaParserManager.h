@@ -11,6 +11,7 @@ class NmeaParserManager : public QObject
     virtual ~NmeaParserManager() {}
     bool mGpsSignalGood = false;
     bool mGpsDataGood = false;
+    float mGpsHdop = 0;
     QString mVarioSerialNumber;
 public:
     static NmeaParserManager & instance()
@@ -26,6 +27,8 @@ public:
 
     QString varioSerialNumber() const;
 
+    float gpsHdop() const;
+
 signals:
 
 public slots:
@@ -33,6 +36,7 @@ public slots:
 private slots:
     void fixSignalGoodReceived(bool fix);
     void fixDataGoodReceived();
+    void fixHdopReceived(float hdop);
 
     void varioFirmwareReceived(QString version);
     void varioSerialNumberReceived(QString serial);

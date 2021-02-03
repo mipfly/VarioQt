@@ -64,5 +64,15 @@ QString IgcHeader::pressureSensorModel()
 
 QString IgcHeader::pressureSensorAltitude()
 {
-    return QString("20000");
+    return QString("25907");
+}
+
+QString IgcHeader::competitionId()
+{
+    return UserData::competitionId();
+}
+
+QString IgcHeader::competitionClass()
+{
+    return UserData::competitionClass();
 }

@@ -5,9 +5,15 @@ NmeaParserManager::NmeaParserManager(QObject *parent) : QObject(parent)
 {
     connect(&parser,&NmeaParser::fixDataGood,this,&NmeaParserManager::fixDataGoodReceived);
     connect(&parser,&NmeaParser::fixSignalGood,this,&NmeaParserManager::fixSignalGoodReceived);
+    connect(&parser,&NmeaParser::fixHdopReceived,this,&NmeaParserManager::fixHdopReceived);
 
     connect(&parser,&NmeaParser::varioSerialNumberReceived,this,&NmeaParserManager::varioSerialNumberReceived);
     connect(&parser,&NmeaParser::varioFirmwareVersionReceived,this,&NmeaParserManager::varioFirmwareReceived);
+}
+
+float NmeaParserManager::gpsHdop() const
+{
+    return mGpsHdop;
 }
 
 QString NmeaParserManager::varioSerialNumber() const
@@ -28,6 +34,11 @@ void NmeaParserManager::fixSignalGoodReceived(bool fix)
 void NmeaParserManager::fixDataGoodReceived()
 {
     mGpsDataGood = true;
+}
+
+void NmeaParserManager::fixHdopReceived(float hdop)
+{
+    mGpsHdop = hdop;
 }
 
 void NmeaParserManager::varioFirmwareReceived(QString version)

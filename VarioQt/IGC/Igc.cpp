@@ -4,6 +4,7 @@
 #include <QDebug>
 
 #include "IgcHeader.h"
+#include "Application/Version.h"
 
 void Igc::setUseStdandardIgcName(bool useStdandardIgcName)
 {
@@ -17,7 +18,7 @@ void Igc::setLocationName(const QString &locationName)
 
 Igc::Igc() : mIgcFiles("flights")
 {
-    mIgcFileNames = mIgcFiles.files(false);
+    mIgcFileNames = mIgcFiles.files(true);
 }
 
 QString Igc::nameNext()
@@ -38,7 +39,7 @@ QString Igc::nameNext()
     QString name;
     for(int i=1;i<=100;i++)
     {
-        name = nameBase + QString::number(i);
+        name = nameBase + QString::number(i)+".IGC";
         if(mIgcFileNames.contains(name))
         {
             continue;
@@ -51,7 +52,7 @@ QString Igc::nameNext()
     return name;
 }
 
-QString Igc::createNewFile()
+QString Igc::createNewFile(float hdop)
 {
     QString igcFileName = nameNext();
     mIgcFileHandler.setFileName("flights/"+igcFileName);
@@ -60,30 +61,29 @@ QString Igc::createNewFile()
         qDebug()<<"Error creating new IGC file!";
         return "";
     }
+    int prec = hdop * 1.5;
+    if(prec>999)prec=999;
+
     QTextStream out(&mIgcFileHandler);
     out << "A" << "XMI" << "000," << IgcHeader::flightRecorder() << "\r\n";
-    out << "HFDTE" << QDate::currentDate().toString("dd-MM-yy") << "\r\n";
-    out << "HFPLTPILOT: " << IgcHeader::pilotName() << "\r\n";
+    out << "HFDTE" << QDate::currentDate().toString("ddMMyy") << "\r\n";
+    out << "HFFXA" << QString::number(prec).rightJustified(3,'0') << "\r\n";
+    out << "HFPLTPILOTINCHARGE: " << IgcHeader::pilotName() << "\r\n";
+    out << "HFCM2CREW2:NIL" << "\r\n";
     out << "HFGTYGLIDERTYPE:" << IgcHeader::glider() << "\r\n";
     out << "HFGIDGLIDERID:" << IgcHeader::gliderId() << "\r\n";
-    out << "HFDTM100GPSDATUM:WGS-1984" << "\r\n";
-    //out << "HFRFWFIRMWAREVERSION: " << header.firmware << "\r\n";
-    //out << "HFRHWHARDWAREVERSION: " << header.hardware << "\r\n";
+    out << "HFDTM100GPSDATUM:WGS84" << "\r\n";
+    out << "HFRFWFIRMWAREVERSION:" << Version::getFirmwareVersion() << "\r\n";
+    out << "HFRHWHARDWAREVERSION:NIL" << "\r\n";
+    out << "HFCIDCOMPETITIONID: " << IgcHeader::competitionId() << "\r\n";
+    out << "HFCCLCOMPETITIONCLASS: " << IgcHeader::competitionClass() << "\r\n";
     out << "HFFTYFRTYPE: " << IgcHeader::manufacturer() << ',' << IgcHeader::flightRecorder() << "\r\n";
     out << "HFGPS:" << IgcHeader::gpsReceiverManufacturer() << ',' << IgcHeader::gpsReceiverModel()
         << ',' << IgcHeader::gpsReceiverMaxAltitude() << ',' << IgcHeader::gpsReceiverMaxAltitude() << "m\r\n";
     out << "HFPRSPRESSALTSENSOR: " << IgcHeader::pressureSensorManufacturer() << ',' << IgcHeader::pressureSensorModel() << ','
         << IgcHeader::pressureSensorAltitude() << "m\r\n";
-
-    /*
-    if (!header.competitionId.empty()) {
-        out << "HFCIDCOMPETITIONID: " << header.competitionId << "\r\n";
-    }
-
-    if (!header.competitionClass.empty()) {
-        out << "HFCCLCOMPETITIONCLASS: " << header.competitionClass << "\r\n";
-    }
-    */
+    out << "HFALGALTGPS:GEO\r\n";
+    out << "HFALPALTPRESSURE:ISA\r\n";
     out << "I023638FXA3941SIU\r\n";
 
     return igcFileName;

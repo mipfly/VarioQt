@@ -28,16 +28,16 @@ private:
     QNetworkAccessManager *mManager;
     QNetworkRequest mRequest;
 
-    QString latestInstalled;
-    QString latestOnline;
+    QString mLatestInstalled;
+    QString mLatestOnline;
     void checkForUpdate();
 
-    bool firstNetAccess = true;
+    bool mFirstNetAccess = true;
 
-    Updater updater;
-    int marquee=0;
+    Updater mUpdater;
+    int mMarquee=0;
 
-    QTimer timer;
+    QTimer mTimer;
 
 signals:
     void success();

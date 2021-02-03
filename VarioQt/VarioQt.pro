@@ -162,7 +162,9 @@ SOURCES += \
     Application/Version.cpp \
     Hardware/Bootloader.cpp \
     Menu/General/BootloaderMenu.cpp \
-    Application/UpdateManager.cpp
+    Application/UpdateManager.cpp \
+    Utils/IgcFileList.cpp \
+    Utils/Exec.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -289,7 +291,9 @@ HEADERS += \
     Application/Version.h \
     Hardware/Bootloader.h \
     Menu/General/BootloaderMenu.h \
-    Application/UpdateManager.h
+    Application/UpdateManager.h \
+    Utils/IgcFileList.h \
+    Utils/Exec.h
 
 FORMS += \
         mainui.ui \

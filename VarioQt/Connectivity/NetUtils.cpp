@@ -21,13 +21,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QString>
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
+
+#include "Utils/Exec.h"
 
 #ifdef __ARMEL__
-    const QString NetUtils::host = "https://mipfly.com/";
+const QString NetUtils::host = "https://mipfly.com/";
 #else
-    const QString NetUtils::host = "http://www.mipfly.com/";
+const QString NetUtils::host = "http://www.mipfly.com/";
 #endif
-    const QString NetUtils::hostNoHttp = "mipfly.com";
+const QString NetUtils::hostNoHttp = "mipfly.com";
 
 NetUtils::NetUtils()
 {
@@ -68,7 +71,7 @@ void NetUtils::wget(QString url, QString path)
     system(qPrintable(cmd));
 }
 
-void NetUtils::uploadFile(QString url, QString path, QString usrId, QString usrKey)
+int NetUtils::uploadFile(QString url, QString path, QString usrId, QString usrKey, bool fwToXcContest)
 {
     //curl -F "file=@localfile;filename=nameinpost" url.com
     QString cmd = "curl -F 'igc=@";
@@ -77,7 +80,14 @@ void NetUtils::uploadFile(QString url, QString path, QString usrId, QString usrK
     cmd+="-F id='"+usrId+"' ";
     cmd+="-F key='"+usrKey+"' ";
 
+    if(fwToXcContest)cmd+="-F uploadXcontest='1' ";
+
     cmd+=url;
     qDebug()<<cmd;
-    system(qPrintable(cmd));
+    QString res = QString::fromStdString(exec(qPrintable(cmd)));
+    qDebug()<<"res="<<res;
+    bool ok;
+    int resultCode = res.toInt(&ok);
+    if(!ok)resultCode = -1;
+    return resultCode;
 }

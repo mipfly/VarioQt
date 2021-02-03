@@ -107,10 +107,16 @@ void NmeaParser::processGGA(QString msg)
 {
     QStringList tokens = msg.split(",");
     Height height;
+    float hdop;
     if(tokens.at(9)!="")
     {
         float heightMeters = tokens.at(9).toFloat();
         height = Height::fromMeters(heightMeters);
+    }
+    if(tokens.at(8)!="")
+    {
+        hdop = tokens.at(8).toFloat();
+        emit fixHdopReceived(hdop);
     }
 
     emit fixHeightReceived(height);

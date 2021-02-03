@@ -16,7 +16,7 @@ public:
     Igc();
     void setUseStdandardIgcName(bool useStdandardIgcName);
     void setLocationName(const QString &locationName);
-    QString createNewFile();
+    QString createNewFile(float hdop);
     void closeFile();
     void writeLine(QString line);
 private:

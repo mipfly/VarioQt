@@ -9,6 +9,7 @@
 FlightsMenu::FlightsMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent) , mFlights("flights")
 {
     mFlightNameList = mFlights.files(false);
+     mFlightNameListWithExtension = mFlights.files(true);
     connect(&mIgcUploader,SIGNAL(message(QString,QString)),this,SLOT(messageReceived(QString,QString)));
 }
 
@@ -39,8 +40,8 @@ void FlightsMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
     Q_UNUSED ( menuDialog )
     ChooseInput *ci = new ChooseInput;
-    ci->setCaption(tr("FLIGHT"));
-    ci->setValue(tr("ACTION?"));
+    ci->setCaption(tr("Flight"));
+    ci->setValue(tr("Action?"));
     ci->setChouse1(tr("Upload"));
     ci->setChouse2(tr("Delete"));
     ci->setChouse3(tr("Show"));
@@ -53,7 +54,7 @@ void FlightsMenu::execAtIndex(int index, MenuDialog &menuDialog)
     if(selected == 3)
     {
         GlideDetails glideDetailsUi;
-        glideDetailsUi.setIgcPath("flights/" + mFlightNameList.at(index) + ".igc");
+        glideDetailsUi.setIgcPath("flights/" + mFlightNameListWithExtension.at(index));
         glideDetailsUi.move(0,0);
         glideDetailsUi.setFocus();
         glideDetailsUi.exec();
@@ -63,8 +64,8 @@ void FlightsMenu::execAtIndex(int index, MenuDialog &menuDialog)
     {
 
         ChooseInput *ci = new ChooseInput;
-        ci->setCaption(tr("DELETE"));
-        ci->setValue(tr("CONFIRM?"));
+        ci->setCaption(tr("Delete"));
+        ci->setValue(tr("Confirm?"));
         ci->setChouse1(tr("Cancel"));
         ci->setChouse3(tr("Ok"));
 
@@ -107,7 +108,7 @@ void FlightsMenu::execAtIndex(int index, MenuDialog &menuDialog)
         AccountConnectionManager acm;
         mIgcUploader.setUserId(acm.accountId());
         mIgcUploader.setUserKey(acm.accountKey());
-        mIgcUploader.setFilename("flights/" + mFlightNameList.at(index) + ".igc");
+        mIgcUploader.setFilename("flights/" + mFlightNameListWithExtension.at(index));
         mIgcUploader.upload(fwToXcContest);
 
         dataChanged(QModelIndex(), QModelIndex());

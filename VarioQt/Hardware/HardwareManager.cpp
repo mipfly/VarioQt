@@ -232,7 +232,7 @@ void HardwareManager::disableReceive()
 
 void HardwareManager::startRec(QString igcName)
 {
-    QString msg = "$STARTREC,"+igcName+"\r\n";
+    QString msg = "$STARTREC,flights/"+igcName+"\r\n";
     loggerServ.sendMessage(msg.toLocal8Bit());
     qDebug()<<msg;
 }
@@ -248,7 +248,7 @@ void HardwareManager::doTakeoff()
 #ifdef USE_MIPFLY_LOGGER
     qDebug()<<"START RECORDING USING MIPFLY_LOGGER";
     Igc igc;
-    QString igcName = igc.createNewFile();
+    QString igcName = igc.createNewFile(NmeaParserManager::instance().gpsHdop());
     igc.closeFile();
     startRec(igcName);
 #endif
