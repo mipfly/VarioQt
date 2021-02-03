@@ -64,6 +64,9 @@ void AccountConnectionManager::managerFinished(QNetworkReply *reply)
         setAccountId(id);
         setAccountKey(key);
 
+        qDebug()<<"id="<<id;
+        qDebug()<<"key="<<key;
+
         emit pairFinished(true);
     }
 }

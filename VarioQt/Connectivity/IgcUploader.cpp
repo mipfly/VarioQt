@@ -75,6 +75,7 @@ void IGCUploader::checkUpload()
     QFile file(mFilename);
     if(!file.exists())
     {
+        mUploadInProgress = false;
         return;
     }
 
@@ -109,6 +110,7 @@ void IGCUploader::managerFinished(QNetworkReply *reply)
     bool ok;
     int resultCode = replyStr.toInt(&ok);
     if(!ok)resultCode = -1;
+
     if(resultCode == 1 || resultCode == -1)
     {
         emit message(tr("Fail 7"),tr("ERROR"));
@@ -164,6 +166,7 @@ void IGCUploader::internetExistsFinished()
 void IGCUploader::IGCUploadFinished()
 {
     int retCode = mIgcUploadFuture.result();
+    //qDebug()<<"retCode="<<retCode;
     if(retCode == 0 || retCode == 11)
         emit message(tr("File Sent"),tr("INFO"));
     if(retCode == 10)

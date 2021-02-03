@@ -23,12 +23,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QFileInfo>
 #include <QProcess>
 
+#include "Utils/Exec.h"
+
 #ifdef __ARMEL__
-    const QString NetUtils::host = "https://mipfly.com/";
+const QString NetUtils::host = "https://mipfly.com/";
 #else
-    const QString NetUtils::host = "http://www.mipfly.com/";
+const QString NetUtils::host = "https://www.mipfly.com/";
 #endif
-    const QString NetUtils::hostNoHttp = "mipfly.com";
+const QString NetUtils::hostNoHttp = "mipfly.com";
 
 NetUtils::NetUtils()
 {
@@ -82,10 +84,8 @@ int NetUtils::uploadFile(QString url, QString path, QString usrId, QString usrKe
 
     cmd+=url;
     qDebug()<<cmd;
-    QProcess proc;
-    proc.execute(cmd);
-    proc.waitForFinished();
-    QString res =  proc.readAll();
+    QString res = QString::fromStdString(exec(qPrintable(cmd)));
+    qDebug()<<"res="<<res;
     bool ok;
     int resultCode = res.toInt(&ok);
     if(!ok)resultCode = -1;

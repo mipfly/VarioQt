@@ -24,11 +24,6 @@ public:
 
 protected:
     const QString captionForIndex(int index) const Q_DECL_OVERRIDE;
-    enum
-    {
-        MenuItem1,
-        MenuBack
-    };
 
 private slots:
     void messageReceived(QString msg, QString capt);

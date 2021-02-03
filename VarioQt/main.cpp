@@ -24,6 +24,7 @@ int main(int argc, char *argv[])
     a.installTranslator(&ApplicationManager::instance().translator);
     w.show();
     w.activateWindow();
+
     a.exec();
 #ifdef __ARMEL__
     fbThread.stop();
