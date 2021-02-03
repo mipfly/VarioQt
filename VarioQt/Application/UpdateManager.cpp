@@ -9,33 +9,34 @@ UpdateManager::UpdateManager(QObject *parent) : QObject(parent)
     connect(mManager,SIGNAL(finished(QNetworkReply*)),this,SLOT(managerFinished(QNetworkReply*)),Qt::UniqueConnection);
     connect(&NetStatsManager::instance().netStats,&NetStats::statusChanged,this,&UpdateManager::statusChanged);
 
-    connect(&updater,SIGNAL(grabUpdateResult(bool)),this,SLOT(updateGrabResult(bool)),Qt::UniqueConnection);
-    connect(&updater,SIGNAL(connectionStatusResult(bool)),this,SLOT(internetAvailable(bool)),Qt::UniqueConnection);
+    connect(&mUpdater,SIGNAL(grabUpdateResult(bool)),this,SLOT(updateGrabResult(bool)),Qt::UniqueConnection);
+    connect(&mUpdater,SIGNAL(connectionStatusResult(bool)),this,SLOT(internetAvailable(bool)),Qt::UniqueConnection);
 
-    timer.setInterval(1000);
-    connect(&timer,SIGNAL(timeout()),this,SLOT(timerEvent()));
+    mTimer.setInterval(1000);
+    connect(&mTimer,SIGNAL(timeout()),this,SLOT(timerEvent()));
 
     QSettings settings;
-    latestInstalled = settings.value("UpdateManager/latestInstalled","").toString();
+    mLatestInstalled = settings.value("UpdateManager/latestInstalled","").toString();
 }
 
 void UpdateManager::update()
 {
-    updater.setUpdateToBeta(false);
+    mUpdater.setUpdateToBeta(false);
     newMessage(tr("INFO"),tr("Check Conn"));
-    updater.checkConnection();
+    mUpdater.checkConnection();
 }
 
 void UpdateManager::setLatestInstalled(QString latest)
 {
     QSettings settings;
-    settings.setValue("UpdateManager/latestInstalled",latestInstalled);
-    latestInstalled = latest;
+    mLatestInstalled = latest;
+    settings.setValue("UpdateManager/latestInstalled",mLatestInstalled);
+
 }
 
 void UpdateManager::setLatestInstalled()
 {
-    setLatestInstalled(latestOnline);
+    setLatestInstalled(mLatestOnline);
 }
 
 void UpdateManager::checkForUpdate()
@@ -49,9 +50,9 @@ void UpdateManager::statusChanged(NetStats::connectionStatus status)
 {
     if(status == NetStats::InternetConnected)
     {
-        if(firstNetAccess)
+        if(mFirstNetAccess)
         {
-            firstNetAccess = false;
+            mFirstNetAccess = false;
             checkForUpdate();
         }
     }
@@ -59,8 +60,10 @@ void UpdateManager::statusChanged(NetStats::connectionStatus status)
 
 void UpdateManager::managerFinished(QNetworkReply *reply)
 {
-    latestOnline = reply->readAll();
-    if(latestOnline != latestInstalled)
+    mLatestOnline = reply->readAll();
+    qDebug()<<"latestInstalled"<<mLatestInstalled<<"latestOnline"<<mLatestOnline;
+
+    if(mLatestOnline != mLatestInstalled)
     {
         emit newVersionAvailable();
     }
@@ -70,14 +73,14 @@ void UpdateManager::internetAvailable(bool connected)
 {
     if(connected)
     {
-        timer.start();
+        mTimer.start();
         emit newMessage(tr("INFO"),tr("Conn OK"));
-        updater.grabUpdateFiles();
+        mUpdater.grabUpdateFiles();
     }
     else
     {
         emit newMessage(tr("ERROR"),tr("Not Connected"));
-        timer.stop();
+        mTimer.stop();
     }
 }
 
@@ -85,24 +88,24 @@ void UpdateManager::updateGrabResult(bool scs)
 {
     if(scs)
     {
-        updater.deploy();
+        mUpdater.deploy();
         setLatestInstalled();
         emit success();
-        timer.stop();
+        mTimer.stop();
     }
     else
     {
         emit newMessage(tr("ERROR"),tr("Not Updated"));
-        timer.stop();
+        mTimer.stop();
     }
 }
 
 void UpdateManager::timerEvent()
 {
-    marquee+=1;
+    mMarquee+=1;
     QString dots;
-    if(marquee%3 == 0)dots=".";
-    if(marquee%3 == 1)dots="..";
-    if(marquee%3 == 2)dots="...";
+    if(mMarquee%3 == 0)dots=".";
+    if(mMarquee%3 == 1)dots="..";
+    if(mMarquee%3 == 2)dots="...";
     emit newMessage(tr("INFO"),tr("Downloading")+dots);
 }
