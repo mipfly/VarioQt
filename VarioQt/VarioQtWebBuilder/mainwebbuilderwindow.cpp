@@ -21,6 +21,7 @@ MainWebBuilderWindow::MainWebBuilderWindow(QWidget *parent) :
     desc.with = 80;
     desc.caption = "Test";
     desc.valueHeight = 22;
+    desc.border = true;
     mb = new MagicBox(desc,ui->screen);
     mb->setValue("1000");
     mb->setUnit("m");
