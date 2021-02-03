@@ -31,6 +31,10 @@ public:
     static QString pressureSensorModel();
 
     static QString pressureSensorAltitude();
+
+    static QString competitionId();
+
+    static QString competitionClass();
 };
 
 #endif // IGCHEADER_H

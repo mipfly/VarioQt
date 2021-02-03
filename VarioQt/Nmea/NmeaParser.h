@@ -47,6 +47,8 @@ signals:
     void fixDataGood();
     void fixSignalGood(bool fixGood);
 
+    void fixHdopReceived(float hdop);
+
 public slots:
     void parseMessage(QString msg);
 };
