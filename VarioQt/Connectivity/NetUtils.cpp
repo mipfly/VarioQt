@@ -28,7 +28,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #ifdef __ARMEL__
 const QString NetUtils::host = "https://mipfly.com/";
 #else
-const QString NetUtils::host = "https://www.mipfly.com/";
+const QString NetUtils::host = "http://www.mipfly.com/";
 #endif
 const QString NetUtils::hostNoHttp = "mipfly.com";
 
