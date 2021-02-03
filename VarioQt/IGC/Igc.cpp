@@ -65,8 +65,10 @@ QString Igc::createNewFile(float hdop)
 
     QTextStream out(&mIgcFileHandler);
     out << "A" << "XMI" << "000," << IgcHeader::flightRecorder() << "\r\n";
-    out << "HFDTE" << QDate::currentDate().toString("ddMMyy") << QString::number(prec).rightJustified(3,'0') << "\r\n";
-    out << "HFPLTPILOT: " << IgcHeader::pilotName() << "\r\n";
+    out << "HFDTE" << QDate::currentDate().toString("ddMMyy") << "\r\n";
+    out << "HFFXA" << QString::number(prec).rightJustified(3,'0') << "\r\n";
+    out << "HFPLTPILOTINCHARGE: " << IgcHeader::pilotName() << "\r\n";
+    out << "HFCM2CREW2:NIL" << "\r\n";
     out << "HFGTYGLIDERTYPE:" << IgcHeader::glider() << "\r\n";
     out << "HFGIDGLIDERID:" << IgcHeader::gliderId() << "\r\n";
     out << "HFDTM100GPSDATUM:WGS84" << "\r\n";
