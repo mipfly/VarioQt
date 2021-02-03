@@ -4,6 +4,7 @@
 #include <QDebug>
 
 #include "IgcHeader.h"
+#include "Application/Version.h"
 
 void Igc::setUseStdandardIgcName(bool useStdandardIgcName)
 {
@@ -72,6 +73,8 @@ QString Igc::createNewFile(float hdop)
     out << "HFGTYGLIDERTYPE:" << IgcHeader::glider() << "\r\n";
     out << "HFGIDGLIDERID:" << IgcHeader::gliderId() << "\r\n";
     out << "HFDTM100GPSDATUM:WGS84" << "\r\n";
+    out << "HFRFWFIRMWAREVERSION:" << Version::getFirmwareVersion() << "\r\n";
+    out << "HFRHWHARDWAREVERSION:NIL" << "\r\n";
     out << "HFCIDCOMPETITIONID: " << IgcHeader::competitionId() << "\r\n";
     out << "HFCCLCOMPETITIONCLASS: " << IgcHeader::competitionClass() << "\r\n";
     out << "HFFTYFRTYPE: " << IgcHeader::manufacturer() << ',' << IgcHeader::flightRecorder() << "\r\n";
@@ -79,6 +82,8 @@ QString Igc::createNewFile(float hdop)
         << ',' << IgcHeader::gpsReceiverMaxAltitude() << ',' << IgcHeader::gpsReceiverMaxAltitude() << "m\r\n";
     out << "HFPRSPRESSALTSENSOR: " << IgcHeader::pressureSensorManufacturer() << ',' << IgcHeader::pressureSensorModel() << ','
         << IgcHeader::pressureSensorAltitude() << "m\r\n";
+    out << "HFALGALTGPS:GEO\r\n";
+    out << "HFALPALTPRESSURE:ISA\r\n";
     out << "I023638FXA3941SIU\r\n";
 
     return igcFileName;
