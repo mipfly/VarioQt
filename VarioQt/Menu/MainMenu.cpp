@@ -8,6 +8,7 @@
 #include "Application/Version.h"
 #include "Nmea/NmeaParserManager.h"
 #include "Connectivity/AccountConnectionManager.h"
+#include "Avionics/AvionicsMenu.h"
 
 MainMenu::MainMenu(const MenuDialog &menuDialog,
                    MenuListModel *parentMenu,
@@ -72,6 +73,8 @@ MenuListModel* MainMenu::modelForIndex(int index)
         return new GeneralMenu(this);
     case Flights:
         return new FlightsMenu(this);
+    case Avionics:
+        return new AvionicsMenu(this);
     default:
         return nullptr;
     }

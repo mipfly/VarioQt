@@ -1,0 +1,70 @@
+#include "AvionicsMenu.h"
+#include "AlgorithmsMenu.h"
+
+AvionicsMenu::AvionicsMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent)
+{
+
+}
+
+int AvionicsMenu::rowCount(const QModelIndex &parent) const
+{
+    Q_UNUSED ( parent )
+    return 2;
+}
+
+const QString AvionicsMenu::captionForIndex(int index) const
+{
+    switch (index) {
+    case Algorithms:
+        return QString(tr("Algorithms"));
+    case MenuBack:
+        return QString(tr("Back"));
+        break;
+    default:
+        return QString();
+        break;
+    }
+}
+
+MenuListModel::MenuType AvionicsMenu::typeForIndex(int index) const
+{
+    if(index == MenuBack)return Back;
+    return List;
+}
+
+void AvionicsMenu::before(MenuDialog &menuDialog)
+{
+    Q_UNUSED ( menuDialog )
+}
+
+void AvionicsMenu::execAtIndex(int index, MenuDialog &menuDialog)
+{
+    Q_UNUSED ( index )
+    Q_UNUSED ( menuDialog )
+}
+
+MenuListModel *AvionicsMenu::modelForIndex(int index)
+{
+    switch (index) {
+    case Algorithms:
+        return new AlgorithmsMenu(this);
+        break;
+    default:
+        return nullptr;
+        break;
+    }
+    return nullptr;
+}
+
+const QString AvionicsMenu::descAtIndex(int index) const
+{
+    Q_UNUSED ( index )
+    switch (index) {
+    case Algorithms:
+        return QString();
+        break;
+    default:
+        return QString();
+        break;
+    }
+}

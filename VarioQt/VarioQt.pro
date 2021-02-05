@@ -164,7 +164,11 @@ SOURCES += \
     Menu/General/BootloaderMenu.cpp \
     Application/UpdateManager.cpp \
     Utils/IgcFileList.cpp \
-    Utils/Exec.cpp
+    Utils/Exec.cpp \
+    Menu/Avionics/AlgorithmsMenu.cpp \
+    Menu/Avionics/AvionicsMenu.cpp \
+    Menu/Avionics/WindMenu.cpp \
+    Menu/Avionics/TermalingDetectMenu.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -293,7 +297,11 @@ HEADERS += \
     Menu/General/BootloaderMenu.h \
     Application/UpdateManager.h \
     Utils/IgcFileList.h \
-    Utils/Exec.h
+    Utils/Exec.h \
+    Menu/Avionics/AlgorithmsMenu.h \
+    Menu/Avionics/AvionicsMenu.h \
+    Menu/Avionics/WindMenu.h \
+    Menu/Avionics/TermalingDetectMenu.h
 
 FORMS += \
         mainui.ui \
