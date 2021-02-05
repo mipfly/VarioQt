@@ -5,6 +5,7 @@
 #include "Aircraft.h"
 #include "TakeoffDetect.h"
 #include "LastLift.h"
+#include "FlightTrail.h"
 
 class AircraftManager : public QObject
 {
@@ -21,6 +22,7 @@ public:
     Aircraft aircraft;
     TakeoffDetect takeoffDetect;
     LastLift lastLift;
+    FlightTrail flightTrail;
 
     bool flying() const;
 

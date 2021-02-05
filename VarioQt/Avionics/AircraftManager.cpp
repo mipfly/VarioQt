@@ -1,7 +1,8 @@
 #include "AircraftManager.h"
 #include "Ui/Warning.h"
 
-AircraftManager::AircraftManager(QObject *parent) : QObject(parent)
+AircraftManager::AircraftManager(QObject *parent) : QObject(parent),
+    flightTrail(500)
 {
     connect(&aircraft,&Aircraft::coordChanged,&lastLift,&LastLift::pushCoord);
     connect(&aircraft,&Aircraft::verticalSpeedChanged,&lastLift,&LastLift::pushVerticalSpeed);

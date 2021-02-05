@@ -185,6 +185,24 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &TimeManager::setFixDateStr
             );
 
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixCoordonateReceived,
+            &AircraftManager::instance().flightTrail,
+            &FlightTrail::pushPossition
+            );
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixHeightReceived,
+            &AircraftManager::instance().flightTrail,
+            &FlightTrail::pushHeight
+            );
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::varioVerticalSpeedChanged,
+            &AircraftManager::instance().flightTrail,
+            &FlightTrail::pushVerticalSpeed
+            );
+
     //connect aircraft signals to sound engine=====================================================
     connect(&AircraftManager::instance().aircraft,
             &Aircraft::cmpsChanged,
