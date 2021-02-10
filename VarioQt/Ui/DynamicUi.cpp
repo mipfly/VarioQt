@@ -21,6 +21,7 @@
 #include "Ui/AglHeightBox.h"
 #include "Ui/GpsStatus.h"
 #include "Ui/BnepStatus.h"
+#include "Ui/TermalCentering.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
 {
@@ -177,8 +178,7 @@ void DynamicUi::keyF()
 void DynamicUi::showPage(int pageNumber)
 {
     hideElements();
-    QSettings settings;
-    QString savedUi = settings.value("uiName","default.xml").toString();
+    QString savedUi = uiFile();
 
     if(savedUi != mOldUi)
     {
@@ -370,6 +370,12 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     {
         el = new BnepStatus(descriptor,mParent);
     }
+    if(type == "TermalCentering" || type == "ThermalPlot")
+    {
+        el = new TermalCentering(descriptor,mParent);
+    }
+
+
 
 
     if(el != nullptr)

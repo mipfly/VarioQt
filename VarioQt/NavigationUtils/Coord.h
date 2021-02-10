@@ -58,9 +58,9 @@ public:
     Coord();
     Coord(const Latitude &lat, const Longitude &lon);
     ~Coord();
-    Distance distanceSphere(const Coord &to);
-    Distance distanceWGS84(const Coord &to);
-    Distance distanceAuto(const Coord &to);
+    Distance distanceSphere(const Coord &to) const;
+    Distance distanceWGS84(const Coord &to) const;
+    Distance distanceAuto(const Coord &to) const;
 
     static int getDegrees(double coordonate);
     static int getMinutes(double coordonate);
@@ -69,7 +69,7 @@ public:
 
     double distanceMLat(const Coord &to);
     double distanceMLon(const Coord &to);
-    double bearingTo(const Coord &to);
+    double bearingTo(const Coord &to) const;
     void translateTo(double distancem, double bearing);
     void translateToWGS84(double distancem, double bearing);
     void translateToAuto(double distancem, double bearing);

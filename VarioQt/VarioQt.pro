@@ -169,7 +169,9 @@ SOURCES += \
     Menu/Avionics/AvionicsMenu.cpp \
     Menu/Avionics/WindMenu.cpp \
     Menu/Avionics/TermalingDetectMenu.cpp \
-    Avionics/FlightTrail.cpp
+    Avionics/FlightTrail.cpp \
+    Ui/TermalCentering.cpp \
+    Application/TermalCenteringUiSettings.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -303,7 +305,9 @@ HEADERS += \
     Menu/Avionics/AvionicsMenu.h \
     Menu/Avionics/WindMenu.h \
     Menu/Avionics/TermalingDetectMenu.h \
-    Avionics/FlightTrail.h
+    Avionics/FlightTrail.h \
+    Ui/TermalCentering.h \
+    Application/TermalCenteringUiSettings.h
 
 FORMS += \
         mainui.ui \

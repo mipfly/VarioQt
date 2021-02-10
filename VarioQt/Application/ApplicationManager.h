@@ -4,6 +4,8 @@
 #include <QObject>
 #include <QTranslator>
 
+#include "TermalCenteringUiSettings.h"
+
 class ApplicationManager : public QObject
 {
     Q_OBJECT
@@ -31,6 +33,8 @@ public:
     bool isActiveWidget(QWidget *wdg);
     bool getTtyMode() const;
     void setTtyMode(bool ttyMode);
+
+    TermalCenteringUiSettings termalCenteringUiSettings;
 
 signals:
 

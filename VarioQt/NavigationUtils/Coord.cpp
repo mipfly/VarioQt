@@ -92,17 +92,17 @@ double vincentyMeters(double lat1, double long1, double lat2, double long2)
     return s;
 }
 
-Distance Coord::distanceSphere(const Coord &to)
+Distance Coord::distanceSphere(const Coord &to) const
 {
     return Distance::fromMeters(haversineMeters(mLat.toDouble(),mLon.toDouble(),to.mLat.toDouble(),to.mLon.toDouble()));
 }
 
-Distance Coord::distanceWGS84(const Coord &to)
+Distance Coord::distanceWGS84(const Coord &to) const
 {
     return Distance::fromMeters(vincentyMeters(mLat.toDouble(),mLon.toDouble(),to.mLat.toDouble(),to.mLon.toDouble()));
 }
 
-Distance Coord::distanceAuto(const Coord &to)
+Distance Coord::distanceAuto(const Coord &to) const
 {
     if(globalDistanceMethod()==CoordDistanceMethod::WGS84)
     {
@@ -128,7 +128,7 @@ double Coord::distanceMLon(const Coord &to)
     else return ret;
 }
 
-double Coord::bearingTo(const Coord &to)
+double Coord::bearingTo(const Coord &to) const
 {
     double dy = to.mLat.toDouble() - this->mLat.toDouble();
     double dx = cosf(M_PI/180*this->mLat.toDouble())*(to.mLon.toDouble() - this->mLon.toDouble());
