@@ -46,27 +46,26 @@ void DynamicUi::setActualPage(int actualPage) {
     mActualPage = actualPage;
 }
 
-/*
+
 void DynamicUi::activateTermal()
 {
-    if(!functionSet)
+    if(!mFunctionSet)
     {
-        pageBeforeTermal = _actualPage;
-        returnToPageBeforeTermal = true;
-        _actualPage = 2;
+        mPageBeforeAutoChange = mActualPage;
+        mReturnToPageBefore = true;
+        mActualPage = 2;
         showPage(2);
     }
 }
 
 void DynamicUi::deactivateTermal()
 {
-    if(returnToPageBeforeTermal && !functionSet)
+    if(mReturnToPageBefore && !mFunctionSet)
     {
-        _actualPage = pageBeforeTermal;
-        showPage(pageBeforeTermal);
+        mActualPage = mPageBeforeAutoChange;
+        showPage(mPageBeforeAutoChange);
     }
 }
-*/
 
 void DynamicUi::scanHead()
 {

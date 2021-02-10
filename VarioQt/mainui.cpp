@@ -6,7 +6,7 @@
 
 #include "Ui/Warning.h"
 #include "Ui/ChooseInput.h"
-
+#include "Avionics/TermalingDetectorManager.h"
 #include "Hardware/HardwareManager.h"
 #include "Application/ApplicationManager.h"
 #include "Application/UpdateManager.h"
@@ -31,6 +31,9 @@ mainui::mainui(QWidget *parent) :
 #endif
     connect(&UpdateManager::instance(),&UpdateManager::newMessage,this,&mainui::displayMessage);
     connect(&UpdateManager::instance(),&UpdateManager::success,this,&mainui::updateSuccessfullProcess);
+
+    connect(&TermalingDetectorManager::instance(),&TermalingDetectorManager::termalingStart,&mDynamicUi,&DynamicUi::activateTermal);
+    connect(&TermalingDetectorManager::instance(),&TermalingDetectorManager::termalingStop,&mDynamicUi,&DynamicUi::deactivateTermal);
 }
 
 mainui::~mainui()

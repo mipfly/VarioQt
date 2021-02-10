@@ -3,6 +3,7 @@
 #include "Nmea/NmeaParserManager.h"
 #include "Hardware/SysGpio.h"
 #include "Avionics/AircraftManager.h"
+#include "Avionics/TermalingDetectorManager.h"
 #include "Avionics/PpgManager.h"
 #include "Avionics/VarioAverageManager.h"
 #include "Avionics/GlideManager.h"
@@ -219,6 +220,14 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &TakeoffDetect::landed,
             &SoundManager::instance(),
             &SoundManager::land);
+
+    //connect aircraft signals to sound engine=====================================================
+    connect(&AircraftManager::instance().aircraft,
+            &Aircraft::courseChanged,
+            &TermalingDetectorManager::instance(),
+            &TermalingDetectorManager::doHeadingPush
+            );
+
 
     connectTakeoffSignals();
 }

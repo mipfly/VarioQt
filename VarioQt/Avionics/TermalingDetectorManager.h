@@ -2,6 +2,7 @@
 #define TERMALINGDETECTORMANAGER_H
 
 #include <QObject>
+#include "UnitsUtils/Degree.h"
 
 class TermalingDetectorManager : public QObject
 {
@@ -50,7 +51,7 @@ signals:
     void termalingStop();
 
 public slots:
-    void doHeadingPush(qreal heading);
+    void doHeadingPush(Angle heading);
 };
 
 #endif // TERMALINGDETECTORMANAGER_H

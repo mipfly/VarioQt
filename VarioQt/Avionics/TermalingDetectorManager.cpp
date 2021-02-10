@@ -92,11 +92,11 @@ void TermalingDetectorManager::setTermalingActiveDetectEnable(bool termalingActi
     settings.setValue("termaling/termalActiveDetect",termalingActiveDetectEnable);
 }
 
-void TermalingDetectorManager::doHeadingPush(qreal heading)
+void TermalingDetectorManager::doHeadingPush(Angle heading)
 {
     if(!_termalingActiveDetectEnable)return;
-    int diff = mLastCourse - heading;
-    mLastCourse = heading;
+    int diff = mLastCourse - heading.toDegrees();
+    mLastCourse = heading.toDegrees();
     diff = abs(diff);
     if(diff<90)
     {

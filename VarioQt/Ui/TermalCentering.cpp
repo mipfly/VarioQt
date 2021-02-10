@@ -46,6 +46,8 @@ void TermalCentering::paintEvent(QPaintEvent *event)
         painter.drawLine(0,height()/2,width(),height()/2);
     }
 
+    painter.drawEllipse(QPoint(width()/2,height()/2),mMetersToPixels*100,mMetersToPixels*100);
+
     //draw wind start
     //painter.drawPixmap(QPoint(1,1),windSockImg);
     //draw wind end
@@ -100,7 +102,6 @@ void TermalCentering::paintEvent(QPaintEvent *event)
         if(trail.at(i).verticalSpeed>=0.1)
         {
             if((drawStep++ + mDrawPostscaleOffset)%drawPostscale!=0)continue;
-            qDebug()<<"Draw "<<i;
             //determine the distance and heading from center to point
             double distance = trail.last().possition.distanceAuto(trail.at(i).possition).toMeters();
             double aob = trail.last().possition.bearingTo(trail.at(i).possition);
@@ -133,16 +134,17 @@ void TermalCentering::paintEvent(QPaintEvent *event)
             }
         }
     }
+
     if(distanceMax>height()/2-10)
     {
         //decrease draw size by decreaseing metersToPixels
-        mMetersToPixels-=0.0025;
+        mMetersToPixels-=0.005;
         if(mMetersToPixels<0.2)mMetersToPixels=0.2;
     }
     if(distanceMax<height()/2-15)
     {
         //increase draw size by increaseing metersToPixels
-        mMetersToPixels+=0.0025;
+        mMetersToPixels+=0.005;
         if(mMetersToPixels>1)mMetersToPixels=1;
     }
 }

@@ -45,6 +45,8 @@ private:
 signals:
 
 public slots:
+    void activateTermal();
+    void deactivateTermal();
 };
 
 #endif // DYNAMICUI_H
