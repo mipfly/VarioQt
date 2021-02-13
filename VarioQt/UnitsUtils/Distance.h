@@ -14,6 +14,11 @@ public:
     static Distance fromMiles(float distanceMiles);
     static Distance fromFeets(float distanceFeets);
 
+    static const double mFromKm;
+    static const double mFromMile;
+    static const double mFromNMile;
+    static const double mFromFeet;
+
     float toKiloMeters();
     float toMeters();
     float toMiles();

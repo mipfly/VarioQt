@@ -46,6 +46,7 @@ void UnitInputMenu::before(MenuDialog &menuDialog)
 
 void UnitInputMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
+    Q_UNUSED ( menuDialog )
     switch(index) {
     case Speed:
     {

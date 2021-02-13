@@ -11,7 +11,7 @@ class AircraftManager : public QObject
 {
     Q_OBJECT
     explicit AircraftManager(QObject *parent = nullptr);
-    virtual ~AircraftManager() {}
+    virtual ~AircraftManager();
     bool mFlying;
 public:
     static AircraftManager & instance()

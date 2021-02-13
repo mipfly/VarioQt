@@ -77,3 +77,13 @@ int WindManager::dataSpread()
 {
     return wind.dataSpreed();
 }
+
+Angle WindManager::windDir()
+{
+    return wind.windDir();
+}
+
+Speed WindManager::windSpeed()
+{
+    return wind.windSpeed();
+}

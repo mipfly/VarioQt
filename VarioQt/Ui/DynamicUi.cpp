@@ -22,6 +22,7 @@
 #include "Ui/GpsStatus.h"
 #include "Ui/BnepStatus.h"
 #include "Ui/TermalCentering.h"
+#include "Ui/MapPlot.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
 {
@@ -34,6 +35,7 @@ void DynamicUi::hideElements()
     {
         el->deleteLater();
     }
+    mFocusable = false;
     mUiElements.clear();
 }
 
@@ -111,13 +113,17 @@ void DynamicUi::scanHead()
 
 void DynamicUi::removeFocusFromElements()
 {
-
+    emit unFocus();
     mFunctionSet = false;
 }
 
 void DynamicUi::focusElement()
 {
-    mFunctionSet = true;
+    if (mFocusable)
+    {
+        emit focus();
+        mFunctionSet = true;
+    }
 }
 
 void DynamicUi::keyNext()
@@ -136,6 +142,7 @@ void DynamicUi::keyNext()
         mReturnToPageBefore = false;
         showPage(mActualPage);
     }
+    else emit shortPressed(2);
 }
 
 void DynamicUi::keyPrew()
@@ -153,6 +160,7 @@ void DynamicUi::keyPrew()
         mReturnToPageBefore = false;
         showPage(mActualPage);
     }
+    else emit shortPressed(1);
 }
 
 void DynamicUi::keyEnter()
@@ -373,8 +381,14 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     {
         el = new TermalCentering(descriptor,mParent);
     }
-
-
+    if(type == "MapPlot")
+    {
+        el = new MapPlot(descriptor,mParent);
+        connect(this,&DynamicUi::focus,static_cast<MapPlot*>(el),&MapPlot::focus);
+        connect(this,&DynamicUi::unFocus,static_cast<MapPlot*>(el),&MapPlot::unfocus);
+        connect(this,&DynamicUi::shortPressed,static_cast<MapPlot*>(el),&MapPlot::shortPress);
+        mFocusable = true;
+    }
 
 
     if(el != nullptr)

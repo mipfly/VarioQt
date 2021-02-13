@@ -30,6 +30,9 @@ public:
     void setDataSpread(int spread);
     int dataSpread();
 
+    Angle windDir();
+    Speed windSpeed();
+
 signals:
     void windDirComputeFinish(Angle dir);
     void windSpeedComputeFinish(Speed speed);

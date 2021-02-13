@@ -1,0 +1,457 @@
+/*
+VarioQt
+Copyright (C) 2019  SC TechSwarm SRL
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#include "AirspacePlot.h"
+#include "Airspace/OpenAirParser.h"
+#include <QWidget>
+#include <QPainter>
+#include <QDebug>
+#include <QList>
+#include <QPointF>
+#include <QSettings>
+#include "Threads/AirspaceThread.h"
+#include <QDebug>
+#include <QElapsedTimer>
+#include <QtConcurrent/QtConcurrent>
+#include "MapScaleIndicator.h"
+#include "Avionics/AircraftManager.h"
+#include <algorithm>
+
+using namespace std;
+
+AirSpacePlot::AirSpacePlot(QWidget *parent):QWidget(parent)
+{
+    QSettings settings;
+
+    connect(&computeWtcher,SIGNAL(finished()),this,SLOT(computeFinished()));
+
+    double lat = settings.value("navigation/lastLatitude", 42.21).toDouble();
+    double lon = settings.value("navigation/lastLongitude", 21.42).toDouble();
+
+    mapCenter.setLat(lat);
+    mapCenter.setLon(lon);
+    //mapCenter.setLat(45.05);
+    //mapCenter.setLon(9.884);
+}
+
+void AirSpacePlot::focus()
+{
+    gotFocus = true;
+    update();
+}
+
+void AirSpacePlot::unfocus()
+{
+    gotFocus = false;
+    update();
+}
+
+void AirSpacePlot::shortPress(int btn)
+{
+    if(gotFocus)
+    {
+        if(btn == 1)
+        {
+            //zoom in
+            _metersToPixels *= 1.8;
+            if(_metersToPixels > 0.5)_metersToPixels = 0.5;
+        }
+        if(btn == 2)
+        {
+            //zoom out
+            _metersToPixels /= 1.8;
+            if(_metersToPixels < 0.0005)_metersToPixels = 0.0005;
+        }
+        update();
+    }
+}
+
+void AirSpacePlot::setCenter(Coord coord)
+{
+    mapCenter = coord;
+    //mapCenter.setLat(45.05);
+    //mapCenter.setLon(9.884);
+}
+
+void AirSpacePlot::setCourse(qreal course)
+{
+    this->course = course;
+}
+
+void AirSpacePlot::computeFinished()
+{
+    update();
+}
+
+void AirSpacePlot::timerEvent(QTimerEvent *event)
+{
+    Q_UNUSED ( event )
+    qDebug() << "redraw air";
+    update();
+    this->setUpdatesEnabled(true);
+    blinkPostscale++;
+}
+
+void AirSpacePlot::paintEvent(QPaintEvent *event)
+{
+    Q_UNUSED ( event )
+    this->setUpdatesEnabled(false);
+    qDebug() << QTime::currentTime().toString();
+    QPainter painter(this);
+    QSettings settings;
+    bool airspaceFrontUp = settings.value("navigation/airspaceFrontUp",false).toBool();
+
+    //painter.fillRect(0, 0, width(), height(), Qt::white);
+    QElapsedTimer timer;
+    timer.start();
+
+#warning "This code will crash!"
+    AirSpaceThread* ast = nullptr;//VarioQt::instance().getAirSpaceThread();
+    _p = ast->_p;
+
+    if(_p == nullptr)return;
+
+    ast->accessible.lock();
+
+    painter.setPen(QPen(QColor("black")));
+    int i;
+
+    QImage image(240, 320, QImage::Format_RGB16);
+
+    QPainter paint;
+    paint.begin(&image);
+    image.fill(QColor(Qt::white).rgb());
+
+    if(_p->repathRequired(mapCenter,_metersToPixels))
+    {
+        _p->repathPath(mapCenter,_metersToPixels);
+
+        computeFuture = QtConcurrent::run(_p,&OpenAirParser::repathInset);
+        computeWtcher.setFuture(computeFuture);
+    }
+
+    QPen pen(Qt::blue, 3);
+    paint.setPen(pen);
+
+    int translateX,translateY;
+    translateX = 0;//width()/2;
+    translateY = 0;//height()/2;
+
+    //determine distance to circle center
+    double distanceMeters = mapCenter.distanceSphere(_p->getPathCenter()).toMeters();
+
+    double angleToCenter = mapCenter.bearingTo(_p->getPathCenter());
+
+    double distancePixels = distanceMeters * _metersToPixels;
+    //qDebug()<<distancePixels;
+
+    translateX += distancePixels*sin(angleToCenter);
+    translateY += distancePixels*cos(angleToCenter) *-1;
+
+    //first paint all airspaces
+    for(i=0;i<_p->airSpaceUnits.count();i++)
+    {
+        if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > ast->getDrawHLimit())continue;
+        QPainterPath pp = _p->airSpaceUnits[i].inset.translated(translateX,translateY);
+        QTransform t;
+        if(airspaceFrontUp)t.rotate(-course);
+        paint.drawPath(t.map(pp).translated(width()/2,height()/2));
+    }
+    //if warning period print first near airspaces followed by violated airspaces
+    if(blinkPostscale%5==0)
+    {
+        for(i=0;i<_p->airSpaceUnits.count();i++)
+        {
+            if(!_p->airSpaceUnits[i].isDrawable() ||
+                    _p->airSpaceUnits[i].getALowMeters() > ast->getDrawHLimit() ||
+                    _p->airSpaceUnits[i].getDistance()!=AirSpaceDistanceType::NEAR ||
+                    _p->airSpaceUnits[i].getDistance()!=AirSpaceDistanceType::VERYNEAR)continue;
+            QPainterPath pp = _p->airSpaceUnits[i].path.translated(translateX,translateY);
+            QTransform t;
+            if(airspaceFrontUp)t.rotate(-course);
+            paint.fillPath(t.map(pp).translated(width()/2,height()/2),QBrush(Qt::blue));
+        }
+        for(i=0;i<_p->airSpaceUnits.count();i++)
+        {
+            if(!_p->airSpaceUnits[i].isDrawable() ||
+                    _p->airSpaceUnits[i].getALowMeters() > ast->getDrawHLimit() ||
+                    _p->airSpaceUnits[i].getDistance()!=AirSpaceDistanceType::VIOLATED)continue;
+            QPainterPath pp = _p->airSpaceUnits[i].path.translated(translateX,translateY);
+            QTransform t;
+            if(airspaceFrontUp)t.rotate(-course);
+            paint.fillPath(t.map(pp).translated(width()/2,height()/2),QBrush(Qt::black));
+        }
+    }
+
+    //only compute airspace view intersections if they are to be displayed
+    if(display=="side")
+    {
+        QPainterPath viewLine;
+        viewLine.addRect(-100,0,600,1);
+        QTransform viewLineTr;
+        viewLineTr.rotate(course-90);
+        viewLine = viewLineTr.map(viewLine);
+        for(i=0;i<_p->airSpaceUnits.count();i++)
+        {
+            if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > ast->getDrawHLimit())continue;
+            QPainterPath pp = _p->airSpaceUnits[i].path.translated(translateX,translateY);
+            QTransform t;
+            if(airspaceFrontUp)t.rotate(-course);
+            QPainterPath intersect = viewLine.intersected(pp);
+
+            QTransform intersectRotate;
+            intersectRotate.rotate(90-course);
+            _p->airSpaceUnits[i].sideView = intersectRotate.map(intersect);
+            for(int ii=0;ii<_p->airSpaceUnits[i].sideView.elementCount();ii++)
+            {
+                QPainterPath::Element e = _p->airSpaceUnits[i].sideView.elementAt(ii);
+                //qDebug()<<"Element-nr.: "<<ii<<" Type:"<<e.type<<" x="<<e.x<<" y="<<e.y;
+            }
+            paint.drawPath(t.map(pp).translated(width()/2,height()/2));
+        }
+    }
+    pen = QPen(Qt::black, 3);
+    paint.setPen(pen);
+    for(i=0;i<_p->airSpaceUnits.count();i++)
+    {
+        if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > ast->getDrawHLimit())continue;
+        QPainterPath pp = _p->airSpaceUnits[i].path.translated(translateX,translateY);
+        QTransform t;
+        if(airspaceFrontUp)t.rotate(-course);
+        paint.drawPath(t.map(pp).translated(width()/2,height()/2));
+    }
+
+    if(display=="side")
+    {
+        //painter.drawImage(0,0,image);
+        paint.fillRect(0,240,240,80,Qt::white);
+        for(i=0;i<_p->airSpaceUnits.count();i++)
+        {
+            if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > ast->getDrawHLimit() || _p->airSpaceUnits[i].getDistance()==VIOLATED)continue;
+            int xMin = 10000;
+            int xMax = -10000;
+            for(int elementIndex=0;elementIndex<_p->airSpaceUnits[i].sideView.elementCount();elementIndex++)
+            {
+                QPainterPath::Element e = _p->airSpaceUnits[i].sideView.elementAt(elementIndex);
+                //qDebug()<<"Element-nr.: "<<elementIndex<<" Type:"<<e.type<<" x="<<e.x<<" y="<<e.y;
+                if(e.type == 0)//move command
+                {
+                    if(xMin != 10000 || xMax != -10000)
+                    {
+                        paintAirspaceSide(i,xMin,xMax,&paint);
+                        xMin = 10000;
+                        xMax = -10000;
+                    }
+                }
+                else
+                {
+                    xMin = min(e.x,(qreal)xMin);
+                    xMax = max(e.x,(qreal)xMax);
+                }
+            }
+            if(xMin != 10000 || xMax != -10000)
+            {
+                paintAirspaceSide(i,xMin,xMax,&paint);
+            }
+        }
+        for(i=0;i<_p->airSpaceUnits.count();i++)
+        {
+            if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > ast->getDrawHLimit() || _p->airSpaceUnits[i].getDistance()!=VIOLATED)continue;
+            int xMin = 10000;
+            int xMax = -10000;
+            for(int elementIndex=0;elementIndex<_p->airSpaceUnits[i].sideView.elementCount();elementIndex++)
+            {
+                QPainterPath::Element e = _p->airSpaceUnits[i].sideView.elementAt(elementIndex);
+                //qDebug()<<"Element-nr.: "<<elementIndex<<" Type:"<<e.type<<" x="<<e.x<<" y="<<e.y;
+                if(e.type == 0)//move command
+                {
+                    if(xMin != 10000 || xMax != -10000)
+                    {
+                        paintAirspaceSide(i,xMin,xMax,&paint);
+                        xMin = 10000;
+                        xMax = -10000;
+                    }
+                }
+                else
+                {
+                    xMin = min(e.x,(qreal)xMin);
+                    xMax = max(e.x,(qreal)xMax);
+                }
+            }
+            if(xMin != 10000 || xMax != -10000)
+            {
+                paintAirspaceSide(i,xMin,xMax,&paint);
+            }
+        }
+        //draw local
+        paint.fillRect(0,height()-80,5,80,Qt::white);
+        float maxDrawCeiling = ast->getDrawHLimit();
+        float myHeight = AircraftManager::instance().aircraft.mslHeight().toMeters();
+        int diffY = (myHeight / maxDrawCeiling) * 80;
+        paint.fillRect(0,height()-diffY+2,5,4,Qt::black);
+    }
+
+    for(int i=0;i<240;i++)
+    {
+        for(int j=0;j<320;j++)
+        {
+            QRgb rgb = image.pixel(i,j);
+            //blue line
+            if(qBlue(rgb)>20 && qRed(rgb) < 20 && qGreen(rgb) < 20 && (i+j)%2)painter.drawPoint(i,j);
+            //black line
+            if(qBlue(rgb)<20 && qRed(rgb) < 20 && qGreen(rgb) < 20)painter.drawPoint(i,j);
+        }
+    }
+
+    ast->accessible.unlock();
+    painter.setBrush(QColor("black"));
+    painter.drawEllipse(width()/2-4,height()/2-4,8,8);
+
+    //painter.setFont(Vario::get8pxFont());
+    painter.setPen(QColor("white"));
+
+    if(display=="violated")
+    {
+        int violationNumber = 1;
+        //painter.fillRect(1,height()-10*violationNumber,width(),10,QBrush("black"));
+        for(i=0;i<_p->airSpaceUnits.count();i++)
+        {
+            if(_p->airSpaceUnits[i].getDistance() == AirSpaceDistanceType::VIOLATED)
+            {
+                //found one violated airspace
+                painter.fillRect(0,height()-10*violationNumber,width(),10,QBrush("black"));
+
+                QString msg;
+
+                msg = OpenAirParser::airSpaceClassToString(_p->airSpaceUnits[i].aClass);
+                msg += ":";
+                msg += _p->airSpaceUnits[i].aLowStr + "->"+_p->airSpaceUnits[i].aHiStr;
+                painter.drawText(0,height()-10*(violationNumber-1),msg);
+                violationNumber++;
+
+                painter.fillRect(0,height()-10*violationNumber,width(),10,QBrush("black"));
+                painter.drawText(0,height()-10*(violationNumber-1),_p->airSpaceUnits[i].aName);
+                violationNumber++;
+            }
+        }
+    }
+
+    if(gotFocus)
+    {
+        painter.fillRect(width()-20,10,10,10,QBrush("black"));
+        painter.setPen(QColor("white"));
+        painter.drawText(width()-18,18,"F");
+    }
+    qDebug() << timer.elapsed();
+
+    QPainter painter2(this);
+    int _xc = width() / 2;
+    int _yc = height() / 2;
+
+    double lineOffsetX;
+    double lineOffsetY;
+    if(!airspaceFrontUp)
+    {
+        lineOffsetX = 600 * sin(course * M_PI / 180);
+        lineOffsetY = 600 * cos(course * M_PI / 180);
+    }
+    else
+    {
+        lineOffsetX = 600 * sin(0 * M_PI / 180);
+        lineOffsetY = 600 * cos(0 * M_PI / 180);
+    }
+    painter2.drawLine(width()/2,
+                      height()/2,
+                      width()/2+lineOffsetX,
+                      height()/2-lineOffsetY
+                      );
+
+    int h1 = 6, h2 = 2, h3 = 6, wd = 5;
+    //int h1 = 5, h2 = 3, h3 = 5, wd = 3;
+    QPoint arrPts[] { {_xc, _yc-h1}, {_xc-wd, _yc+h3}, {_xc, _yc+h2}, {_xc+wd, _yc+h3} };
+    float angle;
+    if(!airspaceFrontUp)
+    {
+        angle =  ( course * M_PI ) / 180;
+    }
+    else
+    {
+        angle =  ( 0 * M_PI ) / 180;
+    }
+
+    for  (QPoint &pt : arrPts) {
+        qreal oldX = qreal(pt.x() - _xc);
+        qreal oldY = qreal(pt.y() - _yc);
+
+        int x = int(oldX * qCos(angle) - oldY * qSin(angle));
+        int y = int(oldY * qCos(angle) + oldX * qSin(angle));
+
+        pt.setX(x + _xc);
+        pt.setY(y + _yc);
+    }
+
+    painter2.setBrush(Qt::white);
+    painter2.drawEllipse(QPoint(width()/2,height()/2),9,9);
+
+    painter2.setPen(QPen(QBrush("black"),2));
+    painter2.drawPolygon(arrPts, 4);
+
+    MapScaleIndicator mapScale(this);
+    mapScale.setMetersToPixels(_metersToPixels);
+    mapScale.setUnit(unit);
+    mapScale.setTargetWidth(50);
+    mapScale.paint(5,0);
+}
+
+QString AirSpacePlot::getDisplay() const
+{
+    return display;
+}
+
+void AirSpacePlot::setDisplay(const QString &value)
+{
+    if(value == "")
+        display = "none";
+    else
+        display = value;
+}
+
+void AirSpacePlot::paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainter *painter)
+{
+    int offsetX = 5;
+    float div = 10;//VarioQt::instance().getAirSpaceThread()->getDrawHLimit()/80;
+    int top = _p->airSpaceUnits[airspaceId].getAHiMeters()/div;
+    int bottom = _p->airSpaceUnits[airspaceId].getALowMeters()/div;
+    if(top>80)top = 80;
+    if(bottom>80)bottom=80;
+    if(_p->airSpaceUnits[airspaceId].getDistance()==VIOLATED)
+        painter->fillRect(xMin+offsetX,320-top,xMax-xMin,top-bottom,QBrush(Qt::black));
+    else
+        painter->fillRect(xMin+offsetX,320-top,xMax-xMin,top-bottom,QBrush(Qt::blue));
+    //painter.drawRect(xMin,320-top,xMax-xMin,top-bottom);
+}
+
+QString AirSpacePlot::getUnit() const
+{
+    return unit;
+}
+
+void AirSpacePlot::setUnit(const QString &value)
+{
+    unit = value;
+}

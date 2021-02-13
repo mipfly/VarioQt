@@ -35,6 +35,7 @@ private:
     bool mReturnToPageBefore = false;
 
     QString mOldUi = "";
+    bool mFocusable = false;
 
     void hideElements();
     void scanHead();
@@ -43,6 +44,10 @@ private:
     void focusElement();
     void showElement(QString type, int x, int y, int width, int height, int zoom, QString title, bool border, int size, QString unit, int hideUnit, QString extra1, QString extra2);
 signals:
+    void focus();
+    void unFocus();
+    void shortPressed(int button);
+    void longPressed(int button);
 
 public slots:
     void activateTermal();

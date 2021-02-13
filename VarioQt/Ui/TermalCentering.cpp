@@ -6,6 +6,8 @@
 
 #include "Application/ApplicationManager.h"
 #include "Avionics/AircraftManager.h"
+#include "Avionics/WindManager.h"
+#include "Ui/Utils/PixelStr.h"
 
 namespace
 {
@@ -46,10 +48,49 @@ void TermalCentering::paintEvent(QPaintEvent *event)
         painter.drawLine(0,height()/2,width(),height()/2);
     }
 
-    painter.drawEllipse(QPoint(width()/2,height()/2),mMetersToPixels*100,mMetersToPixels*100);
+    painter.drawEllipse(QPoint(static_cast<int>(width()/2),static_cast<int>(height()/2)),static_cast<int>(mMetersToPixels*100),static_cast<int>(mMetersToPixels*100));
 
     //draw wind start
-    //painter.drawPixmap(QPoint(1,1),windSockImg);
+    if(mUiElementDescriptor.unit=="mi/h")
+    {
+        PixelStr::drawStr(45,1,QString::number(WindManager::instance().windSpeed().toMilesPerHour(),'f',0),22,painter);
+        PixelStr::drawStr(2,21,"mi/h",14,painter);
+    }
+    else
+    {
+        PixelStr::drawStr(45,1,QString::number(WindManager::instance().windSpeed().toKilometersPerHour(),'f',0),22,painter);
+        PixelStr::drawStr(2,21,"km/h",14,painter);
+    }
+
+    painter.drawPixmap(QPoint(1,1),mWindSockImg);
+
+    QPainter painter2(this);
+    int _xc = 31;
+    int _yc = 10;
+
+    int h1 = 6, h2 = 2, h3 = 6, wd = 5;
+    //int h1 = 5, h2 = 3, h3 = 5, wd = 3;
+    QPoint arrPts[] { {_xc, _yc-h1}, {_xc-wd, _yc+h3}, {_xc, _yc+h2}, {_xc+wd, _yc+h3} };
+
+    float angleRad = WindManager::instance().windDir().value()-AircraftManager::instance().aircraft.course().value()+M_PI;
+
+    for  (QPoint &pt : arrPts) {
+        qreal oldX = qreal(pt.x() - _xc);
+        qreal oldY = qreal(pt.y() - _yc);
+
+        int x = int(oldX * qCos(angleRad) - oldY * qSin(angleRad));
+        int y = int(oldY * qCos(angleRad) + oldX * qSin(angleRad));
+
+        pt.setX(x + _xc);
+        pt.setY(y + _yc);
+    }
+    painter2.setBrush(Qt::white);
+    painter2.drawEllipse(QPoint(31,10),9,9);
+
+
+    painter2.setPen(QPen(QBrush("black"),2));
+    painter2.drawPolygon(arrPts, 4);
+    painter2.setBrush(Qt::black);
     //draw wind end
 
     int i;

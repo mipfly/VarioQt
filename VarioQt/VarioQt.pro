@@ -4,7 +4,7 @@
 #
 #-------------------------------------------------
 
-QT       += core gui bluetooth network multimedia positioning serialport
+QT       += core gui bluetooth network multimedia positioning serialport sql
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
@@ -171,7 +171,16 @@ SOURCES += \
     Menu/Avionics/TermalingDetectMenu.cpp \
     Avionics/FlightTrail.cpp \
     Ui/TermalCentering.cpp \
-    Application/TermalCenteringUiSettings.cpp
+    Application/TermalCenteringUiSettings.cpp \
+    Application/MapPlotUiSettings.cpp \
+    Ui/MapPlot.cpp \
+    Maps/MapUtils.cpp \
+    Threads/AirspaceThread.cpp \
+    Airspace/OpenAirParser.cpp \
+    xcsoar/Math/Angle.cpp \
+    xcsoar/Math/ARange.cpp \
+    Ui/AirspacePlot.cpp \
+    Ui/MapScaleIndicator.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -307,7 +316,22 @@ HEADERS += \
     Menu/Avionics/TermalingDetectMenu.h \
     Avionics/FlightTrail.h \
     Ui/TermalCentering.h \
-    Application/TermalCenteringUiSettings.h
+    Application/TermalCenteringUiSettings.h \
+    Application/MapPlotUiSettings.h \
+    Ui/MapPlot.h \
+    Maps/MapUtils.h \
+    Threads/AirspaceThread.h \
+    Airspace/OpenAirParser.h \
+    xcsoar/Math/Angle.hpp \
+    xcsoar/Math/ARange.hpp \
+    xcsoar/Math/Constants.hpp \
+    xcsoar/Math/FastTrig.hpp \
+    xcsoar/Math/Point2D.hpp \
+    xcsoar/Math/Trig.hpp \
+    xcsoar/Math/Util.hpp \
+    xcsoar/Compiler.h \
+    Ui/AirspacePlot.h \
+    Ui/MapScaleIndicator.h
 
 FORMS += \
         mainui.ui \
