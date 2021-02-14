@@ -22,14 +22,18 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QWidget>
 #include "NavigationUtils/Coord.h"
 #include "Airspace/OpenAirParser.h"
+#include "Threads/AirspaceThread.h"
 #include <QFuture>
 #include <QFutureWatcher>
+#include "BasicUiElement.h"
+#include "Utils/UiElementDescriptor.h"
 
-class AirSpacePlot : public QWidget
+class AirSpacePlot : public BasicUiElement
 {
     Q_OBJECT
 private:
     void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
+    UiElementDescriptor mUiElementDescriptor;
     Coord mapCenter;
     //double _metersToPixels = 0.005;
     double _metersToPixels = 0.0025;
@@ -42,16 +46,14 @@ private:
     QString unit;
     QString display = "none";
     int blinkPostscale;
+    AirSpaceThread *airSpaceThreadP;
 
     void paintAirspaceSide(int airspaceId, int xMin, int xMax,QPainter *painter);
 protected:
     void timerEvent(QTimerEvent *event);
 
 public:
-    AirSpacePlot(QWidget *parent);
-    void focus();
-    void unfocus();
-    void shortPress(int btn);
+    AirSpacePlot(UiElementDescriptor descriptor, QWidget *parent);
 
     QString getUnit() const;
     void setUnit(const QString &value);
@@ -59,11 +61,13 @@ public:
     QString getDisplay() const;
     void setDisplay(const QString &value);
 
-public slots:
-    void setCenter(Coord coord);
-    void setCourse(qreal course);
 private slots:
     void computeFinished();
+
+public slots:
+    void focus();
+    void unfocus();
+    void shortPress(int btn);
 };
 
 #endif // AIRSPACEPLOT_H

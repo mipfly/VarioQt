@@ -180,7 +180,8 @@ SOURCES += \
     xcsoar/Math/Angle.cpp \
     xcsoar/Math/ARange.cpp \
     Ui/AirspacePlot.cpp \
-    Ui/MapScaleIndicator.cpp
+    Ui/MapScaleIndicator.cpp \
+    Airspace/AirspaceManager.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -331,7 +332,8 @@ HEADERS += \
     xcsoar/Math/Util.hpp \
     xcsoar/Compiler.h \
     Ui/AirspacePlot.h \
-    Ui/MapScaleIndicator.h
+    Ui/MapScaleIndicator.h \
+    Airspace/AirspaceManager.h
 
 FORMS += \
         mainui.ui \

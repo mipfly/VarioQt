@@ -33,8 +33,8 @@ AirSpaceThread::AirSpaceThread()
 {
     QSettings settings;
 
-    double lat = settings.value("navigation/lastLatitude", 42.21).toDouble();
-    double lon = settings.value("navigation/lastLongitude", 21.42).toDouble();
+    double lat = settings.value("AircraftManager/LastLat", 42.21).toDouble();
+    double lon = settings.value("AircraftManager/LastLon", 21.42).toDouble();
 
     mapCenter.setLat(lat);
     mapCenter.setLon(lon);
@@ -73,10 +73,10 @@ void AirSpaceThread::setCenter(Coord coord)
     accessible.unlock();
 }
 
-void AirSpaceThread::setAltitude(int meters)
+void AirSpaceThread::setAltitude(Height h)
 {
     accessible.lock();
-    altitudeMeters = meters;
+    altitudeMeters = h.toMeters();
     accessible.unlock();
 }
 
@@ -163,6 +163,7 @@ void AirSpaceThread::process()
     if(_p == nullptr)
     {
         QStringList selectedAirspaces = settings.value("navigation/Airspaces").toStringList();
+        selectedAirspaces.append("Portugal.txt");
         _p = new OpenAirParser(selectedAirspaces);
         drawAssert = true;
 

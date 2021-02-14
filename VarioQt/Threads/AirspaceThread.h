@@ -22,6 +22,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "StoppableThread.h"
 #include "NavigationUtils/Coord.h"
 #include "Airspace/OpenAirParser.h"
+#include "UnitsUtils/Height.h"
 #include <QMutex>
 
 class AirSpaceThread : public StoppableThread
@@ -57,7 +58,7 @@ public:
 
 public slots:
     void setCenter(Coord coord);
-    void setAltitude(int meters);
+    void setAltitude(Height h);
 protected:
     void run() Q_DECL_OVERRIDE;
 private:

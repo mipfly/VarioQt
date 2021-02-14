@@ -23,6 +23,7 @@
 #include "Ui/BnepStatus.h"
 #include "Ui/TermalCentering.h"
 #include "Ui/MapPlot.h"
+#include "Ui/AirspacePlot.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
 {
@@ -387,6 +388,14 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
         connect(this,&DynamicUi::focus,static_cast<MapPlot*>(el),&MapPlot::focus);
         connect(this,&DynamicUi::unFocus,static_cast<MapPlot*>(el),&MapPlot::unfocus);
         connect(this,&DynamicUi::shortPressed,static_cast<MapPlot*>(el),&MapPlot::shortPress);
+        mFocusable = true;
+    }
+    if(type == "AirspacePlot" || type == "AirSpacePlot")
+    {
+        el = new AirSpacePlot(descriptor,mParent);
+        connect(this,&DynamicUi::focus,static_cast<AirSpacePlot*>(el),&AirSpacePlot::focus);
+        connect(this,&DynamicUi::unFocus,static_cast<AirSpacePlot*>(el),&AirSpacePlot::unfocus);
+        connect(this,&DynamicUi::shortPressed,static_cast<AirSpacePlot*>(el),&AirSpacePlot::shortPress);
         mFocusable = true;
     }
 

@@ -24,6 +24,7 @@ private:
     BluetoothPrometeusInterface mPrometeusInterface;
 
     void connectTakeoffSignals();
+    void connectAirspaceThreadSignals();
 
 public:
     GpioEmulator gpioEmulator;

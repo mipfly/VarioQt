@@ -10,6 +10,7 @@
 #include "Hardware/TimeManager.h"
 #include "Sound/SoundManager.h"
 #include "IGC/Igc.h"
+#include "Airspace/AirspaceManager.h"
 
 HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     btn1(MipFlyOne::GPIO1,1),
@@ -243,6 +244,20 @@ void HardwareManager::connectTakeoffSignals()
             &TakeoffDetect::landed,
             this,
             &HardwareManager::doLand);
+}
+
+void HardwareManager::connectAirspaceThreadSignals()
+{
+    connect(&AircraftManager::instance().aircraft,
+            &Aircraft::mslHeightChanged,
+            &AirspaceManager::instance().airspaceThread,
+            &AirSpaceThread::setAltitude
+            );
+    connect(&AircraftManager::instance().aircraft,
+            &Aircraft::coordChanged,
+            &AirspaceManager::instance().airspaceThread,
+            &AirSpaceThread::setCenter
+            );
 }
 
 void HardwareManager::enableReceive()

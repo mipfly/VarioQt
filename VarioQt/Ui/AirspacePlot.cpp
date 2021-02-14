@@ -24,24 +24,32 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QList>
 #include <QPointF>
 #include <QSettings>
-#include "Threads/AirspaceThread.h"
 #include <QDebug>
 #include <QElapsedTimer>
 #include <QtConcurrent/QtConcurrent>
 #include "MapScaleIndicator.h"
 #include "Avionics/AircraftManager.h"
+#include "Airspace/AirspaceManager.h"
 #include <algorithm>
 
 using namespace std;
 
-AirSpacePlot::AirSpacePlot(QWidget *parent):QWidget(parent)
+AirSpacePlot::AirSpacePlot(UiElementDescriptor uiDescriptor, QWidget *parent):BasicUiElement(parent)
 {
     QSettings settings;
 
+    mUiElementDescriptor = uiDescriptor;
+    move(mUiElementDescriptor.possition);
+    resize(uiDescriptor.with,mUiElementDescriptor.height);
+    display = mUiElementDescriptor.extra1;
+
     connect(&computeWtcher,SIGNAL(finished()),this,SLOT(computeFinished()));
 
-    double lat = settings.value("navigation/lastLatitude", 42.21).toDouble();
-    double lon = settings.value("navigation/lastLongitude", 21.42).toDouble();
+    double lat = settings.value("AircraftManager/LastLat", 42.21).toDouble();
+    double lon = settings.value("AircraftManager/LastLon", 21.42).toDouble();
+
+    airSpaceThreadP = &(AirspaceManager::instance().airspaceThread);
+    startTimer(200);
 
     mapCenter.setLat(lat);
     mapCenter.setLon(lon);
@@ -81,18 +89,6 @@ void AirSpacePlot::shortPress(int btn)
     }
 }
 
-void AirSpacePlot::setCenter(Coord coord)
-{
-    mapCenter = coord;
-    //mapCenter.setLat(45.05);
-    //mapCenter.setLon(9.884);
-}
-
-void AirSpacePlot::setCourse(qreal course)
-{
-    this->course = course;
-}
-
 void AirSpacePlot::computeFinished()
 {
     update();
@@ -110,6 +106,8 @@ void AirSpacePlot::timerEvent(QTimerEvent *event)
 void AirSpacePlot::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED ( event )
+    mapCenter = AircraftManager::instance().aircraft.coord();
+    course = AircraftManager::instance().aircraft.course().toDegrees();
     this->setUpdatesEnabled(false);
     qDebug() << QTime::currentTime().toString();
     QPainter painter(this);
@@ -120,13 +118,11 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     QElapsedTimer timer;
     timer.start();
 
-#warning "This code will crash!"
-    AirSpaceThread* ast = nullptr;//VarioQt::instance().getAirSpaceThread();
-    _p = ast->_p;
+    _p = airSpaceThreadP->_p;
 
     if(_p == nullptr)return;
 
-    ast->accessible.lock();
+    airSpaceThreadP->accessible.lock();
 
     painter.setPen(QPen(QColor("black")));
     int i;
@@ -166,7 +162,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     //first paint all airspaces
     for(i=0;i<_p->airSpaceUnits.count();i++)
     {
-        if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > ast->getDrawHLimit())continue;
+        if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit())continue;
         QPainterPath pp = _p->airSpaceUnits[i].inset.translated(translateX,translateY);
         QTransform t;
         if(airspaceFrontUp)t.rotate(-course);
@@ -178,7 +174,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         for(i=0;i<_p->airSpaceUnits.count();i++)
         {
             if(!_p->airSpaceUnits[i].isDrawable() ||
-                    _p->airSpaceUnits[i].getALowMeters() > ast->getDrawHLimit() ||
+                    _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit() ||
                     _p->airSpaceUnits[i].getDistance()!=AirSpaceDistanceType::NEAR ||
                     _p->airSpaceUnits[i].getDistance()!=AirSpaceDistanceType::VERYNEAR)continue;
             QPainterPath pp = _p->airSpaceUnits[i].path.translated(translateX,translateY);
@@ -189,7 +185,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         for(i=0;i<_p->airSpaceUnits.count();i++)
         {
             if(!_p->airSpaceUnits[i].isDrawable() ||
-                    _p->airSpaceUnits[i].getALowMeters() > ast->getDrawHLimit() ||
+                    _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit() ||
                     _p->airSpaceUnits[i].getDistance()!=AirSpaceDistanceType::VIOLATED)continue;
             QPainterPath pp = _p->airSpaceUnits[i].path.translated(translateX,translateY);
             QTransform t;
@@ -208,7 +204,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         viewLine = viewLineTr.map(viewLine);
         for(i=0;i<_p->airSpaceUnits.count();i++)
         {
-            if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > ast->getDrawHLimit())continue;
+            if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit())continue;
             QPainterPath pp = _p->airSpaceUnits[i].path.translated(translateX,translateY);
             QTransform t;
             if(airspaceFrontUp)t.rotate(-course);
@@ -229,7 +225,8 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     paint.setPen(pen);
     for(i=0;i<_p->airSpaceUnits.count();i++)
     {
-        if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > ast->getDrawHLimit())continue;
+
+        if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit())continue;
         QPainterPath pp = _p->airSpaceUnits[i].path.translated(translateX,translateY);
         QTransform t;
         if(airspaceFrontUp)t.rotate(-course);
@@ -242,7 +239,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         paint.fillRect(0,240,240,80,Qt::white);
         for(i=0;i<_p->airSpaceUnits.count();i++)
         {
-            if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > ast->getDrawHLimit() || _p->airSpaceUnits[i].getDistance()==VIOLATED)continue;
+            if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit() || _p->airSpaceUnits[i].getDistance()==VIOLATED)continue;
             int xMin = 10000;
             int xMax = -10000;
             for(int elementIndex=0;elementIndex<_p->airSpaceUnits[i].sideView.elementCount();elementIndex++)
@@ -271,7 +268,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         }
         for(i=0;i<_p->airSpaceUnits.count();i++)
         {
-            if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > ast->getDrawHLimit() || _p->airSpaceUnits[i].getDistance()!=VIOLATED)continue;
+            if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit() || _p->airSpaceUnits[i].getDistance()!=VIOLATED)continue;
             int xMin = 10000;
             int xMax = -10000;
             for(int elementIndex=0;elementIndex<_p->airSpaceUnits[i].sideView.elementCount();elementIndex++)
@@ -300,7 +297,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         }
         //draw local
         paint.fillRect(0,height()-80,5,80,Qt::white);
-        float maxDrawCeiling = ast->getDrawHLimit();
+        float maxDrawCeiling = airSpaceThreadP->getDrawHLimit();
         float myHeight = AircraftManager::instance().aircraft.mslHeight().toMeters();
         int diffY = (myHeight / maxDrawCeiling) * 80;
         paint.fillRect(0,height()-diffY+2,5,4,Qt::black);
@@ -318,7 +315,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         }
     }
 
-    ast->accessible.unlock();
+    airSpaceThreadP->accessible.unlock();
     painter.setBrush(QColor("black"));
     painter.drawEllipse(width()/2-4,height()/2-4,8,8);
 
@@ -434,7 +431,7 @@ void AirSpacePlot::setDisplay(const QString &value)
 void AirSpacePlot::paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainter *painter)
 {
     int offsetX = 5;
-    float div = 10;//VarioQt::instance().getAirSpaceThread()->getDrawHLimit()/80;
+    float div = airSpaceThreadP->getDrawHLimit()/80;
     int top = _p->airSpaceUnits[airspaceId].getAHiMeters()/div;
     int bottom = _p->airSpaceUnits[airspaceId].getALowMeters()/div;
     if(top>80)top = 80;
