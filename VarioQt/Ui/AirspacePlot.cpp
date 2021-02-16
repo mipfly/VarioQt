@@ -213,11 +213,11 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
             QTransform intersectRotate;
             intersectRotate.rotate(90-course);
             _p->airSpaceUnits[i].sideView = intersectRotate.map(intersect);
-            for(int ii=0;ii<_p->airSpaceUnits[i].sideView.elementCount();ii++)
-            {
-                QPainterPath::Element e = _p->airSpaceUnits[i].sideView.elementAt(ii);
+            //for(int ii=0;ii<_p->airSpaceUnits[i].sideView.elementCount();ii++)
+            //{
+            //    QPainterPath::Element e = _p->airSpaceUnits[i].sideView.elementAt(ii);
                 //qDebug()<<"Element-nr.: "<<ii<<" Type:"<<e.type<<" x="<<e.x<<" y="<<e.y;
-            }
+            //}
             paint.drawPath(t.map(pp).translated(width()/2,height()/2));
         }
     }

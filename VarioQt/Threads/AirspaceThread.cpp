@@ -25,6 +25,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QPointF>
 #include <QSettings>
 
+#include "Ui/Warning.h"
+
 #include <chrono>
 
 typedef std::chrono::high_resolution_clock Clock;
@@ -163,7 +165,6 @@ void AirSpaceThread::process()
     if(_p == nullptr)
     {
         QStringList selectedAirspaces = settings.value("navigation/Airspaces").toStringList();
-        selectedAirspaces.append("Portugal.txt");
         _p = new OpenAirParser(selectedAirspaces);
         drawAssert = true;
 
@@ -251,23 +252,23 @@ void AirSpaceThread::process()
         }
     }
 
-
-
-#warning "No warning is issued at this moment!"
     if(violationLevel == AirSpaceDistanceType::NEAR)
     {
         qDebug()<<"WARNING! Airspace NEAR!";
         //VarioQt::instance().getVarioSound()->varioSoundPlayFile("resources/sounds/warning.wav resources/sounds/airspaceNear.wav");
+        Warning::showWarningSound(tr("WARNING"),tr("A.S. near!"),5,"airspaceNear.wav");
     }
     if(violationLevel == AirSpaceDistanceType::VERYNEAR)
     {
         qDebug()<<"WARNING! Airspace VERYNEAR!";
         //VarioQt::instance().getVarioSound()->varioSoundPlayFile("resources/sounds/warning.wav resources/sounds/airspaceVeryNear.wav");
+        Warning::showWarningSound(tr("WARNING"),tr("A.S. very near!"),5,"airspaceVeryNear.wav");
     }
     if(violationLevel == AirSpaceDistanceType::VIOLATED)
     {
         qDebug()<<"WARNING! Airspace VIOLATED!";
         //VarioQt::instance().getVarioSound()->varioSoundPlayFile("resources/sounds/warning.wav resources/sounds/airspaceViolated.wav");
+        Warning::showWarningSound(tr("WARNING"),tr("A.S. violated!"),5,"airspaceViolated.wav");
     }
 }
 

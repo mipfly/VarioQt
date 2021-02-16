@@ -13,6 +13,7 @@ TEMPLATE = app
 
 QMAKE_CXXFLAGS += -std=c++11
 QMAKE_CXXFLAGS += -Wno-int-to-pointer-cast
+QMAKE_CXXFLAGS += -Wno-unused-result
 #CONFIG += object_parallel_to_source
 
 # The following define makes your compiler emit warnings if you use
