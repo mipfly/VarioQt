@@ -181,7 +181,12 @@ SOURCES += \
     xcsoar/Math/ARange.cpp \
     Ui/AirspacePlot.cpp \
     Ui/MapScaleIndicator.cpp \
-    Airspace/AirspaceManager.cpp
+    Airspace/AirspaceManager.cpp \
+    Menu/Map/MapNavigationMenu.cpp \
+    Menu/Map/AirspaceMenu.cpp \
+    Menu/Map/AirspaceOptionsMenu.cpp \
+    Menu/Map/MapMenu.cpp \
+    Menu/Map/MapOptionsMenu.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -333,7 +338,12 @@ HEADERS += \
     xcsoar/Compiler.h \
     Ui/AirspacePlot.h \
     Ui/MapScaleIndicator.h \
-    Airspace/AirspaceManager.h
+    Airspace/AirspaceManager.h \
+    Menu/Map/MapNavigationMenu.h \
+    Menu/Map/AirspaceMenu.h \
+    Menu/Map/AirspaceOptionsMenu.h \
+    Menu/Map/MapMenu.h \
+    Menu/Map/MapOptionsMenu.h
 
 FORMS += \
         mainui.ui \
