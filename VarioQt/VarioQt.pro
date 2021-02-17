@@ -40,7 +40,6 @@ SOURCES += \
     Utils/UiFileList.cpp \
         main.cpp \
         mainui.cpp \
-    NavigationUtils/Coord.cpp \
     NavigationUtils/Geo.cpp \
     UnitsUtils/Distance.cpp \
     Nmea/NmeaParser.cpp \
@@ -187,7 +186,26 @@ SOURCES += \
     Menu/Map/AirspaceMenu.cpp \
     Menu/Map/AirspaceOptionsMenu.cpp \
     Menu/Map/MapMenu.cpp \
-    Menu/Map/MapOptionsMenu.cpp
+    Menu/Map/MapOptionsMenu.cpp \
+    LK8000OLC/ContestMgr.cpp \
+    LK8000OLC/olc.cpp \
+    LK8000OLC/Tools.cpp \
+    LK8000OLC/Trace.cpp \
+    LK8000OLC/Utils.cpp \
+    NavigationWaypoint/BoundaryFoundry.cpp \
+    NavigationWaypoint/Task.cpp \
+    NavigationWaypoint/TaskOptimiser.cpp \
+    NavigationWaypoint/Turnpoint.cpp \
+    NavigationWaypoint/TurnpointBoundary.cpp \
+    NavigationWaypoint/Waypoint.cpp \
+    NavigationWaypoint/WaypointManager.cpp \
+    NavigationWaypoint/WptFileHandler.cpp \
+    NavigationUtils/E6b.cpp \
+    Avionics/Glider.cpp \
+    NavigationUtils/SpeedToFly.cpp \
+    NavigationUtils/Coord.cpp \
+    NavigationUtils/FaiAssistCompute.cpp \
+    NavigationWaypoint/TaskManager.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -199,7 +217,6 @@ HEADERS += \
     Ui/VarioScaleUi.h \
     Utils/UiFileList.h \
         mainui.h \
-    NavigationUtils/Coord.h \
     NavigationUtils/Geo.h \
     UnitsUtils/Distance.h \
     Nmea/NmeaParser.h \
@@ -344,7 +361,26 @@ HEADERS += \
     Menu/Map/AirspaceMenu.h \
     Menu/Map/AirspaceOptionsMenu.h \
     Menu/Map/MapMenu.h \
-    Menu/Map/MapOptionsMenu.h
+    Menu/Map/MapOptionsMenu.h \
+    LK8000OLC/ContestMgr.h \
+    LK8000OLC/olc.h \
+    LK8000OLC/PointGPS.h \
+    LK8000OLC/Tools.h \
+    LK8000OLC/Trace.h \
+    LK8000OLC/Utils.h \
+    NavigationWaypoint/BoundaryFoundry.h \
+    NavigationWaypoint/Task.h \
+    NavigationWaypoint/TaskOptimiser.h \
+    NavigationWaypoint/Turnpoint.h \
+    NavigationWaypoint/TurnpointBoundary.h \
+    NavigationWaypoint/Waypoint.h \
+    NavigationWaypoint/WaypointManager.h \
+    NavigationWaypoint/WptFileHandler.h \
+    NavigationUtils/E6b.h \
+    Avionics/Glider.h \
+    NavigationUtils/SpeedToFly.h \
+    NavigationUtils/FaiAssistCompute.h \
+    NavigationWaypoint/TaskManager.h
 
 FORMS += \
         mainui.ui \

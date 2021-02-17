@@ -6,6 +6,7 @@
 #include "Application/ApplicationManager.h"
 #include "Connectivity/NetStatsManager.h"
 #include "Sound/SoundManager.h"
+#include "NavigationWaypoint/TaskManager.h"
 
 int main(int argc, char *argv[])
 {
@@ -18,6 +19,7 @@ int main(int argc, char *argv[])
 #endif
     SoundManager::instance().playFile("bell.wav");
     NetStatsManager::instance();
+    TaskManager::instance();
 
     mainui w;
     a.installEventFilter(&w);
