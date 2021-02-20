@@ -82,10 +82,8 @@ void SpeedToFly::calcPolar() {
 */
 int SpeedToFly::getSpeedToFly(double headWindComponent, double currSink, double currAirSpd) {
 
-	double minSpeed, polarSnk, dSink, dSpeed, gl, gl0, dd, bestd, bestSpd;
+    double minSpeed, polarSnk, dSink, dSpeed, gl, bestSpd;
 
-	bestd = 0.0;
-	bestSpd = 0.0;
 	double bestGl = 0.0;
 	double bestVario = 0.0;
 	double currPolarSink;
@@ -152,7 +150,6 @@ double SpeedToFly::getSinkAtSpeed(double spd) {
 void SpeedToFly::getPolarMinMax(double &minSnk, double &maxGl) {
 
 	double spd;
-	double wnd;
 	double snk;
 	double gl;
 
@@ -174,7 +171,6 @@ void SpeedToFly::getPolarMinMax(double &minSnk, double &maxGl) {
 void SpeedToFly::getPolar() {
 
 	double spd;
-	double wnd;
 
 	for (spd=minSinkSpeed_; spd<highSinkSpeed_; spd=spd+(1.0/3.6)) {
 		//printf("%d->%f at GA:%f\n", (int)(spd*3.6),getSinkAtSpeed(spd),  spd/getSinkAtSpeed(spd));

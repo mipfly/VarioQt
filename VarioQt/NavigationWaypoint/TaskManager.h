@@ -4,6 +4,7 @@
 #include <QObject>
 #include "Avionics/Glider.h"
 #include "NavigationUtils/FaiAssistCompute.h"
+#include "WaypointManager.h"
 #include "Task.h"
 
 class TaskManager : public QObject
@@ -17,6 +18,7 @@ public:
         static TaskManager instance;
         return instance;
     }
+    WaypointManager waypointManager;
     FaiAssistCompute faiAssistCompute;
     Glider glider;
     Task task;

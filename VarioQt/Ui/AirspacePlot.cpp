@@ -34,6 +34,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 using namespace std;
 
+double AirSpacePlot::_metersToPixels = 0.0025;
+
 AirSpacePlot::AirSpacePlot(UiElementDescriptor uiDescriptor, QWidget *parent):BasicUiElement(parent)
 {
     QSettings settings;

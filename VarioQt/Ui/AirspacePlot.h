@@ -36,7 +36,7 @@ private:
     UiElementDescriptor mUiElementDescriptor;
     Coord mapCenter;
     //double _metersToPixels = 0.005;
-    double _metersToPixels = 0.0025;
+    static double _metersToPixels;
     OpenAirParser *_p = nullptr;
     QString oldAirspaceFile;
     bool gotFocus = false;

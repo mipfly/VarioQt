@@ -14,6 +14,7 @@ TEMPLATE = app
 QMAKE_CXXFLAGS += -std=c++11
 QMAKE_CXXFLAGS += -Wno-int-to-pointer-cast
 QMAKE_CXXFLAGS += -Wno-unused-result
+QMAKE_CXXFLAGS += -Wno-deprecated-declarations
 #CONFIG += object_parallel_to_source
 
 # The following define makes your compiler emit warnings if you use
@@ -205,7 +206,27 @@ SOURCES += \
     NavigationUtils/SpeedToFly.cpp \
     NavigationUtils/Coord.cpp \
     NavigationUtils/FaiAssistCompute.cpp \
-    NavigationWaypoint/TaskManager.cpp
+    NavigationWaypoint/TaskManager.cpp \
+    Menu/Task/FaiNavigationMenu.cpp \
+    Menu/Task/GoalTypeMenu.cpp \
+    Menu/Task/TaskEditMenu.cpp \
+    Menu/Task/TaskImportMenu.cpp \
+    Menu/Task/TaskMenu.cpp \
+    Menu/Task/TaskNavigationMenu.cpp \
+    Menu/Task/TaskNavigationMenuTp.cpp \
+    Menu/Task/TaskNavigationMenuWp.cpp \
+    Menu/Task/TaskNavigationMenuZoom.cpp \
+    Menu/Task/TaskTypeMenu.cpp \
+    Menu/Task/TimeGatesMenu.cpp \
+    Menu/Task/TurnpointEditMenu.cpp \
+    Menu/Task/TurnpointMenu.cpp \
+    Menu/Task/WaypointEdit.cpp \
+    Menu/Task/WaypointLoad.cpp \
+    Menu/Task/WaypointMenu.cpp \
+    Menu/Task/WaypointSelectMenu.cpp \
+    Ui/TaskPlot.cpp \
+    Ui/TrianglePlot.cpp \
+    LK8000OLC/OlcManager.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -380,7 +401,27 @@ HEADERS += \
     Avionics/Glider.h \
     NavigationUtils/SpeedToFly.h \
     NavigationUtils/FaiAssistCompute.h \
-    NavigationWaypoint/TaskManager.h
+    NavigationWaypoint/TaskManager.h \
+    Menu/Task/FaiNavigationMenu.h \
+    Menu/Task/GoalTypeMenu.h \
+    Menu/Task/TaskEditMenu.h \
+    Menu/Task/TaskImportMenu.h \
+    Menu/Task/TaskMenu.h \
+    Menu/Task/TaskNavigationMenu.h \
+    Menu/Task/TaskNavigationMenuTp.h \
+    Menu/Task/TaskNavigationMenuWp.h \
+    Menu/Task/TaskNavigationMenuZoom.h \
+    Menu/Task/TaskTypeMenu.h \
+    Menu/Task/TimeGatesMenu.h \
+    Menu/Task/TurnpointEditMenu.h \
+    Menu/Task/TurnpointMenu.h \
+    Menu/Task/WaypointEdit.h \
+    Menu/Task/WaypointLoad.h \
+    Menu/Task/WaypointMenu.h \
+    Menu/Task/WaypointSelectMenu.h \
+    Ui/TaskPlot.h \
+    Ui/TrianglePlot.h \
+    LK8000OLC/OlcManager.h
 
 FORMS += \
         mainui.ui \

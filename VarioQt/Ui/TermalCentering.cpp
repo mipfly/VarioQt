@@ -18,12 +18,13 @@ double amap(double x, double in_min, double in_max, double out_min, double out_m
 #define constrain(amt,low,high) ((amt)<(low)?(low):((amt)>(high)?(high):(amt)))
 }
 
+double TermalCentering::mMetersToPixels = 0.5;
+
 TermalCentering::TermalCentering(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiElement(parent)
 {
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);
     resize(uiDescriptor.with,mUiElementDescriptor.height);
-    mMetersToPixels = 0.5;
 
     connect(&AircraftManager::instance().aircraft,&Aircraft::courseChanged,this,&TermalCentering::pushCourse);
 

@@ -16,7 +16,7 @@ private:
     Angle mCourse;
     Speed mVerticalSpeed;
 
-    double mMetersToPixels;
+    static double mMetersToPixels;
     int mDrawPostscaleOffset=0;
 
     QPixmap mWindSockImg;

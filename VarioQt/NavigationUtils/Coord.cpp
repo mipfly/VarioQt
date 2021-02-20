@@ -228,6 +228,18 @@ Longitude Coord::getLon() const
     return mLon;
 }
 
+QString Coord::getLatStr()
+{
+#warning "Coord::getLatStr() not implemented"
+    return QString();
+}
+
+QString Coord::getLonStr()
+{
+#warning "Coord::getLonStr() not implemented"
+    return QString();
+}
+
 int Coord::getDegrees(double coordonate)
 {
     coordonate = fabs(coordonate);

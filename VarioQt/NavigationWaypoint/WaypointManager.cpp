@@ -23,22 +23,22 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QFile>
 
 #ifdef __ARMEL__
-    const QString waypointManager::waypointPath = "/mnt/mipfly/waypointFiles/";
+    const QString WaypointManager::waypointPath = "/mnt/mipfly/waypointFiles/";
 #else
-    const QString waypointManager::waypointPath = "waypointFiles/";
+    const QString WaypointManager::waypointPath = "waypointFiles/";
 #endif
 
-waypointManager::waypointManager(QObject *parent) : QObject(parent)
+WaypointManager::WaypointManager(QObject *parent) : QObject(parent)
 {
     loadDefaultWPs();
 }
 
-waypointManager::~waypointManager()
+WaypointManager::~WaypointManager()
 {
     saveDefaultWPs();
 }
 
-void waypointManager::clearDefaultWPs()
+void WaypointManager::clearDefaultWPs()
 {
     WptFileHandler wptFileHandler(waypointPath+defaultWptFileName);
 
@@ -59,7 +59,7 @@ bool distLessThan( Waypoint p1, Waypoint p2 )
     return false;
 }
 
-void waypointManager::sortAlphabetically()
+void WaypointManager::sortAlphabetically()
 {
     waypointsSorted.clear();
     //waypointsSorted = waypoints; Make sure there is a deep copy performed
@@ -70,7 +70,7 @@ void waypointManager::sortAlphabetically()
     qSort(waypointsSorted.begin(),waypointsSorted.end(),nameLessThan);
 }
 
-void waypointManager::sortByDistance(Coord center)
+void WaypointManager::sortByDistance(Coord center)
 {
     waypointsSorted.clear();
     //waypointsSorted = waypoints; Make sure there is a deep copy performed
@@ -82,7 +82,7 @@ void waypointManager::sortByDistance(Coord center)
     qSort(waypointsSorted.begin(),waypointsSorted.end(),distLessThan);
 }
 
-WptLoadResult waypointManager::loadWPsFromFile(QString filename)
+WptLoadResult WaypointManager::loadWPsFromFile(QString filename)
 {
     WptFileHandler fileParser(waypointPath+filename);
 
@@ -115,7 +115,7 @@ WptLoadResult waypointManager::loadWPsFromFile(QString filename)
     return fileParser.parserResult;
 }
 
-void waypointManager::saveWPsToFile(QString filename)
+void WaypointManager::saveWPsToFile(QString filename)
 {
     WptFileHandler wptFileHandler(waypointPath+filename);
 
@@ -123,30 +123,30 @@ void waypointManager::saveWPsToFile(QString filename)
     wptFileHandler.writeFormatGeo();
 }
 
-bool waypointManager::waypointFileExists(QString filename)
+bool WaypointManager::waypointFileExists(QString filename)
 {
     QFile file(waypointPath+filename);
     return file.exists();
 }
 
-void waypointManager::remove(QString filename)
+void WaypointManager::remove(QString filename)
 {
     QFile file(waypointPath+filename);
     file.remove();
 }
 
-QString waypointManager::getWaypoitPath()
+QString WaypointManager::getWaypoitPath()
 {
     return waypointPath;
 }
 
-void waypointManager::loadDefaultWPs()
+void WaypointManager::loadDefaultWPs()
 {
     qDebug() << "loadDefaultWPs()";
     loadWPsFromFile(defaultWptFileName);
 }
 
-void waypointManager::saveDefaultWPs()
+void WaypointManager::saveDefaultWPs()
 {
     WptFileHandler wptFileHandler(waypointPath+defaultWptFileName);
     wptFileHandler.waypoints = waypoints;

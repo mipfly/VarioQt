@@ -10,6 +10,7 @@
 #include "Connectivity/AccountConnectionManager.h"
 #include "Avionics/AvionicsMenu.h"
 #include "Map/MapNavigationMenu.h"
+#include "Task/TaskMenu.h"
 
 MainMenu::MainMenu(const MenuDialog &menuDialog,
                    MenuListModel *parentMenu,
@@ -74,6 +75,8 @@ MenuListModel* MainMenu::modelForIndex(int index)
         return new GeneralMenu(this);
     case Navigation:
         return new MapNavigationMenu(this);
+    case Task:
+        return new TaskMenu(this);
     case Flights:
         return new FlightsMenu(this);
     case Avionics:

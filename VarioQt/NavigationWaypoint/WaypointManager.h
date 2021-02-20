@@ -26,15 +26,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 enum WptLoadResult {eWPTLOAD_UNKNOWN, eWPTLOAD_OK, eWPTLOAD_FAIL, eWPTLOAD_PARTIALOK, eWPTUNSUPPORTEDFORMAT, eWPTLOAD_FORMATUNKOWN};
 
-class waypointManager : public QObject
+class WaypointManager : public QObject
 {
     Q_OBJECT
 public:
-    explicit waypointManager(QObject *parent = nullptr);
+    explicit WaypointManager(QObject *parent = nullptr);
     QList<Waypoint> waypoints;
     QList<Waypoint> waypointsSorted;
 
-    ~waypointManager();
+    ~WaypointManager();
 
     void loadDefaultWPs();
     void saveDefaultWPs();
