@@ -76,7 +76,7 @@ SOURCES += \
     Nmea/NmeaParserManager.cpp \
     UnitsUtils/UnitManager.cpp \
     UnitsUtils/UnitConverter.cpp \
-    Ui/GndSpeedBox.cpp \
+    Ui/Boxes/GndSpeedBox.cpp \
     Ui/Utils/UiElementDescriptor.cpp \
     Avionics/VarioAverage.cpp \
     Utils/CircularBuffer.cpp \
@@ -86,11 +86,11 @@ SOURCES += \
     MenuDialog.cpp \
     MenuListModel.cpp \
     Menu/MainMenu.cpp \
-    Ui/BasicSpeedBox.cpp \
+    Ui/Boxes/BasicSpeedBox.cpp \
     Ui/DynamicUi.cpp \
     Ui/BasicUiElement.cpp \
-    Ui/BasicHeightBox.cpp \
-    Ui/BasicDistanceBox.cpp \
+    Ui/Boxes/BasicHeightBox.cpp \
+    Ui/Boxes/BasicDistanceBox.cpp \
     Ui/VarioScale.cpp \
     Avionics/TakeoffDetect.cpp \
     Avionics/LastLift.cpp \
@@ -104,8 +104,8 @@ SOURCES += \
     Ui/Compass.cpp \
     Avionics/Glide.cpp \
     Avionics/GlideManager.cpp \
-    Ui/GlideBox.cpp \
-    Ui/GpsHeightBox.cpp \
+    Ui/Boxes/GlideBox.cpp \
+    Ui/Boxes/GpsHeightBox.cpp \
     Hardware/TimeManager.cpp \
     IGC/IgcHeader.cpp \
     Application/ApplicationManager.cpp \
@@ -128,17 +128,17 @@ SOURCES += \
     Ui/CoordInput.cpp \
     Ui/Battery.cpp \
     Hardware/VarioPower.cpp \
-    Ui/BasicTimeBox.cpp \
-    Ui/CurrentTimeBox.cpp \
-    Ui/ElapsedTimeBox.cpp \
+    Ui/Boxes/BasicTimeBox.cpp \
+    Ui/Boxes/CurrentTimeBox.cpp \
+    Ui/Boxes/ElapsedTimeBox.cpp \
     IGC/Igc.cpp \
-    Ui/TakeoffHeightDifferenceBox.cpp \
-    Ui/ThermalDistanceBox.cpp \
-    Ui/TakeoffDistanceBox.cpp \
+    Ui/Boxes/TakeoffHeightDifferenceBox.cpp \
+    Ui/Boxes/ThermalDistanceBox.cpp \
+    Ui/Boxes/TakeoffDistanceBox.cpp \
     NavigationUtils/Elevation.cpp \
     NavigationUtils/ElevationManager.cpp \
-    Ui/AglHeightBox.cpp \
-    Ui/MslHeightBox.cpp \
+    Ui/Boxes/AglHeightBox.cpp \
+    Ui/Boxes/MslHeightBox.cpp \
     Menu/Sound/SoundMenu.cpp \
     Connectivity/Updater.cpp \
     Connectivity/NetUtils.cpp \
@@ -264,7 +264,7 @@ HEADERS += \
     Nmea/NmeaParserManager.h \
     UnitsUtils/UnitManager.h \
     UnitsUtils/UnitConverter.h \
-    Ui/GndSpeedBox.h \
+    Ui/Boxes/GndSpeedBox.h \
     Ui/Utils/UiElementDescriptor.h \
     Avionics/VarioAverage.h \
     Utils/CircularBuffer.h \
@@ -275,11 +275,11 @@ HEADERS += \
     MenuDialog.h \
     MenuListModel.h \
     Menu/MainMenu.h \
-    Ui/BasicSpeedBox.h \
+    Ui/Boxes/BasicSpeedBox.h \
     Ui/DynamicUi.h \
     Ui/BasicUiElement.h \
-    Ui/BasicHeightBox.h \
-    Ui/BasicDistanceBox.h \
+    Ui/Boxes/BasicHeightBox.h \
+    Ui/Boxes/BasicDistanceBox.h \
     Ui/VarioScale.h \
     Avionics/TakeoffDetect.h \
     Avionics/LastLift.h \
@@ -293,8 +293,8 @@ HEADERS += \
     Ui/Compass.h \
     Avionics/Glide.h \
     Avionics/GlideManager.h \
-    Ui/GlideBox.h \
-    Ui/GpsHeightBox.h \
+    Ui/Boxes/GlideBox.h \
+    Ui/Boxes/GpsHeightBox.h \
     Hardware/TimeManager.h \
     IGC/IgcHeader.h \
     Application/ApplicationManager.h \
@@ -317,17 +317,17 @@ HEADERS += \
     Ui/CoordInput.h \
     Ui/Battery.h \
     Hardware/VarioPower.h \
-    Ui/BasicTimeBox.h \
-    Ui/CurrentTimeBox.h \
-    Ui/ElapsedTimeBox.h \
+    Ui/Boxes/BasicTimeBox.h \
+    Ui/Boxes/CurrentTimeBox.h \
+    Ui/Boxes/ElapsedTimeBox.h \
     IGC/Igc.h \
-    Ui/TakeoffHeightDifferenceBox.h \
-    Ui/ThermalDistanceBox.h \
-    Ui/TakeoffDistanceBox.h \
+    Ui/Boxes/TakeoffHeightDifferenceBox.h \
+    Ui/Boxes/ThermalDistanceBox.h \
+    Ui/Boxes/TakeoffDistanceBox.h \
     NavigationUtils/Elevation.h \
     NavigationUtils/ElevationManager.h \
-    Ui/AglHeightBox.h \
-    Ui/MslHeightBox.h \
+    Ui/Boxes/AglHeightBox.h \
+    Ui/Boxes/MslHeightBox.h \
     Menu/Sound/SoundMenu.h \
     Connectivity/Updater.h \
     Connectivity/NetUtils.h \
@@ -421,7 +421,8 @@ HEADERS += \
     Menu/Task/WaypointSelectMenu.h \
     Ui/TaskPlot.h \
     Ui/TrianglePlot.h \
-    LK8000OLC/OlcManager.h
+    LK8000OLC/OlcManager.h \
+    Ui/Boxes/Boxes.h
 
 FORMS += \
         mainui.ui \

@@ -1,7 +1,7 @@
 #ifndef BASICTIMEBOX_H
 #define BASICTIMEBOX_H
 
-#include "MagicBox.h"
+#include "../MagicBox.h"
 #include "Ui/Utils/UiElementDescriptor.h"
 #include <QTime>
 

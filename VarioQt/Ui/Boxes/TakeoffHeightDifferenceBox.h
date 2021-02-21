@@ -3,7 +3,7 @@
 
 #include <QTimer>
 
-#include "Ui/BasicHeightBox.h"
+#include "BasicHeightBox.h"
 
 class TakeoffHeightDifferenceBox : public BasicHeightBox
 {

@@ -1,7 +1,7 @@
 #ifndef BASICSPEEDBOX_H
 #define BASICSPEEDBOX_H
 
-#include "MagicBox.h"
+#include "../MagicBox.h"
 
 #include "Ui/Utils/UiElementDescriptor.h"
 #include "UnitsUtils/Speed.h"

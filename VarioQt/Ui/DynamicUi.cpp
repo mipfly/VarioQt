@@ -5,20 +5,13 @@
 #include <QXmlStreamReader>
 
 #include "Ui/Utils/UiElementDescriptor.h"
-#include "Ui/GndSpeedBox.h"
-#include "Ui/GlideBox.h"
-#include "Ui/GpsHeightBox.h"
-#include "Ui/MslHeightBox.h"
+
+#include "Ui/Boxes/Boxes.h"
+
 #include "Ui/VarioScale.h"
 #include "Ui/Compass.h"
 #include "Ui/PpgDial.h"
 #include "Ui/Battery.h"
-#include "Ui/CurrentTimeBox.h"
-#include "Ui/ElapsedTimeBox.h"
-#include "Ui/TakeoffHeightDifferenceBox.h"
-#include "Ui/ThermalDistanceBox.h"
-#include "Ui/TakeoffDistanceBox.h"
-#include "Ui/AglHeightBox.h"
 #include "Ui/GpsStatus.h"
 #include "Ui/BnepStatus.h"
 #include "Ui/TermalCentering.h"

@@ -1,7 +1,7 @@
 #ifndef BASICDISTANCEBOX_H
 #define BASICDISTANCEBOX_H
 
-#include "MagicBox.h"
+#include "../MagicBox.h"
 #include "Ui/Utils/UiElementDescriptor.h"
 
 #include "UnitsUtils/Distance.h"

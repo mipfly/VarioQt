@@ -1,7 +1,7 @@
 #ifndef BASICHEIGHTBOX_H
 #define BASICHEIGHTBOX_H
 
-#include "MagicBox.h"
+#include "../MagicBox.h"
 #include "Ui/Utils/UiElementDescriptor.h"
 
 #include "UnitsUtils/Height.h"

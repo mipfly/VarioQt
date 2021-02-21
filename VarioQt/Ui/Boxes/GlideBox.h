@@ -1,7 +1,7 @@
 #ifndef GLIDEBOX_H
 #define GLIDEBOX_H
 
-#include "MagicBox.h"
+#include "../MagicBox.h"
 
 #include <QTimer>
 
