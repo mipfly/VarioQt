@@ -89,7 +89,7 @@ public:
     Coord getNextNavTarget();
     Coord getOptimisedLocation(int id);
 
-    double getCourse() const;
+    Angle getCourse() const;
     double getCourseToWp();
 
     double getGoalLineAngle(int tpId);
@@ -146,8 +146,8 @@ private slots:
     void taskProgressionTimerTick();
 
 public slots:
-    void setCourse(qreal value);
-    void setCenter(const Coord &value);
+    void setCourse(Angle value);
+    void setCenter(Coord value);
     void doTakeoff();
     void doLand();
 
@@ -180,7 +180,7 @@ private:
     bool flying = false;
 
     Coord center;
-    double course;
+    Angle course;
 
     bool centerToTP1 = false;
 

@@ -18,6 +18,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "TaskNavigationMenuZoom.h"
 #include "MenuDialog.h"
+#include "Ui/TaskPlot.h"
+#include "Ui/TrianglePlot.h"
 
 enum
 {
@@ -27,10 +29,10 @@ enum
     TaskNavigationMenuZoomBack
 };
 
-TaskNavigationMenuZoom::TaskNavigationMenuZoom(MenuListModel *parentMenu, QObject *parent)
+TaskNavigationMenuZoom::TaskNavigationMenuZoom(BasicUiElement *el, MenuListModel *parentMenu, QObject *parent)
     : MenuListModel(parentMenu, parent)
 {
-
+    mUiElement = el;
 }
 
 int TaskNavigationMenuZoom::rowCount(const QModelIndex &parent) const
@@ -73,41 +75,37 @@ MenuListModel::MenuType TaskNavigationMenuZoom::typeForIndex(int index) const
 
 void TaskNavigationMenuZoom::execAtIndex(int index, MenuDialog &menuDialog)
 {
-    Q_UNUSED ( index )
     Q_UNUSED ( menuDialog )
-#warning "Ui interface commented out"
-    /*
-    TaskPlot * pTaskPlot = VarioQt::instance().getTaskPlot();
-    TrianglePlot * pTrPlt = VarioQt::instance().getTrianglePlot();
+
     switch (index) {
     case TaskNavigationMenuZoomIn:
     {
-        if(pTaskPlot->isVisible())
-            pTaskPlot->zoomIn();
-        if(pTrPlt->isVisible())
-            pTrPlt->zoomIn();
+        if(mUiElement->objectName()=="TaskPlot")
+            static_cast<TaskPlot*>(mUiElement)->zoomIn();
+        if(mUiElement->objectName()=="TrianglePlot")
+            static_cast<TrianglePlot*>(mUiElement)->zoomIn();
         break;
     }
     case TaskNavigationMenuZoomOut:
     {
-        if(pTaskPlot->isVisible())
-            pTaskPlot->zoomOut();
-        if(pTrPlt->isVisible())
-            pTrPlt->zoomOut();
+        if(mUiElement->objectName()=="TaskPlot")
+            static_cast<TaskPlot*>(mUiElement)->zoomOut();
+        if(mUiElement->objectName()=="TrianglePlot")
+            static_cast<TrianglePlot*>(mUiElement)->zoomOut();
         break;
     }
     case TaskNavigationMenuZoomToExtent:
     {
-        if(pTaskPlot->isVisible())
-            pTaskPlot->zoomToExtent();
-        if(pTrPlt->isVisible())
-            pTrPlt->zoomToExtent();
+        if(mUiElement->objectName()=="TaskPlot")
+            static_cast<TaskPlot*>(mUiElement)->zoomToExtent();
+        if(mUiElement->objectName()=="TrianglePlot")
+            static_cast<TrianglePlot*>(mUiElement)->zoomToExtent();
         break;
     }
     default:
         break;
     }
-    */
+
 }
 
 MenuListModel* TaskNavigationMenuZoom::modelForIndex(int index)

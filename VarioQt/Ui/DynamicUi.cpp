@@ -24,6 +24,8 @@
 #include "Ui/TermalCentering.h"
 #include "Ui/MapPlot.h"
 #include "Ui/AirspacePlot.h"
+#include "Ui/TaskPlot.h"
+#include "Ui/TrianglePlot.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
 {
@@ -37,6 +39,8 @@ void DynamicUi::hideElements()
         el->deleteLater();
     }
     mFocusable = false;
+    taskPlot = nullptr;
+    trianglePlot = nullptr;
     mUiElements.clear();
 }
 
@@ -125,6 +129,10 @@ void DynamicUi::focusElement()
         emit focus();
         mFunctionSet = true;
     }
+    if(trianglePlot != nullptr)
+        emit showFAIMenu(trianglePlot);
+    if(taskPlot != nullptr)
+        emit showNavMenu(taskPlot);
 }
 
 void DynamicUi::keyNext()
@@ -397,6 +405,18 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
         connect(this,&DynamicUi::unFocus,static_cast<AirSpacePlot*>(el),&AirSpacePlot::unfocus);
         connect(this,&DynamicUi::shortPressed,static_cast<AirSpacePlot*>(el),&AirSpacePlot::shortPress);
         mFocusable = true;
+    }
+
+    if(type == "TrianglePlot")
+    {
+        el = new TrianglePlot(descriptor,mParent);
+        trianglePlot = el;
+    }
+
+    if(type == "TaskPlot")
+    {
+        el = new TaskPlot(descriptor,mParent);
+        taskPlot = el;
     }
 
 

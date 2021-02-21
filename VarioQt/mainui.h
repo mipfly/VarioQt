@@ -25,6 +25,8 @@ public slots:
     void displayMessage(QString caption, QString message);
     void updateAvailableProcess();
     void updateSuccessfullProcess();
+    void showNavMenu(BasicUiElement* taskPlot);
+    void showFAIMenu(BasicUiElement* trianglePlot);
 
 private:
     MenuDialog menuDialog;

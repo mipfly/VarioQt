@@ -30,6 +30,7 @@ double TrianglePlot::_metersToPixels = 0.05;
 
 TrianglePlot::TrianglePlot(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiElement(parent)
 {
+    setObjectName("TrianglePlot");
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);
     resize(uiDescriptor.with,mUiElementDescriptor.height);
@@ -196,8 +197,8 @@ void TrianglePlot::paintEvent(QPaintEvent *event)
     int _xc = width() / 2;
     int _yc = height() / 2;
 
-    double lineOffsetX = 600 * sin(pTask->getCourse() * M_PI / 180);
-    double lineOffsetY = 600 * cos(pTask->getCourse() * M_PI / 180);
+    double lineOffsetX = 600 * sin(pTask->getCourse().toRadians());
+    double lineOffsetY = 600 * cos(pTask->getCourse().toRadians());
 
 
     painter2.drawLine(width()/2,
@@ -209,7 +210,7 @@ void TrianglePlot::paintEvent(QPaintEvent *event)
     int h1 = 6, h2 = 2, h3 = 6, wd = 5;
     QPoint arrPts[] { {_xc, _yc-h1}, {_xc-wd, _yc+h3}, {_xc, _yc+h2}, {_xc+wd, _yc+h3} };
 
-    float angle =  ( pTask->getCourse() * M_PI ) / 180;
+    float angle =  pTask->getCourse().toRadians();
 
     for  (QPoint &pt : arrPts) {
         qreal oldX = qreal(pt.x() - _xc);

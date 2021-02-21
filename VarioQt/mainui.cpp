@@ -34,6 +34,10 @@ mainui::mainui(QWidget *parent) :
 
     connect(&TermalingDetectorManager::instance(),&TermalingDetectorManager::termalingStart,&mDynamicUi,&DynamicUi::activateTermal);
     connect(&TermalingDetectorManager::instance(),&TermalingDetectorManager::termalingStop,&mDynamicUi,&DynamicUi::deactivateTermal);
+
+    connect(&mDynamicUi,SIGNAL(showNavMenu(BasicUiElement*)),this,SLOT(showNavMenu(BasicUiElement*)));
+    connect(&mDynamicUi,SIGNAL(showFAIMenu(BasicUiElement*)),this,SLOT(showFAIMenu(BasicUiElement*)));
+
 }
 
 mainui::~mainui()
@@ -109,6 +113,22 @@ void mainui::updateSuccessfullProcess()
     //workarround for shutdown not happening bug.
     system("shutdown -P 2");
     Warning::showWarning(tr("Success"),tr("Powering Off!"), 5);
+}
+
+void mainui::showNavMenu(BasicUiElement* taskPlot)
+{
+    menuDialog.move(this->frameGeometry().x() + (this->width() - menuDialog.width()) / 2, this->frameGeometry().y() + (this->height() - menuDialog.height()) / 2);
+    menuDialog.goToNav(taskPlot);
+    menuDialog.checkDescAtLastIndex();
+    menuDialog.show();
+}
+
+void mainui::showFAIMenu(BasicUiElement *trianglePlot)
+{
+    menuDialog.move(this->frameGeometry().x() + (this->width() - menuDialog.width()) / 2, this->frameGeometry().y() + (this->height() - menuDialog.height()) / 2);
+    menuDialog.goToFAI(trianglePlot);
+    menuDialog.checkDescAtLastIndex();
+    menuDialog.show();
 }
 
 bool mainui::eventFilter(QObject *o, QEvent *e)

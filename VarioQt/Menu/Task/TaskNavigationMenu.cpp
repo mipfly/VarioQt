@@ -40,10 +40,10 @@ enum
     TaskNavigationMenuBack
 };
 
-TaskNavigationMenu::TaskNavigationMenu(MenuListModel *parentMenu, QObject *parent)
+TaskNavigationMenu::TaskNavigationMenu(BasicUiElement *el, MenuListModel *parentMenu, QObject *parent)
     : MenuListModel(parentMenu, parent)
 {
-
+    mUiElement = el;
 }
 
 int TaskNavigationMenu::rowCount(const QModelIndex &parent) const
@@ -172,7 +172,7 @@ MenuListModel* TaskNavigationMenu::modelForIndex(int index)
     case TaskNavigationMenuNavToWp:
         return new TaskNavigationMenuWp(this);
     case TaskNavigationMenuZoomFunctions:
-        return new TaskNavigationMenuZoom(this);
+        return new TaskNavigationMenuZoom(mUiElement,this);
         break;
     }
     return nullptr;

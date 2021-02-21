@@ -31,6 +31,7 @@ double TaskPlot::_metersToPixels = 0.05;
 
 TaskPlot::TaskPlot(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiElement(parent)
 {
+    setObjectName("TaskPlot");
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);
     resize(uiDescriptor.with,mUiElementDescriptor.height);
@@ -226,8 +227,8 @@ void TaskPlot::paintEvent(QPaintEvent *event)
     int _xc = width() / 2;
     int _yc = height() / 2;
 
-    double lineOffsetX = 600 * sin(pTask->getCourse() * M_PI / 180);
-    double lineOffsetY = 600 * cos(pTask->getCourse() * M_PI / 180);
+    double lineOffsetX = 600 * sin(pTask->getCourse().value());
+    double lineOffsetY = 600 * cos(pTask->getCourse().value());
 
 
     painter2.drawLine(width()/2,
@@ -240,7 +241,7 @@ void TaskPlot::paintEvent(QPaintEvent *event)
     //int h1 = 5, h2 = 3, h3 = 5, wd = 3;
     QPoint arrPts[] { {_xc, _yc-h1}, {_xc-wd, _yc+h3}, {_xc, _yc+h2}, {_xc+wd, _yc+h3} };
 
-    float angle =  ( pTask->getCourse() * M_PI ) / 180;
+    float angle =  pTask->getCourse().toRadians();
 
     for  (QPoint &pt : arrPts) {
         qreal oldX = qreal(pt.x() - _xc);

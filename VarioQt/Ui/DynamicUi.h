@@ -34,6 +34,9 @@ private:
     int mPageBeforeAutoChange;
     bool mReturnToPageBefore = false;
 
+    BasicUiElement* taskPlot=nullptr;
+    BasicUiElement* trianglePlot=nullptr;
+
     QString mOldUi = "";
     bool mFocusable = false;
 
@@ -48,6 +51,8 @@ signals:
     void unFocus();
     void shortPressed(int button);
     void longPressed(int button);
+    void showNavMenu(BasicUiElement* taskPlot);
+    void showFAIMenu(BasicUiElement* trianglePlot);
 
 public slots:
     void activateTermal();

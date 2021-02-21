@@ -338,7 +338,7 @@ double Task::getNextTargetRadius()
     return 0;
 }
 
-void Task::setCenter(const Coord &value)
+void Task::setCenter(Coord value)
 {
     center = value;
 }
@@ -792,7 +792,7 @@ QTime Task::debateSSSTime(QTime now)
     return now;
 }
 
-double Task::getCourse() const
+Angle Task::getCourse() const
 {
     return course;
 }
@@ -838,7 +838,7 @@ double Task::getGoalLineAngle(int tpId)
     }
 }
 
-void Task::setCourse(qreal value)
+void Task::setCourse(Angle value)
 {
     course = value;
 }

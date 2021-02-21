@@ -7,6 +7,9 @@
 #include "Application/ApplicationManager.h"
 #include "Hardware/HardwareManager.h"
 
+#include "Menu/Task/TaskNavigationMenu.h"
+#include "Menu/Task/FaiNavigationMenu.h"
+
 MenuDialog::MenuDialog(QWidget *parent) :
     QDialog(parent),
     ui(new Ui::MenuDialog),
@@ -65,6 +68,56 @@ void MenuDialog::checkDescAtLastIndex()
 void MenuDialog::selectIndex(int index)
 {
     ui->listView->setCurrentIndex(ui->listView->model()->index(index, 0));
+}
+
+void MenuDialog::goToNav(BasicUiElement *taskPlot)
+{
+    MenuListModel *model = new TaskNavigationMenu(taskPlot,crtMenu);
+
+    if (model != nullptr) {
+        crtMenu = model;
+        crtMenu->before(*this);
+
+        disconnect(rowChangeConn);
+        disconnect(dlgRowChangeConn);
+
+        ui->listView->setModel(crtMenu);
+
+        int row = 0;
+        while(row != ui->listView->model()->rowCount() && crtMenu->typeForIndex(row) == MenuListModel::MenuType::Caption)row++;
+        //this->ui->listView->setCurrentIndex(crtMenu->index(row, 0));
+
+        ui->listView->setCurrentIndex(crtMenu->index(row));
+        checkDescAtIndex(0);
+
+        rowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, crtMenu, &MenuListModel::rowChanged);
+        dlgRowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &MenuDialog::rowChanged);
+    }
+}
+
+void MenuDialog::goToFAI(BasicUiElement *trianglePlot)
+{
+    MenuListModel *model = new FAINavigationMenu(trianglePlot,crtMenu);
+
+    if (model != nullptr) {
+        crtMenu = model;
+        crtMenu->before(*this);
+
+        disconnect(rowChangeConn);
+        disconnect(dlgRowChangeConn);
+
+        ui->listView->setModel(crtMenu);
+
+        int row = 0;
+        while(row != ui->listView->model()->rowCount() && crtMenu->typeForIndex(row) == MenuListModel::MenuType::Caption)row++;
+        //this->ui->listView->setCurrentIndex(crtMenu->index(row, 0));
+
+        ui->listView->setCurrentIndex(crtMenu->index(row));
+        checkDescAtIndex(0);
+
+        rowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, crtMenu, &MenuListModel::rowChanged);
+        dlgRowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &MenuDialog::rowChanged);
+    }
 }
 
 void MenuDialog::gpioPressed(int btn)

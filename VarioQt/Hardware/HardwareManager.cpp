@@ -11,6 +11,8 @@
 #include "Sound/SoundManager.h"
 #include "IGC/Igc.h"
 #include "Airspace/AirspaceManager.h"
+#include "LK8000OLC/OlcManager.h"
+#include "NavigationWaypoint/TaskManager.h"
 
 HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     btn1(MipFlyOne::GPIO1,1),
@@ -229,8 +231,46 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &TermalingDetectorManager::doHeadingPush
             );
 
+    //connect task and OLC signals ================================================================
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixCoordonateReceived,
+            &OlcManager::instance().olc,
+            &OLC::processGpsCoord
+            );
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixCoordonateReceived,
+            &TaskManager::instance().task,
+            &Task::setCenter
+            );
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixCourseReceived,
+            &TaskManager::instance().task,
+            &Task::setCourse
+            );
+
+    connect(&AircraftManager::instance().takeoffDetect,
+            &TakeoffDetect::takeoff,
+            &TaskManager::instance().task,
+            &Task::doTakeoff);
+
+    connect(&AircraftManager::instance().takeoffDetect,
+            &TakeoffDetect::landed,
+            &TaskManager::instance().task,
+            &Task::doLand);
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixCoordonateReceived,
+            &TaskManager::instance().faiAssistCompute,
+            &FaiAssistCompute::doPushTaskPoint
+            );
+
+
 
     connectTakeoffSignals();
+    connectAirspaceThreadSignals();
 }
 
 void HardwareManager::connectTakeoffSignals()

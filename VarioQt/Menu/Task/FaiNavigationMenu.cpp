@@ -37,10 +37,10 @@ enum
     FAINavigationMenuBack
 };
 
-FAINavigationMenu::FAINavigationMenu(MenuListModel *parentMenu, QObject *parent)
+FAINavigationMenu::FAINavigationMenu(BasicUiElement *el, MenuListModel *parentMenu, QObject *parent)
     : MenuListModel(parentMenu, parent)
 {
-
+    mUiElement = el;
 }
 
 int FAINavigationMenu::rowCount(const QModelIndex &parent) const
@@ -213,7 +213,7 @@ MenuListModel* FAINavigationMenu::modelForIndex(int index)
 {
     switch(index) {
     case FAINavigationMenuZoom:
-        return new TaskNavigationMenuZoom(this);
+        return new TaskNavigationMenuZoom(mUiElement,this);
     }
     return nullptr;
 }

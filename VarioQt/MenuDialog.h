@@ -6,6 +6,8 @@
 #include "MenuListModel.h"
 #include "Menu/MainMenu.h"
 
+#include "Ui/BasicUiElement.h"
+
 namespace Ui {
 class MenuDialog;
 }
@@ -22,6 +24,8 @@ public:
     void resetToRoot();
     void checkDescAtLastIndex();
     void selectIndex(int index);
+    void goToNav(BasicUiElement* taskPlot);
+    void goToFAI(BasicUiElement* trianglePlot);
 
 public slots:
 

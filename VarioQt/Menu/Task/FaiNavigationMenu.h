@@ -21,12 +21,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #include "MenuListModel.h"
+#include "Ui/BasicUiElement.h"
 
 class FAINavigationMenu : public MenuListModel
 {
     Q_OBJECT
 public:
-    FAINavigationMenu (MenuListModel *parentMenu = nullptr, QObject *parent = Q_NULLPTR);
+    FAINavigationMenu (BasicUiElement* el,MenuListModel *parentMenu = nullptr, QObject *parent = Q_NULLPTR);
 
     int rowCount(const QModelIndex &parent) const Q_DECL_OVERRIDE;
     const QString captionForIndex(int index) const Q_DECL_OVERRIDE;
@@ -38,7 +39,7 @@ public:
 
     const QString descAtIndex(int index)const Q_DECL_OVERRIDE;
 private:
-
+    BasicUiElement* mUiElement;
 };
 
 #endif // VARIOAVERAGEMENU_H
