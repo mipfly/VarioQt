@@ -11,5 +11,6 @@
 #include "Ui/Boxes/ThermalDistanceBox.h"
 #include "Ui/Boxes/TakeoffDistanceBox.h"
 #include "Ui/Boxes/AglHeightBox.h"
+#include "Ui/Boxes/AvgClimbBox.h"
 
 #endif // BOXES_H

@@ -226,7 +226,8 @@ SOURCES += \
     Menu/Task/WaypointSelectMenu.cpp \
     Ui/TaskPlot.cpp \
     Ui/TrianglePlot.cpp \
-    LK8000OLC/OlcManager.cpp
+    LK8000OLC/OlcManager.cpp \
+    Ui/Boxes/AvgClimbBox.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -422,7 +423,8 @@ HEADERS += \
     Ui/TaskPlot.h \
     Ui/TrianglePlot.h \
     LK8000OLC/OlcManager.h \
-    Ui/Boxes/Boxes.h
+    Ui/Boxes/Boxes.h \
+    Ui/Boxes/AvgClimbBox.h
 
 FORMS += \
         mainui.ui \

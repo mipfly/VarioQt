@@ -363,6 +363,10 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     {
         el = new ThermalDistanceBox(descriptor,mParent);
     }
+    if(type == "AvgClimbBox" || type == "BoxAvgClimb")
+    {
+        el = new AvgClimbBox(descriptor,mParent);
+    }
     if(type == "TakeoffDistanceBox" || type == "LblDistStart")
     {
         el = new TakeoffDistanceBox(descriptor,mParent);

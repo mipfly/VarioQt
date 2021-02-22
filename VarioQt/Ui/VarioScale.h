@@ -8,6 +8,7 @@
 
 class VarioScale : public VarioScaleUi
 {
+    Q_OBJECT
 public:
     VarioScale(UiElementDescriptor uiDescriptor, QWidget *parent);
 

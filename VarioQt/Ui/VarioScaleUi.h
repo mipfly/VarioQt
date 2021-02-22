@@ -18,9 +18,6 @@ private:
     Speed mAverage;
     Speed mAverageMax;
     Speed mAverageMin;
-    float mVarioValueMax = 0.0;
-    float mVarioValueAvg = 0.0;
-    float mVarioValueMin = 0.0;
     int mCmps;
     int mStart;
 

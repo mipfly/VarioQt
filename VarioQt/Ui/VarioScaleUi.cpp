@@ -140,13 +140,13 @@ void VarioScaleUi::drawBar(QPainter &painter) {
         painter.fillRect(x, mStart, 2 * mBarWidth / 3, mBarHeight, Qt::black);
     }
 
-    PixelStr::drawStr(x-1, 1, QString::number(mVarioValueMax,'f',1), mFontSizeLargeText, painter,Qt::AlignRight);
+    PixelStr::drawStr(x-1, 1, QString::number(mAverageMax.value(),'f',1), mFontSizeLargeText, painter,Qt::AlignRight);
     PixelStr::drawStr(x-1, (mFontSizeSmallText) + 1, "Max", mFontSizeSmallText, painter,Qt::AlignRight);
 
-    PixelStr::drawStr(x-1, (height()/2)-mFontSizeAverage, QString::number(mVarioValueAvg,'f',1), mFontSizeAverage, painter,Qt::AlignRight);
+    PixelStr::drawStr(x-1, (height()/2)-mFontSizeAverage, QString::number(mAverage.value(),'f',1), mFontSizeAverage, painter,Qt::AlignRight);
     PixelStr::drawStr(x-1, (height()/2), mUiElementDescriptor.unit, mFontSizeSmallText, painter,Qt::AlignRight);
 
-    PixelStr::drawStr(x-1, height()-((mFontSizeSmallText)*2), QString::number(mVarioValueMin,'f',1), mFontSizeLargeText, painter,Qt::AlignRight);
+    PixelStr::drawStr(x-1, height()-((mFontSizeSmallText)*2), QString::number(mAverageMin.value(),'f',1), mFontSizeLargeText, painter,Qt::AlignRight);
     PixelStr::drawStr(x-1, height()-(mFontSizeSmallText), "Min", mFontSizeSmallText, painter,Qt::AlignRight);
 
     QPolygon triangle;
