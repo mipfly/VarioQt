@@ -2,10 +2,10 @@
 #define AVGCLIMBBOX_H
 
 #include <QTimer>
-#include "../MagicBox.h"
+#include "BasicVerticalSpeedBox.h"
 
 
-class AvgClimbBox : public MagicBox
+class AvgClimbBox : public BasicVerticalSpeedBox
 {
 public:
     AvgClimbBox(UiElementDescriptor uiDescriptor,QWidget *parent = nullptr);

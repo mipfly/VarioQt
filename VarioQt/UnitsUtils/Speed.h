@@ -9,6 +9,7 @@ public:
     Speed(const float &value = 0);
     Speed(const BaseUnit &b) : BaseUnit(b){}
     static Speed fromKnots(float speedKnots);
+    static Speed fromKilometersPerHour(float speedKilometersPerHour);
 
     float toKilometersPerHour();
     float toKnots();

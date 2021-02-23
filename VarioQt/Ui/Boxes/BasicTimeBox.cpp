@@ -19,7 +19,7 @@ void BasicTimeBox::setTime(QTime time)
             setValue("--:--:--");
         }
     }
-    else if(mUiElementDescriptor.extra1 == "HH:MM:SS")
+    else
     {
         if(time.isValid())
         {

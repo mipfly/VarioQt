@@ -49,7 +49,7 @@ void DynamicUi::setActualPage(int actualPage) {
 
 void DynamicUi::activateTermal()
 {
-    if(!mFunctionSet)
+    if(!mFunctionSet && mParent->hasFocus())
     {
         mPageBeforeAutoChange = mActualPage;
         mReturnToPageBefore = true;
@@ -347,11 +347,11 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     {
         el = new Battery(descriptor,mParent);
     }
-    if(type == "CurrentTimeBox")
+    if(type == "CurrentTimeBox" || type=="BoxCrtTime")
     {
         el = new CurrentTimeBox(descriptor,mParent);
     }
-    if(type == "ElapsedTimeBox")
+    if(type == "ElapsedTimeBox" || type=="BoxElapsed")
     {
         el = new ElapsedTimeBox(descriptor,mParent);
     }
@@ -386,6 +386,66 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     if(type == "TermalCentering" || type == "ThermalPlot")
     {
         el = new TermalCentering(descriptor,mParent);
+    }
+    if(type == "OlcDistance3TpBox" || type == "dist3Tp")
+    {
+        el = new OlcDistance3TpBox(descriptor,mParent);
+    }
+    if(type == "TaskWpDistanceBox" || type == "distWp")
+    {
+        el = new TaskWpDistanceBox(descriptor,mParent);
+    }
+    if(type == "TaskWpCenterDistanceBox" || type == "distWpCenter")
+    {
+        el = new TaskWpCenterDistanceBox(descriptor,mParent);
+    }
+    if(type == "TaskGoalDistanceBox" || type == "distGoal")
+    {
+        el = new TaskGoalDistanceBox(descriptor,mParent);
+    }
+    if(type == "TaskFlownDistanceBox" || type == "distTFlown")
+    {
+        el = new TaskFlownDistanceBox(descriptor,mParent);
+    }
+    if(type == "TaskTpRadiusBox" || type == "tpRadius")
+    {
+        el = new TaskTpRadiusBox(descriptor,mParent);
+    }
+    if(type == "TaskWpGlideBox" || type == "glideWp")
+    {
+        el = new TaskWpGlideBox(descriptor,mParent);
+    }
+    if(type == "TaskGoalGlideBox" || type == "glideGoal")
+    {
+        el = new TaskGoalGlideBox(descriptor,mParent);
+    }
+    if(type == "TaskWpHeightBox" || type == "heightWp")
+    {
+        el = new TaskWpHeightBox(descriptor,mParent);
+    }
+    if(type == "TaskGoalHeightBox" || type == "heightGoal")
+    {
+        el = new TaskGoalHeightBox(descriptor,mParent);
+    }
+    if(type == "TaskTimeGateBox" || type == "timeGate")
+    {
+        el = new TaskTimeGateBox(descriptor,mParent);
+    }
+    if(type == "TaskElapsedTimeBox" || type == "elapsedTime")
+    {
+        el = new TaskElapsedTimeBox(descriptor,mParent);
+    }
+    if(type == "TaskAverageSpeedBox" || type == "avgTSpeed")
+    {
+        el = new TaskAverageSpeedBox(descriptor,mParent);
+    }
+    if(type == "TaskSSSSpeedBox")
+    {
+        el = new TaskSSSSpeedBox(descriptor,mParent);
+    }
+    if(type == "TaskActiveWpBox")
+    {
+        el = new TaskActiveWpBox(descriptor,mParent);
     }
     if(type == "MapPlot")
     {

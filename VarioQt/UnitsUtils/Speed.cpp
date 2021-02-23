@@ -13,6 +13,13 @@ Speed Speed::fromKnots(float speedKnots)
     return s;
 }
 
+Speed Speed::fromKilometersPerHour(float speedKilometersPerHour)
+{
+    Speed s;
+    s.setValue(speedKilometersPerHour * 0.2777778);
+    return s;
+}
+
 float Speed::toKilometersPerHour()
 {
     return UnitConverter::metersPerSecondToKilometersPerHour(mValue);

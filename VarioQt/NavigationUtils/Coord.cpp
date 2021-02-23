@@ -148,8 +148,8 @@ void Coord::translateTo(double distancem, double bearing)
 
     double lonDifference = distanceY / _1DegreOfLongitude;
 
-    mLat += Latitude(latDifference);
-    mLon += Longitude(lonDifference);
+    mLat = mLat.toDouble() + latDifference;
+    mLon = mLon.toDouble() + lonDifference;
 }
 
 void Coord::translateToWGS84(double distancem, double bearing)

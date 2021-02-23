@@ -227,7 +227,23 @@ SOURCES += \
     Ui/TaskPlot.cpp \
     Ui/TrianglePlot.cpp \
     LK8000OLC/OlcManager.cpp \
-    Ui/Boxes/AvgClimbBox.cpp
+    Ui/Boxes/AvgClimbBox.cpp \
+    Ui/Boxes/OlcDisance3TpBox.cpp \
+    Ui/Boxes/TaskWpDistanceBox.cpp \
+    Ui/Boxes/TaskWpCenterDistanceBox.cpp \
+    Ui/Boxes/TaskGoalDistanceBox.cpp \
+    Ui/Boxes/TaskFlownDistanceBox.cpp \
+    Ui/Boxes/TaskTpRadiusBox.cpp \
+    Ui/Boxes/TaskWpGlideBox.cpp \
+    Ui/Boxes/TaskGoalGlideBox.cpp \
+    Ui/Boxes/TaskWpHeightBox.cpp \
+    Ui/Boxes/TaskGoalHeightBox.cpp \
+    Ui/Boxes/TaskTimeGateBox.cpp \
+    Ui/Boxes/TaskElapsedTimeBox.cpp \
+    Ui/Boxes/BasicVerticalSpeedBox.cpp \
+    Ui/Boxes/TaskAverageSpeedBox.cpp \
+    Ui/Boxes/TaskSSSSpeedBox.cpp \
+    Ui/Boxes/TaskActiveWpBox.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -424,7 +440,23 @@ HEADERS += \
     Ui/TrianglePlot.h \
     LK8000OLC/OlcManager.h \
     Ui/Boxes/Boxes.h \
-    Ui/Boxes/AvgClimbBox.h
+    Ui/Boxes/AvgClimbBox.h \
+    Ui/Boxes/OlcDisance3TpBox.h \
+    Ui/Boxes/TaskWpDistanceBox.h \
+    Ui/Boxes/TaskWpCenterDistanceBox.h \
+    Ui/Boxes/TaskGoalDistanceBox.h \
+    Ui/Boxes/TaskFlownDistanceBox.h \
+    Ui/Boxes/TaskTpRadiusBox.h \
+    Ui/Boxes/TaskWpGlideBox.h \
+    Ui/Boxes/TaskGoalGlideBox.h \
+    Ui/Boxes/TaskWpHeightBox.h \
+    Ui/Boxes/TaskGoalHeightBox.h \
+    Ui/Boxes/TaskTimeGateBox.h \
+    Ui/Boxes/TaskElapsedTimeBox.h \
+    Ui/Boxes/BasicVerticalSpeedBox.h \
+    Ui/Boxes/TaskAverageSpeedBox.h \
+    Ui/Boxes/TaskSSSSpeedBox.h \
+    Ui/Boxes/TaskActiveWpBox.h
 
 FORMS += \
         mainui.ui \
