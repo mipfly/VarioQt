@@ -45,11 +45,11 @@ const QString TimeGatesMenu::captionForIndex(int index) const
 {
     switch(index) {
     case TimeGatesMenuAdd:
-        return QString(tr("ADD"));
+        return QString(tr("Add"));
     case TimeGatesMenuClear:
-        return QString(tr("CLEAR"));
+        return QString(tr("Clear"));
     case TimeGatesMenuBack:
-        return QString(tr("BACK"));
+        return QString(tr("Back"));
     case TimeGatesMenuCaption:
         return QString(tr("-TIME GATES-"));
     case TimeGatesMenuSSS:
@@ -120,9 +120,9 @@ void TimeGatesMenu::execAtIndex(int index, MenuDialog &menuDialog)
     {
         ChooseInput *ci = new ChooseInput;
         ci->setCaption(tr("CLEAR"));
-        ci->setValue(tr("DELETE?"));
-        ci->setChouse1(tr("CANCEL"));
-        ci->setChouse3(tr("DELETE"));
+        ci->setValue(tr("Delete?"));
+        ci->setChouse1(tr("Cancel"));
+        ci->setChouse3(tr("Delete"));
 
         ci->exec();
 
@@ -160,8 +160,6 @@ MenuListModel* TimeGatesMenu::modelForIndex(int index)
 const QString TimeGatesMenu::descAtIndex(int index) const
 {
     switch(index) {
-    //case TaskMenuWaypoints:
-    //    return QString(tr("Manage waypoints for tasks."));
     default:
         return QString();
     }

@@ -42,7 +42,7 @@ const QString WaypointSelectMenu::captionForIndex(int index) const
 {
     switch(index) {
     case WaypointSelectMenuBack:
-        return QString(tr("BACK"));
+        return QString(tr("Back"));
     }
     if(index>WaypointSelectMenuBack)
     {

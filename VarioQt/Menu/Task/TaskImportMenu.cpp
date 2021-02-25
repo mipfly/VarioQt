@@ -89,10 +89,10 @@ void TaskImportMenu::execAtIndex(int index, MenuDialog &menuDialog)
     {
         ChooseInput *ci = new ChooseInput;
         ci->setCaption(tr("FILE"));
-        ci->setValue(tr("ACTION?"));
-        ci->setChouse1(tr("CANCEL"));
-        ci->setChouse2(tr("DELETE"));
-        ci->setChouse3(tr("IMPORT"));
+        ci->setValue(tr("Action?"));
+        ci->setChouse1(tr("Cancel"));
+        ci->setChouse2(tr("Delete"));
+        ci->setChouse3(tr("Import"));
 
         ci->exec();
 
@@ -108,9 +108,9 @@ void TaskImportMenu::execAtIndex(int index, MenuDialog &menuDialog)
             impResult = importXcTsk(filenames.at(index-(TaskImportMenuBack+1)));
 
             if (impResult) {
-                Warning::showWarning(tr("INFO"),tr("TASK IMPORTED"),1);
+                Warning::showWarning(tr("INFO"),tr("Task imported"),1);
             } else {
-                Warning::showWarning(tr("INFO"),tr("TASK IMPORT FAILED"),1);
+                Warning::showWarning(tr("INFO"),tr("Task import failed"),1);
             }
 
             menuDialog.goBack();
@@ -119,7 +119,7 @@ void TaskImportMenu::execAtIndex(int index, MenuDialog &menuDialog)
         {
             //implement delete procedure
             removeXcTsk(filenames.at(index-(TaskImportMenuBack+1)));
-            Warning::showWarning(tr("INFO"),tr("REMOVED"),1);
+            Warning::showWarning(tr("INFO"),tr("Removed"),1);
         }
     }
 }

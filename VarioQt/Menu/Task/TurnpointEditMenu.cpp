@@ -69,9 +69,9 @@ const QString TurnpointEditMenu::captionForIndex(int index) const
         return QString(tr("-GOAL-"));
     case TurnpointEditMenuGoal:
     {
-        if(pTask->editedTurnpoint.getGoal() == TurnPoint::GoalType::Line)return QString(tr("LINE"));
-        if(pTask->editedTurnpoint.getGoal() == TurnPoint::GoalType::CylinterEnter)return QString(tr("CILINDER ENTER"));
-        if(pTask->editedTurnpoint.getGoal() == TurnPoint::GoalType::CylinderExit)return QString(tr("CILINDER EXIT"));
+        if(pTask->editedTurnpoint.getGoal() == TurnPoint::GoalType::Line)return QString(tr("Line"));
+        if(pTask->editedTurnpoint.getGoal() == TurnPoint::GoalType::CylinterEnter)return QString(tr("Cylinder enter"));
+        if(pTask->editedTurnpoint.getGoal() == TurnPoint::GoalType::CylinderExit)return QString(tr("Cylinder exit"));
     }
     case TurnpointEditMenuRadiusLengthCaption:
         return QString(tr("-RADIUS/LENGTH-"));
@@ -84,21 +84,21 @@ const QString TurnpointEditMenu::captionForIndex(int index) const
     {
         if(turnpointId < 0)
         {
-            return QString(tr("ADD"));
+            return QString(tr("Add"));
         }
         else
         {
-            return QString(tr("SAVE"));
+            return QString(tr("Save"));
         }
     }
     case TurnpointEditMenuBack:
-        return QString(tr("BACK"));
+        return QString(tr("Back"));
     case TurnpointEditMenuSetSSS:
-        return QString(tr("SET SSS"));
+        return QString(tr("Set SSS"));
     case TurnpointEditMenuSetESS:
-        return QString(tr("SET ESS"));
+        return QString(tr("Set ESS"));
     case TurnpointEditMenuDelete:
-        return QString(tr("DELETE"));
+        return QString(tr("Delete"));
     }
     return QString();
 }
@@ -161,13 +161,13 @@ void TurnpointEditMenu::execAtIndex(int index, MenuDialog &menuDialog)
     case TurnpointEditMenuSetSSS:
     {
         pTask->setSSSIndex(turnpointId);
-        Warning::showWarning(tr("INFO"),tr("SSS SAVED"),1);
+        Warning::showWarning(tr("INFO"),tr("SSS saved"),1);
         break;
     }
     case TurnpointEditMenuSetESS:
     {
         pTask->setESSIndex(turnpointId);
-        Warning::showWarning(tr("INFO"),tr("ESS SAVED"),1);
+        Warning::showWarning(tr("INFO"),tr("ESS saved"),1);
     }
     case TurnpointEditMenuAdd:
     {
@@ -177,12 +177,12 @@ void TurnpointEditMenu::execAtIndex(int index, MenuDialog &menuDialog)
             pTask->addTurnpoint(pTask->editedTurnpoint);
             pTask->editedTurnpoint = TurnPoint();
             emit dataChanged(QModelIndex(),QModelIndex());
-            Warning::showWarning(tr("INFO"),tr("TP ADDED"),1);
+            Warning::showWarning(tr("INFO"),tr("TP added"),1);
         }
         else
         {
             pTask->saveTurnpoint(pTask->editedTurnpoint,turnpointId);
-            Warning::showWarning(tr("INFO"),tr("TP SAVED"),1);
+            Warning::showWarning(tr("INFO"),tr("TP saved"),1);
         }
         pTask->resetTask();
         pTask->saveMTKFileDefault();
@@ -193,9 +193,9 @@ void TurnpointEditMenu::execAtIndex(int index, MenuDialog &menuDialog)
     {
         ChooseInput *ci = new ChooseInput;
         ci->setCaption(tr("CLEAR"));
-        ci->setValue(tr("DELETE?"));
-        ci->setChouse1(tr("CANCEL"));
-        ci->setChouse3(tr("DELETE"));
+        ci->setValue(tr("Delete?"));
+        ci->setChouse1(tr("Cancel"));
+        ci->setChouse3(tr("Delete"));
 
         ci->exec();
 
@@ -204,7 +204,7 @@ void TurnpointEditMenu::execAtIndex(int index, MenuDialog &menuDialog)
             pTask->deleteTurnpoint(turnpointId);
             turnpointId = -1;
             pTask->editedTurnpoint = TurnPoint();
-            Warning::showWarning(tr("INFO"),tr("TP DELETED"),1);
+            Warning::showWarning(tr("INFO"),tr("TP deleted"),1);
         }
 
         delete ci;

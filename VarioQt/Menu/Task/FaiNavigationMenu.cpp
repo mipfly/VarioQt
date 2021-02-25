@@ -104,8 +104,8 @@ void FAINavigationMenu::execAtIndex(int index, MenuDialog &menuDialog)
             ChooseInput *ci = new ChooseInput;
             ci->setCaption(tr("WARNING"));
             ci->setValue(tr("Reset TP1?"));
-            ci->setChouse1(tr("CANCEL"));
-            ci->setChouse3(tr("CONFIRM"));
+            ci->setChouse1(tr("Cancel"));
+            ci->setChouse3(tr("Confirm"));
             ci->exec();
             int selected = ci->choice();
             delete ci;
@@ -136,8 +136,8 @@ void FAINavigationMenu::execAtIndex(int index, MenuDialog &menuDialog)
                 ChooseInput *ci = new ChooseInput;
                 ci->setCaption(tr("WARNING"));
                 ci->setValue(tr("Reset TP2?"));
-                ci->setChouse1(tr("CANCEL"));
-                ci->setChouse3(tr("CONFIRM"));
+                ci->setChouse1(tr("Cancel"));
+                ci->setChouse3(tr("Confirm"));
                 ci->exec();
                 int selected = ci->choice();
                 delete ci;
@@ -167,8 +167,8 @@ void FAINavigationMenu::execAtIndex(int index, MenuDialog &menuDialog)
             ChooseInput *ci = new ChooseInput;
             ci->setCaption(tr("WARNING"));
             ci->setValue(tr("Recompute area?"));
-            ci->setChouse1(tr("CANCEL"));
-            ci->setChouse3(tr("CONFIRM"));
+            ci->setChouse1(tr("Cancel"));
+            ci->setChouse3(tr("Confirm"));
             ci->exec();
             int selected = ci->choice();
             delete ci;

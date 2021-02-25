@@ -50,7 +50,7 @@ const QString WaypointLoad::captionForIndex(int index) const
 {
     switch(index) {
     case WaypointMenuLoadBack:
-        return QString(tr("BACK"));
+        return QString(tr("Back"));
     }
     if(index>WaypointMenuLoadBack)
     {
@@ -84,10 +84,10 @@ void WaypointLoad::execAtIndex(int index, MenuDialog &menuDialog)
     {
         ChooseInput *ci = new ChooseInput;
         ci->setCaption(tr("FILE"));
-        ci->setValue(tr("ACTION?"));
-        ci->setChouse1(tr("REMOVE"));
-        ci->setChouse2(tr("CANCEL"));
-        ci->setChouse3(tr("LOAD"));
+        ci->setValue(tr("Action?"));
+        ci->setChouse1(tr("Remove"));
+        ci->setChouse2(tr("Cancel"));
+        ci->setChouse3(tr("Load"));
 
         ci->exec();
 
@@ -100,25 +100,25 @@ void WaypointLoad::execAtIndex(int index, MenuDialog &menuDialog)
 
             switch (wptLoadResult) {
                 case eWPTLOAD_UNKNOWN:
-                    Warning::showWarning(tr("ERROR"),tr("ERROR"),1);
+                    Warning::showWarning(tr("ERROR"),tr("Error"),1);
                     break;
                 case eWPTLOAD_OK:
-                    Warning::showWarning(tr("INFO"),tr("WPT LOADED"),1);
+                    Warning::showWarning(tr("INFO"),tr("WPT loaded"),1);
                     break;
                 case eWPTLOAD_FAIL:
-                    Warning::showWarning(tr("ERROR"),tr("LOAD FAILED"),1);
+                    Warning::showWarning(tr("ERROR"),tr("Load failed"),1);
                     break;
                 case eWPTLOAD_PARTIALOK:
-                    Warning::showWarning(tr("INFO"),tr("NOT ALL WPT LOADED"),1);
+                    Warning::showWarning(tr("INFO"),tr("Not all wpt loaded"),1);
                     break;
                 case eWPTUNSUPPORTEDFORMAT:
-                    Warning::showWarning(tr("ERROR"),tr("UNSUPPORTED FORMAT"),1);
+                    Warning::showWarning(tr("ERROR"),tr("Unsupported format"),1);
                     break;
                 case eWPTLOAD_FORMATUNKOWN:
-                    Warning::showWarning(tr("ERROR"),tr("UNKNOWN FORMAT"),1);
+                    Warning::showWarning(tr("ERROR"),tr("Unknown format"),1);
                     break;
                 default:
-                    Warning::showWarning(tr("ERROR"),tr("UNHANDLED STATE"),1);
+                    Warning::showWarning(tr("ERROR"),tr("Unhandled state"),1);
             }
 
             menuDialog.goBack();
@@ -126,7 +126,7 @@ void WaypointLoad::execAtIndex(int index, MenuDialog &menuDialog)
         if(selected == 1)
         {
             wpm->remove(filenames.at(index-(WaypointMenuLoadBack+1)));
-            Warning::showWarning(tr("INFO"),tr("WPT REMOVED"),1);
+            Warning::showWarning(tr("INFO"),tr("WPT removed"),1);
             emit dataChanged(QModelIndex(),QModelIndex());
         }
     }

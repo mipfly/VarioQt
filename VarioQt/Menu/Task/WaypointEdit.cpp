@@ -83,15 +83,15 @@ const QString WaypointEditMenu::captionForIndex(int index) const
     case WaypointEditMenuSaveAdd:
     {
         if(_waypointId == -1)
-            return QString(tr("ADD"));
+            return QString(tr("Add"));
         else
-            return QString(tr("SAVE"));
+            return QString(tr("Save"));
     }
     case WaypointEditMenuDelete:
-        return QString(tr("DELETE"));
+        return QString(tr("Delete"));
 
     case WaypointEditMenuBack:
-        return QString(tr("BACK"));
+        return QString(tr("Back"));
 
     case WaypointEditMenuLat:
         return waypoint.coordonate().getLatStr();
@@ -214,18 +214,18 @@ void WaypointEditMenu::execAtIndex(int index, MenuDialog &menuDialog)
             if(waypoint.isValid())
             {
                 wpm->waypoints.append(waypoint);
-                Warning::showWarning(tr("INFO"),tr("WP ADDED"),1);
+                Warning::showWarning(tr("INFO"),tr("WP added"),1);
                 waypoint.reset();
             }
             else
             {
-                Warning::showWarning(tr("INFO"),tr("WP INVALID"),1);
+                Warning::showWarning(tr("INFO"),tr("WP invalid"),1);
             }
         }
         else
         {
             wpm->waypoints[_waypointId] = waypoint;
-            Warning::showWarning(tr("INFO"),tr("WP UPDATED"),1);
+            Warning::showWarning(tr("INFO"),tr("WP updated"),1);
         }
         break;
     }

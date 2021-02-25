@@ -43,11 +43,11 @@ const QString GoalTypeMenu::captionForIndex(int index) const
 {
     switch(index) {
     case GoalTypeMenuLine:
-        return QString(tr("LINE"));
+        return QString(tr("Line"));
     case GoalTypeMenuCylinderEnter:
-        return QString(tr("CYLINDER ENTER"));
+        return QString(tr("Cylinder enter"));
     case GoalTypeMenuCylinderExit:
-        return QString(tr("CYLINDER EXIT"));
+        return QString(tr("Cylinder exit"));
     default:
         return QString();
     }

@@ -43,11 +43,11 @@ const QString TaskTypeMenu::captionForIndex(int index) const
 {
     switch(index) {
     case TaskTypeMenuRace:
-        return QString(tr("RACE"));
+        return QString(tr("Race"));
     case TaskTypeMenuTimeGates:
-        return QString(tr("TIME GATES"));
+        return QString(tr("Time gates"));
     case TaskTypeMenuElapsedTime:
-        return QString(tr("ELAPSED TIME"));
+        return QString(tr("Elapsed time"));
     default:
         return QString();
     }

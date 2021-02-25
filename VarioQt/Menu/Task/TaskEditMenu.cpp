@@ -60,9 +60,9 @@ const QString TaskEditMenu::captionForIndex(int index) const
         return QString(tr("-TASK TYPE-"));
     case TaskEditMenuType:
     {
-        if(pTask->getTaskType() == Task::ElapsedTime)return QString(tr("ELAPSED TIME"));
-        if(pTask->getTaskType() == Task::Race)return QString(tr("RACE"));
-        if(pTask->getTaskType() == Task::TimeGates)return QString(tr("TIME GATES"));
+        if(pTask->getTaskType() == Task::ElapsedTime)return QString(tr("Elapsed time"));
+        if(pTask->getTaskType() == Task::Race)return QString(tr("Race"));
+        if(pTask->getTaskType() == Task::TimeGates)return QString(tr("Time gates"));
     }
     case TaskEditMenuSSSOpenCaption:
         return QString(tr("-SSS OPEN-"));
@@ -73,15 +73,15 @@ const QString TaskEditMenu::captionForIndex(int index) const
     case TaskEditMenuDeadline:
         return pTask->getTaskDeadline().toString("hh:mm:ss");
     case TaskEditMenuGates:
-        return QString(tr("TIME GATES"));
+        return QString(tr("Time gates"));
     case TaskEditMenuTurnPoints:
-        return QString(tr("TURN POINTS"));
+        return QString(tr("Turn points"));
     case TaskEditMenuPrepare:
-        return QString(tr("SAVE/PREPARE/RESET"));
+        return QString(tr("Save/Prepare/Reset"));
     case TaskEditMenuClear:
-        return QString(tr("CLEAR"));
+        return QString(tr("Clear"));
     case TaskEditMenuBack:
-        return QString(tr("BACK"));
+        return QString(tr("Back"));
     default:
         return QString();
     }
@@ -144,16 +144,16 @@ void TaskEditMenu::execAtIndex(int index, MenuDialog &menuDialog)
     {
         pTask->resetTask();
         pTask->saveMTKFileDefault();
-        Warning::showWarning(tr("INFO"),tr("TASK PREPARED"));
+        Warning::showWarning(tr("INFO"),tr("Task prepared"));
         break;
     }
     case TaskEditMenuClear:
     {
         ChooseInput *ci = new ChooseInput;
         ci->setCaption(tr("CLEAR"));
-        ci->setValue(tr("DELETE?"));
-        ci->setChouse1(tr("CANCEL"));
-        ci->setChouse3(tr("DELETE"));
+        ci->setValue(tr("Delete?"));
+        ci->setChouse1(tr("Cancel"));
+        ci->setChouse3(tr("Delete"));
 
         ci->exec();
 
@@ -183,19 +183,19 @@ const QString TaskEditMenu::descAtIndex(int index) const
 {
     switch(index) {
     case TaskEditMenuType:
-        return QString(tr("Select competition rules for the task."));
+        return QString(tr("Select competition rules for the task"));
     case TaskEditMenuSSSOpen:
-        return QString(tr("Choose the opening time for the task. If this is a Time Gate competition this will also be the first time gate."));
+        return QString(tr("Choose the opening time for the task. If this is a Time Gate competition this will also be the first time gate"));
     case TaskEditMenuDeadline:
-        return QString(tr("This is the time until you can score competition points."));
+        return QString(tr("This is the time until you can score competition points"));
     case TaskEditMenuGates:
-        return QString(tr("If this is a Time Gate competition you can add new Time Gates here."));
+        return QString(tr("If this is a Time Gate competition you can add new Time Gates here"));
     case TaskEditMenuTurnPoints:
-        return QString(tr("Add/Edit turnpoints."));
+        return QString(tr("Add/Edit turnpoints"));
     case TaskEditMenuPrepare:
-        return QString(tr("Prepare task to be flown. This action is also done automatically at takeoff."));
+        return QString(tr("Prepare task to be flown. This action is also done automatically at takeoff"));
     case TaskEditMenuClear:
-        return QString(tr("Clear task."));
+        return QString(tr("Clear task"));
     default:
         return QString();
     }

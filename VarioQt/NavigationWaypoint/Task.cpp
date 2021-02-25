@@ -667,7 +667,7 @@ void Task::taskProgressionTimerTick()
         if(now.secsTo(SSSTime)<60*5)
         {
             alarm5MinSSSActivated = true;
-            Warning::showWarningSound(tr("TASK INFO"),tr("5 MIN TO SSS"),5,"fiveMinToStart.wav");
+            Warning::showWarningSound(tr("TASK INFO"),tr("5 min to SSS"),5,"fiveMinToStart.wav");
         }
     }
 
@@ -678,7 +678,7 @@ void Task::taskProgressionTimerTick()
         {
             alarmSSSActivated = true;
             emit tasktp(navTargetIndex);
-            Warning::showWarningSound(tr("TASK INFO"),tr("START OPEN"),5,"taskOpen.wav");
+            Warning::showWarningSound(tr("TASK INFO"),tr("Start open"),5,"taskOpen.wav");
         }
     }
 
@@ -699,12 +699,12 @@ void Task::taskProgressionTimerTick()
                     //task is started for the first time
                     emit tasktp(navTargetIndex);
                     navTargetIndex ++;
-                    Warning::showWarningSound(tr("TASK INFO"),tr("TASK STARTED"),5,"taskStarted.wav");
+                    Warning::showWarningSound(tr("TASK INFO"),tr("Task started"),5,"taskStarted.wav");
                 }
                 else
                 {
                     //task restarted
-                    Warning::showWarningSound(tr("TASK INFO"),tr("TASK RESTARTED"),5,"taskStarted.wav");
+                    Warning::showWarningSound(tr("TASK INFO"),tr("Task restarted"),5,"taskStarted.wav");
                 }
                 taskStartTimeVirtual = debateSSSTime(now);
                 taskStartTime = now;
@@ -720,17 +720,17 @@ void Task::taskProgressionTimerTick()
         emit tasktp(navTargetIndex);
         if(navTargetIndex == ESSIndex)
         {
-            Warning::showWarningSound(tr("TASK INFO"),tr("ESS COMPLETED"),5,"ESSReached.wav");
+            Warning::showWarningSound(tr("TASK INFO"),tr("ESS completed"),5,"ESSReached.wav");
         }
         if(navTargetIndex<turnPoints.count()-1)
         {
             navTargetIndex ++;
-            Warning::showWarningSound(tr("TASK INFO"),tr("TP REACHED"),5,"turnPointReached.wav");
+            Warning::showWarningSound(tr("TASK INFO"),tr("TP reached"),5,"turnPointReached.wav");
 
         }
         else
         {
-            Warning::showWarningSound(tr("TASK INFO"),tr("TASK FINISHED"),5,"goalReached.wav");
+            Warning::showWarningSound(tr("TASK INFO"),tr("Task finished"),5,"goalReached.wav");
         }
     }
 

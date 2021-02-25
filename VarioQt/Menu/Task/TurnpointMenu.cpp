@@ -46,11 +46,11 @@ const QString TurnpointMenu::captionForIndex(int index) const
 {
     switch(index) {
     case TurnpointMenuAdd:
-        return QString(tr("ADD"));
+        return QString(tr("Add"));
     case TurnpointMenuClear:
-        return QString(tr("CLEAR"));
+        return QString(tr("Clear"));
     case TurnpointMenuBack:
-        return QString(tr("BACK"));
+        return QString(tr("Back"));
     case TurnpointMenuTPsCaption:
         return QString(tr("-TPs-"));
     }
@@ -96,9 +96,9 @@ void TurnpointMenu::execAtIndex(int index,MenuDialog &menuDialog)
     {
         ChooseInput *ci = new ChooseInput;
         ci->setCaption(tr("CLEAR"));
-        ci->setValue(tr("DELETE?"));
-        ci->setChouse1(tr("CANCEL"));
-        ci->setChouse3(tr("DELETE"));
+        ci->setValue(tr("Delete?"));
+        ci->setChouse1(tr("Cancel"));
+        ci->setChouse3(tr("Delete"));
 
         ci->exec();
 
@@ -156,9 +156,9 @@ const QString TurnpointMenu::descAtIndex(int index) const
 {
     switch(index) {
     case TurnpointMenuAdd:
-        return QString(tr("Add a new turnpoint from an existing waypoint."));
+        return QString(tr("Add a new turnpoint from an existing waypoint"));
     case TurnpointMenuClear:
-        return QString(tr("Clear all turnpoints."));
+        return QString(tr("Clear all turnpoints"));
     }
     if(index>TurnpointMenuTPsCaption)
     {

@@ -192,7 +192,7 @@ const QString TaskNavigationMenu::descAtIndex(int index) const
     case TaskNavigationMenuNavToWp:
         return QString(tr("Navigate to a loaded waypoint, not necessary from the active task"));
     case TaskNavigationMenuZoomFunctions:
-        return QString(tr("Zoom functionality for task widget."));
+        return QString(tr("Zoom functionality for task widget"));
     default:
         return QString();
     }

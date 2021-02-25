@@ -52,15 +52,15 @@ const QString WaypointMenu::captionForIndex(int index) const
 {
     switch(index) {
     case WaypointMenuAdd:
-        return QString(tr("ADD WP"));
+        return QString(tr("Add WP"));
     case WaypointMenuClear:
-        return QString(tr("CLEAR ALL WPs"));
+        return QString(tr("Clear all WPs"));
     case WaypointMenuSave:
-        return QString(tr("SAVE WP LIST"));
+        return QString(tr("Save WP list"));
     case WaypointMenuLoad:
-        return QString(tr("LOAD WP LIST"));
+        return QString(tr("Load WP list"));
     case WaypointMenuBack:
-        return QString(tr("BACK"));
+        return QString(tr("Back"));
     }
     if(index>WaypointMenuBack)
     {
@@ -103,9 +103,9 @@ void WaypointMenu::execAtIndex(int index, MenuDialog &menuDialog)
     {
         ChooseInput *ci = new ChooseInput;
         ci->setCaption(tr("CLEAR"));
-        ci->setValue(tr("DELETE?"));
-        ci->setChouse1(tr("CANCEL"));
-        ci->setChouse3(tr("DELETE"));
+        ci->setValue(tr("Delete?"));
+        ci->setChouse1(tr("Cancel"));
+        ci->setChouse3(tr("Delete"));
 
         ci->exec();
         if(ci->choice() == 3)
@@ -131,9 +131,9 @@ void WaypointMenu::execAtIndex(int index, MenuDialog &menuDialog)
             save = false;
             ChooseInput *ci = new ChooseInput;
             ci->setCaption(tr("FILE EXISTS"));
-            ci->setValue(tr("REPLACE?"));
-            ci->setChouse1(tr("CANCEL"));
-            ci->setChouse3(tr("REPLACE"));
+            ci->setValue(tr("Replace?"));
+            ci->setChouse1(tr("Cancel"));
+            ci->setChouse3(tr("Replace"));
 
             ci->exec();
             if(ci->choice() == 3)save = true;

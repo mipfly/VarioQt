@@ -48,15 +48,15 @@ const QString TaskMenu::captionForIndex(int index) const
 {
     switch(index) {
     case TaskMenuWaypoints:
-        return QString(tr("WAYPOINTS"));
+        return QString(tr("Waypoints"));
     case TaskMenuEditTask:
-        return QString(tr("TASK"));
+        return QString(tr("Task"));
     case TaskMenuImportTask:
-        return QString(tr("IMPORT TASK"));
+        return QString(tr("Import task"));
     case TaskMenuTaskInfo:
-        return QString(tr("TASK INFO"));
+        return QString(tr("Task info"));
     case TaskMenuBack:
-        return QString(tr("BACK"));
+        return QString(tr("Back"));
     default:
         return QString();
     }
@@ -111,11 +111,11 @@ const QString TaskMenu::descAtIndex(int index) const
 {
     switch(index) {
     case TaskMenuWaypoints:
-        return QString(tr("Manage waypoints for tasks."));
+        return QString(tr("Manage waypoints for tasks"));
     case TaskMenuEditTask:
-        return QString(tr("Create/Edit task."));
+        return QString(tr("Create/Edit task"));
     case TaskMenuImportTask:
-        return QString(tr("Import task."));
+        return QString(tr("Import task"));
   case TaskMenuTaskInfo:
         return QString(tr("Show task info page"));
     default:
