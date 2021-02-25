@@ -34,7 +34,7 @@
      <x>0</x>
      <y>150</y>
      <width>201</width>
-     <height>151</height>
+     <height>150</height>
     </rect>
    </property>
   </widget>
@@ -44,7 +44,7 @@
      <x>0</x>
      <y>0</y>
      <width>201</width>
-     <height>141</height>
+     <height>151</height>
     </rect>
    </property>
    <property name="styleSheet">

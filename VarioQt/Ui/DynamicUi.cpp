@@ -29,6 +29,7 @@ void DynamicUi::hideElements()
 {
     foreach(BasicUiElement *el, mUiElements)
     {
+        el->hide();
         el->deleteLater();
     }
     mFocusable = false;

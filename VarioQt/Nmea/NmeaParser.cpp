@@ -159,12 +159,12 @@ void NmeaParser::processGVER(QString msg)
     QString vers;
     if(tokens.at(1)!="")
     {
-        if(tokens.at(1).front()=='B')vers = "Standard";
+        if(tokens.at(2).front()=='B')vers = "Standard";
         else vers = "Instant";
     }
-    if(tokens.at(2)!="")
+    if(tokens.at(1)!="")
     {
-        vers += ":"+tokens.at(2);
+        vers += ":"+tokens.at(1);
     }
     emit varioFirmwareVersionReceived(vers);
 }
@@ -178,7 +178,6 @@ void NmeaParser::processGSN(QString msg)
 
 void NmeaParser::parseMessage(QString msg)
 {
-    //qDebug()<<msg;
     if(msg.startsWith("$GNRMC"))
     {
         processRMC(msg);
@@ -201,6 +200,7 @@ void NmeaParser::parseMessage(QString msg)
     }
     if(msg.startsWith("$GSN"))
     {
+        qDebug()<<msg;
         processGSN(msg);
     }
 }

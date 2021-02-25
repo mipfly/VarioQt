@@ -44,6 +44,7 @@ public:
     void disableReceive();
     void startRec(QString igcName);
     void stopRec();
+    void requestSerialNumber();
 
 signals:
     void gpioPressed(int button);

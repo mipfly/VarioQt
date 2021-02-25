@@ -26,6 +26,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "Geo.h"
 #include "UnitsUtils/Distance.h"
+#include "UnitsUtils/UnitManager.h"
 
 #define d2r (M_PI / 180.0)
 #define r2d (180.0 / M_PI)
@@ -230,13 +231,58 @@ Longitude Coord::getLon() const
 
 QString Coord::getLatStr()
 {
-#warning "Coord::getLatStr() not implemented"
+
+    SystemCoord::CoordInputFormat format = SystemCoord::prefferedUnit();
+
+    QString valueStr;
+
+    double _lat = mLat.toDouble();
+    if(_lat >=0)valueStr += "N";
+    else valueStr += "S";
+    if(format == SystemCoord::Decimal)
+    {
+        valueStr += QString("%1").arg(fabs(_lat),8,'f',4,'0');
+        valueStr[1]=' ';
+        return valueStr;
+    }
+    if(format == SystemCoord::DMS)
+    {
+        valueStr += QString::number(Coord::getDegrees(_lat)).rightJustified(3,'0');
+        valueStr += "°";
+        valueStr += QString::number(Coord::getMinutes(_lat)).rightJustified(2,'0');
+        valueStr += "'";
+        valueStr += QString::number(Coord::getSeconds(_lat)).rightJustified(2,'0');
+        valueStr += "\"";
+        valueStr[1]=' ';
+        return valueStr;
+    }
     return QString();
 }
 
 QString Coord::getLonStr()
 {
-#warning "Coord::getLonStr() not implemented"
+    SystemCoord::CoordInputFormat format = SystemCoord::prefferedUnit();
+
+    QString valueStr;
+    double _lon = mLon.toDouble();
+    if(_lon >=0)valueStr += "E";
+    else valueStr += "W";
+
+    if(format == SystemCoord::Decimal)
+    {
+        valueStr += QString("%1").arg(fabs(_lon),8,'f',4,'0');
+        return valueStr;
+    }
+    if(format == SystemCoord::CoordInputFormat::DMS)
+    {
+        valueStr += QString::number(Coord::getDegrees(_lon)).rightJustified(3,'0');
+        valueStr += "°";
+        valueStr += QString::number(Coord::getMinutes(_lon)).rightJustified(2,'0');
+        valueStr += "'";
+        valueStr += QString::number(Coord::getSeconds(_lon)).rightJustified(2,'0');
+        valueStr += "\"";
+        return valueStr;
+    }
     return QString();
 }
 

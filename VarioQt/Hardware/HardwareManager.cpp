@@ -271,6 +271,11 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
 
     connectTakeoffSignals();
     connectAirspaceThreadSignals();
+
+    qDebug()<<"Request SN after 2000 msec...";
+    QTimer::singleShot(2000, [=](){
+        requestSerialNumber();
+    });
 }
 
 void HardwareManager::connectTakeoffSignals()
@@ -323,6 +328,17 @@ void HardwareManager::stopRec()
 {
     loggerServ.sendMessage("$STOPREC\r\n");
     qDebug()<<"$STOPREC\r\n";
+}
+
+void HardwareManager::requestSerialNumber()
+{
+    varioServ.sendMessage("\r$STOM,1\r\n");
+    qDebug()<<"$STOM,1\n";
+    QThread::usleep(20000);
+    varioServ.sendMessage("\r$STID,1\r\n");
+    qDebug()<<"$STID,1\n";
+    varioServ.sendMessage("\r$STOM,0\r\n");
+    qDebug()<<"$STOM,0\n";
 }
 
 void HardwareManager::doTakeoff()
