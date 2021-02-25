@@ -5,6 +5,8 @@
 #include "Avionics/VarioAverageManager.h"
 #include "Avionics/GlideManager.h"
 #include "Ui/NumericInput.h"
+#include "UnitsUtils/UnitManager.h"
+#include "NavigationWaypoint/TaskManager.h"
 
 AlgorithmsMenu::AlgorithmsMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent)
 {
@@ -14,7 +16,7 @@ AlgorithmsMenu::AlgorithmsMenu(MenuListModel *parentMenu, QObject *parent) : Men
 int AlgorithmsMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 5;
+    return 6;
 }
 
 const QString AlgorithmsMenu::captionForIndex(int index) const
@@ -25,6 +27,15 @@ const QString AlgorithmsMenu::captionForIndex(int index) const
         return QString(tr("Wind"));
     case TermalingDetect:
         return QString(tr("Termaling"));
+    case TrimSpeed:
+    {
+        QString ret = tr("Trim speed - ");
+        float speed = TaskManager::instance().glider.getTrimSpeed();
+        SystemSpeed siSpeed(speed);
+        ret+=QString::number(siSpeed.getValuePrefferedFormat(),'f',0);
+        ret+=" "+siSpeed.getPrefferedFormat();
+        return ret;
+    }
     case VarioAverage:
         return QString(tr("Vario Avg. sec"))+"-"+QString::number(VarioAverageManager::instance().averageSeconds());
     case GlideAverage:
@@ -46,6 +57,7 @@ MenuListModel::MenuType AlgorithmsMenu::typeForIndex(int index) const
         return Back;
     case GlideAverage:
     case VarioAverage:
+    case TrimSpeed:
         return Choice;
         break;
     default:
@@ -93,6 +105,26 @@ void AlgorithmsMenu::execAtIndex(int index, MenuDialog &menuDialog)
         ni->exec();
         GlideManager::instance().setAverageSeconds(ni->value());
         delete ni;
+        break;
+    }
+    case TrimSpeed:
+    {
+        NumericInput *ni = new NumericInput;
+
+        SystemSpeed siSpeed(TaskManager::instance().glider.getTrimSpeed());
+
+
+        ni->setValue(siSpeed.getValuePrefferedFormat());
+        ni->setStep(1);
+        ni->setMax(100);
+        ni->setPrecision(0);
+        ni->setCaption(tr("Trim Speed") +" "+ siSpeed.getPrefferedFormat());
+        ni->move(240/2 - ni->width()/2,320/2 - ni->height()/2);
+        ni->exec();
+        siSpeed.setValuePrefferedFormat(ni->value());
+        TaskManager::instance().glider.setTrimSpeed(siSpeed.value());
+        delete ni;
+        emit dataChanged(QModelIndex(),QModelIndex());
         break;
     }
     default:

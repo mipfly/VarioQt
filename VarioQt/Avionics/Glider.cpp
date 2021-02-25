@@ -28,7 +28,7 @@ Glider::Glider(QObject *parent) : QObject(parent)
 
     /* Load the default glider and values */
     tmpGlider.name = "DEFAULT";
-    tmpGlider.trimSpeed = settings.value("trimSpeed",40).toFloat();
+    tmpGlider.trimSpeed = settings.value("Glider/trimSpeed",40).toFloat();
     tmpGlider.description = "Default glider";
     tmpGlider.polar = false;
 
@@ -38,7 +38,7 @@ Glider::Glider(QObject *parent) : QObject(parent)
     if (loadGliders(QString("./resources/gliders.txt")) == false) {
         setActiveGliderByName("DEFAULT");
     } else {
-        if (setActiveGliderByName(settings.value("activeGlider","DEFAULT").toString()) == false) {
+        if (setActiveGliderByName(settings.value("Glider/activeGlider","DEFAULT").toString()) == false) {
             setActiveGliderByName("DEFAULT");
         }
     }
@@ -47,7 +47,8 @@ Glider::Glider(QObject *parent) : QObject(parent)
 Glider::~Glider()
 {
     QSettings settings;
-    settings.setValue("activeGlider", _activeGlider.name);
+    settings.setValue("Glider/activeGlider", _activeGlider.name);
+    settings.setValue("Glider/trimSpeed", _activeGlider.trimSpeed);
 }
 
 int Glider::getNumGliderDefined() {

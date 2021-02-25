@@ -25,6 +25,7 @@ protected:
     {
         Wind,
         TermalingDetect,
+        TrimSpeed,
         VarioAverage,
         GlideAverage,
         MenuBack

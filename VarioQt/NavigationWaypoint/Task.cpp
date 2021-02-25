@@ -28,6 +28,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Avionics/WindManager.h"
 #include "Avionics/VarioAverageManager.h"
 #include "NavigationUtils/ElevationManager.h"
+#include "Avionics/AircraftManager.h"
 
 Task::Task(Glider *pGlider, FaiAssistCompute *pFAC, QObject *parent) : QObject(parent)
 {
@@ -442,11 +443,11 @@ int Task::getHeightWp()
                                                              getSpecialTurnpoint().getWaypoint().coordonate(),
                                                              WindManager::instance().windSpeed().toKilometersPerHour(),
                                                              WindManager::instance().windDir().toDegrees(),
-                                                             mPGlider->getTrimSpeed());
+                                                             mPGlider->getTrimSpeed()*3.6);
         float averageDaySink = 2;
         if(VarioAverageManager::instance().averageSink().value() <= -0.5)
             averageDaySink = fabsf(VarioAverageManager::instance().averageSink().value());
-        int height = mPGlider->getHeight() - totalAirDistance / (((float)mPGlider->getTrimSpeed()*0.27)/averageDaySink)*1000;
+        int height = AircraftManager::instance().aircraft.gpsHeight().toMeters() - totalAirDistance / (((float)mPGlider->getTrimSpeed())/averageDaySink)*1000;
         int wpMslHeight = getSpecialTurnpoint().getWaypoint().height();
         height -= wpMslHeight;
         return height;
@@ -458,13 +459,13 @@ int Task::getHeightWp()
                                                              navTargetIndex,
                                                              WindManager::instance().windSpeed().toKilometersPerHour(),
                                                              WindManager::instance().windDir().toDegrees(),
-                                                             mPGlider->getTrimSpeed(),
+                                                             mPGlider->getTrimSpeed()*3.6,
                                                              navTargetIndex);
 
         float averageDaySink = 2;
         if(VarioAverageManager::instance().averageSink().value() <= -0.5)averageDaySink = fabsf(VarioAverageManager::instance().averageSink().value());
 
-        int height = mPGlider->getHeight() - totalAirDistance / (((float)mPGlider->getTrimSpeed()*0.27)/averageDaySink)*1000;
+        int height = AircraftManager::instance().aircraft.gpsHeight().toMeters() - totalAirDistance / (((float)mPGlider->getTrimSpeed())/averageDaySink)*1000;
         int wpMslHeight = 0;
         int targetElevation = ElevationManager::instance().elevation.getElevation(getNextNavTarget());
         if(targetElevation>0)
@@ -483,7 +484,7 @@ int Task::getHeightGoal()
                                                          navTargetIndex,
                                                          WindManager::instance().windSpeed().toKilometersPerHour(),
                                                          WindManager::instance().windDir().toDegrees(),
-                                                         mPGlider->getTrimSpeed(),
+                                                         mPGlider->getTrimSpeed()*3.6,
                                                          turnPoints.count()-1);
     //return pGlider->getHeight() - totalAirDistance/pGlider->getGlide()*1000;
     //change wp arrival height to be defined base on average sink
@@ -491,7 +492,7 @@ int Task::getHeightGoal()
     float averageDaySink = 2;
     if(VarioAverageManager::instance().averageSink().value() <= -0.5)
         averageDaySink = fabsf(VarioAverageManager::instance().averageSink().value());
-    int height = mPGlider->getHeight() - totalAirDistance / (((float)mPGlider->getTrimSpeed()*0.27)/averageDaySink)*1000;
+    int height = AircraftManager::instance().aircraft.gpsHeight().toMeters() - totalAirDistance / (((float)mPGlider->getTrimSpeed())/averageDaySink)*1000;
     int wpMslHeight = turnPoints.last().getWaypoint().height();
     height -= wpMslHeight;
     return height;
@@ -502,7 +503,7 @@ float Task::getGlideWp()
 
     if(navToSpecial)
     {
-        int hDiff = mPGlider->getHeight() - getSpecialTurnpoint().getWaypoint().height();
+        int hDiff = AircraftManager::instance().aircraft.gpsHeight().toMeters() - getSpecialTurnpoint().getWaypoint().height();
 
         if(hDiff == 0)return 0;
 
@@ -515,7 +516,7 @@ float Task::getGlideWp()
     else
     {
         if(navTargetIndex < 0 || navTargetIndex >= turnPoints.count())return 0;
-        int hDiff = mPGlider->getHeight() - turnPoints.at(navTargetIndex).getWaypoint().height();
+        int hDiff = AircraftManager::instance().aircraft.gpsHeight().toMeters() - turnPoints.at(navTargetIndex).getWaypoint().height();
 
         if(hDiff == 0)return 0;
 
@@ -531,7 +532,7 @@ float Task::getGlideWp()
 float Task::getGlideGoal()
 {
     if(turnPoints.count() == 0)return 0;
-    int hDiff = mPGlider->getHeight() - turnPoints.last().getWaypoint().height();
+    int hDiff = AircraftManager::instance().aircraft.gpsHeight().toMeters() - turnPoints.last().getWaypoint().height();
     if(hDiff == 0)return 0;
 
     float disntace = getDistGoal();
