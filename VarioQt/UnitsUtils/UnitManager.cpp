@@ -298,7 +298,7 @@ SystemCoord::CoordInputFormat SystemCoord::prefferedUnit()
 void SystemCoord::setPrefferedUnit(SystemCoord::CoordInputFormat unit)
 {
     QSettings settings;
-    settings.setValue("UnitManager/SystemDistance",unit);
+    settings.setValue("UnitManager/SystemCoord",unit);
 }
 
 QStringList SystemCoord::unitList()

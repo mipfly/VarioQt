@@ -1,5 +1,6 @@
 #include "ConnectivityMenu.h"
 #include "BluetoothMenu.h"
+#include "TelemetryMenu.h"
 
 #include "Ui/Warning.h"
 #include "Ui/NumericInputDecimal.h"
@@ -22,7 +23,7 @@ void ConnectivityMenu::before(MenuDialog &menuDialog)
 int ConnectivityMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 5;
+    return 6;
 }
 
 const QString ConnectivityMenu::captionForIndex(int index) const
@@ -30,6 +31,8 @@ const QString ConnectivityMenu::captionForIndex(int index) const
     switch (index) {
     case Bluetooth:
         return QString(tr("Bluetooth"));
+    case Telemetry:
+        return QString(tr("Telemetry"));
     case Account:
         return QString(tr("Accout"));
     case MassStorage:
@@ -49,6 +52,7 @@ MenuListModel::MenuType ConnectivityMenu::typeForIndex(int index) const
     case MenuBack:
         return Back;
     case Bluetooth:
+    case Telemetry:
         return List;
     default:
         return Choice;
@@ -108,6 +112,8 @@ MenuListModel *ConnectivityMenu::modelForIndex(int index)
     switch (index) {
     case Bluetooth:
         return new BluetoothMenu(this);
+    case Telemetry:
+        return new TelemetryMenu(this);
     default:
         return nullptr;
     }
@@ -124,6 +130,8 @@ const QString ConnectivityMenu::descAtIndex(int index) const
         return QString(tr("Switch to mass storage mode for USB OTG. Tty mode must not be activated in this session"));
     case Tty:
         return QString(tr("Enable tty mode. This will enable console debugging via USB OTG. It can lead to unstable system"));
+    case Telemetry:
+        return QString(tr("Set telemetry postscale to reduce message number and select messages to generate"));
     default:
         return QString();
     }
@@ -132,18 +140,18 @@ const QString ConnectivityMenu::descAtIndex(int index) const
 void ConnectivityMenu::connectToAccount() {
 
     if(mConnectivityMenuAction == Account)
-        {
-            NumericInputDecimal *nid = new NumericInputDecimal;
-            nid->setCaption("PIN");
-            nid->setMax(9999);
-            nid->move(240/2 - nid->width()/2,320/2 - nid->height()/2);
-            nid->exec();
+    {
+        NumericInputDecimal *nid = new NumericInputDecimal;
+        nid->setCaption("PIN");
+        nid->setMax(9999);
+        nid->move(240/2 - nid->width()/2,320/2 - nid->height()/2);
+        nid->exec();
 
-            int pin = nid->value();
-            mAccountConnectionManager.connectAccount(pin);
+        int pin = nid->value();
+        mAccountConnectionManager.connectAccount(pin);
 
-            delete nid;
-        }
+        delete nid;
+    }
 }
 
 void ConnectivityMenu::internetAvailable(bool connected)

@@ -27,6 +27,7 @@ protected:
         VerticalSpeed,
         MenuDistance,
         MenuHeight,
+        MenuCoord,
         MenuBack
     };
 };

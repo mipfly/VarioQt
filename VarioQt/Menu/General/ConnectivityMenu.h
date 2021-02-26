@@ -26,6 +26,7 @@ protected:
     enum
     {
         Bluetooth,
+        Telemetry,
         Account,
         MassStorage,
         Tty,

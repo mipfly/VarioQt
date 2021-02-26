@@ -10,7 +10,7 @@ UnitInputMenu::UnitInputMenu(MenuListModel *parentMenu, QObject *parent) : MenuL
 int UnitInputMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 5;
+    return 6;
 }
 
 const QString UnitInputMenu::captionForIndex(int index) const
@@ -24,6 +24,13 @@ const QString UnitInputMenu::captionForIndex(int index) const
         return QString(tr("Dist.") + " " + SystemDistance::prefferedUnit());
     case MenuHeight:
         return QString(tr("Height") + " " + SystemHeight::prefferedUnit());
+    case MenuCoord:
+    {
+        if(SystemCoord::prefferedUnit()==SystemCoord::Decimal)
+            return QString(tr("Coord") + " Decimal");
+        else
+            return QString(tr("Coord") + " DMS");
+    }
     case MenuBack:
         return QString(tr("Back"));
     default:
@@ -98,6 +105,19 @@ void UnitInputMenu::execAtIndex(int index, MenuDialog &menuDialog)
         ci->exec();
         if(ci->choice()==1)SystemHeight::setPrefferedUnit(speedUnits[0]);
         if(ci->choice()==3)SystemHeight::setPrefferedUnit(speedUnits[1]);
+        break;
+    }
+    case MenuCoord:
+    {
+        ChooseInput *ci = new ChooseInput;
+        ci->setCaption(tr("Coordonate"));
+        ci->setValue(tr("Unit"));
+        QStringList coordUnits = SystemCoord::unitList();
+        ci->setChouse1(coordUnits[0]);
+        ci->setChouse3(coordUnits[1]);
+        ci->exec();
+        if(ci->choice()==1)SystemCoord::setPrefferedUnit(SystemCoord::Decimal);
+        if(ci->choice()==3)SystemCoord::setPrefferedUnit(SystemCoord::DMS);
         break;
     }
     }

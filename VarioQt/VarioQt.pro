@@ -246,7 +246,8 @@ SOURCES += \
     Ui/Boxes/TaskActiveWpBox.cpp \
     Connectivity/BtServer.cpp \
     Nmea/NmeaUtil.cpp \
-    Connectivity/BtServerManager.cpp
+    Connectivity/BtServerManager.cpp \
+    Menu/General/TelemetryMenu.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -462,7 +463,8 @@ HEADERS += \
     Ui/Boxes/TaskActiveWpBox.h \
     Connectivity/BtServer.h \
     Nmea/NmeaUtil.h \
-    Connectivity/BtServerManager.h
+    Connectivity/BtServerManager.h \
+    Menu/General/TelemetryMenu.h
 
 FORMS += \
         mainui.ui \
