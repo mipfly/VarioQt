@@ -243,7 +243,10 @@ SOURCES += \
     Ui/Boxes/BasicVerticalSpeedBox.cpp \
     Ui/Boxes/TaskAverageSpeedBox.cpp \
     Ui/Boxes/TaskSSSSpeedBox.cpp \
-    Ui/Boxes/TaskActiveWpBox.cpp
+    Ui/Boxes/TaskActiveWpBox.cpp \
+    Connectivity/BtServer.cpp \
+    Nmea/NmeaUtil.cpp \
+    Connectivity/BtServerManager.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -456,7 +459,10 @@ HEADERS += \
     Ui/Boxes/BasicVerticalSpeedBox.h \
     Ui/Boxes/TaskAverageSpeedBox.h \
     Ui/Boxes/TaskSSSSpeedBox.h \
-    Ui/Boxes/TaskActiveWpBox.h
+    Ui/Boxes/TaskActiveWpBox.h \
+    Connectivity/BtServer.h \
+    Nmea/NmeaUtil.h \
+    Connectivity/BtServerManager.h
 
 FORMS += \
         mainui.ui \

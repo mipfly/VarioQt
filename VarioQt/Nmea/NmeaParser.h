@@ -24,6 +24,7 @@ private:
     void processGVER(QString msg);
     void processGSN(QString msg);
 signals:
+    void gpsMessageReceived(const QString &msg);
     void fixCoordonateReceived(Coord coord);
     void fixSpeedReceived(Speed speed);
     void fixCourseReceived(Angle degree);

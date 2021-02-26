@@ -180,10 +180,12 @@ void NmeaParser::parseMessage(QString msg)
 {
     if(msg.startsWith("$GNRMC"))
     {
+        emit gpsMessageReceived(msg);
         processRMC(msg);
     }
     if(msg.startsWith("$GNGGA"))
     {
+        emit gpsMessageReceived(msg);
         processGGA(msg);
     }
     if(msg.startsWith("$GVAR"))

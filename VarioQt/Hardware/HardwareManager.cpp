@@ -13,6 +13,7 @@
 #include "Airspace/AirspaceManager.h"
 #include "LK8000OLC/OlcManager.h"
 #include "NavigationWaypoint/TaskManager.h"
+#include "Connectivity/BtServerManager.h"
 
 HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     btn1(MipFlyOne::GPIO1,1),
@@ -267,7 +268,24 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &FaiAssistCompute::doPushTaskPoint
             );
 
-
+    if(BtServerManager::instance().btServer!=nullptr)
+    {
+        connect(&NmeaParserManager::instance().parser,
+                &NmeaParser::gpsMessageReceived,
+                BtServerManager::instance().btServer,
+                &BTServer::GPSNMEAReceived
+                );
+        connect(&NmeaParserManager::instance().parser,
+                &NmeaParser::varioMslHeightChanged,
+                BtServerManager::instance().btServer,
+                &BTServer::setBaroHeight
+                );
+        connect(&NmeaParserManager::instance().parser,
+                &NmeaParser::varioVerticalSpeedChanged,
+                BtServerManager::instance().btServer,
+                &BTServer::setVspeed
+                );
+    }
 
     connectTakeoffSignals();
     connectAirspaceThreadSignals();

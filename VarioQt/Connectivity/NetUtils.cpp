@@ -39,16 +39,16 @@ NetUtils::NetUtils()
 
 bool NetUtils::internetExists()
 {
-    QString cmd = "ping -c1 -s1 "+ hostNoHttp;
+    QString cmd = "ping -c1 -s1 "+ hostNoHttp + " > /dev/null";
     if (system(qPrintable(cmd)))
     {
-        qDebug()<<"There is no internet connection";
+        //qDebug()<<"There is no internet connection";
         //QThread::sleep(1);
         return false;
     }
     else
     {
-        qDebug()<<"Internet connection available";
+        //qDebug()<<"Internet connection available";
         //QThread::sleep(1);
         return true;
     }
