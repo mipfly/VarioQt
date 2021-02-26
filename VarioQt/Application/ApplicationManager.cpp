@@ -4,6 +4,7 @@
 #include <QApplication>
 #include <QDebug>
 #include <QSettings>
+#include <QThread>
 
 ApplicationManager::ApplicationManager(QObject *parent) : QObject(parent)
 {
@@ -24,9 +25,24 @@ void ApplicationManager::setTtyMode(bool ttyMode)
 
 void ApplicationManager::init()
 {
+#ifdef __ARMEL__
+    system("rm -r /var/log/*");
+#endif
     QApplication::setOrganizationName("Techswarm");
     QApplication::setOrganizationDomain("techswarm.ro");
     QApplication::setApplicationName("VarioQt2");
+#ifdef __ARMEL__
+    QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,"/mnt/mipfly/settings/");
+    system("rm /mnt/mipfly/xinitrc");
+    system("systemctl enable getty@ttyGS0.service");
+
+    //workarround for bt not active
+    system("modprobe btusb");
+    QThread::sleep(2);
+    system("systemctl start bluetooth");
+
+    system("hwclock --hctosys --localtime");
+#endif
     qDebug()<<"Loading fonts";
     if(QFontDatabase::addApplicationFont("resources/fonts/PixelOperator.ttf") == -1)
     {

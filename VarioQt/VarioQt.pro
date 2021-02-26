@@ -247,7 +247,9 @@ SOURCES += \
     Connectivity/BtServer.cpp \
     Nmea/NmeaUtil.cpp \
     Connectivity/BtServerManager.cpp \
-    Menu/General/TelemetryMenu.cpp
+    Menu/General/TelemetryMenu.cpp \
+    Menu/General/WiFiMenu.cpp \
+    Connectivity/Ssid.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -464,7 +466,9 @@ HEADERS += \
     Connectivity/BtServer.h \
     Nmea/NmeaUtil.h \
     Connectivity/BtServerManager.h \
-    Menu/General/TelemetryMenu.h
+    Menu/General/TelemetryMenu.h \
+    Menu/General/WiFiMenu.h \
+    Connectivity/Ssid.h
 
 FORMS += \
         mainui.ui \

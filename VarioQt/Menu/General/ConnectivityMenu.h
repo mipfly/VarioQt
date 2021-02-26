@@ -27,6 +27,7 @@ protected:
     {
         Bluetooth,
         Telemetry,
+        WiFi,
         Account,
         MassStorage,
         Tty,

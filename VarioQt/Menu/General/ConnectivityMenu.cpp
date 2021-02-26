@@ -6,6 +6,7 @@
 #include "Ui/NumericInputDecimal.h"
 #include "Application/ApplicationManager.h"
 #include "Utils/PowerOffManager.h"
+#include "WiFiMenu.h"
 
 ConnectivityMenu::ConnectivityMenu(MenuListModel *parentMenu,
                                    QObject *parent)
@@ -23,7 +24,7 @@ void ConnectivityMenu::before(MenuDialog &menuDialog)
 int ConnectivityMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 6;
+    return 7;
 }
 
 const QString ConnectivityMenu::captionForIndex(int index) const
@@ -33,6 +34,8 @@ const QString ConnectivityMenu::captionForIndex(int index) const
         return QString(tr("Bluetooth"));
     case Telemetry:
         return QString(tr("Telemetry"));
+    case WiFi:
+        return QString(tr("WiFi"));
     case Account:
         return QString(tr("Accout"));
     case MassStorage:
@@ -53,6 +56,7 @@ MenuListModel::MenuType ConnectivityMenu::typeForIndex(int index) const
         return Back;
     case Bluetooth:
     case Telemetry:
+    case WiFi:
         return List;
     default:
         return Choice;
@@ -114,6 +118,8 @@ MenuListModel *ConnectivityMenu::modelForIndex(int index)
         return new BluetoothMenu(this);
     case Telemetry:
         return new TelemetryMenu(this);
+    case WiFi:
+        return new WiFiDeviceMenu(this);
     default:
         return nullptr;
     }
@@ -126,6 +132,8 @@ const QString ConnectivityMenu::descAtIndex(int index) const
         return QString(tr("Connect MipFly account to device to share flights, user interfaces, sound profiles, live tracking and other"));
     case Bluetooth:
         return QString(tr("Connect and manage Bluetooth capable devices"));
+    case WiFi:
+        return QString(tr("Connect and manage WiFi networks. Compatible WiFi dongle required"));
     case MassStorage:
         return QString(tr("Switch to mass storage mode for USB OTG. Tty mode must not be activated in this session"));
     case Tty:
