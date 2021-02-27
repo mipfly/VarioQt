@@ -8,7 +8,7 @@
 #include "GpioEmulator.h"
 #include "MipFlyOne.h"
 #include "DataSources/LocalServer.h"
-
+#include "DataSources/RawWebReplay.h"
 #include "DataSources/BluetoothPrometeusInterface.h"
 
 class HardwareManager : public QObject
@@ -25,6 +25,8 @@ private:
 
     void connectTakeoffSignals();
     void connectAirspaceThreadSignals();
+
+    RawWebReplay mRawWebReplay;
 
 public:
     GpioEmulator gpioEmulator;

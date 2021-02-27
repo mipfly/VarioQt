@@ -20,6 +20,7 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     btn2(MipFlyOne::GPIO2,2),
     btn3(MipFlyOne::GPIO3,3),
     btnPower(MipFlyOne::GPIO_POWER,4),
+    mRawWebReplay("resources/raw.log"),
     gpsServ("/tmp/MipFlyLoggerServerGPS"),
     varioServ("/tmp/MipFlyLoggerServerVario"),
     loggerServ("/tmp/MipFlyLoggerServerCmd")
@@ -90,6 +91,11 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &NmeaParser::parseMessage);
     connect(&varioServ,
             &LocalServerConnection::dataReady,
+            &NmeaParserManager::instance().parser,
+            &NmeaParser::parseMessage);
+
+    connect(&mRawWebReplay,
+            &RawWebReplay::logLine,
             &NmeaParserManager::instance().parser,
             &NmeaParser::parseMessage);
 

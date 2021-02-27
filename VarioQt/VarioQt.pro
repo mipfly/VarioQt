@@ -249,7 +249,8 @@ SOURCES += \
     Connectivity/BtServerManager.cpp \
     Menu/General/TelemetryMenu.cpp \
     Menu/General/WiFiMenu.cpp \
-    Connectivity/Ssid.cpp
+    Connectivity/Ssid.cpp \
+    DataSources/RawWebReplay.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -468,7 +469,8 @@ HEADERS += \
     Connectivity/BtServerManager.h \
     Menu/General/TelemetryMenu.h \
     Menu/General/WiFiMenu.h \
-    Connectivity/Ssid.h
+    Connectivity/Ssid.h \
+    DataSources/RawWebReplay.h
 
 FORMS += \
         mainui.ui \
