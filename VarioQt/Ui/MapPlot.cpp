@@ -17,6 +17,8 @@ MapPlot::MapPlot(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiEle
     mapCenter = AircraftManager::instance().aircraft.coord();
 
     zoomLevel = mUiElementDescriptor.extra1.toInt();
+    if(zoomLevel<8)zoomLevel=8;
+    if(zoomLevel>12)zoomLevel=12;
     openDatabase();
 
     startTimer(200);
