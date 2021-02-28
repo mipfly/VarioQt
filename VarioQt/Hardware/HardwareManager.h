@@ -10,6 +10,7 @@
 #include "DataSources/LocalServer.h"
 #include "DataSources/RawWebReplay.h"
 #include "DataSources/BluetoothPrometeusInterface.h"
+#include "DataSources/RawLogger.h"
 
 class HardwareManager : public QObject
 {
@@ -27,6 +28,7 @@ private:
     void connectAirspaceThreadSignals();
 
     RawWebReplay mRawWebReplay;
+    RawLogger mRawLogger;
 
 public:
     GpioEmulator gpioEmulator;

@@ -250,7 +250,8 @@ SOURCES += \
     Menu/General/TelemetryMenu.cpp \
     Menu/General/WiFiMenu.cpp \
     Connectivity/Ssid.cpp \
-    DataSources/RawWebReplay.cpp
+    DataSources/RawWebReplay.cpp \
+    DataSources/RawLogger.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -470,7 +471,8 @@ HEADERS += \
     Menu/General/TelemetryMenu.h \
     Menu/General/WiFiMenu.h \
     Connectivity/Ssid.h \
-    DataSources/RawWebReplay.h
+    DataSources/RawWebReplay.h \
+    DataSources/RawLogger.h
 
 FORMS += \
         mainui.ui \

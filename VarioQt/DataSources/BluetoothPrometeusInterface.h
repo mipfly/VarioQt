@@ -27,7 +27,7 @@ public:
     bool connected();
 
 signals:
-    void newData(QString value);
+    void dataReady(QString value);
 
 public slots:
 private slots:

@@ -101,7 +101,7 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
 
     //connect BluetoothPrometeusInterface signals to parser========================================
     connect(&mPrometeusInterface,
-            &BluetoothPrometeusInterface::newData,
+            &BluetoothPrometeusInterface::dataReady,
             &NmeaParserManager::instance().parser,
             &NmeaParser::parseMessage);
 
@@ -273,6 +273,21 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &TaskManager::instance().faiAssistCompute,
             &FaiAssistCompute::doPushTaskPoint
             );
+
+
+    connect(&gpsServ,
+            &LocalServerConnection::dataReady,
+            &mRawLogger,
+            &RawLogger::doMessageLog);
+    connect(&varioServ,
+            &LocalServerConnection::dataReady,
+            &mRawLogger,
+            &RawLogger::doMessageLog);
+    connect(&mPrometeusInterface,
+            &BluetoothPrometeusInterface::dataReady,
+            &mRawLogger,
+            &RawLogger::doMessageLog);
+
 
     if(BtServerManager::instance().btServer!=nullptr)
     {
