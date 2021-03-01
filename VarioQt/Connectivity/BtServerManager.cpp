@@ -2,7 +2,7 @@
 
 BtServerManager::BtServerManager()
 {
-    btServer = BTServer::BTServerFab();
+    btServer = BTServer::fab();
     if(btServer != nullptr)
         btServer->startServer();
 }

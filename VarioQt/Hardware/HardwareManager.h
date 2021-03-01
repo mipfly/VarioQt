@@ -22,7 +22,7 @@ private:
     SysGpio btn2;
     SysGpio btn3;
     SysGpio btnPower;
-    BluetoothPrometeusInterface mPrometeusInterface;
+    BluetoothPrometeusInterface *mPrometeusInterface;
 
     void connectTakeoffSignals();
     void connectAirspaceThreadSignals();

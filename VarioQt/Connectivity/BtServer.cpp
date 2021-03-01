@@ -41,7 +41,7 @@ BTServer::~BTServer()
     stopServer();
 }
 
-BTServer* BTServer::BTServerFab(QObject *parent)
+BTServer* BTServer::fab(QObject *parent)
 {
     if(BTUtil::hciDeviceIsAvailable())
     {

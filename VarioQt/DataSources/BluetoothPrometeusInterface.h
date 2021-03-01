@@ -21,8 +21,9 @@ class BluetoothPrometeusInterface : public QObject
     bool mDeviceFound = false;
     QTimer mScanTime;
     QString mMsg = "";
-public:
     explicit BluetoothPrometeusInterface(QObject *parent = nullptr);
+public:
+    static BluetoothPrometeusInterface* fab(QObject *parent = nullptr);
     ~BluetoothPrometeusInterface();
     bool connected();
 

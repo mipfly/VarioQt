@@ -53,6 +53,7 @@ bool BTUtil::performBTConnect(QString address)
 
 void BTUtil::connectBnep()
 {
+    qDebug()<<"BTUtil::connectBnep()";
     QString command = "nmcli connection show";
     QProcess nmcliProcess;
     nmcliProcess.start(command);

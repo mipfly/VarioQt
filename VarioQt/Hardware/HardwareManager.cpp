@@ -36,6 +36,9 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     btn3.setLongPressTimeout(300,25);
     btnPower.setLongPressTimeout(250,50);
 #endif
+
+    mPrometeusInterface = BluetoothPrometeusInterface::fab(parent);
+
     //connect GpioEmulator signals to HM signals===================================================
     connect(&gpioEmulator,
             &GpioEmulator::gpioPressed,
@@ -100,10 +103,11 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &NmeaParser::parseMessage);
 
     //connect BluetoothPrometeusInterface signals to parser========================================
-    connect(&mPrometeusInterface,
-            &BluetoothPrometeusInterface::dataReady,
-            &NmeaParserManager::instance().parser,
-            &NmeaParser::parseMessage);
+    if(mPrometeusInterface != nullptr)
+        connect(mPrometeusInterface,
+                &BluetoothPrometeusInterface::dataReady,
+                &NmeaParserManager::instance().parser,
+                &NmeaParser::parseMessage);
 
     //connect parser signals=======================================================================
     connect(&NmeaParserManager::instance().parser,
@@ -283,10 +287,11 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &LocalServerConnection::dataReady,
             &mRawLogger,
             &RawLogger::doMessageLog);
-    connect(&mPrometeusInterface,
-            &BluetoothPrometeusInterface::dataReady,
-            &mRawLogger,
-            &RawLogger::doMessageLog);
+    if(mPrometeusInterface != nullptr)
+        connect(mPrometeusInterface,
+                &BluetoothPrometeusInterface::dataReady,
+                &mRawLogger,
+                &RawLogger::doMessageLog);
 
 
     if(BtServerManager::instance().btServer!=nullptr)

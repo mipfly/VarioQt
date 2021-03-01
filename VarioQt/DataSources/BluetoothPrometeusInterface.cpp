@@ -1,5 +1,6 @@
 #include "BluetoothPrometeusInterface.h"
 #include <QDebug>
+#include "Hardware/BTUtil.h"
 
 void BluetoothPrometeusInterface::startScan()
 {
@@ -19,6 +20,15 @@ BluetoothPrometeusInterface::BluetoothPrometeusInterface(QObject *parent) : QObj
     connect(mDeviceDiscoveryAgent, &QBluetoothDeviceDiscoveryAgent::deviceDiscovered, this, &BluetoothPrometeusInterface::addDevice);
     mDeviceDiscoveryAgent->start(QBluetoothDeviceDiscoveryAgent::LowEnergyMethod);
     mScanTime.start(60000);
+}
+
+BluetoothPrometeusInterface *BluetoothPrometeusInterface::fab(QObject *parent)
+{
+    if(BTUtil::hciDeviceIsAvailable())
+    {
+        return new BluetoothPrometeusInterface(parent);
+    }
+    return nullptr;
 }
 
 BluetoothPrometeusInterface::~BluetoothPrometeusInterface()

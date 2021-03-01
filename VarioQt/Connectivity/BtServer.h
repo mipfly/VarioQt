@@ -36,11 +36,10 @@ QT_USE_NAMESPACE
 class BTServer : public QObject
 {
     Q_OBJECT
-
-public:
     explicit BTServer(QObject *parent = 0);
+public:
     ~BTServer();
-    static BTServer *BTServerFab(QObject *parent = 0);
+    static BTServer *fab(QObject *parent = 0);
 
     void startServer(const QBluetoothAddress &localAdapter = QBluetoothAddress());
     void stopServer();
