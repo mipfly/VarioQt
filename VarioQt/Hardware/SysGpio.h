@@ -10,7 +10,9 @@ class SysGpio : public QObject
     Q_OBJECT
 public:
     enum PinDirection{Input,Output};
+    enum PinPort{PA,PB,PC,PD,PE,PF,PG,PH,PI,PJ,Pk,PL,PM};
     explicit SysGpio(int gpioPin, int buttonNumber, QObject *parent = nullptr);
+    explicit SysGpio(PinPort gpioPinPort, int pinNumber, int buttonNumber, QObject *parent = nullptr);
     void writePin(int value);
     int readPin();
     void setDirection(PinDirection dir);

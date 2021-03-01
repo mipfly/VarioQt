@@ -18,6 +18,11 @@ SysGpio::SysGpio(int gpioPin, int buttonNumber, QObject *parent) : QObject(paren
     exportPin();
 }
 
+SysGpio::SysGpio(SysGpio::PinPort gpioPinPort, int pinNumber, int buttonNumber, QObject *parent)
+{
+    SysGpio(gpioPinPort*32+pinNumber,buttonNumber,parent);
+}
+
 void SysGpio::writePin(int value)
 {
     QFile f(mValuePath);
