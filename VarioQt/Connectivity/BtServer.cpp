@@ -114,7 +114,18 @@ void BTServer::stopServer()
 
 void BTServer::sendMessage(const QString &message)
 {
-    QByteArray text = message.toUtf8();
+    if(mTelemetryEnabled)
+    {
+        QByteArray text = message.toUtf8();
+
+        foreach (QBluetoothSocket *socket, clientSockets)
+            socket->write(text);
+    }
+}
+
+void BTServer::sendDebugMessage(const QString &message)
+{
+    QByteArray text = (QString(message)+"\r\n").toUtf8();
 
     foreach (QBluetoothSocket *socket, clientSockets)
         socket->write(text);

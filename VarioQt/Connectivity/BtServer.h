@@ -52,6 +52,7 @@ public:
 
     int getGpsPostscale() const;
 
+    void sendDebugMessage(const QString &message);
 public slots:
     void sendMessage(const QString &message);
 
@@ -80,6 +81,7 @@ private:
 
     int varioPostscale = 1;
     int gpsPostscale = 1;
+    bool mTelemetryEnabled = false;
 
     int varioPostscaleCounter=0;
     int gnrmcPostscalerCounter = 0;

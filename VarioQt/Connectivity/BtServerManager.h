@@ -14,5 +14,8 @@ public:
         return instance;
     }
     BTServer *btServer;
+
+private:
+    static void myMessageHandler(QtMsgType type, const QMessageLogContext &, const QString &msg);
 };
 #endif // BTSERVERMANAGER_H
