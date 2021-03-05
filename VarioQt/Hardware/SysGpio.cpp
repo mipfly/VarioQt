@@ -18,9 +18,9 @@ SysGpio::SysGpio(int gpioPin, int buttonNumber, QObject *parent) : QObject(paren
     exportPin();
 }
 
-SysGpio::SysGpio(SysGpio::PinPort gpioPinPort, int pinNumber, int buttonNumber, QObject *parent)
+SysGpio::SysGpio(SysGpio::PinPort gpioPinPort, int pinNumber, int buttonNumber, QObject *parent):SysGpio(gpioPinPort*32+pinNumber,buttonNumber,parent)
 {
-    SysGpio(gpioPinPort*32+pinNumber,buttonNumber,parent);
+
 }
 
 void SysGpio::writePin(int value)
@@ -56,6 +56,7 @@ void SysGpio::exportPin()
 void SysGpio::setDirection(SysGpio::PinDirection dir)
 {
     QString directionPath = mSysFsBase+"/gpio"+QString::number(mGpioPin)+"/direction";
+    qDebug()<<"directionPath="<<directionPath;
     QFile f(directionPath);
     if(dir == PinDirection::Input)
     {

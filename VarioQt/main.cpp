@@ -8,6 +8,8 @@
 #include "Sound/SoundManager.h"
 #include "NavigationWaypoint/TaskManager.h"
 
+#include "Hardware/FanetPlusInterface.h"
+
 int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
@@ -20,6 +22,8 @@ int main(int argc, char *argv[])
     SoundManager::instance().playFile("bell.wav");
     NetStatsManager::instance();
     TaskManager::instance();
+
+    FanetPlusInterface fni;
 
     mainui w;
     a.installEventFilter(&w);

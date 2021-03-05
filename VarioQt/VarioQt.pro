@@ -251,7 +251,10 @@ SOURCES += \
     Menu/General/WiFiMenu.cpp \
     Connectivity/Ssid.cpp \
     DataSources/RawWebReplay.cpp \
-    DataSources/RawLogger.cpp
+    DataSources/RawLogger.cpp \
+    Hardware/FanetPlusInterface.cpp \
+    DataSources/FanetPlusBinaryParser.cpp \
+    DataSources/FanetPlusManager.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -472,7 +475,10 @@ HEADERS += \
     Menu/General/WiFiMenu.h \
     Connectivity/Ssid.h \
     DataSources/RawWebReplay.h \
-    DataSources/RawLogger.h
+    DataSources/RawLogger.h \
+    Hardware/FanetPlusInterface.h \
+    DataSources/FanetPlusBinaryParser.h \
+    DataSources/FanetPlusManager.h
 
 FORMS += \
         mainui.ui \

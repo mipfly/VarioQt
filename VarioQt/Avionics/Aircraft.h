@@ -28,7 +28,6 @@ public:
     QTime landTime() const;
 
     Height takeoffHeight() const;
-
 private:
     Coord mCoord;
     Coord mTakeoffCoord;

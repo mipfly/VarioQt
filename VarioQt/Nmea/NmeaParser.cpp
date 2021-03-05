@@ -90,6 +90,8 @@ void NmeaParser::processGVAR(QString msg)
     Height height;
     Speed verticalSpeed;
 
+    if(tokens.length()<3)return;
+
     if(tokens.at(1)!="")
     {
         verticalSpeed = Speed(tokens.at(1).toFloat()/100);
