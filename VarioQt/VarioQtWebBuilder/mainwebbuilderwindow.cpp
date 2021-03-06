@@ -139,11 +139,23 @@ void MainWebBuilderWindow::mousePressEvent(QMouseEvent *event){
     actionWidget = childAt(event->pos());
     dragOffset = event->pos() - ui->screen->pos() - actionWidget->pos();
     lastGood = actionWidget->pos();
+
+    if(actionWidget->width()-dragOffset.x() < 20 && actionWidget->height()-dragOffset.y()<20)
+    {
+        mResize = true;
+        this->setCursor(Qt::SizeFDiagCursor);
+    }
+    else
+    {
+        mResize = false;
+        this->setCursor(Qt::ClosedHandCursor);
+    }
 }
 
 void MainWebBuilderWindow::mouseReleaseEvent(QMouseEvent *event){
     //qDebug() << event->pos() - ui->screen->pos();
     actionWidget = nullptr;
+    this->setCursor(Qt::ArrowCursor);
 }
 
 void MainWebBuilderWindow::addToUniqueList(QList<int> &list,int item)
@@ -170,7 +182,7 @@ void MainWebBuilderWindow::computeGridLists(QWidget * actionWidget)
 }
 
 void MainWebBuilderWindow::mouseMoveEvent(QMouseEvent *event){
-    if(actionWidget!=nullptr)
+    if(actionWidget!=nullptr && !mResize)
     {
         QPoint targetPos = event->pos() - ui->screen->pos() - dragOffset;
         QPoint bullsEye = targetPos;
@@ -288,5 +300,12 @@ void MainWebBuilderWindow::mouseMoveEvent(QMouseEvent *event){
             }
 
         }
+    }
+    if(actionWidget!=nullptr && mResize)
+    {
+        QPoint targetPos = event->pos() - ui->screen->pos();
+        ((MagicBox*)actionWidget)->setWidth(targetPos.x() - actionWidget->x());
+        ((MagicBox*)actionWidget)->setHeight(targetPos.y() - actionWidget->y());
+        actionWidget->repaint();
     }
 }

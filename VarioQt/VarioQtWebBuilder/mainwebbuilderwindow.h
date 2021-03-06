@@ -25,6 +25,7 @@ private:
     QWidget *actionWidget = nullptr;
     QPoint dragOffset;
     QPoint lastGood;
+    bool mResize;
 
     QList<int> snapX,snapY;
 
