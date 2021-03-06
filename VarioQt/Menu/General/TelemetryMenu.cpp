@@ -69,7 +69,7 @@ void TelemetryMenu::execAtIndex(int index, MenuDialog &menuDialog)
         {
             NumericInput *ni = new NumericInput();
             ni->setMax(10);
-            ni->setMin(1);
+            ni->setMin(0);
             ni->setValue(BtServerManager::instance().btServer->getGpsPostscale());
             ni->setCaption(tr("GPS Postscale"));
             ni->move(240/2 - ni->width()/2,320/2 - ni->height()/2);
@@ -85,7 +85,7 @@ void TelemetryMenu::execAtIndex(int index, MenuDialog &menuDialog)
         {
             NumericInput *ni = new NumericInput();
             ni->setMax(10);
-            ni->setMin(1);
+            ni->setMin(0);
             ni->setValue(BtServerManager::instance().btServer->getVarioPostscale());
             ni->setCaption(tr("Vario Postscale"));
             ni->move(240/2 - ni->width()/2,320/2 - ni->height()/2);
@@ -107,10 +107,10 @@ const QString TelemetryMenu::descAtIndex(int index) const
 {
     switch (index) {
     case GpsPostscale:
-        return QString(tr("Set GPS postscale. If set to 1 every message will be sent. Otherwhise only every Xth message will be sent. Default rate is 5 Hz"));
+        return QString(tr("Set GPS postscale. If set to 1 every message will be sent. Otherwhise only every Xth message will be sent. Default rate is 5 Hz. Set to 0 to disable"));
         break;
     case VarioPostscale:
-        return QString(tr("Set Vario postscale. If set to 1 every message will be sent. Otherwhise only every Xth message will be sent. Default rate is 10 Hz"));
+        return QString(tr("Set Vario postscale. If set to 1 every message will be sent. Otherwhise only every Xth message will be sent. Default rate is 10 Hz. Set to 0 to disable"));
         break;
     default:
         break;

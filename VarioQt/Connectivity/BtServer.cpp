@@ -34,6 +34,8 @@ BTServer::BTServer(QObject *parent)
 {
     varioPostscale = QSettings().value("BtServer/VarioPostscale",1).toInt();
     gpsPostscale = QSettings().value("BtServer/GpsPostscale",1).toInt();
+    if(varioPostscale == 0 && gpsPostscale == 0)mTelemetryEnabled = false;
+    else mTelemetryEnabled = true;
 }
 
 BTServer::~BTServer()
@@ -125,25 +127,31 @@ void BTServer::sendMessage(const QString &message)
 
 void BTServer::sendDebugMessage(const QString &message)
 {
-    QByteArray text = (QString(message)+"\r\n").toUtf8();
+    if(!mTelemetryEnabled)
+    {
+        QByteArray text = (QString(message)+"\r\n").toUtf8();
 
-    foreach (QBluetoothSocket *socket, clientSockets)
-        socket->write(text);
+        foreach (QBluetoothSocket *socket, clientSockets)
+            socket->write(text);
+    }
 }
 
 void BTServer::GPSNMEAReceived(QString msg)
 {
     if(clientSockets.count()>0)
     {
-        if(msg.startsWith("$GNRMC") && ++gnrmcPostscalerCounter>=gpsPostscale)
+        if(gpsPostscale != 0)
         {
-            gnrmcPostscalerCounter = 0;
-            sendMessage(msg);
-        }
-        if(msg.startsWith("$GNGGA") && ++gnggaPostscalerCounter>=gpsPostscale)
-        {
-            gnggaPostscalerCounter = 0;
-            sendMessage(msg);
+            if(msg.startsWith("$GNRMC") && ++gnrmcPostscalerCounter>=gpsPostscale)
+            {
+                gnrmcPostscalerCounter = 0;
+                sendMessage(msg);
+            }
+            if(msg.startsWith("$GNGGA") && ++gnggaPostscalerCounter>=gpsPostscale)
+            {
+                gnggaPostscalerCounter = 0;
+                sendMessage(msg);
+            }
         }
     }
 }
@@ -179,7 +187,7 @@ void BTServer::setVspeed(Speed vSpeed)
 {
     if(clientSockets.count()>0)
     {
-        if(++varioPostscaleCounter>=varioPostscale)
+        if(varioPostscale != 0 && ++varioPostscaleCounter>=varioPostscale)
         {
             varioPostscaleCounter = 0;
 
