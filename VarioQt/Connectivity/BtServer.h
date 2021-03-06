@@ -86,6 +86,8 @@ private:
     int varioPostscaleCounter=0;
     int gnrmcPostscalerCounter = 0;
     int gnggaPostscalerCounter = 0;
+
+    void assesTelemetry();
 };
 
 #endif // CHATSERVER_H

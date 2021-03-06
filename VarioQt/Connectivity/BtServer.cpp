@@ -34,8 +34,7 @@ BTServer::BTServer(QObject *parent)
 {
     varioPostscale = QSettings().value("BtServer/VarioPostscale",1).toInt();
     gpsPostscale = QSettings().value("BtServer/GpsPostscale",1).toInt();
-    if(varioPostscale == 0 && gpsPostscale == 0)mTelemetryEnabled = false;
-    else mTelemetryEnabled = true;
+    assesTelemetry();
 }
 
 BTServer::~BTServer()
@@ -161,6 +160,12 @@ double BTServer::getSeaLevel(double pressure, double altitude) {
             / pow(1.0f - ((double) altitude / 44330.0f), 5.255f));
 }
 
+void BTServer::assesTelemetry()
+{
+    if(varioPostscale == 0 && gpsPostscale == 0)mTelemetryEnabled = false;
+    else mTelemetryEnabled = true;
+}
+
 int BTServer::getGpsPostscale() const
 {
     return gpsPostscale;
@@ -175,12 +180,14 @@ void BTServer::setGpsPostscale(int value)
 {
     gpsPostscale = value;
     QSettings().setValue("BTServer/GpsPostscale",value);
+    assesTelemetry();
 }
 
 void BTServer::setVarioPostscale(int value)
 {
     varioPostscale = value;
     QSettings().setValue("BTServer/VarioPostscale",value);
+    assesTelemetry();
 }
 
 void BTServer::setVspeed(Speed vSpeed)
