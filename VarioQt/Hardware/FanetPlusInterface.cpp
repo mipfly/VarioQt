@@ -1,8 +1,14 @@
 #include "FanetPlusInterface.h"
 #include <QDebug>
+#include <QThread>
 #include "Avionics/AircraftManager.h"
 #include "DataSources/FanetPlusBinaryParser.h"
 #include "DataSources/FanetPlusManager.h"
+
+bool FanetPlusInterface::flarmDetected() const
+{
+    return mFlarmDetected;
+}
 
 FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
     mPowerEn(SysGpio::PH,22,0,this),
@@ -12,7 +18,7 @@ FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
 #ifdef __ARMEL__
     mSerial.setPortName("/dev/ttyS6");
 #else
-    mSerial.setPortName("/dev/ttyUSB1");
+    mSerial.setPortName("/dev/ttyUSB0");
 #endif
     mSerial.setBaudRate(QSerialPort::Baud115200);
     mSerial.setDataBits(QSerialPort::Data8);
@@ -29,7 +35,8 @@ FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
     mBootload.writePin(0);
 
     mPowerEn.setDirection(SysGpio::Output);
-    mPowerEn.writePin(0);
+    mPowerEn.writePin(1);
+    QThread::msleep(100);
     mReset.writePin(1);
 
 #ifndef __ARMEL__
@@ -98,6 +105,11 @@ void FanetPlusInterface::processFanetMessage(QString msg)
         qDebug()<<msg;
     }
     QStringList tokens = msg.split(QRegExp("[, ]"));
+    mFlarmDetected = true;
+    if(tokens.count()>=2 && tokens.at(0)=="#FNR" && tokens.at(1).trimmed()=="OK")
+    {
+        mWaitForFNFOk = false;
+    }
     if(tokens.count()>2 && tokens.at(0)=="#FNR" && tokens.at(1)=="MSG")
     {
         int msgCode = 0;
@@ -131,13 +143,17 @@ void FanetPlusInterface::dataReady()
     {
         QString msg;
         msg = mSerial.readLine();
-        qDebug()<<"FANET+:"<<msg;
+        //qDebug()<<"FANET+:"<<msg;
         processFanetMessage(msg);
     }
 }
 
 void FanetPlusInterface::transmitStateData()
 {
+    if(mWaitForFNFOk)
+    {
+        mFlarmDetected = false;
+    }
     Aircraft *myCraft = &AircraftManager::instance().aircraft;
     if(mFlarmDetected)
     {
@@ -149,7 +165,20 @@ void FanetPlusInterface::transmitStateData()
         msg+=""+QString::number(myCraft->verticalSpeed().value())+",";
         msg+=""+QString::number(myCraft->course().toDegrees())+"\n";
 
-        qDebug()<<">>FANET+:"<<msg;
+        //qDebug()<<">>FANET+:"<<msg;
         mSerial.write(msg.toStdString().c_str(),msg.toStdString().length());
+        mWaitForFNFOk = true;
+    }
+    else{
+        mRedetectTimeout++;
+        if(mRedetectTimeout==30)
+        {
+            qDebug()<<"try detecting FANET";
+            querrySerialNumber();
+            querryExpirationDate();
+            enableDonglePower();
+            enableFlarm();
+            mRedetectTimeout = 0;
+        }
     }
 }

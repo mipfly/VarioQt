@@ -349,6 +349,11 @@ void HardwareManager::connectAirspaceThreadSignals()
             );
 }
 
+FanetPlusInterface& HardwareManager::fanetPlusInterface()
+{
+    return mFanetPlusInterface;
+}
+
 void HardwareManager::enableReceive()
 {
     loggerServ.sendMessage("$CRECEN\r\n");

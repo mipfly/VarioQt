@@ -3,10 +3,12 @@
 
 #include "BtServer.h"
 
+static const QtMessageHandler QT_DEFAULT_MESSAGE_HANDLER = qInstallMessageHandler(0);
+
 class BtServerManager
 {
     explicit BtServerManager();
-    virtual ~BtServerManager(){}
+    virtual ~BtServerManager();
 public:
     static BtServerManager & instance()
     {
@@ -16,6 +18,6 @@ public:
     BTServer *btServer;
 
 private:
-    static void myMessageHandler(QtMsgType type, const QMessageLogContext &, const QString &msg);
+    static void myMessageHandler(QtMsgType type, const QMessageLogContext &context, const QString &msg);
 };
 #endif // BTSERVERMANAGER_H

@@ -11,6 +11,7 @@
 #include "DataSources/RawWebReplay.h"
 #include "DataSources/BluetoothPrometeusInterface.h"
 #include "DataSources/RawLogger.h"
+#include "Hardware/FanetPlusInterface.h"
 
 class HardwareManager : public QObject
 {
@@ -29,6 +30,7 @@ private:
 
     RawWebReplay mRawWebReplay;
     RawLogger mRawLogger;
+    FanetPlusInterface mFanetPlusInterface;
 
 public:
     GpioEmulator gpioEmulator;
@@ -49,6 +51,8 @@ public:
     void startRec(QString igcName);
     void stopRec();
     void requestSerialNumber();
+
+    FanetPlusInterface &fanetPlusInterface();
 
 signals:
     void gpioPressed(int button);

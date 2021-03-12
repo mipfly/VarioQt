@@ -32,8 +32,9 @@ static const QLatin1String serviceUuid("e8e10f95-1a70-4b27-9ccf-02010264e9c8");
 BTServer::BTServer(QObject *parent)
     :   QObject(parent), rfcommServer(0)
 {
-    varioPostscale = QSettings().value("BtServer/VarioPostscale",1).toInt();
-    gpsPostscale = QSettings().value("BtServer/GpsPostscale",1).toInt();
+    QSettings settings;
+    varioPostscale = settings.value("BtServer/VarioPostscale",1).toInt();
+    gpsPostscale = settings.value("BtServer/GpsPostscale",1).toInt();
     assesTelemetry();
 }
 
@@ -178,15 +179,17 @@ int BTServer::getVarioPostscale() const
 
 void BTServer::setGpsPostscale(int value)
 {
+    QSettings settings;
     gpsPostscale = value;
-    QSettings().setValue("BTServer/GpsPostscale",value);
+    settings.setValue("BtServer/GpsPostscale",value);
     assesTelemetry();
 }
 
 void BTServer::setVarioPostscale(int value)
 {
+    QSettings settings;
     varioPostscale = value;
-    QSettings().setValue("BTServer/VarioPostscale",value);
+    settings.setValue("BtServer/VarioPostscale",value);
     assesTelemetry();
 }
 

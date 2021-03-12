@@ -1,4 +1,6 @@
 #include "FanetPlusManager.h"
+#include "Avionics/AircraftManager.h"
+#include <QDebug>
 
 FanetPlusCraft::FanetPlusCraft()
 {
@@ -127,5 +129,6 @@ void FanetPlusManager::processCraft(const FanetPlusCraft& craft)
     {
         mTrackedCrafts[aircraftId] = craft;
         mTrackedCrafts[aircraftId].setLastInfo(QTime::currentTime());
+        qDebug()<<"FANET+ dist="<<QString::number(AircraftManager::instance().aircraft.coord().distanceSphere(craft.coord()).toMeters())<<" m";
     }
 }

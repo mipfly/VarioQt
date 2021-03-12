@@ -16,6 +16,8 @@ class FanetPlusInterface : public QObject
     SysGpio mBootload;
     bool mFlarmDetected = false;
     QTimer mRetransmitTimer;
+    int mRedetectTimeout = 0;
+    bool mWaitForFNFOk = false;
 public:
     FanetPlusInterface(QObject *parent=nullptr);
     void querrySerialNumber();
@@ -23,6 +25,8 @@ public:
     void enableFlarm();
     void disableFlarm();
     void enableDonglePower();
+
+    bool flarmDetected() const;
 
 private:
     void processFanetMessage(QString msg);
