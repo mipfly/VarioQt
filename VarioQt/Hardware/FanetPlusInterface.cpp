@@ -1,6 +1,7 @@
 #include "FanetPlusInterface.h"
 #include <QDebug>
 #include <QThread>
+#include <QSettings>
 #include "Avionics/AircraftManager.h"
 #include "DataSources/FanetPlusBinaryParser.h"
 #include "DataSources/FanetPlusManager.h"
@@ -8,6 +9,17 @@
 bool FanetPlusInterface::flarmDetected() const
 {
     return mFlarmDetected;
+}
+
+bool FanetPlusInterface::enabled() const
+{
+    return mEnabled;
+}
+
+void FanetPlusInterface::setEnabled(bool enabled)
+{
+    mEnabled = enabled;
+    QSettings().setValue("FanetPlusInterface/Enabled",mEnabled);
 }
 
 FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
@@ -35,9 +47,11 @@ FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
     mBootload.writePin(0);
 
     mPowerEn.setDirection(SysGpio::Output);
-    mPowerEn.writePin(1);
-    QThread::msleep(100);
-    mReset.writePin(1);
+    mPowerEn.writePin(0);
+
+    mEnabled = QSettings().value("FanetPlusInterface/Enabled",true).toBool();
+
+    enableModuleIfRequired();
 
 #ifndef __ARMEL__
     QTimer::singleShot(5000,[&]{
@@ -134,6 +148,20 @@ void FanetPlusInterface::processFanetMessage(QString msg)
             craft.setFlarmId(tokens.at(1)+tokens.at(2));
             FanetPlusManager::instance().processCraft(craft);
         }
+    }
+}
+
+void FanetPlusInterface::enableModuleIfRequired()
+{
+    if(mEnabled)
+    {
+        mPowerEn.writePin(1);
+        QThread::msleep(100);
+        mReset.writePin(1);
+    }
+    else
+    {
+        mPowerEn.writePin(0);
     }
 }
 

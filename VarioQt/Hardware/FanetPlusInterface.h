@@ -18,6 +18,7 @@ class FanetPlusInterface : public QObject
     QTimer mRetransmitTimer;
     int mRedetectTimeout = 0;
     bool mWaitForFNFOk = false;
+    bool mEnabled;
 public:
     FanetPlusInterface(QObject *parent=nullptr);
     void querrySerialNumber();
@@ -28,8 +29,12 @@ public:
 
     bool flarmDetected() const;
 
+    bool enabled() const;
+    void setEnabled(bool enabled);
+
 private:
     void processFanetMessage(QString msg);
+    void enableModuleIfRequired();
 
 private slots:
     void dataReady();
