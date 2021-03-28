@@ -24,6 +24,8 @@ void NmeaParser::processRMC(QString msg)
     Angle fixCourse;
 
     bool fixValid = false;
+    bool courseGood = false;
+
     if(tokens.at(1)!="")
     {
         QTime snapTime = QTime::fromString(tokens.at(1),"HHmmss.z");
@@ -49,6 +51,7 @@ void NmeaParser::processRMC(QString msg)
     if(tokens.at(8)!="")
     {
         fixCourse = Angle::fromDegrees(tokens.at(8).toFloat());
+        courseGood = true;
     }
     if(tokens.at(9)!="")
     {
@@ -62,10 +65,13 @@ void NmeaParser::processRMC(QString msg)
     if(fixValid)
     {
         emit fixCoordonateReceived(fixCoord);
-        emit fixCourseReceived(fixCourse);
         emit fixSpeedReceived(fixSpeed);
-        emit fixSpeedCourseReceived(fixSpeed,fixCourse);
         emit fixSignalGood(true);
+        if(courseGood)
+        {
+            emit fixSpeedCourseReceived(fixSpeed,fixCourse);
+            emit fixCourseReceived(fixCourse);
+        }
     }
     else
     {

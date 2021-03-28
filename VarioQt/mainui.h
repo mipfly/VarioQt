@@ -27,7 +27,6 @@ public slots:
     void updateSuccessfullProcess();
     void showNavMenu(BasicUiElement* taskPlot);
     void showFAIMenu(BasicUiElement* trianglePlot);
-
 private:
     MenuDialog menuDialog;
     Ui::mainui *ui;
