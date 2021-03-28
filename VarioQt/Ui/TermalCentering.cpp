@@ -145,7 +145,7 @@ void TermalCentering::paintEvent(QPaintEvent *event)
         {
             if((drawStep++ + mDrawPostscaleOffset)%drawPostscale!=0)continue;
             //determine the distance and heading from center to point
-            double distance = trail.last().possition.distanceAuto(trail.at(i).possition).toMeters();
+            double distance = trail.last().possition.distanceSphere(trail.at(i).possition).toMeters();
             double aob = trail.last().possition.bearingTo(trail.at(i).possition);
             aob -= mCourse.toRadians();
             distance *= mMetersToPixels;
@@ -159,7 +159,7 @@ void TermalCentering::paintEvent(QPaintEvent *event)
         else
         {
             //determine the distance and heading from center to point
-            double distance = trail.last().possition.distanceAuto(trail.at(i).possition).toMeters();
+            double distance = trail.last().possition.distanceSphere(trail.at(i).possition).toMeters();
             double aob = trail.last().possition.bearingTo(trail.at(i).possition);
             aob -= mCourse.toRadians();
             distance *= mMetersToPixels;

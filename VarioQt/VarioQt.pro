@@ -254,7 +254,8 @@ SOURCES += \
     DataSources/RawLogger.cpp \
     Hardware/FanetPlusInterface.cpp \
     DataSources/FanetPlusBinaryParser.cpp \
-    DataSources/FanetPlusManager.cpp
+    DataSources/FanetPlusManager.cpp \
+    Ui/FanetPlusPlot.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -478,7 +479,8 @@ HEADERS += \
     DataSources/RawLogger.h \
     Hardware/FanetPlusInterface.h \
     DataSources/FanetPlusBinaryParser.h \
-    DataSources/FanetPlusManager.h
+    DataSources/FanetPlusManager.h \
+    Ui/FanetPlusPlot.h
 
 FORMS += \
         mainui.ui \

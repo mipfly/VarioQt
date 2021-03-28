@@ -19,6 +19,7 @@
 #include "Ui/AirspacePlot.h"
 #include "Ui/TaskPlot.h"
 #include "Ui/TrianglePlot.h"
+#include "Ui/FanetPlusPlot.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
 {
@@ -475,6 +476,11 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     {
         el = new TaskPlot(descriptor,mParent);
         taskPlot = el;
+    }
+
+    if(type == "FanetPlusPlot")
+    {
+        el = new FanetPlusPlot(descriptor,mParent);
     }
 
 

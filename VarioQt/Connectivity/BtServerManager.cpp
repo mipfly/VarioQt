@@ -12,6 +12,7 @@ BtServerManager::BtServerManager()
     }
     else
     {
+#ifdef __ARMEL__
         QThread::sleep(5);
         btServer = BTServer::fab();
         if(btServer != nullptr)
@@ -20,6 +21,7 @@ BtServerManager::BtServerManager()
             if(btServer->getGpsPostscale()==0 && btServer->getVarioPostscale()==0)
                 qInstallMessageHandler(myMessageHandler);
         }
+#endif
     }
 }
 
