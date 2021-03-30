@@ -32,7 +32,6 @@ void ApplicationManager::init()
     QApplication::setOrganizationDomain("techswarm.ro");
     QApplication::setApplicationName("VarioQt2");
 #ifdef __ARMEL__
-    QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,"/mnt/mipfly/settings/");
     system("rm /mnt/mipfly/xinitrc");
     system("systemctl enable getty@ttyGS0.service");
 

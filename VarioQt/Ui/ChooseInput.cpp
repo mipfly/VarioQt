@@ -106,9 +106,11 @@ void ChooseInput::gpioPressed(int btn)
 
 void ChooseInput::gpioLongPressed(int btn)
 {
-    Q_UNUSED (btn)
-    _choice = -1;
-    close();
+    if(btn == 1 || btn == 2 || btn ==3)
+    {
+        _choice = -1;
+        close();
+    }
 }
 
 int ChooseInput::choice() const

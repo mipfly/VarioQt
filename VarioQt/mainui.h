@@ -21,6 +21,7 @@ public:
 public slots:
     void gpioPressed(int btn);
     void gpioLongPressed(int btn);
+    void gpioDown(int btn);
 
     void displayMessage(QString caption, QString message);
     void updateAvailableProcess();

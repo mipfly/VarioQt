@@ -90,6 +90,7 @@ void SysGpio::poolTimerTick()
 {
     if(readPin() == 0)
     {
+        if(mPressTime == 0)emit gpioDown(mButtonNumber);
         if(mPressTime >= 0)mPressTime += mPoolInterval;
     }
     else

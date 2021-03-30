@@ -24,6 +24,8 @@ mainui::mainui(QWidget *parent) :
     connect(&HardwareManager::instance(),&HardwareManager::gpioPressed,this,&mainui::gpioPressed);
     connect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&mainui::gpioLongPressed);
 
+    connect(&HardwareManager::instance(),&HardwareManager::gpioDown,this,&mainui::gpioDown);
+
     mDynamicUi.showPage(1);
     ApplicationManager::instance().pushNewWidget(this);
 #ifdef __ARMEL__
@@ -82,6 +84,47 @@ void mainui::gpioLongPressed(int btn)
     else
     {
         qDebug()<<"MainUi is not the active window";
+    }
+}
+
+void mainui::gpioDown(int btn)
+{
+    if(btn != 4)return;
+    if(AircraftManager::instance().flying())return;
+    ChooseInput *ci = new ChooseInput;
+    ci->setCaption(tr("Power off"));
+    ci->setValue(tr("Power Off"));
+    ci->setChouse1(tr("Pwr. Off"));
+    ci->setChouse2(tr("Restart"));
+    ci->setChouse3(tr("Cancel"));
+
+    ci->exec();
+
+    if(ci->choice()==1)
+    {
+#ifndef __ARMEL__
+        PowerOffManager *p = new PowerOffManager();
+        p->exitProgram();
+        Warning::showWarning(tr("INFO"), tr("Exiting"), 5);
+#else
+        PowerOffManager *p = new PowerOffManager();
+        p->powerOff();
+        //workarround for shutdown not happening bug.
+        system("shutdown -P 2");
+        Warning::showWarning(tr("INFO"), tr("Powering Off!"), 5);
+#endif
+    }
+    if(ci->choice()==2)
+    {
+#ifndef __ARMEL__
+
+#else
+        PowerOffManager *p = new PowerOffManager();
+        p->reboot();
+        //workarround for shutdown not happening bug.
+        //system("shutdown -r -P 2");
+        Warning::showWarning(tr("INFO"), tr("Restarting!"), 5);
+#endif
     }
 }
 

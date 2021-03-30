@@ -27,11 +27,13 @@ public:
     PowerOffManager();
     void exitProgram();
     void powerOff();
+    void reboot();
     void massStorageActivate();
 
 private slots:
     void doExitProgram();
     void doPowerOff();
+    void doReboot();
     void doMassStorageActivate();
 };
 

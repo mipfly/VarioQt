@@ -151,6 +151,18 @@ void MainMenu::execAtIndex(int index, MenuDialog &menuDialog)
             Warning::showWarning(tr("INFO"), tr("Powering Off!"), 5);
 #endif
         }
+        if(ci->choice()==2)
+        {
+#ifndef __ARMEL__
+
+#else
+            PowerOffManager *p = new PowerOffManager();
+            p->reboot();
+            //workarround for shutdown not happening bug.
+            //system("shutdown -r -P 2");
+            Warning::showWarning(tr("INFO"), tr("Restarting!"), 5);
+#endif
+        }
         break;
     }
     default:

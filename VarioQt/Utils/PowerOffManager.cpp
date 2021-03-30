@@ -35,6 +35,11 @@ void PowerOffManager::powerOff()
     QTimer::singleShot(500, this, SLOT(doPowerOff()));
 }
 
+void PowerOffManager::reboot()
+{
+    QTimer::singleShot(500, this, SLOT(doReboot()));
+}
+
 void PowerOffManager::massStorageActivate()
 {
     QTimer::singleShot(500, this, SLOT(doMassStorageActivate()));
@@ -48,6 +53,11 @@ void PowerOffManager::doExitProgram()
 void PowerOffManager::doPowerOff()
 {
     QApplication::exit(10);
+}
+
+void PowerOffManager::doReboot()
+{
+    QApplication::exit(11);
 }
 
 void PowerOffManager::doMassStorageActivate()

@@ -1,5 +1,6 @@
 #include "mainui.h"
 #include <QApplication>
+#include <QSettings>
 
 #include "Threads/Fb2SPIThread.h"
 #include "DataSources/LocalServer.h"
@@ -27,11 +28,11 @@ int main(int argc, char *argv[])
     w.show();
     w.activateWindow();
 
-    a.exec();
+    int returnCode = a.exec();
 #ifdef __ARMEL__
     fbThread.stop();
     fbThread.wait();
     qDebug()<<"fbThread thread closed";
 #endif
-    return 0;
+    return returnCode;
 }

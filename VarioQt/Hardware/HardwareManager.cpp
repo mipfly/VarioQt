@@ -85,6 +85,10 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &SysGpio::gpioLongPressed,
             this,
             &HardwareManager::gpioLongPressed,Qt::QueuedConnection);
+    connect(&btnPower,
+            &SysGpio::gpioDown,
+            this,
+            &HardwareManager::gpioDown,Qt::QueuedConnection);
 
 
     //connect localServer signals to parser========================================================
