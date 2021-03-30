@@ -20,7 +20,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "WiFiMenu.h"
 #include <QDebug>
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 #include "Ui/Warning.h"
 #include <cstdio>
 #include <iostream>

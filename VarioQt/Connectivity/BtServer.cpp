@@ -25,14 +25,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "Nmea/NmeaUtil.h"
 
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 
 static const QLatin1String serviceUuid("e8e10f95-1a70-4b27-9ccf-02010264e9c8");
 
 BTServer::BTServer(QObject *parent)
     :   QObject(parent), rfcommServer(0)
 {
-    QSettings settings;
+    VarioQSettings settings;
     varioPostscale = settings.value("BtServer/VarioPostscale",1).toInt();
     gpsPostscale = settings.value("BtServer/GpsPostscale",1).toInt();
     assesTelemetry();
@@ -179,7 +179,7 @@ int BTServer::getVarioPostscale() const
 
 void BTServer::setGpsPostscale(int value)
 {
-    QSettings settings;
+    VarioQSettings settings;
     gpsPostscale = value;
     settings.setValue("BtServer/GpsPostscale",value);
     assesTelemetry();
@@ -187,7 +187,7 @@ void BTServer::setGpsPostscale(int value)
 
 void BTServer::setVarioPostscale(int value)
 {
-    QSettings settings;
+    VarioQSettings settings;
     varioPostscale = value;
     settings.setValue("BtServer/VarioPostscale",value);
     assesTelemetry();

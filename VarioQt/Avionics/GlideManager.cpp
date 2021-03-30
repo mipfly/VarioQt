@@ -1,10 +1,10 @@
 #include "GlideManager.h"
 
-#include "QSettings"
+#include "Application/VarioQSettings.h"
 
 GlideManager::GlideManager(QObject *parent) : QObject(parent)
 {
-    QSettings settings;
+    VarioQSettings settings;
     mAverageSeconds = settings.value("GlideManager/AverageSeconds",10).toInt();
     mGlide.setAverageSeconds(mAverageSeconds);
     connect(&mGlide,&Glide::glideChanged,this,&GlideManager::glideChanged);
@@ -19,7 +19,7 @@ void GlideManager::setAverageSeconds(int averageSeconds)
 {
     mAverageSeconds = averageSeconds;
     mGlide.setAverageSeconds(averageSeconds);
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("GlideManager/AverageSeconds",averageSeconds);
 }
 

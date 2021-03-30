@@ -43,7 +43,7 @@ void TakeoffDetect::timerTick()
                 mFlying = true;
                 emit takeoff();
                 /*
-                QSettings settings;
+                VarioQSettings settings;
                 flightId = settings.value("takeOffThread/flightId",0).toInt();
                 flightId++;
                 if(flightId==1000)flightId=0;

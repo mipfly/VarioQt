@@ -1,6 +1,6 @@
 #include "DynamicUi.h"
 
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 #include <QFile>
 #include <QXmlStreamReader>
 
@@ -285,14 +285,14 @@ void DynamicUi::showPage(DynamicUi::SpecialPages page)
 
 QString DynamicUi::uiFile()
 {
-    QSettings settings;
+    VarioQSettings settings;
     QString uiFile = settings.value("Ui/uiFileName","default.xml").toString();
     return uiFile;
 }
 
 void DynamicUi::setUiFile(QString uiFileName)
 {
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("Ui/uiFileName",uiFileName);
 }
 

@@ -255,7 +255,8 @@ SOURCES += \
     Hardware/FanetPlusInterface.cpp \
     DataSources/FanetPlusBinaryParser.cpp \
     DataSources/FanetPlusManager.cpp \
-    Ui/FanetPlusPlot.cpp
+    Ui/FanetPlusPlot.cpp \
+    Application/VarioQSettings.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -480,7 +481,8 @@ HEADERS += \
     Hardware/FanetPlusInterface.h \
     DataSources/FanetPlusBinaryParser.h \
     DataSources/FanetPlusManager.h \
-    Ui/FanetPlusPlot.h
+    Ui/FanetPlusPlot.h \
+    Application/VarioQSettings.h
 
 FORMS += \
         mainui.ui \

@@ -23,7 +23,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QDebug>
 #include <QList>
 #include <QPointF>
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 
 #include "Ui/Warning.h"
 
@@ -33,7 +33,7 @@ typedef std::chrono::high_resolution_clock Clock;
 
 AirSpaceThread::AirSpaceThread()
 {
-    QSettings settings;
+    VarioQSettings settings;
 
     double lat = settings.value("AircraftManager/LastLat", 42.21).toDouble();
     double lon = settings.value("AircraftManager/LastLon", 21.42).toDouble();
@@ -57,7 +57,7 @@ AirSpaceThread::AirSpaceThread()
 
 AirSpaceThread::~AirSpaceThread()
 {
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("horisontalNear",near);
     settings.setValue("horisontalVeryNear",veryNear);
     settings.setValue("verticalNear",verticalWarningMeters);
@@ -147,7 +147,7 @@ void AirSpaceThread::setNear(float value)
 
 void AirSpaceThread::process()
 {
-    QSettings settings;
+    VarioQSettings settings;
     QString airspaceFile = settings.value("navigation/Airspace","Romania.txt").toString();
 
     bool drawAssert = false;

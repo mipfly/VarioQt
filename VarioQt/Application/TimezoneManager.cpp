@@ -174,14 +174,14 @@ int TimezoneManager::getSubRegionCount(QString region)
 
 void TimezoneManager::setTimezone(QString tzName)
 {
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("TimezoneManager/TimezoneName",tzName);
     setSystemTimezone(tzName);
 }
 
 void TimezoneManager::setTiemzone()
 {
-    QSettings settings;
+    VarioQSettings settings;
     QString tzName = settings.value("TimezoneManager/TimezoneName","UTC").toString();
     setSystemTimezone(tzName);
 }

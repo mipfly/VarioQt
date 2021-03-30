@@ -19,7 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef TZMANAGER_H
 #define TZMANAGER_H
 
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 #include <QtDebug>
 #include <QString>
 #include <QStringList>
@@ -31,7 +31,7 @@ public:
     static QStringList Ssubregions;
     static QString SregionName;
     int timezone;
-    QSettings settings;
+    VarioQSettings settings;
 
     TimezoneManager();
 

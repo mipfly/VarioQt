@@ -17,18 +17,18 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "UnitManager.h"
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 #include "UnitConverter.h"
 
 QString SystemSpeed::prefferedUnit()
 {
-    QSettings settings;
+    VarioQSettings settings;
     return settings.value("UnitManager/SystemSpeed","kmh").toString();
 }
 
 void SystemSpeed::setPrefferedUnit(QString unit)
 {
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("UnitManager/SystemSpeed",unit);
 }
 
@@ -96,13 +96,13 @@ float SystemSpeed::value()
 
 QString SystemVerticalSpeed::prefferedUnit()
 {
-    QSettings settings;
+    VarioQSettings settings;
     return settings.value("UnitManager/SystemVerticalSpeed","mps").toString();
 }
 
 void SystemVerticalSpeed::setPrefferedUnit(QString unit)
 {
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("UnitManager/SystemVerticalSpeed",unit);
 }
 
@@ -161,13 +161,13 @@ float SystemVerticalSpeed::value()
 
 QString SystemHeight::prefferedUnit()
 {
-    QSettings settings;
+    VarioQSettings settings;
     return settings.value("UnitManager/SystemHeight","m").toString();
 }
 
 void SystemHeight::setPrefferedUnit(QString unit)
 {
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("UnitManager/SystemHeight",unit);
 }
 
@@ -226,13 +226,13 @@ float SystemHeight::value()
 
 QString SystemDistance::prefferedUnit()
 {
-    QSettings settings;
+    VarioQSettings settings;
     return settings.value("UnitManager/SystemDistance","km").toString();
 }
 
 void SystemDistance::setPrefferedUnit(QString unit)
 {
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("UnitManager/SystemDistance",unit);
 }
 
@@ -291,13 +291,13 @@ float SystemDistance::value()
 
 SystemCoord::CoordInputFormat SystemCoord::prefferedUnit()
 {
-    QSettings settings;
+    VarioQSettings settings;
     return static_cast<CoordInputFormat>(settings.value("UnitManager/SystemCoord",CoordInputFormat::Decimal).toInt());
 }
 
 void SystemCoord::setPrefferedUnit(SystemCoord::CoordInputFormat unit)
 {
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("UnitManager/SystemCoord",unit);
 }
 

@@ -3,12 +3,12 @@
 #include <QFontDatabase>
 #include <QApplication>
 #include <QDebug>
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 #include <QThread>
 
 ApplicationManager::ApplicationManager(QObject *parent) : QObject(parent)
 {
-    QSettings settings;
+    VarioQSettings settings;
     QString language = settings.value("ApplicationManager/language","English").toString();
     translator.load("languages/"+language);
 }
@@ -65,7 +65,7 @@ int ApplicationManager::menuFontSize()
 
 void ApplicationManager::setLanguage(QString language)
 {
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("ApplicationManager/language",language);
     translator.load("languages/"+language);
 }

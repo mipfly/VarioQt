@@ -18,13 +18,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QDebug>
 #include "TermalingDetectorManager.h"
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 #include "AircraftManager.h"
 #include "VarioAverageManager.h"
 
 TermalingDetectorManager::TermalingDetectorManager(QObject *parent) : QObject(parent)
 {
-    QSettings settings;
+    VarioQSettings settings;
     _termalingActiveDetectEnable = settings.value("termaling/termalActiveDetect",true).toBool();
     mTurnIntegralSaturation = settings.value("termaling/turnIntegralSaturation",150).toInt();
     mTurnIntegralDecay = settings.value("termaling/turnIntegralDecay",1).toFloat();
@@ -40,7 +40,7 @@ int TermalingDetectorManager::turnIntegralSaturation() const
 void TermalingDetectorManager::setTurnIntegralSaturation(int turnIntegralSaturation)
 {
     mTurnIntegralSaturation = turnIntegralSaturation;
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("termaling/turnIntegralSaturation",turnIntegralSaturation);
 }
 
@@ -52,7 +52,7 @@ float TermalingDetectorManager::turnIntegralDecay() const
 void TermalingDetectorManager::setTurnIntegralDecay(float turnIntegralDecay)
 {
     mTurnIntegralDecay = turnIntegralDecay;
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("termaling/turnIntegralDecay",turnIntegralDecay);
 }
 
@@ -64,7 +64,7 @@ int TermalingDetectorManager::activeateTreshold() const
 void TermalingDetectorManager::setActiveateTreshold(int activeateTreshold)
 {
     mActiveateTreshold = activeateTreshold;
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("termaling/activateTreshold",activeateTreshold);
 }
 
@@ -76,7 +76,7 @@ int TermalingDetectorManager::deactivateTreshold() const
 void TermalingDetectorManager::setDeactivateTreshold(int deactivateTreshold)
 {
     mDeactivateTreshold = deactivateTreshold;
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("termaling/deactivateTreshold",deactivateTreshold);
 }
 
@@ -88,7 +88,7 @@ bool TermalingDetectorManager::termalingActiveDetectEnable() const
 void TermalingDetectorManager::setTermalingActiveDetectEnable(bool termalingActiveDetectEnable)
 {
     _termalingActiveDetectEnable = termalingActiveDetectEnable;
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("termaling/termalActiveDetect",termalingActiveDetectEnable);
 }
 

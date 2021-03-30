@@ -1,6 +1,6 @@
 #include "UserData.h"
 
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 
 UserData::UserData()
 {
@@ -9,50 +9,50 @@ UserData::UserData()
 
 QString UserData::name()
 {
-    return QSettings().value("UserData/Name","Pilot Name").toString();
+    return VarioQSettings().value("UserData/Name","Pilot Name").toString();
 }
 
 QString UserData::glider()
 {
-    return QSettings().value("UserData/Glider","Glider").toString();
+    return VarioQSettings().value("UserData/Glider","Glider").toString();
 }
 
 QString UserData::gliderId()
 {
-    return QSettings().value("UserData/GliderId","Glider ID").toString();
+    return VarioQSettings().value("UserData/GliderId","Glider ID").toString();
 }
 
 QString UserData::competitionClass()
 {
-    return QSettings().value("UserData/CompetitionClass","Comp. Class").toString();
+    return VarioQSettings().value("UserData/CompetitionClass","Comp. Class").toString();
 }
 
 QString UserData::competitionId()
 {
-    return QSettings().value("UserData/CompetitionId","Comp. ID").toString();
+    return VarioQSettings().value("UserData/CompetitionId","Comp. ID").toString();
 }
 
 void UserData::setName(QString name)
 {
-    QSettings().setValue("UserData/Name",name);
+    VarioQSettings().setValue("UserData/Name",name);
 }
 
 void UserData::setGlider(QString glider)
 {
-    QSettings().setValue("UserData/Glider",glider);
+    VarioQSettings().setValue("UserData/Glider",glider);
 }
 
 void UserData::setGliderId(QString gliderId)
 {
-    QSettings().setValue("UserData/GliderId",gliderId);
+    VarioQSettings().setValue("UserData/GliderId",gliderId);
 }
 
 void UserData::setCompetitionId(QString compId)
 {
-    QSettings().setValue("UserData/CompetitionId",compId);
+    VarioQSettings().setValue("UserData/CompetitionId",compId);
 }
 
 void UserData::setCompetitionClass(QString compClass)
 {
-    QSettings().setValue("UserData/CompetitionClass",compClass);
+    VarioQSettings().setValue("UserData/CompetitionClass",compClass);
 }

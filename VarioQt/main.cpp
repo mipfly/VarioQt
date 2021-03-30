@@ -1,6 +1,6 @@
 #include "mainui.h"
 #include <QApplication>
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 
 #include "Threads/Fb2SPIThread.h"
 #include "DataSources/LocalServer.h"

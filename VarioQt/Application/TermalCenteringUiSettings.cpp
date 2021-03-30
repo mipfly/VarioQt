@@ -1,9 +1,9 @@
 #include "TermalCenteringUiSettings.h"
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 
 TermalCenteringUiSettings::TermalCenteringUiSettings()
 {
-    QSettings settings;
+    VarioQSettings settings;
     mPathMarkerSize = settings.value("TermalCenteringUiSettings/PathMarkerSize",1).toInt();
     mApperance = settings.value("TermalCenteringUiSettings/Apperance",0).toInt();
     mPointDrawPostscale = settings.value("TermalCenteringUiSettings/PointDrawPostscale",1).toInt();
@@ -18,7 +18,7 @@ int TermalCenteringUiSettings::pathMarkerSize() const
 void TermalCenteringUiSettings::setPathMarkerSize(int pathMarkerSize)
 {
     mPathMarkerSize = pathMarkerSize;
-    QSettings().setValue("TermalCenteringUiSettings/PathMarkerSize",pathMarkerSize);
+    VarioQSettings().setValue("TermalCenteringUiSettings/PathMarkerSize",pathMarkerSize);
 }
 
 int TermalCenteringUiSettings::apperance() const
@@ -29,7 +29,7 @@ int TermalCenteringUiSettings::apperance() const
 void TermalCenteringUiSettings::setApperance(int apperance)
 {
     mApperance = apperance;
-    QSettings().setValue("TermalCenteringUiSettings/Apperance",apperance);
+    VarioQSettings().setValue("TermalCenteringUiSettings/Apperance",apperance);
 }
 
 int TermalCenteringUiSettings::pointDrawPostscale() const
@@ -40,7 +40,7 @@ int TermalCenteringUiSettings::pointDrawPostscale() const
 void TermalCenteringUiSettings::setPointDrawPostscale(int pointDrawPostscale)
 {
     mPointDrawPostscale = pointDrawPostscale;
-    QSettings().setValue("TermalCenteringUiSettings/PointDrawPostscale",pointDrawPostscale);
+    VarioQSettings().setValue("TermalCenteringUiSettings/PointDrawPostscale",pointDrawPostscale);
 }
 
 int TermalCenteringUiSettings::pathLengthSeconds() const
@@ -51,5 +51,5 @@ int TermalCenteringUiSettings::pathLengthSeconds() const
 void TermalCenteringUiSettings::setPathLengthSeconds(int pathLengthSeconds)
 {
     mPathLengthSeconds = pathLengthSeconds;
-    QSettings().setValue("TermalCenteringUiSettings/PathLengthSeconds",pathLengthSeconds);
+    VarioQSettings().setValue("TermalCenteringUiSettings/PathLengthSeconds",pathLengthSeconds);
 }

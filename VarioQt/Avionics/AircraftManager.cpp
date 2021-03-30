@@ -1,7 +1,7 @@
 #include "AircraftManager.h"
 #include "Ui/Warning.h"
 
-#include "QSettings"
+#include "Application/VarioQSettings.h"
 
 AircraftManager::AircraftManager(QObject *parent) : QObject(parent),
     flightTrail(500)
@@ -12,7 +12,7 @@ AircraftManager::AircraftManager(QObject *parent) : QObject(parent),
     connect(&takeoffDetect,&TakeoffDetect::takeoff,this,&AircraftManager::doTakeoff);
     connect(&takeoffDetect,&TakeoffDetect::landed,this,&AircraftManager::doLand);
 
-    QSettings settings;
+    VarioQSettings settings;
 
     Coord c;
     c.setLat(settings.value("AircraftManager/LastLat",0).toDouble());
@@ -22,7 +22,7 @@ AircraftManager::AircraftManager(QObject *parent) : QObject(parent),
 
 AircraftManager::~AircraftManager()
 {
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("AircraftManager/LastLat",aircraft.coord().getLat().toDouble());
     settings.setValue("AircraftManager/LastLon",aircraft.coord().getLon().toDouble());
 }

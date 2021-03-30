@@ -2,6 +2,7 @@
 
 #include "Connectivity/NetUtils.h"
 #include "Connectivity/NetStatsManager.h"
+#include "Application/VarioQSettings.h"
 
 UpdateManager::UpdateManager(QObject *parent) : QObject(parent)
 {
@@ -15,7 +16,7 @@ UpdateManager::UpdateManager(QObject *parent) : QObject(parent)
     mTimer.setInterval(1000);
     connect(&mTimer,SIGNAL(timeout()),this,SLOT(timerEvent()));
 
-    QSettings settings;
+    VarioQSettings settings;
     mLatestInstalled = settings.value("UpdateManager/latestInstalled","").toString();
 }
 
@@ -28,7 +29,7 @@ void UpdateManager::update()
 
 void UpdateManager::setLatestInstalled(QString latest)
 {
-    QSettings settings;
+    VarioQSettings settings;
     mLatestInstalled = latest;
     settings.setValue("UpdateManager/latestInstalled",mLatestInstalled);
 

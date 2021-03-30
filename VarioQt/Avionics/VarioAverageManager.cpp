@@ -1,10 +1,10 @@
 #include "VarioAverageManager.h"
 
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 
 VarioAverageManager::VarioAverageManager(QObject *parent) : QObject(parent)
 {
-    QSettings settings;
+    VarioQSettings settings;
     mAverageSeconds = settings.value("VarioAverageManager/AverageSeconds",30).toInt();
     mVarioAverage.setAverageSeconds(mAverageSeconds);
 }
@@ -12,7 +12,7 @@ VarioAverageManager::VarioAverageManager(QObject *parent) : QObject(parent)
 void VarioAverageManager::setAverageSeconds(int seconds)
 {
     mAverageSeconds = seconds;
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("VarioAverageManager/AverageSeconds",mAverageSeconds);
     mVarioAverage.setAverageSeconds(mAverageSeconds);
 }

@@ -1,5 +1,5 @@
 #include "AirspaceMenu.h"
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 #include <QDir>
 
 AirspaceMenu::AirspaceMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent)
@@ -9,13 +9,13 @@ AirspaceMenu::AirspaceMenu(MenuListModel *parentMenu, QObject *parent) : MenuLis
     dir.setSorting(QDir::Name);
     mAirspaces = dir.entryList();
 
-    QSettings settings;
+    VarioQSettings settings;
     mSelectedAirspaces = settings.value("navigation/Airspaces").toStringList();
 }
 
 AirspaceMenu::~AirspaceMenu()
 {
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("navigation/Airspaces", QVariant::fromValue(mSelectedAirspaces));
     settings.setValue("navigation/Airspace",mSelectedAirspaces.join(','));
 }

@@ -22,7 +22,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <qbluetoothdevicediscoveryagent.h>
 #include <qbluetoothlocaldevice.h>
 #include <QDebug>
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 
 #include "Ui/Warning.h"
 #include "MenuDialog.h"
@@ -124,7 +124,7 @@ void BluetoothDeviceMenu::execAtIndex(int index, MenuDialog &menuDialog)
     }
     case BTDeviceActionMenuSetAsRemote:
     {
-        QSettings settings;
+        VarioQSettings settings;
         settings.setValue("remoteAddr",mDevice);
         Warning::showWarning(tr("INFO"),tr("Remote set"),1);
         break;

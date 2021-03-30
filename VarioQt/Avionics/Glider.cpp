@@ -17,13 +17,13 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "Glider.h"
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 #include <QDebug>
 #include <QFile>
 
 Glider::Glider(QObject *parent) : QObject(parent)
 {
-    QSettings settings;
+    VarioQSettings settings;
     Vario::GliderDefinitionStruct tmpGlider;
 
     /* Load the default glider and values */
@@ -46,7 +46,7 @@ Glider::Glider(QObject *parent) : QObject(parent)
 
 Glider::~Glider()
 {
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("Glider/activeGlider", _activeGlider.name);
     settings.setValue("Glider/trimSpeed", _activeGlider.trimSpeed);
 }

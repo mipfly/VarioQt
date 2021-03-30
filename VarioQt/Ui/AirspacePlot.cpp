@@ -23,7 +23,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QDebug>
 #include <QList>
 #include <QPointF>
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 #include <QDebug>
 #include <QElapsedTimer>
 #include <QtConcurrent/QtConcurrent>
@@ -38,7 +38,7 @@ double AirSpacePlot::_metersToPixels = 0.0025;
 
 AirSpacePlot::AirSpacePlot(UiElementDescriptor uiDescriptor, QWidget *parent):BasicUiElement(parent)
 {
-    QSettings settings;
+    VarioQSettings settings;
 
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);
@@ -113,7 +113,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     this->setUpdatesEnabled(false);
     qDebug() << QTime::currentTime().toString();
     QPainter painter(this);
-    QSettings settings;
+    VarioQSettings settings;
     bool airspaceFrontUp = settings.value("navigation/airspaceFrontUp",false).toBool();
 
     //painter.fillRect(0, 0, width(), height(), Qt::white);

@@ -1,6 +1,6 @@
 #include "SoundManager.h"
 
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 #include <QString>
 
 #include "SoundManagerFiles.h"
@@ -13,7 +13,7 @@ SoundManager::SoundManager(QObject *parent) : QObject(parent),
 #endif
     mVarioSound()
 {
-    QSettings settings;
+    VarioQSettings settings;
     mVolumePercentage = settings.value("SoundManager/volume",20).toInt();
     mSquare = settings.value("SoundManager/square",false).toBool();
     mConfigFile = settings.value("SoundManager/configFile",SoundManagerFiles::defaultFile()).toString();
@@ -62,7 +62,7 @@ float SoundManager::tasCompensation() const
 void SoundManager::setTasCompensation(float tasCompensation)
 {
     mTasCompensation = tasCompensation;
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("SoundManager/tasCompensation",tasCompensation);
 }
 
@@ -79,7 +79,7 @@ bool SoundManager::silentOnGround() const
 void SoundManager::setSilentOnGround(bool silentOnGround)
 {
     mSilentOnGround = silentOnGround;
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("SoundManager/silentOnGround",silentOnGround);
     doSilentOrFlyingChanged();
 }
@@ -92,7 +92,7 @@ QString SoundManager::configFile() const
 void SoundManager::setConfigFile(const QString &configFile)
 {
     mConfigFile = configFile;
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("SoundManager/configFile",configFile);
     mVarioSound.setConfigFilename(SoundManagerFiles::fileToFullPath(configFile));
 }
@@ -105,7 +105,7 @@ bool SoundManager::square() const
 void SoundManager::setSquare(bool square)
 {
     mSquare = square;
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("SoundManager/square",square);
     mVarioSound.setSquare(square);
 }
@@ -124,7 +124,7 @@ int SoundManager::volumePercentage() const
 void SoundManager::setVolumePercentage(int volumePercentage)
 {
     mVolumePercentage = volumePercentage;
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("SoundManager/volume",volumePercentage);
     mSoundMixer.setVolume(volumePercentage);
 }

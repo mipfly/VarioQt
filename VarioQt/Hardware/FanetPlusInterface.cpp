@@ -1,7 +1,7 @@
 #include "FanetPlusInterface.h"
 #include <QDebug>
 #include <QThread>
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 #include "Avionics/AircraftManager.h"
 #include "DataSources/FanetPlusBinaryParser.h"
 #include "DataSources/FanetPlusManager.h"
@@ -19,7 +19,7 @@ bool FanetPlusInterface::enabled() const
 void FanetPlusInterface::setEnabled(bool enabled)
 {
     mEnabled = enabled;
-    QSettings().setValue("FanetPlusInterface/Enabled",mEnabled);
+    VarioQSettings().setValue("FanetPlusInterface/Enabled",mEnabled);
 }
 
 FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
@@ -49,7 +49,7 @@ FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
     mPowerEn.setDirection(SysGpio::Output);
     mPowerEn.writePin(0);
 
-    mEnabled = QSettings().value("FanetPlusInterface/Enabled",true).toBool();
+    mEnabled = VarioQSettings().value("FanetPlusInterface/Enabled",true).toBool();
 
     enableModuleIfRequired();
 

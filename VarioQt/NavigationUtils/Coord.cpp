@@ -22,7 +22,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QString>
 #include <QDataStream>
-#include <QSettings>
+#include "Application/VarioQSettings.h"
 
 #include "Geo.h"
 #include "UnitsUtils/Distance.h"
@@ -343,7 +343,7 @@ void Coord::setGpsHeight(int gpsHeight)
 void Coord::setGlobalDistanceMethod(CoordDistanceMethod dm)
 {
     s_distanceMethod = dm;
-    QSettings settings;
+    VarioQSettings settings;
     settings.setValue("distanceMethod",(int)s_distanceMethod);
 }
 
@@ -351,7 +351,7 @@ CoordDistanceMethod Coord::globalDistanceMethod()
 {
     if(s_distanceMethod == CoordDistanceMethod::None)
     {
-        QSettings settings;
+        VarioQSettings settings;
         s_distanceMethod=static_cast<CoordDistanceMethod>(settings.value("distanceMethod",0).toInt());
         return s_distanceMethod;
     }
