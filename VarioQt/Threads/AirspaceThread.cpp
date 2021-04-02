@@ -53,6 +53,9 @@ AirSpaceThread::AirSpaceThread()
     verticalWarningMeters = settings.value("verticalNear",100).toFloat();
     drawHLimit = settings.value("ignoreAirspaceOver",5000).toFloat();
     airspaceFrontUp = settings.value("navigation/airspaceFrontUp",false).toBool();
+
+    connect(&mRunTimer,&QTimer::timeout,this,&AirSpaceThread::runTimerTimeout);
+    mRunTimer.start(10000);
 }
 
 AirSpaceThread::~AirSpaceThread()
@@ -82,17 +85,17 @@ void AirSpaceThread::setAltitude(Height h)
     accessible.unlock();
 }
 
+void AirSpaceThread::runTimerTimeout()
+{
+    accessible.lock();
+    process();
+    accessible.unlock();
+}
+
 void AirSpaceThread::run()
 {
     QThread::sleep(10);
-    while(!done)
-    {
-        //do things
-        accessible.lock();
-        process();
-        accessible.unlock();
-        QThread::sleep(10);
-    }
+    exec();
 }
 
 bool AirSpaceThread::getAirspaceFrontUp() const

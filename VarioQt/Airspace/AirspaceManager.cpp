@@ -7,6 +7,6 @@ AirspaceManager::AirspaceManager()
 
 AirspaceManager::~AirspaceManager()
 {
-    airspaceThread.stop();
+    airspaceThread.quit();
     airspaceThread.wait();
 }
