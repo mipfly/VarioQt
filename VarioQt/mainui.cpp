@@ -39,7 +39,6 @@ mainui::mainui(QWidget *parent) :
 
     connect(&mDynamicUi,SIGNAL(showNavMenu(BasicUiElement*)),this,SLOT(showNavMenu(BasicUiElement*)));
     connect(&mDynamicUi,SIGNAL(showFAIMenu(BasicUiElement*)),this,SLOT(showFAIMenu(BasicUiElement*)));
-
 }
 
 mainui::~mainui()
@@ -152,10 +151,10 @@ void mainui::updateAvailableProcess()
 void mainui::updateSuccessfullProcess()
 {
     PowerOffManager *p = new PowerOffManager();
-    p->powerOff();
+    p->reboot();
     //workarround for shutdown not happening bug.
     system("shutdown -P 2");
-    Warning::showWarning(tr("Success"),tr("Powering Off!"), 5);
+    Warning::showWarning(tr("Success"),tr("Rebooting!"), 5);
 }
 
 void mainui::showNavMenu(BasicUiElement* taskPlot)
