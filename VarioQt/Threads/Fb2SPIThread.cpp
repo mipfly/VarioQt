@@ -63,7 +63,7 @@ unsigned int luTable[240*320];
 unsigned int luTablePos = 0;
 
 unsigned int *luptr;
-uint8_t shadow[240*320*4];
+uint8_t shadow[320*320*4];
 
 static void pabort(const char *s)
 {
@@ -91,6 +91,7 @@ void Fb2SPIThread::computeLuTable(uint8_t *vmem16)
         for (int y=0;y<40;y++) {
             for (int i=1;i<=8;i++) {
                 luTable[luTablePos++] = (unsigned int) getPixelLocation(239 - x, y * 8 + (8 - i), vmem16);
+                //luTable[luTablePos++] = (unsigned int) getPixelLocation(y * 8 + (8 - i),x, vmem16);
             }
         }
     }
@@ -103,7 +104,7 @@ void Fb2SPIThread::writeMem(uint8_t *vmem16)
     uint8_t arr2[TXBUFLEN];
     uint8_t arr3[TXBUFLEN];
 
-    memcpy((void *)shadow,(void *)vmem16,240*320*4);
+    memcpy((void *)shadow,(void *)vmem16,320*320*4);
 
     luTablePos = 0;
 
