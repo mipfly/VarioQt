@@ -42,5 +42,5 @@ void AircraftManager::doTakeoff()
 void AircraftManager::doLand()
 {
     mFlying = false;
-    Warning::showWarningSound(tr("INFO"),tr("Landed!"),5,"landed.wav");
+    Warning::showWarningSound(tr("INFO"),tr("Landed!"),5,"land.wav");
 }

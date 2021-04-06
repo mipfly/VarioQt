@@ -20,6 +20,7 @@
 #include "Ui/TaskPlot.h"
 #include "Ui/TrianglePlot.h"
 #include "Ui/FanetPlusPlot.h"
+#include "Application/ApplicationManager.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
 {
@@ -51,7 +52,7 @@ void DynamicUi::setActualPage(int actualPage) {
 
 void DynamicUi::activateTermal()
 {
-    if(!mFunctionSet && mParent->hasFocus())
+    if(!mFunctionSet && ApplicationManager::instance().isActiveWidget(mParent))
     {
         mPageBeforeAutoChange = mActualPage;
         mReturnToPageBefore = true;

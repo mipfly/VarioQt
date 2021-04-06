@@ -36,11 +36,13 @@ void SoundManager::doSilentOrFlyingChanged()
 void SoundManager::takeOff()
 {
     mFlying = true;
+    doSilentOrFlyingChanged();
 }
 
 void SoundManager::land()
 {
     mFlying = false;
+    doSilentOrFlyingChanged();
 }
 
 void SoundManager::setTas(float tasKmh)
