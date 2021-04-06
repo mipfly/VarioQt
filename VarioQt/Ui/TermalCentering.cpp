@@ -149,7 +149,7 @@ void TermalCentering::paintEvent(QPaintEvent *event)
             double aob = trail.last().possition.bearingTo(trail.at(i).possition);
             aob -= mCourse.toRadians();
             distance *= mMetersToPixels;
-            if(distance>distanceMax)distanceMax = distance;
+            if(distance>distanceMax && (trail.count()-i)<(30*5))distanceMax = distance;
             painter.setBrush(Qt::black);
             painter.drawEllipse(QPoint(width()/2 + sin(aob)*distance,
                                        height()/2 - cos(aob)*distance),
@@ -163,10 +163,7 @@ void TermalCentering::paintEvent(QPaintEvent *event)
             double aob = trail.last().possition.bearingTo(trail.at(i).possition);
             aob -= mCourse.toRadians();
             distance *= mMetersToPixels;
-            if(distance>distanceMax)distanceMax = distance;
             painter.setBrush(Qt::black);
-
-
 
             if (pathMarkerSize == 1) {
                 painter.drawPoint(width()/2 + sin(aob)*distance,
