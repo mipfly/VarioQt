@@ -1,6 +1,11 @@
 #include "VarioQSettings.h"
 
-VarioQSettings::VarioQSettings() : QSettings("/mnt/mipfly/settings.ini",QSettings::IniFormat)
+VarioQSettings::VarioQSettings() :
+#ifdef __ARMEL__
+    QSettings("/mnt/mipfly/settings.ini",QSettings::IniFormat)
+#else
+    QSettings()
+#endif
 {
 
 }
