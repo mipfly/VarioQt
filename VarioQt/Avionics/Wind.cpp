@@ -159,7 +159,7 @@ int Wind::process()
 
 Angle Wind::windDir()
 {
-    float windDir = atan2(mWindSpeedY,-mWindSpeedX) * 180 / M_PI;
+    float windDir = atan2(-mWindSpeedY,-mWindSpeedX) * 180 / M_PI;
     if(windDir<0)windDir+=360;
     return Angle::fromDegrees(windDir);
 }

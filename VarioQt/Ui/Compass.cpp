@@ -27,6 +27,10 @@ Compass::Compass(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiEle
 
     mWindDirectionStr = "---";
     mWindSpeedStr = "--";
+
+    setCourse(AircraftManager::instance().aircraft.course());
+    setWindDir(WindManager::instance().windDir());
+    setWindSpeed(WindManager::instance().windSpeed());
 }
 
 void Compass::resizeEvent(QResizeEvent *event) {
@@ -245,13 +249,14 @@ void Compass::drawLetters(QPainter &painter) {
 void Compass::drawArrow(QPainter &painter) {
     int h1 = 20, h2 = 7 ,h3 = 18, wd = 16;
     QPoint arrPts[] { {_xc, _yc-h1}, {_xc-wd, _yc+h3}, {_xc, _yc+h2}, {_xc+wd, _yc+h3} };
-    float angle = mWindDirectionRad + mHeadingRad + M_PI;
+    float angle = mWindDirectionRad - mHeadingRad + M_PI;
+    //angle = M_PI/2;
 
     for  (QPoint &pt : arrPts) {
         qreal oldX = qreal(pt.x() - _xc);
         qreal oldY = qreal(pt.y() - _yc);
 
-        int x = int(oldX * qCos(angle) + oldY * qSin(angle));
+        int x = -int(oldX * qCos(angle) + oldY * qSin(angle));
         int y = int(oldY * qCos(angle) - oldX * qSin(angle));
 
         pt.setX(x + _xc);
