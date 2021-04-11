@@ -73,14 +73,14 @@ void TermalCentering::paintEvent(QPaintEvent *event)
     //int h1 = 5, h2 = 3, h3 = 5, wd = 3;
     QPoint arrPts[] { {_xc, _yc-h1}, {_xc-wd, _yc+h3}, {_xc, _yc+h2}, {_xc+wd, _yc+h3} };
 
-    float angleRad = WindManager::instance().windDir().value()-AircraftManager::instance().aircraft.course().value()+M_PI;
+    float angleRad = WindManager::instance().windDir().value()+AircraftManager::instance().aircraft.course().value();
 
     for  (QPoint &pt : arrPts) {
         qreal oldX = qreal(pt.x() - _xc);
         qreal oldY = qreal(pt.y() - _yc);
 
-        int x = int(oldX * qCos(angleRad) - oldY * qSin(angleRad));
-        int y = int(oldY * qCos(angleRad) + oldX * qSin(angleRad));
+        int x = int(oldX * qCos(angleRad) + oldY * qSin(angleRad));
+        int y = int(oldY * qCos(angleRad) - oldX * qSin(angleRad));
 
         pt.setX(x + _xc);
         pt.setY(y + _yc);
