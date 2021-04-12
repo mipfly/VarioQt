@@ -193,15 +193,9 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             );
 
     connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixTimeStrReceived,
+            &NmeaParser::fixDateTimeStrReceived,
             &TimeManager::instance(),
-            &TimeManager::setFixTimeStr
-            );
-
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixDateStrReceived,
-            &TimeManager::instance(),
-            &TimeManager::setFixDateStr
+            &TimeManager::setFixDateTimeStr
             );
 
     connect(&NmeaParserManager::instance().parser,

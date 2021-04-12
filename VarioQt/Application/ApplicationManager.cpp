@@ -4,6 +4,7 @@
 #include <QApplication>
 #include <QDebug>
 #include "Application/VarioQSettings.h"
+#include "Application/TimezoneManager.h"
 #include <QThread>
 
 ApplicationManager::ApplicationManager(QObject *parent) : QObject(parent)
@@ -51,6 +52,7 @@ void ApplicationManager::init()
     {
         qDebug()<<"Error loading font PixelOperator8.ttf!";
     }
+    TimezoneManager().setTiemzone();
 }
 
 QString ApplicationManager::menuFontName()

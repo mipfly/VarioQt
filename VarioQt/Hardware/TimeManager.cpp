@@ -1,6 +1,7 @@
 #include "TimeManager.h"
 
 #include <QProcess>
+#include <QDebug>
 
 TimeManager::TimeManager(QObject *parent) : QObject(parent)
 {
@@ -24,9 +25,12 @@ bool TimeManager::timeSet() const
 
 void TimeManager::setDate(QDate date)
 {
+    QTime now = QTime::currentTime();
+    QString dateStr = date.toString("d MMM yyyy");
+    QString timeStr = now.toString("hh:mm:ss");
+    QString cmd = "date -s \""+dateStr+" "+timeStr+"\"";
+    qDebug()<<cmd;
 #ifdef __ARMEL__
-    QString cmd;
-    cmd.sprintf("date -s \'%d-%d-%dT \'",date.year(),date.month(),date.day());
     QProcess proc;
     proc.start(cmd);
     proc.waitForFinished(-1);
@@ -37,9 +41,10 @@ void TimeManager::setDate(QDate date)
 
 void TimeManager::setTime(QTime time)
 {
-#ifdef __ARMEL__
     QString cmd;
     cmd.sprintf("date -s \'%d:%d:%dZ \'",time.hour(),time.minute(),time.second());
+    qDebug()<<cmd;
+#ifdef __ARMEL__
     QProcess proc;
     proc.start(cmd);
     proc.waitForFinished(-1);
@@ -48,26 +53,27 @@ void TimeManager::setTime(QTime time)
 #endif
 }
 
-void TimeManager::setFixDateStr(QString fixDateStr)
+void TimeManager::setDateTime(QDate date, QTime time)
 {
-    if(!mDateSet)
-    {
-        QDate fixDate;
-        fixDate = QDate::fromString(fixDateStr,"ddMMyy");
-        if(fixDate.isValid())
-        {
-            setDate(fixDate);
-            mDateSet = true;
-        }
-    }
+    QString cmd;
+    cmd.sprintf("date -s \'%d-%d-%dT%d:%d:%dZ \'",date.year(),date.month(),date.day(), time.hour(),time.minute(),time.second());
+    mDateSet = true;
+    mTimeSet = true;
+    qDebug()<<cmd;
+#ifdef __ARMEL__
+    system(qPrintable(cmd));
+#endif
 }
 
-void TimeManager::setFixTimeStr(QString fixTimeStr)
+void TimeManager::setFixDateTimeStr(QString fixDateStr, QString fixTimeStr)
 {
     if(!mTimeSet)
     {
-        QTime fixTime = QTime::fromString(fixTimeStr,"hhmmss.zzz");
-        setTime(fixTime);
+        QTime fixTime = QTime::fromString(fixTimeStr,"hhmmss.z");
+        QDate fixDate;
+        fixDate = QDate::fromString(fixDateStr,"ddMMyy");
+        if(fixDate.year()<2000)fixDate = fixDate.addYears(100);
+        setDateTime(fixDate,fixTime);
         mTimeSet = true;
     }
     else
@@ -75,11 +81,16 @@ void TimeManager::setFixTimeStr(QString fixTimeStr)
         if(mCheckTimePostscale--<0)
         {
             mCheckTimePostscale = 10*5;
-            QTime fixTime = QTime::fromString(fixTimeStr,"hhmmss.zzz");
-            QTime systemTime = QTime::currentTime();
+            QTime fixTime = QTime::fromString(fixTimeStr,"hhmmss.z");
+            QDateTime local(QDateTime::currentDateTime());
+            QDateTime UTC(local.toUTC());
+            QTime systemTime = UTC.time();
             if(fixTime.secsTo(systemTime)>1)
             {
-                setTime(fixTime);
+                QDate fixDate;
+                fixDate = QDate::fromString(fixDateStr,"ddMMyy");
+                if(fixDate.year()<2000)fixDate = fixDate.addYears(100);
+                setDateTime(fixDate,fixTime);
             }
         }
     }

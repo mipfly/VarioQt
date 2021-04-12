@@ -19,6 +19,7 @@ private:
 
     void setDate(QDate date);
     void setTime(QTime time);
+    void setDateTime(QDate date, QTime time);
 
 public:
     static TimeManager & instance()
@@ -32,8 +33,7 @@ public:
     bool dateTimeSet() const;
 
 public slots:
-    void setFixDateStr(QString fixDateStr);
-    void setFixTimeStr(QString fixTimeStr);
+    void setFixDateTimeStr(QString fixDateStr,QString fixTimeStr);
 };
 
 #endif // TIMEMANAGER_H

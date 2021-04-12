@@ -181,9 +181,11 @@ void TimezoneManager::setTimezone(QString tzName)
 
 void TimezoneManager::setTiemzone()
 {
+#ifdef __ARMEL__
     VarioQSettings settings;
     QString tzName = settings.value("TimezoneManager/TimezoneName","UTC").toString();
     setSystemTimezone(tzName);
+#endif
 }
 
 void TimezoneManager::setSystemTimezone(QString tzName)

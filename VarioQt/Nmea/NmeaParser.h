@@ -33,6 +33,7 @@ signals:
 
     void fixTimeStrReceived(QString fixTime);
     void fixDateStrReceived(QString date);
+    void fixDateTimeStrReceived(QString fixDate,QString fixTime);
 
     void varioVerticalSpeedChanged(Speed speed);
     void varioMslHeightChanged(Height height);

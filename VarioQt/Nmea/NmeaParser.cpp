@@ -61,6 +61,10 @@ void NmeaParser::processRMC(QString msg)
     {
         emit fixTimeStrReceived(tokens.at(1));
     }
+    if(tokens.at(9)!="" && tokens.at(1)!="")
+    {
+        emit fixDateTimeStrReceived(tokens.at(9),tokens.at(1));
+    }
 
     if(fixValid)
     {
