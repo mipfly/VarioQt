@@ -76,8 +76,9 @@ void FlightsMenu::execAtIndex(int index, MenuDialog &menuDialog)
 
         if(selectedConfirm == 3)
         {
-            FileUtils::remove(mFlightNameList.at(index));
+            FileUtils::remove("flights/"+mFlightNameListWithExtension.at(index));
             mFlightNameList.removeAt(index);
+            mFlightNameListWithExtension.removeAt(index);
             dataChanged(QModelIndex(), QModelIndex());
         }
         else

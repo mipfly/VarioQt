@@ -6,6 +6,7 @@
 AircraftManager::AircraftManager(QObject *parent) : QObject(parent),
     flightTrail(500)
 {
+    mTakeoffExists = false;
     connect(&aircraft,&Aircraft::coordChanged,&lastLift,&LastLift::pushCoord);
     connect(&aircraft,&Aircraft::verticalSpeedChanged,&lastLift,&LastLift::pushVerticalSpeed);
 
@@ -27,6 +28,11 @@ AircraftManager::~AircraftManager()
     settings.setValue("AircraftManager/LastLon",aircraft.coord().getLon().toDouble());
 }
 
+bool AircraftManager::takeoffExists() const
+{
+    return mTakeoffExists;
+}
+
 bool AircraftManager::flying() const
 {
     return mFlying;
@@ -36,11 +42,13 @@ void AircraftManager::doTakeoff()
 {
     aircraft.doTakeoff();
     mFlying = true;
-    Warning::showWarningSound(tr("INFO"),tr("Takeoff!"),5,"takeoff.wav");
+    mTakeoffExists = true;
+    Warning::showWarningSound(tr("INFO"),tr("Takeoff!"),5,"airland.wav");
 }
 
 void AircraftManager::doLand()
 {
+    aircraft.doLand();
     mFlying = false;
-    Warning::showWarningSound(tr("INFO"),tr("Landed!"),5,"land.wav");
+    Warning::showWarningSound(tr("INFO"),tr("Landed!"),5,"applause3.wav");
 }

@@ -37,7 +37,7 @@ const QString ConnectivityMenu::captionForIndex(int index) const
     case WiFi:
         return QString(tr("WiFi"));
     case Account:
-        return QString(tr("Accout"));
+        return QString(tr("Account"));
     case MassStorage:
         return QString(tr("Mass Storage"));
     case Tty:

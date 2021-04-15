@@ -77,7 +77,7 @@ const QString TurnpointEditMenu::captionForIndex(int index) const
         return QString(tr("-RADIUS/LENGTH-"));
     case TurnpointEditMenuRadiusLength:
     {
-        SystemDistance dist(pTask->editedTurnpoint.getRadiusLengthMeters()/1000);
+        SystemDistance dist(pTask->editedTurnpoint.getRadiusLengthMeters());
         return QString::number(dist.getValuePrefferedFormat(),'f',3)+" "+dist.getPrefferedFormat();
     }
     case TurnpointEditMenuAdd:

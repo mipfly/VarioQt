@@ -63,7 +63,7 @@ void GeneralMenu::execAtIndex(int index, MenuDialog &menuDialog)
     switch (index) {
     case Update:
     {
-        UpdateManager::instance().update();
+        UpdateManager::instance().forceUpdate();
     }
     default:
         break;

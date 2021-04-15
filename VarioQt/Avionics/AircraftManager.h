@@ -13,6 +13,7 @@ class AircraftManager : public QObject
     explicit AircraftManager(QObject *parent = nullptr);
     virtual ~AircraftManager();
     bool mFlying;
+    bool mTakeoffExists;
 public:
     static AircraftManager & instance()
     {
@@ -25,6 +26,8 @@ public:
     FlightTrail flightTrail;
 
     bool flying() const;
+
+    bool takeoffExists() const;
 
 signals:
 

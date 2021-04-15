@@ -23,6 +23,7 @@ public:
     void update();
     void setLatestInstalled();
 
+    void forceUpdate();
 private:
     void setLatestInstalled(QString latest);
     QNetworkAccessManager *mManager;
@@ -33,6 +34,7 @@ private:
     void checkForUpdate();
 
     bool mFirstNetAccess = true;
+    bool mForceUpdate = false;
 
     Updater mUpdater;
     int mMarquee=0;

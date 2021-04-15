@@ -10,7 +10,7 @@ TakeoffDistanceBox::TakeoffDistanceBox(UiElementDescriptor uiDescriptor, QWidget
 
 void TakeoffDistanceBox::refreshTimerTick()
 {
-    if(AircraftManager::instance().flying())
+    if(AircraftManager::instance().takeoffExists())
     {
         Distance dist = AircraftManager::instance().aircraft.coord().distanceSphere(AircraftManager::instance().aircraft.takeoffCoord());
         setDistance(dist);

@@ -20,6 +20,12 @@ UpdateManager::UpdateManager(QObject *parent) : QObject(parent)
     mLatestInstalled = settings.value("UpdateManager/latestInstalled","").toString();
 }
 
+void UpdateManager::forceUpdate()
+{
+    mForceUpdate = true;
+    checkForUpdate();
+}
+
 void UpdateManager::update()
 {
     mUpdater.setUpdateToBeta(false);
@@ -63,6 +69,12 @@ void UpdateManager::managerFinished(QNetworkReply *reply)
 {
     mLatestOnline = reply->readAll();
     qDebug()<<"latestInstalled"<<mLatestInstalled<<"latestOnline"<<mLatestOnline;
+
+    if(mForceUpdate == true)
+    {
+        mForceUpdate = false;
+        update();
+    }
 
     if(mLatestOnline != mLatestInstalled)
     {
