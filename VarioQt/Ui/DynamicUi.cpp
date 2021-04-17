@@ -390,7 +390,7 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     {
         el = new TermalCentering(descriptor,mParent);
     }
-    if(type == "OlcDistance3TpBox" || type == "dist3Tp")
+    if(type == "OlcDistance3TpBox" || type == "dist5Tp")
     {
         el = new OlcDistance3TpBox(descriptor,mParent);
     }
@@ -446,7 +446,7 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     {
         el = new TaskSSSSpeedBox(descriptor,mParent);
     }
-    if(type == "TaskActiveWpBox")
+    if(type == "TaskActiveWpBox" || type == "BoxActiveWaypoint")
     {
         el = new TaskActiveWpBox(descriptor,mParent);
     }
