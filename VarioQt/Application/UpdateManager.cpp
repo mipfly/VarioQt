@@ -74,6 +74,7 @@ void UpdateManager::managerFinished(QNetworkReply *reply)
     {
         mForceUpdate = false;
         update();
+        return;
     }
 
     if(mLatestOnline != mLatestInstalled)

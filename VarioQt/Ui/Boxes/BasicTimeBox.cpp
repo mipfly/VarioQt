@@ -7,28 +7,15 @@ BasicTimeBox::BasicTimeBox(UiElementDescriptor uiDescriptor,QWidget *parent) : M
 
 void BasicTimeBox::setTime(QTime time)
 {
-    if(mUiElementDescriptor.extra1 == "HH:MM:SS")
+    if(mUiElementDescriptor.extra1 == "")
+        mUiElementDescriptor.extra1 = "HH:mm:ss";
+    if(time.isValid())
     {
-        if(time.isValid())
-        {
-            QString value = time.toString("HH:mm:ss");
-            setValue(value);
-        }
-        else
-        {
-            setValue("--:--:--");
-        }
+        QString value = time.toString(mUiElementDescriptor.extra1);
+        setValue(value);
     }
     else
     {
-        if(time.isValid())
-        {
-            QString value = time.toString("HH:mm");
-            setValue(value);
-        }
-        else
-        {
-            setValue("--:--");
-        }
+        setValue("--:--");
     }
 }

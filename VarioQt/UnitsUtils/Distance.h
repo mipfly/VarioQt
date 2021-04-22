@@ -19,10 +19,10 @@ public:
     static const double mFromNMile;
     static const double mFromFeet;
 
-    float toKiloMeters();
-    float toMeters();
-    float toMiles();
-    float toFeets();
+    float toKiloMeters() const;
+    float toMeters() const;
+    float toMiles() const;
+    float toFeets() const;
 };
 
 #endif // DISTANCE_H

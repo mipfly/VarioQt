@@ -27,5 +27,8 @@
 #include "Ui/Boxes/TaskAverageSpeedBox.h"
 #include "Ui/Boxes/TaskSSSSpeedBox.h"
 #include "Ui/Boxes/TaskActiveWpBox.h"
+#include "Ui/Boxes/PilotNameBox.h"
+#include "Ui/Boxes/AvgTotalClimbBox.h"
+#include "Ui/Boxes/AvgTotalSinkBox.h"
 
 #endif // BOXES_H

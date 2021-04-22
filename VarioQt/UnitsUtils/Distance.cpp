@@ -38,22 +38,22 @@ Distance Distance::fromFeets(float distanceFeets)
     return d;
 }
 
-float Distance::toKiloMeters()
+float Distance::toKiloMeters() const
 {
     return mValue/1000;
 }
 
-float Distance::toMeters()
+float Distance::toMeters() const
 {
     return mValue;
 }
 
-float Distance::toMiles()
+float Distance::toMiles() const
 {
     return mValue/1609.344;
 }
 
-float Distance::toFeets()
+float Distance::toFeets() const
 {
     return mValue/0.3048;
 }

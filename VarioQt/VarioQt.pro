@@ -256,7 +256,12 @@ SOURCES += \
     DataSources/FanetPlusBinaryParser.cpp \
     DataSources/FanetPlusManager.cpp \
     Ui/FanetPlusPlot.cpp \
-    Application/VarioQSettings.cpp
+    Application/VarioQSettings.cpp \
+    Menu/Task/TaskOptionsMenu.cpp \
+    Ui/Boxes/PilotNameBox.cpp \
+    Ui/Boxes/AvgTotalClimbBox.cpp \
+    Ui/Boxes/AvgTotalSinkBox.cpp \
+    Ui/AltitudePlot.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -482,7 +487,12 @@ HEADERS += \
     DataSources/FanetPlusBinaryParser.h \
     DataSources/FanetPlusManager.h \
     Ui/FanetPlusPlot.h \
-    Application/VarioQSettings.h
+    Application/VarioQSettings.h \
+    Menu/Task/TaskOptionsMenu.h \
+    Ui/Boxes/PilotNameBox.h \
+    Ui/Boxes/AvgTotalClimbBox.h \
+    Ui/Boxes/AvgTotalSinkBox.h \
+    Ui/AltitudePlot.h
 
 FORMS += \
         mainui.ui \

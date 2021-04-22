@@ -8,7 +8,7 @@ MagicBox::MagicBox(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiE
 {
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);
-    resize(uiDescriptor.with,mUiElementDescriptor.height);
+    resize(uiDescriptor.with,uiDescriptor.height);
 }
 
 MagicBox::MagicBox(QWidget *parent) : BasicUiElement(parent)

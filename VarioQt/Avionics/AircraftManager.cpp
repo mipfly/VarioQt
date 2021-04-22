@@ -4,7 +4,7 @@
 #include "Application/VarioQSettings.h"
 
 AircraftManager::AircraftManager(QObject *parent) : QObject(parent),
-    flightTrail(500)
+    flightTrail(1200)
 {
     mTakeoffExists = false;
     connect(&aircraft,&Aircraft::coordChanged,&lastLift,&LastLift::pushCoord);

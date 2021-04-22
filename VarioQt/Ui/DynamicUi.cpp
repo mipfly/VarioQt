@@ -20,6 +20,7 @@
 #include "Ui/TaskPlot.h"
 #include "Ui/TrianglePlot.h"
 #include "Ui/FanetPlusPlot.h"
+#include "Ui/AltitudePlot.h"
 #include "Application/ApplicationManager.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
@@ -354,8 +355,18 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     {
         el = new CurrentTimeBox(descriptor,mParent);
     }
+    if(type=="BoxCrtTimeShort")
+    {
+        descriptor.extra1 = "HH:mm";
+        el = new CurrentTimeBox(descriptor,mParent);
+    }
     if(type == "ElapsedTimeBox" || type=="BoxElapsed")
     {
+        el = new ElapsedTimeBox(descriptor,mParent);
+    }
+    if(type=="BoxElapsedShort")
+    {
+        descriptor.extra1 = "HH:mm";
         el = new ElapsedTimeBox(descriptor,mParent);
     }
     if(type == "TakeoffHeightDifferenceBox" || type == "CBoxHDiff")
@@ -369,6 +380,14 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     if(type == "AvgClimbBox" || type == "BoxAvgClimb")
     {
         el = new AvgClimbBox(descriptor,mParent);
+    }
+    if(type == "AvgTotalClimbBox" || type == "avgClimb")
+    {
+        el = new AvgTotalClimbBox(descriptor,mParent);
+    }
+    if(type == "AvgTotalSinkBox" || type == "avgSink")
+    {
+        el = new AvgTotalSinkBox(descriptor,mParent);
     }
     if(type == "TakeoffDistanceBox" || type == "LblDistStart")
     {
@@ -390,7 +409,7 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     {
         el = new TermalCentering(descriptor,mParent);
     }
-    if(type == "OlcDistance3TpBox" || type == "dist5Tp")
+    if(type == "OlcDistance3TpBox" || type == "dist3Tp")
     {
         el = new OlcDistance3TpBox(descriptor,mParent);
     }
@@ -442,13 +461,21 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     {
         el = new TaskAverageSpeedBox(descriptor,mParent);
     }
-    if(type == "TaskSSSSpeedBox")
+    if(type == "TaskSSSSpeedBox" || type == "speedSSS")
     {
         el = new TaskSSSSpeedBox(descriptor,mParent);
+    }
+    if(type == "AltitudePlot" || type == "VerticalPlotUI")
+    {
+        el = new AltitudePlot(descriptor,mParent);
     }
     if(type == "TaskActiveWpBox" || type == "BoxActiveWaypoint")
     {
         el = new TaskActiveWpBox(descriptor,mParent);
+    }
+    if(type == "PilotNameBox" || type == "LblPilot")
+    {
+        el = new PilotNameBox(descriptor,mParent);
     }
     if(type == "MapPlot")
     {

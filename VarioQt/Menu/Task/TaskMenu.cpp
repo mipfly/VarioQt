@@ -22,9 +22,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "WaypointMenu.h"
 #include "TaskEditMenu.h"
 #include "TaskImportMenu.h"
+#include "TaskOptionsMenu.h"
 
 enum
 {
+    TaskMenuOptions,
     TaskMenuWaypoints,
     TaskMenuEditTask,
     TaskMenuImportTask,
@@ -41,12 +43,14 @@ TaskMenu::TaskMenu(MenuListModel *parentMenu, QObject *parent)
 int TaskMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 5;
+    return 6;
 }
 
 const QString TaskMenu::captionForIndex(int index) const
 {
     switch(index) {
+    case TaskMenuOptions:
+        return QString(tr("Options"));
     case TaskMenuWaypoints:
         return QString(tr("Waypoints"));
     case TaskMenuEditTask:
@@ -96,6 +100,8 @@ void TaskMenu::execAtIndex(int index, MenuDialog &menuDialog)
 MenuListModel* TaskMenu::modelForIndex(int index)
 {
     switch(index) {
+    case TaskMenuOptions:
+        return new TaskOptionsMenu(this);
     case TaskMenuWaypoints:
         return new WaypointMenu(this);
     case TaskMenuEditTask:
@@ -110,6 +116,8 @@ MenuListModel* TaskMenu::modelForIndex(int index)
 const QString TaskMenu::descAtIndex(int index) const
 {
     switch(index) {
+    case TaskMenuOptions:
+        return QString(tr("Set pilot name and other task relates options"));
     case TaskMenuWaypoints:
         return QString(tr("Manage waypoints for tasks"));
     case TaskMenuEditTask:
