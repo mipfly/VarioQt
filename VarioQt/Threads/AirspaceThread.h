@@ -57,6 +57,8 @@ public:
     bool getAirspaceFrontUp() const;
     void setAirspaceFrontUp(bool value);
 
+    void reset();
+
 public slots:
     void setCenter(Coord coord);
     void setAltitude(Height h);

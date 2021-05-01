@@ -12,13 +12,14 @@
 #include "DataSources/BluetoothPrometeusInterface.h"
 #include "DataSources/RawLogger.h"
 #include "Hardware/FanetPlusInterface.h"
+#include "Threads/InputThread.h"
 
 class HardwareManager : public QObject
 {
     Q_OBJECT
 private:
     explicit HardwareManager(QObject *parent = nullptr);
-    virtual ~HardwareManager() {}
+    virtual ~HardwareManager();
     SysGpio btn1;
     SysGpio btn2;
     SysGpio btn3;
@@ -33,6 +34,7 @@ private:
     FanetPlusInterface mFanetPlusInterface;
 
 public:
+    InputThread inputThread;
     GpioEmulator gpioEmulator;
     static HardwareManager & instance()
     {

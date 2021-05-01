@@ -1,5 +1,6 @@
 #include "AirspaceMenu.h"
 #include "Application/VarioQSettings.h"
+#include "Airspace/AirspaceManager.h"
 #include <QDir>
 
 AirspaceMenu::AirspaceMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent)
@@ -17,7 +18,7 @@ AirspaceMenu::~AirspaceMenu()
 {
     VarioQSettings settings;
     settings.setValue("navigation/Airspaces", QVariant::fromValue(mSelectedAirspaces));
-    settings.setValue("navigation/Airspace",mSelectedAirspaces.join(','));
+    AirspaceManager::instance().airspaceThread.reset();
 }
 
 int AirspaceMenu::rowCount(const QModelIndex &parent) const

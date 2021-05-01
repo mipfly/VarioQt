@@ -39,6 +39,17 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
 
     mPrometeusInterface = BluetoothPrometeusInterface::fab(parent);
 
+
+    //connect InputThread signals to HM signals===================================================
+    connect(&inputThread,
+            &InputThread::pressed,
+            this,
+            &HardwareManager::gpioPressed);
+    connect(&inputThread,
+            &InputThread::longPressed,
+            this,
+            &HardwareManager::gpioLongPressed);
+
     //connect GpioEmulator signals to HM signals===================================================
     connect(&gpioEmulator,
             &GpioEmulator::gpioPressed,
@@ -314,10 +325,18 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     connectTakeoffSignals();
     connectAirspaceThreadSignals();
 
+    inputThread.start();
+
     qDebug()<<"Request SN after 2000 msec...";
     QTimer::singleShot(2000, [=](){
         requestSerialNumber();
     });
+}
+
+HardwareManager::~HardwareManager()
+{
+    inputThread.stop();
+    inputThread.wait();
 }
 
 void HardwareManager::connectTakeoffSignals()

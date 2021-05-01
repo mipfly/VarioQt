@@ -261,7 +261,9 @@ SOURCES += \
     Ui/Boxes/PilotNameBox.cpp \
     Ui/Boxes/AvgTotalClimbBox.cpp \
     Ui/Boxes/AvgTotalSinkBox.cpp \
-    Ui/AltitudePlot.cpp
+    Ui/AltitudePlot.cpp \
+    Threads/InputThread.cpp \
+    Menu/General/RemoteSetupMenu.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -492,7 +494,9 @@ HEADERS += \
     Ui/Boxes/PilotNameBox.h \
     Ui/Boxes/AvgTotalClimbBox.h \
     Ui/Boxes/AvgTotalSinkBox.h \
-    Ui/AltitudePlot.h
+    Ui/AltitudePlot.h \
+    Threads/InputThread.h \
+    Menu/General/RemoteSetupMenu.h
 
 FORMS += \
         mainui.ui \

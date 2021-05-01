@@ -108,6 +108,15 @@ void AirSpaceThread::setAirspaceFrontUp(bool value)
     airspaceFrontUp = value;
 }
 
+void AirSpaceThread::reset()
+{
+    if(_p != nullptr)
+    {
+        delete(_p);
+        _p = nullptr;
+    }
+}
+
 float AirSpaceThread::getDrawHLimit() const
 {
     return drawHLimit;
@@ -151,19 +160,8 @@ void AirSpaceThread::setNear(float value)
 void AirSpaceThread::process()
 {
     VarioQSettings settings;
-    QString airspaceFile = settings.value("navigation/Airspace","Romania.txt").toString();
 
     bool drawAssert = false;
-
-    if(oldAirspaceFile != airspaceFile)
-    {
-        oldAirspaceFile = airspaceFile;
-        if(_p != nullptr)
-        {
-            delete(_p);
-            _p = nullptr;
-        }
-    }
 
     if(_p == nullptr)
     {

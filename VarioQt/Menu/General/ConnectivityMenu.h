@@ -26,6 +26,7 @@ protected:
     enum
     {
         Bluetooth,
+        Remote,
         Telemetry,
         WiFi,
         Account,

@@ -7,6 +7,7 @@
 #include "Application/ApplicationManager.h"
 #include "Utils/PowerOffManager.h"
 #include "WiFiMenu.h"
+#include "RemoteSetupMenu.h"
 
 ConnectivityMenu::ConnectivityMenu(MenuListModel *parentMenu,
                                    QObject *parent)
@@ -24,7 +25,7 @@ void ConnectivityMenu::before(MenuDialog &menuDialog)
 int ConnectivityMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 7;
+    return 8;
 }
 
 const QString ConnectivityMenu::captionForIndex(int index) const
@@ -32,6 +33,8 @@ const QString ConnectivityMenu::captionForIndex(int index) const
     switch (index) {
     case Bluetooth:
         return QString(tr("Bluetooth"));
+    case Remote:
+        return QString(tr("Remote"));
     case Telemetry:
         return QString(tr("Telemetry"));
     case WiFi:
@@ -57,6 +60,7 @@ MenuListModel::MenuType ConnectivityMenu::typeForIndex(int index) const
     case Bluetooth:
     case Telemetry:
     case WiFi:
+    case Remote:
         return List;
     default:
         return Choice;
@@ -116,6 +120,8 @@ MenuListModel *ConnectivityMenu::modelForIndex(int index)
     switch (index) {
     case Bluetooth:
         return new BluetoothMenu(this);
+    case Remote:
+        return new RemoteSetupMenu(this);
     case Telemetry:
         return new TelemetryMenu(this);
     case WiFi:
@@ -132,6 +138,8 @@ const QString ConnectivityMenu::descAtIndex(int index) const
         return QString(tr("Connect MipFly account to device to share flights, user interfaces, sound profiles, live tracking and other"));
     case Bluetooth:
         return QString(tr("Connect and manage Bluetooth capable devices"));
+    case Remote:
+        return QString(tr("Setup remote button actions"));
     case WiFi:
         return QString(tr("Connect and manage WiFi networks. Compatible WiFi dongle required"));
     case MassStorage:

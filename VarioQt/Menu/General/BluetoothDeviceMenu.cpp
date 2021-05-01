@@ -101,7 +101,7 @@ void BluetoothDeviceMenu::execAtIndex(int index, MenuDialog &menuDialog)
     case BTDeviceActionMenuPair:
     {
         QBluetoothAddress address (mDevice);
-        mLocalDevice->requestPairing(address, QBluetoothLocalDevice::Paired);
+        mLocalDevice->requestPairing(address, QBluetoothLocalDevice::AuthorizedPaired);
         Warning::showWarning(tr("INFO"),tr("Pair started"),1);
         break;
     }
