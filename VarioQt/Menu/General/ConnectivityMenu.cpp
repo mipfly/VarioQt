@@ -8,6 +8,7 @@
 #include "Utils/PowerOffManager.h"
 #include "WiFiMenu.h"
 #include "RemoteSetupMenu.h"
+#include "Connectivity/ConnectivityManager.h"
 
 ConnectivityMenu::ConnectivityMenu(MenuListModel *parentMenu,
                                    QObject *parent)
@@ -25,7 +26,7 @@ void ConnectivityMenu::before(MenuDialog &menuDialog)
 int ConnectivityMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 8;
+    return 9;
 }
 
 const QString ConnectivityMenu::captionForIndex(int index) const
@@ -37,6 +38,17 @@ const QString ConnectivityMenu::captionForIndex(int index) const
         return QString(tr("Remote"));
     case Telemetry:
         return QString(tr("Telemetry"));
+    case LiveTrack:
+    {
+        if(ConnectivityManager::instance().liveTracking.liveTrackingEnabled())
+        {
+            return QString(tr("LiveTrack - On"));
+        }
+        else
+        {
+            return QString(tr("LiveTrack - Off"));
+        }
+    }
     case WiFi:
         return QString(tr("WiFi"));
     case Account:
@@ -82,6 +94,18 @@ void ConnectivityMenu::execAtIndex(int index, MenuDialog &menuDialog)
         }
         break;
     }
+    case LiveTrack:
+    {
+        if(ConnectivityManager::instance().liveTracking.liveTrackingEnabled())
+        {
+            ConnectivityManager::instance().liveTracking.setLiveTrackingEnabled(false);
+        }
+        else
+        {
+            ConnectivityManager::instance().liveTracking.setLiveTrackingEnabled(true);
+        }
+        break;
+    }
     case Tty:
     {
         if(ApplicationManager::instance().getTtyMode())
@@ -113,6 +137,8 @@ void ConnectivityMenu::execAtIndex(int index, MenuDialog &menuDialog)
     default:
         break;
     }
+
+    emit dataChanged(QModelIndex(),QModelIndex());
 }
 
 MenuListModel *ConnectivityMenu::modelForIndex(int index)
@@ -138,6 +164,8 @@ const QString ConnectivityMenu::descAtIndex(int index) const
         return QString(tr("Connect MipFly account to device to share flights, user interfaces, sound profiles, live tracking and other"));
     case Bluetooth:
         return QString(tr("Connect and manage Bluetooth capable devices"));
+    case LiveTrack:
+        return QString(tr("Enable or disable LiveTracking. Depending on how your account is set up live data can also be forwarded to other trackers"));
     case Remote:
         return QString(tr("Setup remote button actions"));
     case WiFi:

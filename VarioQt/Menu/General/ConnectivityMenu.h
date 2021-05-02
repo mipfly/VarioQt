@@ -28,6 +28,7 @@ protected:
         Bluetooth,
         Remote,
         Telemetry,
+        LiveTrack,
         WiFi,
         Account,
         MassStorage,
