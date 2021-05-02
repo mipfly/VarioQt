@@ -23,6 +23,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "NetUtils.h"
 #include "Application/VarioQSettings.h"
 
+
+QString AccountConnectionManager::mAccountKey = "";
+QString AccountConnectionManager::mAccountId = "";
+
 AccountConnectionManager::AccountConnectionManager(QObject *parent) : QObject(parent)
 {
     mManager = new QNetworkAccessManager();
@@ -72,8 +76,13 @@ void AccountConnectionManager::managerFinished(QNetworkReply *reply)
     }
 }
 
-QString AccountConnectionManager::accountId() const
+QString AccountConnectionManager::accountId()
 {
+    if(mAccountId == "")
+    {
+        VarioQSettings settings;
+        mAccountId = settings.value("AccountConnectionManager/accountId").toString();
+    }
     return mAccountId;
 }
 
@@ -84,8 +93,13 @@ void AccountConnectionManager::setAccountId(const QString &accountId)
     settings.setValue("AccountConnectionManager/accountId",mAccountId);
 }
 
-QString AccountConnectionManager::accountKey() const
+QString AccountConnectionManager::accountKey()
 {
+    if(mAccountKey == "")
+    {
+        VarioQSettings settings;
+        mAccountKey = settings.value("AccountConnectionManager/accountKey").toString();
+    }
     return mAccountKey;
 }
 

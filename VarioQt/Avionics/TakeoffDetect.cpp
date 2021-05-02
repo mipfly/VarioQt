@@ -1,6 +1,7 @@
 #include "TakeoffDetect.h"
 #include "AircraftManager.h"
 #include "Hardware/TimeManager.h"
+#include "Application/VarioQSettings.h"
 
 TakeoffDetect::TakeoffDetect(QObject *parent) : QObject(parent)
 {
@@ -11,6 +12,11 @@ TakeoffDetect::TakeoffDetect(QObject *parent) : QObject(parent)
 bool TakeoffDetect::flying() const
 {
     return mFlying;
+}
+
+int TakeoffDetect::flightId() const
+{
+    return mFlightId;
 }
 
 void TakeoffDetect::timerTick()
@@ -42,13 +48,13 @@ void TakeoffDetect::timerTick()
                 mCount = 0;
                 mFlying = true;
                 emit takeoff();
-                /*
+
                 VarioQSettings settings;
-                flightId = settings.value("takeOffThread/flightId",0).toInt();
-                flightId++;
-                if(flightId==1000)flightId=0;
-                settings.setValue("takeOffThread/flightId",flightId);
-                */
+                mFlightId = settings.value("takeOffThread/flightId",1).toInt();
+                mFlightId++;
+                if(mFlightId==1000)mFlightId=1;
+                settings.setValue("takeOffThread/flightId",mFlightId);
+
             }
         }
         else

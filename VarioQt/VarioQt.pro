@@ -263,7 +263,9 @@ SOURCES += \
     Ui/Boxes/AvgTotalSinkBox.cpp \
     Ui/AltitudePlot.cpp \
     Threads/InputThread.cpp \
-    Menu/General/RemoteSetupMenu.cpp
+    Menu/General/RemoteSetupMenu.cpp \
+    Connectivity/LiveTracking.cpp \
+    Connectivity/ConnectivityManager.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -496,7 +498,9 @@ HEADERS += \
     Ui/Boxes/AvgTotalSinkBox.h \
     Ui/AltitudePlot.h \
     Threads/InputThread.h \
-    Menu/General/RemoteSetupMenu.h
+    Menu/General/RemoteSetupMenu.h \
+    Connectivity/LiveTracking.h \
+    Connectivity/ConnectivityManager.h
 
 FORMS += \
         mainui.ui \

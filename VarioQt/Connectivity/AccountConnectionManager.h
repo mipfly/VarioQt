@@ -30,11 +30,11 @@ public:
     explicit AccountConnectionManager(QObject *parent = 0);
     void connectAccount(int pin);
 
-    QString accountKey() const;
-    void setAccountKey(const QString &value);
+    static QString accountKey();
+    static void setAccountKey(const QString &value);
 
-    QString accountId() const;
-    void setAccountId(const QString &accountId);
+    static QString accountId();
+    static void setAccountId(const QString &accountId);
 
 signals:
     void pairFinished(bool success);
@@ -48,8 +48,8 @@ private:
     QNetworkAccessManager *mManager;
     QNetworkRequest mRequest;
 
-    QString mAccountKey;
-    QString mAccountId;
+    static QString mAccountKey;
+    static QString mAccountId;
 };
 
 #endif // ACCOUNTCONNECTIONMANAGER_H

@@ -12,10 +12,13 @@ public:
 
     bool flying() const;
 
+    int flightId() const;
+
 private:
     QTimer m1SecondTimer;
     bool mFlying = false;
     int mCount = 0;
+    int mFlightId = 0;
 
     const int mTakeoffLimit = 5;
     const int mLandLimit = 15;
