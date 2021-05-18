@@ -265,7 +265,11 @@ SOURCES += \
     Threads/InputThread.cpp \
     Menu/General/RemoteSetupMenu.cpp \
     Connectivity/LiveTracking.cpp \
-    Connectivity/ConnectivityManager.cpp
+    Connectivity/ConnectivityManager.cpp \
+    Avionics/AirSpeed.cpp \
+    Menu/Avionics/AirSpeedMenu.cpp \
+    DataSources/BluetoothSpeedInterface.cpp \
+    Ui/Boxes/TrueAirSpeedBox.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -500,7 +504,11 @@ HEADERS += \
     Threads/InputThread.h \
     Menu/General/RemoteSetupMenu.h \
     Connectivity/LiveTracking.h \
-    Connectivity/ConnectivityManager.h
+    Connectivity/ConnectivityManager.h \
+    Avionics/AirSpeed.h \
+    Menu/Avionics/AirSpeedMenu.h \
+    DataSources/BluetoothSpeedInterface.h \
+    Ui/Boxes/TrueAirSpeedBox.h
 
 FORMS += \
         mainui.ui \

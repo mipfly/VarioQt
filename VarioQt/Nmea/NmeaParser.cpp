@@ -111,8 +111,24 @@ void NmeaParser::processGVAR(QString msg)
         height = Height::fromMeters(tokens.at(2).toInt());
     }
 
+    if(tokens.length()>4)
+    {
+        float dinPressure = tokens.at(4).toFloat()/100;
+        emit varioDinamicPressureChanged(dinPressure);
+    }
+
     emit varioVerticalSpeedChanged(verticalSpeed);
     emit varioMslHeightChanged(height);
+}
+
+void NmeaParser::processSVAR(QString msg)
+{
+    QStringList tokens = msg.split(",");
+    if(tokens.length()>4)
+    {
+        float dinPressure = tokens.at(4).toFloat()/100;
+        emit varioDinamicPressureChanged(dinPressure);
+    }
 }
 
 void NmeaParser::processGGA(QString msg)
@@ -203,6 +219,11 @@ void NmeaParser::parseMessage(QString msg)
     if(msg.startsWith("$GVAR"))
     {
         processGVAR(msg);
+    }
+    if(msg.startsWith("$SVAR"))
+    {
+        processSVAR(msg);
+        qDebug()<<msg;
     }
     if(msg.startsWith("$GPRO"))
     {

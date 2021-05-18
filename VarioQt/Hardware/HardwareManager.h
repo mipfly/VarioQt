@@ -10,6 +10,7 @@
 #include "DataSources/LocalServer.h"
 #include "DataSources/RawWebReplay.h"
 #include "DataSources/BluetoothPrometeusInterface.h"
+#include "DataSources/BluetoothSpeedInterface.h"
 #include "DataSources/RawLogger.h"
 #include "Hardware/FanetPlusInterface.h"
 #include "Threads/InputThread.h"
@@ -25,6 +26,7 @@ private:
     SysGpio btn3;
     SysGpio btnPower;
     BluetoothPrometeusInterface *mPrometeusInterface;
+    BluetoothSpeedInterface *mSpeedInterface;
 
     void connectTakeoffSignals();
     void connectAirspaceThreadSignals();

@@ -9,6 +9,7 @@
 #include "UnitsUtils/Degree.h"
 #include "UnitsUtils/Distance.h"
 #include "UnitsUtils/Height.h"
+#include "Avionics/AirSpeed.h"
 
 class Aircraft : public QObject
 {
@@ -28,6 +29,7 @@ public:
     QTime landTime() const;
 
     Height takeoffHeight() const;
+    AirSpeed airSpeed;
 private:
     Coord mCoord;
     Coord mTakeoffCoord;
@@ -39,6 +41,7 @@ private:
     Height mTakeoffHeight;
     QTime mTakeoffTime;
     QTime mLandTime;
+
 signals:
     void coordChanged(Coord coord);
     void speedChanged(Speed speed);

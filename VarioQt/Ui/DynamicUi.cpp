@@ -477,6 +477,10 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     {
         el = new PilotNameBox(descriptor,mParent);
     }
+    if(type == "TrueAirSpeedBox" || type == "TAS")
+    {
+        el = new TrueAirSpeedBox(descriptor,mParent);
+    }
     if(type == "MapPlot")
     {
         el = new MapPlot(descriptor,mParent);

@@ -1,5 +1,7 @@
 #include "Aircraft.h"
 
+#include <QDebug>
+
 Aircraft::Aircraft(QObject *parent) : QObject(parent)
 {
 
@@ -87,7 +89,8 @@ Height Aircraft::takeoffHeight() const
 
 void Aircraft::setVerticalSpeed(const Speed &verticalSpeed)
 {
-    mVerticalSpeed = verticalSpeed;
+    //qDebug()<<"vhVar="<<airSpeed.getVhVar()<<"\tVspped="<<mVerticalSpeed.value() * 100;
+    mVerticalSpeed = verticalSpeed - Speed(airSpeed.vhVar()/100.0);
     emit verticalSpeedChanged(mVerticalSpeed);
     int cmps = static_cast<int>(mVerticalSpeed.value() * 100);
     emit cmpsChanged(cmps);

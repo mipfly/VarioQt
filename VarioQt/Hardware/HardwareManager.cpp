@@ -37,7 +37,8 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     btnPower.setLongPressTimeout(250,50);
 #endif
 
-    mPrometeusInterface = BluetoothPrometeusInterface::fab(parent);
+    //mPrometeusInterface = BluetoothPrometeusInterface::fab(parent);
+    mSpeedInterface = BluetoothSpeedInterface::fab(parent);
 
 
     //connect InputThread signals to HM signals===================================================
@@ -124,6 +125,12 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
                 &NmeaParserManager::instance().parser,
                 &NmeaParser::parseMessage);
 
+    if(mSpeedInterface != nullptr)
+        connect(mSpeedInterface,
+                &BluetoothSpeedInterface::dataReady,
+                &NmeaParserManager::instance().parser,
+                &NmeaParser::parseMessage);
+
     //connect parser signals=======================================================================
     connect(&NmeaParserManager::instance().parser,
             &NmeaParser::btFuelCountReceived,
@@ -144,6 +151,11 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &NmeaParser::btFuelConsumptionReceived,
             &PpgManager::instance().ppg,
             &Ppg::setFuelConsumption);
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::varioDinamicPressureChanged,
+            &AircraftManager::instance().aircraft.airSpeed,
+            &AirSpeed::dinamicPressureReceived);
 
     connect(&NmeaParserManager::instance().parser,
             &NmeaParser::fixSpeedReceived,
