@@ -269,7 +269,8 @@ SOURCES += \
     Avionics/AirSpeed.cpp \
     Menu/Avionics/AirSpeedMenu.cpp \
     DataSources/BluetoothSpeedInterface.cpp \
-    Ui/Boxes/TrueAirSpeedBox.cpp
+    Ui/Boxes/TrueAirSpeedBox.cpp \
+    Application/ObexProcessor.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -508,7 +509,8 @@ HEADERS += \
     Avionics/AirSpeed.h \
     Menu/Avionics/AirSpeedMenu.h \
     DataSources/BluetoothSpeedInterface.h \
-    Ui/Boxes/TrueAirSpeedBox.h
+    Ui/Boxes/TrueAirSpeedBox.h \
+    Application/ObexProcessor.h
 
 FORMS += \
         mainui.ui \

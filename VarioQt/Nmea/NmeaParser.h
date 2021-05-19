@@ -16,6 +16,8 @@ public:
     explicit NmeaParser(QObject *parent = nullptr);
 
 private:
+    bool mFixValid = false;
+
     void processRMC(QString msg);
     void processGVAR(QString msg);
     void processSVAR(QString msg);

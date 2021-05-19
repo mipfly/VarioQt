@@ -55,7 +55,7 @@ const QString TaskImportMenu::captionForIndex(int index) const
 {
     switch(index) {
     case TaskImportMenuBack:
-        return QString(tr("BACK"));
+        return QString(tr("Back"));
     }
     if(index>TaskImportMenuBack)
     {

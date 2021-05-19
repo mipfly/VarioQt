@@ -39,6 +39,8 @@ mainui::mainui(QWidget *parent) :
 
     connect(&mDynamicUi,SIGNAL(showNavMenu(BasicUiElement*)),this,SLOT(showNavMenu(BasicUiElement*)));
     connect(&mDynamicUi,SIGNAL(showFAIMenu(BasicUiElement*)),this,SLOT(showFAIMenu(BasicUiElement*)));
+
+    connect(&ApplicationManager::instance().obexProcessor,&ObexProcessor::fileReceivedMsg,this,&mainui::displayInfo);
 }
 
 mainui::~mainui()
@@ -130,6 +132,11 @@ void mainui::gpioDown(int btn)
 void mainui::displayMessage(QString caption, QString message)
 {
     Warning::showWarning(caption,message);
+}
+
+void mainui::displayInfo(QString file)
+{
+    Warning::showWarningSound(tr("INFO"),file,5);
 }
 
 void mainui::updateAvailableProcess()

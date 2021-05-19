@@ -41,6 +41,8 @@ void ApplicationManager::init()
     QThread::sleep(2);
     system("systemctl start bluetooth");
 
+    system("systemctl start obexpush.service");
+
     system("hwclock --hctosys --localtime");
 #endif
     qDebug()<<"Loading fonts";

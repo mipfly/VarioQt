@@ -19,30 +19,15 @@ void NmeaParser::processRMC(QString msg)
 {
     emit fixDataGood();
     QStringList tokens = msg.split(",");
-    Coord fixCoord;
     Speed fixSpeed;
     Angle fixCourse;
 
-    bool fixValid = false;
     bool courseGood = false;
 
-    if(tokens.at(1)!="")
-    {
-        QTime snapTime = QTime::fromString(tokens.at(1),"HHmmss.z");
-        fixCoord.setSnaptime(snapTime);
-    }
     if(tokens.at(2)!="")
     {
-        if(tokens.at(2)=="A")fixValid = true;
+        if(tokens.at(2)=="A")mFixValid = true;
         else return;
-    }
-    if(tokens.at(3)!="")
-    {
-        fixCoord.setLat(Latitude::fromNmeaString(tokens.at(3),tokens.at(4)));
-    }
-    if(tokens.at(5)!="")
-    {
-        fixCoord.setLon(Longitude::fromNmeaString(tokens.at(5),tokens.at(6)));
     }
     if(tokens.at(7)!="")
     {
@@ -66,9 +51,8 @@ void NmeaParser::processRMC(QString msg)
         emit fixDateTimeStrReceived(tokens.at(9),tokens.at(1));
     }
 
-    if(fixValid)
+    if(mFixValid)
     {
-        emit fixCoordonateReceived(fixCoord);
         emit fixSpeedReceived(fixSpeed);
         emit fixSignalGood(true);
         if(courseGood)
@@ -133,13 +117,30 @@ void NmeaParser::processSVAR(QString msg)
 
 void NmeaParser::processGGA(QString msg)
 {
+    if(!mFixValid)return;
     QStringList tokens = msg.split(",");
+    Coord fixCoord;
     Height height;
     float hdop;
+
+    if(tokens.at(1)!="")
+    {
+        QTime snapTime = QTime::fromString(tokens.at(1),"HHmmss.z");
+        fixCoord.setSnaptime(snapTime);
+    }
+    if(tokens.at(2)!="")
+    {
+        fixCoord.setLat(Latitude::fromNmeaString(tokens.at(2),tokens.at(3)));
+    }
+    if(tokens.at(4)!="")
+    {
+        fixCoord.setLon(Longitude::fromNmeaString(tokens.at(4),tokens.at(5)));
+    }
     if(tokens.at(9)!="")
     {
         float heightMeters = tokens.at(9).toFloat();
         height = Height::fromMeters(heightMeters);
+        fixCoord.setGpsHeight(height.toMeters());
     }
     if(tokens.at(8)!="")
     {
@@ -147,6 +148,7 @@ void NmeaParser::processGGA(QString msg)
         emit fixHdopReceived(hdop);
     }
 
+    emit fixCoordonateReceived(fixCoord);
     emit fixHeightReceived(height);
 }
 
