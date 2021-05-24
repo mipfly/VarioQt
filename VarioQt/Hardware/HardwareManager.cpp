@@ -246,6 +246,12 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &SoundManager::setCmps
             );
 
+    connect(&AircraftManager::instance().aircraft.airSpeed,
+            &AirSpeed::tasReceived,
+            &SoundManager::instance(),
+            &SoundManager::setTas
+            );
+
     connect(&AircraftManager::instance().takeoffDetect,
             &TakeoffDetect::takeoff,
             &SoundManager::instance(),
@@ -256,7 +262,7 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &SoundManager::instance(),
             &SoundManager::land);
 
-    //connect aircraft signals to sound engine=====================================================
+    //connect aircraft signals to termaling engine=====================================================
     connect(&AircraftManager::instance().aircraft,
             &Aircraft::courseChanged,
             &TermalingDetectorManager::instance(),

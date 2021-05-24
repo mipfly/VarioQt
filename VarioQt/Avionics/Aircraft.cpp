@@ -89,7 +89,7 @@ Height Aircraft::takeoffHeight() const
 
 void Aircraft::setVerticalSpeed(const Speed &verticalSpeed)
 {
-    //qDebug()<<"vhVar="<<airSpeed.getVhVar()<<"\tVspped="<<mVerticalSpeed.value() * 100;
+    //qDebug()<<"vhVar="<<airSpeed.vhVar()<<"\tVspped="<<mVerticalSpeed.value() * 100;
     mVerticalSpeed = verticalSpeed - Speed(airSpeed.vhVar()/100.0);
     emit verticalSpeedChanged(mVerticalSpeed);
     int cmps = static_cast<int>(mVerticalSpeed.value() * 100);

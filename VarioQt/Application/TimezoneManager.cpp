@@ -191,6 +191,8 @@ void TimezoneManager::setTiemzone()
 void TimezoneManager::setSystemTimezone(QString tzName)
 {
     QProcess process;
-    process.start("timedatectl set-timezone "+tzName);
+    QStringList arguments;
+    arguments << "set-timezone"<<tzName;
+    process.start("timedatectl",arguments);
     process.waitForFinished(-1); // will wait forever until finished
 }

@@ -77,6 +77,7 @@ void AirSpeed::dinamicPressureReceived(float mBar)
         float VVariance = mTasAvgMps - mTasAvgOld;
         mTasAvgOld = mTasAvgMps;
         mVhVar = -mTasAvgMps/9.81 * VVariance * 10 * 100;
-        mTas = TAS;
+        mTas = Speed(mTasAvgMps);
+        emit tasReceived(mTasAvgMps*3.6);
     }
 }

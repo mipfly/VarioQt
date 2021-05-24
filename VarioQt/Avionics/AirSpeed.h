@@ -37,6 +37,7 @@ private:
 
     int mVhVar = 0;
 signals:
+    void tasReceived(float tasKmh);
 
 public slots:
     void dinamicPressureReceived(float mBar);

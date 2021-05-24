@@ -9,7 +9,7 @@
 TrueAirSpeedBox::TrueAirSpeedBox(UiElementDescriptor uiDescriptor,QWidget *parent = nullptr) : BasicSpeedBox(uiDescriptor,parent)
 {
     connect(&mRefreshTimer,&QTimer::timeout,this,&TrueAirSpeedBox::refreshTimerTick);
-    mRefreshTimer.start(500);
+    mRefreshTimer.start(200);
     refreshTimerTick();
 }
 

@@ -31,5 +31,6 @@
 #include "Ui/Boxes/AvgTotalClimbBox.h"
 #include "Ui/Boxes/AvgTotalSinkBox.h"
 #include "Ui/Boxes/TrueAirSpeedBox.h"
+#include "Ui/Boxes/HeadWindBox.h"
 
 #endif // BOXES_H
