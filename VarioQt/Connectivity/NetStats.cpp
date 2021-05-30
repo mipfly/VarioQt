@@ -84,6 +84,7 @@ void NetStats::internetExistsFinished()
         if(mStats != NetStats::BNEPConnected)
         {
             mStats = NetStats::BNEPConnected;
+            NetUtils::forceNtpUpdate();
             emit statusChanged(NetStats::BNEPConnected);
         }
     }

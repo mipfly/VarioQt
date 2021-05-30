@@ -16,8 +16,11 @@ public:
     explicit NmeaParser(QObject *parent = nullptr);
 
 private:
+    bool mFixValid = false;
+
     void processRMC(QString msg);
     void processGVAR(QString msg);
+    void processSVAR(QString msg);
     void processGGA(QString msg);
     void processGPRO(QString msg);
 
@@ -50,6 +53,8 @@ signals:
     void fixSignalGood(bool fixGood);
 
     void fixHdopReceived(float hdop);
+
+    void varioDinamicPressureChanged(float mBar);
 
 public slots:
     void parseMessage(QString msg);

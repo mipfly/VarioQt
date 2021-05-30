@@ -1,5 +1,7 @@
 #include "Aircraft.h"
 
+#include <QDebug>
+
 Aircraft::Aircraft(QObject *parent) : QObject(parent)
 {
 
@@ -46,6 +48,7 @@ Height Aircraft::gpsHeight() const
 void Aircraft::setGpsHeight(const Height &gpsHeight)
 {
     mGpsHeight = gpsHeight;
+    if(mMaxGpsHeight > mGpsHeight)mMaxGpsHeight = mGpsHeight;
     emit gpsHeightChanged(mGpsHeight);
 }
 
@@ -85,9 +88,15 @@ Height Aircraft::takeoffHeight() const
     return mTakeoffHeight;
 }
 
+Height Aircraft::maxGpsHeight() const
+{
+    return mMaxGpsHeight;
+}
+
 void Aircraft::setVerticalSpeed(const Speed &verticalSpeed)
 {
-    mVerticalSpeed = verticalSpeed;
+    //qDebug()<<"vhVar="<<airSpeed.vhVar()<<"\tVspped="<<mVerticalSpeed.value() * 100;
+    mVerticalSpeed = verticalSpeed - Speed(airSpeed.vhVar()/100.0);
     emit verticalSpeedChanged(mVerticalSpeed);
     int cmps = static_cast<int>(mVerticalSpeed.value() * 100);
     emit cmpsChanged(cmps);
@@ -95,6 +104,7 @@ void Aircraft::setVerticalSpeed(const Speed &verticalSpeed)
 
 void Aircraft::doTakeoff()
 {
+    mMaxGpsHeight = Height(0);
     mTakeoffCoord = mCoord;
     mTakeoffTime = QTime::currentTime();
     mTakeoffHeight = mGpsHeight;

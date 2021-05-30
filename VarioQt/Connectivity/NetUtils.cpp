@@ -62,6 +62,11 @@ void NetUtils::wgetNamed(QString url, QString path)
     system(qPrintable(cmd));
 }
 
+void NetUtils::forceNtpUpdate()
+{
+    system("sntp -Ss -M 128 0.de.pool.ntp.org");
+}
+
 void NetUtils::wget(QString url, QString path)
 {
     QString cmd = "wget ";

@@ -48,6 +48,7 @@ void SoundManager::land()
 void SoundManager::setTas(float tasKmh)
 {
     float kmhDiff = tasKmh - 40;
+    if(kmhDiff<0)kmhDiff = 0;
     mSoundMixer.setVolume(mVolumePercentage + kmhDiff * mTasCompensation);
 }
 

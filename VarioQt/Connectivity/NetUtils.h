@@ -30,6 +30,7 @@ public:
     static void wget(QString url, QString path);
     static int uploadFile(QString url, QString path, QString usrId, QString usrKey, bool fwToXcContest);
     static void wgetNamed(QString url, QString path);
+    static void forceNtpUpdate();
 
 #ifdef __ARMEL__
     static const QString host;

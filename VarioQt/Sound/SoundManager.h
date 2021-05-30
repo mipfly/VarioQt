@@ -7,6 +7,7 @@
 #include "VarioSound.h"
 #include "SoundMixer.h"
 
+
 class SoundManager : public QObject
 {
     Q_OBJECT
