@@ -9,6 +9,7 @@
 #include "Connectivity/ConnectivityManager.h"
 #include "Sound/SoundManager.h"
 #include "NavigationWaypoint/TaskManager.h"
+#include "Avionics/FlightLogManager.h"
 
 int main(int argc, char *argv[])
 {
@@ -23,6 +24,7 @@ int main(int argc, char *argv[])
     NetStatsManager::instance();
     TaskManager::instance();
     ConnectivityManager::instance();
+    FlightLogManager::instance();
 
     mainui w;
     a.installEventFilter(&w);

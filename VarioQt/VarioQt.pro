@@ -265,7 +265,12 @@ SOURCES += \
     Threads/InputThread.cpp \
     Menu/General/RemoteSetupMenu.cpp \
     Connectivity/LiveTracking.cpp \
-    Connectivity/ConnectivityManager.cpp
+    Connectivity/ConnectivityManager.cpp \
+    Avionics/FlightLog.cpp \
+    Avionics/FlightLogManager.cpp \
+    Utils/FlightSummary.cpp \
+    Utils/FlightSummaryLog.cpp \
+    Utils/FlightTurnPoint.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -500,7 +505,12 @@ HEADERS += \
     Threads/InputThread.h \
     Menu/General/RemoteSetupMenu.h \
     Connectivity/LiveTracking.h \
-    Connectivity/ConnectivityManager.h
+    Connectivity/ConnectivityManager.h \
+    Avionics/FlightLog.h \
+    Avionics/FlightLogManager.h \
+    Utils/FlightSummary.h \
+    Utils/FlightSummaryLog.h \
+    Utils/FlightTurnPoint.h
 
 FORMS += \
         mainui.ui \
