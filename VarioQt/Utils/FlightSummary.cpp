@@ -226,6 +226,7 @@ int FlightSummary::getMaxAltitudeGain()
 void FlightSummary::setMaxAltitudeGain(const int &value)
 {
     maxAltitudeGain = value;
+    if (maxAltitudeGain < 0) { maxAltitudeGain = 0;}
     jsonFlightSummary["maxAltitudeGain"] = maxAltitudeGain;
 }
 

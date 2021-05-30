@@ -266,11 +266,16 @@ SOURCES += \
     Menu/General/RemoteSetupMenu.cpp \
     Connectivity/LiveTracking.cpp \
     Connectivity/ConnectivityManager.cpp \
+    Avionics/AirSpeed.cpp \
+    Menu/Avionics/AirSpeedMenu.cpp \
+    DataSources/BluetoothSpeedInterface.cpp \
+    Ui/Boxes/TrueAirSpeedBox.cpp \
+    Application/ObexProcessor.cpp \
+    Ui/Boxes/HeadWindBox.cpp \
     Avionics/FlightLog.cpp \
     Avionics/FlightLogManager.cpp \
     Utils/FlightSummary.cpp \
-    Utils/FlightSummaryLog.cpp \
-    Utils/FlightTurnPoint.cpp
+    Utils/FlightSummaryLog.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -506,11 +511,16 @@ HEADERS += \
     Menu/General/RemoteSetupMenu.h \
     Connectivity/LiveTracking.h \
     Connectivity/ConnectivityManager.h \
+    Avionics/AirSpeed.h \
+    Menu/Avionics/AirSpeedMenu.h \
+    DataSources/BluetoothSpeedInterface.h \
+    Ui/Boxes/TrueAirSpeedBox.h \
+    Application/ObexProcessor.h \
+    Ui/Boxes/HeadWindBox.h \
     Avionics/FlightLog.h \
     Avionics/FlightLogManager.h \
     Utils/FlightSummary.h \
-    Utils/FlightSummaryLog.h \
-    Utils/FlightTurnPoint.h
+    Utils/FlightSummaryLog.h
 
 FORMS += \
         mainui.ui \

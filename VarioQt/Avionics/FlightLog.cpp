@@ -49,6 +49,7 @@ void FlightLog::startLogging() {
     flightsummary.setStartAltitude(AircraftManager::instance().aircraft.gpsHeight().toMeters());
     //startCoord = gpsParser.coord();
     flightsummarylog.newflightsummarylog(&flightsummary);
+    writeSummaryLog();
 
 }
 
@@ -59,7 +60,13 @@ void FlightLog::stopLogging() {
     //flightsummary.setLandingLat(gpsParser.getLatitudeE7());
     //flightsummary.setLandingLon(gpsParser.getLongitudeE7());
     flightsummary.setLandingAltitude(AircraftManager::instance().aircraft.gpsHeight().toMeters());
-    flightsummary.setMaxAltitudeGain( - flightsummary.getStartAltitude());
+
+    flightsummary.setMaxAltitudeGain( AircraftManager::instance().aircraft.maxGpsHeight().toMeters() - AircraftManager::instance().aircraft.takeoffHeight().toMeters());
+    flightsummary.setMaxAltitude(AircraftManager::instance().aircraft.maxGpsHeight().toMeters());
+    flightsummary.setMaxClimb( VarioAverageManager::instance().averageMax().toKilometersPerHour()*27.778);
+    flightsummary.setMaxSink(VarioAverageManager::instance().averageMin().toKilometersPerHour()*27.778);
+
+
     //flightsummary.setDistance( (double) startCoord.distanceKm(gpsParser.coord())*1000);
     writeSummaryLog();
 
