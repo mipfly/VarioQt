@@ -48,6 +48,7 @@ Height Aircraft::gpsHeight() const
 void Aircraft::setGpsHeight(const Height &gpsHeight)
 {
     mGpsHeight = gpsHeight;
+    if(mMaxGpsHeight > mGpsHeight)mMaxGpsHeight = mGpsHeight;
     emit gpsHeightChanged(mGpsHeight);
 }
 
@@ -87,6 +88,11 @@ Height Aircraft::takeoffHeight() const
     return mTakeoffHeight;
 }
 
+Height Aircraft::maxGpsHeight() const
+{
+    return mMaxGpsHeight;
+}
+
 void Aircraft::setVerticalSpeed(const Speed &verticalSpeed)
 {
     //qDebug()<<"vhVar="<<airSpeed.vhVar()<<"\tVspped="<<mVerticalSpeed.value() * 100;
@@ -98,6 +104,7 @@ void Aircraft::setVerticalSpeed(const Speed &verticalSpeed)
 
 void Aircraft::doTakeoff()
 {
+    mMaxGpsHeight = Height(0);
     mTakeoffCoord = mCoord;
     mTakeoffTime = QTime::currentTime();
     mTakeoffHeight = mGpsHeight;

@@ -30,6 +30,8 @@ public:
 
     Height takeoffHeight() const;
     AirSpeed airSpeed;
+    Height maxGpsHeight() const;
+
 private:
     Coord mCoord;
     Coord mTakeoffCoord;
@@ -37,6 +39,7 @@ private:
     Speed mVerticalSpeed;
     Angle mCourse;
     Height mGpsHeight;
+    Height mMaxGpsHeight;
     Height mMslHeight;
     Height mTakeoffHeight;
     QTime mTakeoffTime;
