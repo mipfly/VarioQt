@@ -26,6 +26,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Nmea/NmeaUtil.h"
 
 #include "Application/VarioQSettings.h"
+#include "Avionics/AircraftManager.h"
 
 static const QLatin1String serviceUuid("e8e10f95-1a70-4b27-9ccf-02010264e9c8");
 
@@ -219,7 +220,7 @@ void BTServer::setVspeed(Speed vSpeed)
             msg+="\r\n";
             sendMessage(msg);
 
-            msg = "$LXWP0,N,"+QString::number(iaskmh.toKilometersPerHour())+","+ QString::number(baroHeight.toMeters()) +",,,,,,"+QString::number((float)vSpeed.value(),'f',2)+",,,,";
+            msg = "$LXWP0,N,"+QString::number(AircraftManager::instance().aircraft.airSpeed.tas().toKilometersPerHour())+","+ QString::number(baroHeight.toMeters()) +",,,,,,"+QString::number((float)vSpeed.value(),'f',2)+",,,,";
             msg = NmeaUtil::addChecksum(msg);
             msg+="\r\n";
             sendMessage(msg);
