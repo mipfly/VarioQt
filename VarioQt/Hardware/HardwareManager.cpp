@@ -38,7 +38,7 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
 #endif
 
     //mPrometeusInterface = BluetoothPrometeusInterface::fab(parent);
-    mSpeedInterface = BluetoothSpeedInterface::fab(parent);
+    //mSpeedInterface = BluetoothSpeedInterface::fab(parent);
 
 
     //connect InputThread signals to HM signals===================================================
