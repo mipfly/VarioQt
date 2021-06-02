@@ -7,11 +7,11 @@ BasicSpeedBox::BasicSpeedBox(UiElementDescriptor uiDescriptor, QWidget *parent) 
 
 void BasicSpeedBox::setSpeed(Speed speed)
 {
-    if(mUiElementDescriptor.baseUnit == "knots")
+    if(mUiElementDescriptor.unit == "knots")
     {
         setValue(QString::number(speed.toKnots(),'f',0));
     }
-    else if(mUiElementDescriptor.baseUnit == "mi/h")
+    else if(mUiElementDescriptor.unit == "mi/h")
     {
         setValue(QString::number(speed.toMilesPerHour(),'f',0));
     }

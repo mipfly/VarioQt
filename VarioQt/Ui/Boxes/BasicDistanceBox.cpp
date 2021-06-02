@@ -12,7 +12,7 @@ void BasicDistanceBox::setDistance(Distance dist)
         setValue("---");
         return;
     }
-    if(mUiElementDescriptor.baseUnit == "mi")
+    if(mUiElementDescriptor.unit == "mi")
     {
         QString value;
         float distanceMi = dist.toMiles();

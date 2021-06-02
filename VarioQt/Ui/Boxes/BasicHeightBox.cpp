@@ -6,7 +6,7 @@ BasicHeightBox::BasicHeightBox(UiElementDescriptor uiDescriptor, QWidget *parent
 }
 void BasicHeightBox::setHeight(Height height)
 {
-    if(mUiElementDescriptor.baseUnit == "ft")
+    if(mUiElementDescriptor.unit == "ft")
     {
         setValue(QString::number(height.toFeets(),'f',0));
     }
