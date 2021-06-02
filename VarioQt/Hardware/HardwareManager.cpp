@@ -70,6 +70,10 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &SysGpio::gpioLongPressed,
             this,
             &HardwareManager::gpioLongPressed,Qt::QueuedConnection);
+    connect(&btn1,
+            &SysGpio::gpioRepeatPressed,
+            this,
+            &HardwareManager::gpioRepeatedPressed,Qt::QueuedConnection);
 
     connect(&btn2,
             &SysGpio::gpioPressed,
@@ -79,6 +83,10 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &SysGpio::gpioLongPressed,
             this,
             &HardwareManager::gpioLongPressed,Qt::QueuedConnection);
+    connect(&btn2,
+            &SysGpio::gpioRepeatPressed,
+            this,
+            &HardwareManager::gpioRepeatedPressed,Qt::QueuedConnection);
 
     connect(&btn3,
             &SysGpio::gpioPressed,

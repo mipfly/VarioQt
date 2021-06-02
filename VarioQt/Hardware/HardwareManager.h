@@ -62,6 +62,7 @@ signals:
     void gpioPressed(int button);
     void gpioLongPressed(int button);
     void gpioDown(int button);
+    void gpioRepeatedPressed(int button);
 
 private slots:
     void doTakeoff();
