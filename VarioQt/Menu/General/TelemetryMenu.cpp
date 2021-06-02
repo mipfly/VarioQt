@@ -11,12 +11,24 @@ TelemetryMenu::TelemetryMenu(MenuListModel *parentMenu, QObject *parent) : MenuL
 int TelemetryMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 3;
+    return 7;
 }
 
 const QString TelemetryMenu::captionForIndex(int index) const
 {
     switch (index) {
+    case GpsEnabled:
+        return (BtServerManager::instance().btServer->getGpsEnabled()) ?
+                    QString(tr("GPS Enabled - On")) : QString(tr("GPS Enabled - Off"));
+    case PovEnabled:
+        return (BtServerManager::instance().btServer->getPovEnabled()) ?
+                    QString(tr("POV Enabled - On")) : QString(tr("POV Enabled - Off"));
+    case Lxwp0Enabled:
+        return (BtServerManager::instance().btServer->getLxwp0Enabled()) ?
+                    QString(tr("Lxwp0 Enabled - On")) : QString(tr("Lxwp0 Enabled - Off"));
+    case Lk8exEnabled:
+        return (BtServerManager::instance().btServer->getLk8ex1Enabled()) ?
+                    QString(tr("Lk8ex Enabled - On")) : QString(tr("Lk8ex Enabled - Off"));
     case GpsPostscale:
     {
         if(BtServerManager::instance().btServer == nullptr)
@@ -63,6 +75,26 @@ void TelemetryMenu::before(MenuDialog &menuDialog)
 void TelemetryMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
     Q_UNUSED ( menuDialog )
+    if(index == GpsEnabled)
+    {
+        BtServerManager::instance().btServer->setGpsEnabled(
+                    !BtServerManager::instance().btServer->getGpsEnabled());
+    }
+    if(index == PovEnabled)
+    {
+        BtServerManager::instance().btServer->setPovEnabled(
+                    !BtServerManager::instance().btServer->getPovEnabled());
+    }
+    if(index == Lxwp0Enabled)
+    {
+        BtServerManager::instance().btServer->setLxwp0Enabled(
+                    !BtServerManager::instance().btServer->getLxwp0Enabled());
+    }
+    if(index == Lk8exEnabled)
+    {
+        BtServerManager::instance().btServer->setLk8ex1Enabled(
+                    !BtServerManager::instance().btServer->getLk8ex1Enabled());
+    }
     if(index == GpsPostscale)
     {
         if(BtServerManager::instance().btServer != nullptr)
@@ -95,6 +127,7 @@ void TelemetryMenu::execAtIndex(int index, MenuDialog &menuDialog)
             delete ni;
         }
     }
+    emit dataChanged(QModelIndex(),QModelIndex());
 }
 
 MenuListModel *TelemetryMenu::modelForIndex(int index)

@@ -53,6 +53,18 @@ public:
     int getGpsPostscale() const;
 
     void sendDebugMessage(const QString &message);
+    bool getPovEnabled() const;
+    void setPovEnabled(bool povEnabled);
+
+    bool getLk8ex1Enabled() const;
+    void setLk8ex1Enabled(bool lk8ex1Enabled);
+
+    bool getLxwp0Enabled() const;
+    void setLxwp0Enabled(bool lxwp0Enabled);
+
+    bool getGpsEnabled() const;
+    void setGpsEnabled(bool gpsEnabled);
+
 public slots:
     void sendMessage(const QString &message);
 
@@ -82,6 +94,11 @@ private:
     int varioPostscale = 1;
     int gpsPostscale = 1;
     bool mTelemetryEnabled = false;
+
+    bool mPovEnabled;
+    bool mLk8ex1Enabled;
+    bool mLxwp0Enabled;
+    bool mGpsEnabled;
 
     int varioPostscaleCounter=0;
     int gnrmcPostscalerCounter = 0;

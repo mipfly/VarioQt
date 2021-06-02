@@ -36,6 +36,11 @@ BTServer::BTServer(QObject *parent)
     VarioQSettings settings;
     varioPostscale = settings.value("BtServer/VarioPostscale",1).toInt();
     gpsPostscale = settings.value("BtServer/GpsPostscale",1).toInt();
+
+    mGpsEnabled = settings.value("BTServer/GpsEnabled",true).toBool();
+    mPovEnabled = settings.value("BTServer/POVEnabled",true).toBool();
+    mLk8ex1Enabled = settings.value("BTServer/LK8EX1Enabled",true).toBool();
+    mLxwp0Enabled = settings.value("BTServer/LXWP0Enabled",true).toBool();
     assesTelemetry();
 }
 
@@ -141,7 +146,7 @@ void BTServer::GPSNMEAReceived(QString msg)
 {
     if(clientSockets.count()>0)
     {
-        if(gpsPostscale != 0)
+        if(gpsPostscale != 0 && mGpsEnabled)
         {
             if(msg.startsWith("$GNRMC") && ++gnrmcPostscalerCounter>=gpsPostscale)
             {
@@ -160,6 +165,54 @@ void BTServer::GPSNMEAReceived(QString msg)
 double BTServer::getSeaLevel(double pressure, double altitude) {
     return ((double) pressure
             / pow(1.0f - ((double) altitude / 44330.0f), 5.255f));
+}
+
+bool BTServer::getGpsEnabled() const
+{
+    return mGpsEnabled;
+}
+
+void BTServer::setGpsEnabled(bool gpsEnabled)
+{
+    mGpsEnabled = gpsEnabled;
+    VarioQSettings settings;
+    settings.setValue("BTServer/GpsEnabled",gpsEnabled);
+}
+
+bool BTServer::getLxwp0Enabled() const
+{
+    return mLxwp0Enabled;
+}
+
+void BTServer::setLxwp0Enabled(bool lxwp0Enabled)
+{
+    mLxwp0Enabled = lxwp0Enabled;
+    VarioQSettings settings;
+    settings.setValue("BTServer/LXWP0Enabled",lxwp0Enabled);
+}
+
+bool BTServer::getLk8ex1Enabled() const
+{
+    return mLk8ex1Enabled;
+}
+
+void BTServer::setLk8ex1Enabled(bool lk8ex1Enabled)
+{
+    mLk8ex1Enabled = lk8ex1Enabled;
+    VarioQSettings settings;
+    settings.setValue("BTServer/LK8EX1Enabled",lk8ex1Enabled);
+}
+
+bool BTServer::getPovEnabled() const
+{
+    return mPovEnabled;
+}
+
+void BTServer::setPovEnabled(bool povEnabled)
+{
+    mPovEnabled = povEnabled;
+    VarioQSettings settings;
+    settings.setValue("BTServer/POVEnabled",povEnabled);
 }
 
 void BTServer::assesTelemetry()
@@ -203,27 +256,38 @@ void BTServer::setVspeed(Speed vSpeed)
             varioPostscaleCounter = 0;
 
             //$POV,E,2.15
-            QString msg = "$POV,E,";
-            msg+=QString::number((float)vSpeed.value());
+            QString msg;
 
-            double pressure = getSeaLevel(1013.25,0-baroHeight.toMeters());
-            msg+=",P,"+QString::number(pressure);
+            if(mPovEnabled)
+            {
+                msg = "$POV,E,";
+                msg+=QString::number((float)vSpeed.value());
+                double pressure = getSeaLevel(1013.25,0-baroHeight.toMeters());
+                msg+=",P,"+QString::number(pressure);
+                msg = NmeaUtil::addChecksum(msg);
+                msg+="\r\n";
+                sendMessage(msg);
+            }
 
-            msg = NmeaUtil::addChecksum(msg);
-            msg+="\r\n";
+            if(mLk8ex1Enabled)
+            {
+                double pressure = getSeaLevel(1013.25,0-baroHeight.toMeters());
+                msg = "$LK8EX1,"+QString::number(pressure*100)+",";
+                msg+=QString::number(baroHeight.toMeters())+","+QString::number(vSpeed.value() * 100)+
+                        ",99,999,";
+                msg = NmeaUtil::addChecksum(msg);
+                msg+="\r\n";
+                sendMessage(msg);
+            }
 
-            sendMessage(msg);
-
-            msg = "$LK8EX1,"+QString::number(pressure*100)+",";
-            msg+=QString::number(baroHeight.toMeters())+","+QString::number(vSpeed.toKilometersPerHour())+",99,999,";
-            msg = NmeaUtil::addChecksum(msg);
-            msg+="\r\n";
-            sendMessage(msg);
-
-            msg = "$LXWP0,N,"+QString::number(AircraftManager::instance().aircraft.airSpeed.tas().toKilometersPerHour())+","+ QString::number(baroHeight.toMeters()) +",,,,,,"+QString::number((float)vSpeed.value(),'f',2)+",,,,";
-            msg = NmeaUtil::addChecksum(msg);
-            msg+="\r\n";
-            sendMessage(msg);
+            if(mLxwp0Enabled)
+            {
+                QString mps = QString::number(vSpeed.value(),'f',2);
+                msg = "$LXWP0,N,"+QString::number(AircraftManager::instance().aircraft.airSpeed.tas().toKilometersPerHour())+","+ QString::number(baroHeight.toMeters()) +","+mps+","+mps+","+mps+","+mps+","+mps+","+mps+",,,,";
+                msg = NmeaUtil::addChecksum(msg);
+                msg+="\r\n";
+                sendMessage(msg);
+            }
         }
     }
 }
