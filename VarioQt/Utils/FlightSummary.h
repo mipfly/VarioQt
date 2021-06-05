@@ -25,11 +25,35 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QTime>
 #include "FlightTurnPoint.h"
 
+#define FLTURNPOINTS "Turnpoints"
+#define FLPILOT "Pilot"
+#define FLGLIDERTYPE "GliderType"
+#define FLGLIDERID "GliderId"
+#define FLCOMPETITIONID "CompetitionId"
+#define FLCOMPETITIONCLASS "CompetitionClass"
+#define FLMAXCLIMB "MaxCLimb"
+#define FLMAXSINK "MaxSink"
+#define FLMAXALTITUDE "MaxAltitude"
+#define FLMAXALTITUDEGAIN "MaxAltitudeGain"
+#define FLDISTANCE "Distance"
+#define FLSTARTTIME "StartTime"
+#define FLSTARTLOCATION "StartLocation"
+#define FLSTARTALTITUDE "StartAltitude"
+#define FLSTARTLON "StartLon"
+#define FLSTARTLAT "StartLat"
+#define FLLANDINGTIME "LandingTime"
+#define FLLANDINGLOCATION "LandingLocation"
+#define FLLANDINGALTITUDE "LandingAltitude"
+#define FLLANDINGLON "LandingLon"
+#define FLLANDINGLAT "LandingLat"
+
+
 class FlightSummary
 {
 
 
 public:
+
     int lognumber;
     std::string filename;
     FlightSummary();
@@ -75,11 +99,11 @@ public:
     int getStartAltitude();
     void setStartAltitude(const int &value);
 
-    int getStartLon();
-    void setStartLon(int value);
+    double getStartLon();
+    void setStartLon(const double value);
 
-    long getStartLat();
-    void setStartLat(long value);
+    double getStartLat();
+    void setStartLat(const double value);
 
     QString getLandingTime();
     void setLandingTime(const QString &value);
@@ -90,11 +114,11 @@ public:
     int getLandingAltitude();
     void setLandingAltitude(const int &value);
 
-    int getLandingLon();
-    void setLandingLon(int value);
+    double getLandingLon();
+    void setLandingLon(const double value);
 
-    int getLandingLat();
-    void setLandingLat(int value);
+    double getLandingLat();
+    void setLandingLat(const double value);
 
 
     std::string getJsonFlightSummaryString();
@@ -125,14 +149,14 @@ private:
     QString startTime;
     QString startLocation;
     int startAltitude;
-    int startLon;
-    int startLat;
+    double startLon;
+    double startLat;
 
     QString landingTime;
     QString landingLocation;
     int landingAltitude;
-    int landingLon;
-    int landingLat;
+    double landingLon;
+    double landingLat;
 
     QTime flightDuraton;
 

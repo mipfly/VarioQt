@@ -31,19 +31,12 @@ public:
   void addFlightLogTurnpoint(int tpIndex);
 
 private:
- //   const NmeaParser &gpsParser;
- //   const NmeaParser &varioParser;
 
-    void setTempSummaryLog();
-    void updateSummaryLog();
     void writeSummaryLog();
-
     bool isLogging;
 
-//    VarioCompute *vComp;
     QDateTime qdatetime;
     QDateTime logTime;
-//    Coord startCoord;
 
     void doLog();
     int counter=0;

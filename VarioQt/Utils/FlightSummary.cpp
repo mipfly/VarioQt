@@ -84,7 +84,7 @@ void FlightSummary::addTurnpoint(FlightTurnPoint *t_turnpoint)
 {
 
      tpArray.append(t_turnpoint->jsonFlightTurnPoint);
-     jsonFlightSummary["Turnpoints"] = tpArray;
+     jsonFlightSummary[FLTURNPOINTS] = tpArray;
 
 }
 
@@ -92,8 +92,8 @@ void FlightSummary::addTurnpoint(FlightTurnPoint *t_turnpoint)
 QString FlightSummary::getPilot()
 {
     pilot ="";
-    if (jsonFlightSummary.contains("pilot") && jsonFlightSummary["pilot"].isString()) {
-        pilot = jsonFlightSummary["pilot"].toString();
+    if (jsonFlightSummary.contains(FLPILOT) && jsonFlightSummary[FLPILOT].isString()) {
+        pilot = jsonFlightSummary[FLPILOT].toString();
     }
     return pilot;
 }
@@ -102,7 +102,7 @@ void FlightSummary::setPilot(const QString &value)
 {
     pilot = value;
     if (pilot.length() > 0) {
-        jsonFlightSummary["pilot"] = pilot;
+        jsonFlightSummary[FLPILOT] = pilot;
     }
 
 }
@@ -110,8 +110,8 @@ void FlightSummary::setPilot(const QString &value)
 QString FlightSummary::getGliderType()
 {
     gliderType = "";
-    if (jsonFlightSummary.contains("gliderType") && jsonFlightSummary["gliderType"].isString()) {
-        gliderType = jsonFlightSummary["gliderType"].toString();
+    if (jsonFlightSummary.contains(FLGLIDERTYPE) && jsonFlightSummary[FLGLIDERTYPE].isString()) {
+        gliderType = jsonFlightSummary[FLGLIDERTYPE].toString();
     }
     return gliderType;
 }
@@ -119,14 +119,14 @@ QString FlightSummary::getGliderType()
 void FlightSummary::setGliderType(const QString &value)
 {
     gliderType = value;
-    jsonFlightSummary["gliderType"] = gliderType;
+    jsonFlightSummary[FLGLIDERTYPE] = gliderType;
 }
 
 QString FlightSummary::getGliderId()
 {
     gliderId = "";
-    if (jsonFlightSummary.contains("gliderId") && jsonFlightSummary["gliderId"].isString()) {
-        gliderId = jsonFlightSummary["gliderId"].toString();
+    if (jsonFlightSummary.contains(FLGLIDERID) && jsonFlightSummary[FLGLIDERID].isString()) {
+        gliderId = jsonFlightSummary[FLGLIDERID].toString();
     }
     return gliderId;
 }
@@ -134,14 +134,14 @@ QString FlightSummary::getGliderId()
 void FlightSummary::setGliderId(const QString &value)
 {
     gliderId = value;
-    jsonFlightSummary["gliderId"] = gliderId;
+    jsonFlightSummary[FLGLIDERID] = gliderId;
 }
 
 QString FlightSummary::getCompetitionId()
 {
     gliderId = "";
-    if (jsonFlightSummary.contains("competitionId") && jsonFlightSummary["competitionId"].isString()) {
-        competitionId = jsonFlightSummary["competitionId"].toString();
+    if (jsonFlightSummary.contains(FLCOMPETITIONID) && jsonFlightSummary[FLCOMPETITIONID].isString()) {
+        competitionId = jsonFlightSummary[FLCOMPETITIONID].toString();
     }
     return competitionId;
 }
@@ -149,14 +149,14 @@ QString FlightSummary::getCompetitionId()
 void FlightSummary::setCompetitionId(const QString &value)
 {
     competitionId = value;
-    jsonFlightSummary["competitionId"] = competitionId;
+    jsonFlightSummary[FLCOMPETITIONID] = competitionId;
 }
 
 QString FlightSummary::getCompetitionClass()
 {
     competitionClass = "";
-    if (jsonFlightSummary.contains("competitionClass") && jsonFlightSummary["competitionClass"].isString()) {
-        competitionClass = jsonFlightSummary["competitionClass"].toString();
+    if (jsonFlightSummary.contains(FLCOMPETITIONCLASS) && jsonFlightSummary[FLCOMPETITIONCLASS].isString()) {
+        competitionClass = jsonFlightSummary[FLCOMPETITIONCLASS].toString();
     }
     return competitionClass;
 }
@@ -164,14 +164,14 @@ QString FlightSummary::getCompetitionClass()
 void FlightSummary::setCompetitionClass(const QString &value)
 {
     competitionClass = value;
-    jsonFlightSummary["competitionClass"] = competitionClass;
+    jsonFlightSummary[FLCOMPETITIONCLASS] = competitionClass;
 }
 
 double FlightSummary::getMaxClimb()
 {
     maxClimb = 0;
-    if (jsonFlightSummary.contains("maxClimb") && jsonFlightSummary["maxClimb"].isDouble()) {
-       maxClimb = jsonFlightSummary["maxClimb"].toDouble();
+    if (jsonFlightSummary.contains(FLMAXCLIMB) && jsonFlightSummary[FLMAXCLIMB].isDouble()) {
+       maxClimb = jsonFlightSummary[FLMAXCLIMB].toDouble();
     }
 
     return maxClimb;
@@ -179,31 +179,33 @@ double FlightSummary::getMaxClimb()
 
 void FlightSummary::setMaxClimb(const double &value)
 {
-    maxClimb = value;
-    jsonFlightSummary["maxClimb"] = maxClimb;
+    int rnumber = value * 100; //round by 2 dec
+    maxClimb = (double) rnumber/100;
+    jsonFlightSummary[FLMAXCLIMB] = maxClimb;
 }
 
 qreal FlightSummary::getMaxSink()
 {
     maxSink = 0;
-    if (jsonFlightSummary.contains("maxSink") && jsonFlightSummary["maxSink"].isDouble()) {
-        maxSink = jsonFlightSummary["maxSink"].toDouble();
+    if (jsonFlightSummary.contains(FLMAXSINK) && jsonFlightSummary[FLMAXSINK].isDouble()) {
+        maxSink = jsonFlightSummary[FLMAXSINK].toDouble();
     }
     return maxSink;
 }
 
 void FlightSummary::setMaxSink(const qreal &value)
 {
-    maxSink = value;
-    jsonFlightSummary["maxSink"] = maxSink;
+    int rnumber = value * 100; //round by 2 dec
+    maxSink = (double) rnumber/100;
+    jsonFlightSummary[FLMAXSINK] = maxSink;
 }
 
 int FlightSummary::getMaxAltitude()
 {
 
     maxAltitude = 0;
-    if (jsonFlightSummary.contains("maxAltitude") && jsonFlightSummary["maxAltitude"].isDouble()) {
-        maxAltitude = jsonFlightSummary["maxAltitude"].toInt();
+    if (jsonFlightSummary.contains(FLMAXALTITUDE) && jsonFlightSummary[FLMAXALTITUDE].isDouble()) {
+        maxAltitude = jsonFlightSummary[FLMAXALTITUDE].toInt();
     }
     return maxAltitude;
 }
@@ -211,14 +213,14 @@ int FlightSummary::getMaxAltitude()
 void FlightSummary::setMaxAltitude(int value)
 {
     maxAltitude = value;
-    jsonFlightSummary["maxAltitude"] = maxAltitude;
+    jsonFlightSummary[FLMAXALTITUDE] = maxAltitude;
 }
 
 int FlightSummary::getMaxAltitudeGain()
 {
     maxAltitudeGain = 0;
-    if (jsonFlightSummary.contains("maxAltitudeGain") && jsonFlightSummary["maxAltitudeGain"].isDouble()) {
-        maxAltitudeGain = jsonFlightSummary["maxAltitudeGain"].toInt();
+    if (jsonFlightSummary.contains(FLMAXALTITUDEGAIN) && jsonFlightSummary[FLMAXALTITUDEGAIN].isDouble()) {
+        maxAltitudeGain = jsonFlightSummary[FLMAXALTITUDEGAIN].toInt();
     }
     return maxAltitudeGain;
 }
@@ -227,14 +229,14 @@ void FlightSummary::setMaxAltitudeGain(const int &value)
 {
     maxAltitudeGain = value;
     if (maxAltitudeGain < 0) { maxAltitudeGain = 0;}
-    jsonFlightSummary["maxAltitudeGain"] = maxAltitudeGain;
+    jsonFlightSummary[FLMAXALTITUDEGAIN] = maxAltitudeGain;
 }
 
 int FlightSummary::getDistance()
 {
     Distance = 0;
-    if (jsonFlightSummary.contains("Distance") && jsonFlightSummary["Distance"].isDouble()) {
-        Distance = jsonFlightSummary["Distance"].toDouble();
+    if (jsonFlightSummary.contains(FLDISTANCE) && jsonFlightSummary[FLDISTANCE].isDouble()) {
+        Distance = jsonFlightSummary[FLDISTANCE].toDouble();
     }
     return Distance;
 }
@@ -242,14 +244,14 @@ int FlightSummary::getDistance()
 void FlightSummary::setDistance(const int &value)
 {
     Distance = value;
-    jsonFlightSummary["Distance"] = Distance;
+    jsonFlightSummary[FLDISTANCE] = Distance;
 }
 
 QString FlightSummary::getStartTime()
 {
     startTime ="";
-    if (jsonFlightSummary.contains("startTime") && jsonFlightSummary["startTime"].isString()) {
-        startTime = jsonFlightSummary["startTime"].toString();
+    if (jsonFlightSummary.contains(FLSTARTTIME) && jsonFlightSummary[FLSTARTTIME].isString()) {
+        startTime = jsonFlightSummary[FLSTARTTIME].toString();
     }
     return startTime;
 }
@@ -257,14 +259,14 @@ QString FlightSummary::getStartTime()
 void FlightSummary::setStartTime(const QString &value)
 {
     startTime = value;
-    jsonFlightSummary["startTime"] = startTime;
+    jsonFlightSummary[FLSTARTTIME] = startTime;
 }
 
 QString FlightSummary::getStartLocation()
 {
     startLocation = "N/A";
-    if (jsonFlightSummary.contains("startLocation") && jsonFlightSummary["startLocation"].isString()) {
-        startLocation = jsonFlightSummary["startLocation"].toString();
+    if (jsonFlightSummary.contains(FLSTARTLOCATION) && jsonFlightSummary[FLSTARTLOCATION].isString()) {
+        startLocation = jsonFlightSummary[FLSTARTLOCATION].toString();
     }
     return startLocation;
 }
@@ -272,15 +274,15 @@ QString FlightSummary::getStartLocation()
 void FlightSummary::setStartLocation(const QString &value)
 {
     startLocation = value;
-    jsonFlightSummary["startLocation"] = startLocation;
+    jsonFlightSummary[FLSTARTLOCATION] = startLocation;
 }
 
 int FlightSummary::getStartAltitude()
 {
 
     startAltitude = 0;
-    if (jsonFlightSummary.contains("startAltitude") && jsonFlightSummary["startAltitude"].isDouble()) {
-        startAltitude = jsonFlightSummary["startAltitude"].toInt();
+    if (jsonFlightSummary.contains(FLSTARTALTITUDE) && jsonFlightSummary[FLSTARTALTITUDE].isDouble()) {
+        startAltitude = jsonFlightSummary[FLSTARTALTITUDE].toInt();
     }
     return startAltitude;
 }
@@ -288,45 +290,45 @@ int FlightSummary::getStartAltitude()
 void FlightSummary::setStartAltitude(const int &value)
 {
     startAltitude = value;
-    jsonFlightSummary["startAltitude"] = startAltitude;
+    jsonFlightSummary[FLSTARTALTITUDE] = startAltitude;
 }
 
-int FlightSummary::getStartLon()
+double FlightSummary::getStartLon()
 {
     startLon=0;
-    if (jsonFlightSummary.contains("startLon") && jsonFlightSummary["startLon"].isDouble()) {
-        startLon = jsonFlightSummary["startLon"].toInt();
+    if (jsonFlightSummary.contains(FLSTARTLON) && jsonFlightSummary[FLSTARTLON].isDouble()) {
+        startLon = jsonFlightSummary[FLSTARTLON].toDouble();
     }
     return startLon;
 }
 
-void FlightSummary::setStartLon(int value)
+void FlightSummary::setStartLon(const double value)
 {
     startLon = value;
-    jsonFlightSummary["startLon"] = startLon;
+    jsonFlightSummary[FLSTARTLON] = startLon;
 }
 
-long FlightSummary::getStartLat()
+double FlightSummary::getStartLat()
 {
     startLat=0;
-    if (jsonFlightSummary.contains("startLat") && jsonFlightSummary["startLat"].isDouble()) {
-        startLat = jsonFlightSummary["startLat"].toInt();
+    if (jsonFlightSummary.contains(FLSTARTLAT) && jsonFlightSummary[FLSTARTLAT].isDouble()) {
+        startLat = jsonFlightSummary[FLSTARTLAT].toDouble();
     }
     return startLat;
 }
 
-void FlightSummary::setStartLat(long value)
+void FlightSummary::setStartLat(const double value)
 {
     startLat = value;
-    jsonFlightSummary["startLat"] = startLat;
+    jsonFlightSummary[FLSTARTLAT] = startLat;
 }
 
 QString FlightSummary::getLandingTime()
 {
 
     landingTime = "";
-    if (jsonFlightSummary.contains("landingTime") && jsonFlightSummary["landingTime"].isString()) {
-        landingTime = jsonFlightSummary["landingTime"].toString();
+    if (jsonFlightSummary.contains(FLLANDINGTIME) && jsonFlightSummary[FLLANDINGTIME].isString()) {
+        landingTime = jsonFlightSummary[FLLANDINGTIME].toString();
     }
     return landingTime;
 }
@@ -334,14 +336,14 @@ QString FlightSummary::getLandingTime()
 void FlightSummary::setLandingTime(const QString &value)
 {
     landingTime = value;
-    jsonFlightSummary["landingTime"] = landingTime;
+    jsonFlightSummary[FLLANDINGTIME] = landingTime;
 }
 
 QString FlightSummary::getLandingLocation()
 {
     landingLocation ="N/A";
-    if (jsonFlightSummary.contains("landingLocation") && jsonFlightSummary["landingLocation"].isString()) {
-        landingLocation = jsonFlightSummary["landingLocation"].toString();
+    if (jsonFlightSummary.contains(FLLANDINGLOCATION) && jsonFlightSummary[FLLANDINGLOCATION].isString()) {
+        landingLocation = jsonFlightSummary[FLLANDINGLOCATION].toString();
     }
     return landingLocation;
 }
@@ -349,14 +351,14 @@ QString FlightSummary::getLandingLocation()
 void FlightSummary::setLandingLocation(const QString &value)
 {
     landingLocation = value;
-    jsonFlightSummary["landingLocation"] = landingLocation;
+    jsonFlightSummary[FLLANDINGLOCATION] = landingLocation;
 }
 
 int FlightSummary::getLandingAltitude()
 {
     landingAltitude = 0;
-    if (jsonFlightSummary.contains("landingAltitude") && jsonFlightSummary["landingAltitude"].isDouble()) {
-        landingAltitude = jsonFlightSummary["landingAltitude"].toInt();
+    if (jsonFlightSummary.contains(FLLANDINGALTITUDE) && jsonFlightSummary[FLLANDINGALTITUDE].isDouble()) {
+        landingAltitude = jsonFlightSummary[FLLANDINGALTITUDE].toInt();
     }
     return landingAltitude;
 }
@@ -364,38 +366,38 @@ int FlightSummary::getLandingAltitude()
 void FlightSummary::setLandingAltitude(const int &value)
 {
     landingAltitude = value;
-    jsonFlightSummary["landingAltitude"] = landingAltitude;
+    jsonFlightSummary[FLLANDINGALTITUDE] = landingAltitude;
 }
 
-int FlightSummary::getLandingLon()
+double FlightSummary::getLandingLon()
 {
 
     landingLon= 0;
-    if (jsonFlightSummary.contains("landingLon") && jsonFlightSummary["landingLon"].isDouble()) {
-        landingLon = jsonFlightSummary["landingLon"].toInt();
+    if (jsonFlightSummary.contains(FLLANDINGLON) && jsonFlightSummary[FLLANDINGLON].isDouble()) {
+        landingLon = jsonFlightSummary[FLLANDINGLON].toInt();
     }
     return landingLon;
 }
 
-void FlightSummary::setLandingLon(int value)
+void FlightSummary::setLandingLon(const double value)
 {
     landingLon = value;
-    jsonFlightSummary["landingLon"] = landingLon;
+    jsonFlightSummary[FLLANDINGLON] = landingLon;
 }
 
-int FlightSummary::getLandingLat()
+double FlightSummary::getLandingLat()
 {
     landingLat = 0;
-    if (jsonFlightSummary.contains("landingLat") && jsonFlightSummary["landingLat"].isDouble()) {
-        landingLat = jsonFlightSummary["landingLat"].toInt();
+    if (jsonFlightSummary.contains(FLLANDINGLAT) && jsonFlightSummary[FLLANDINGLAT].isDouble()) {
+        landingLat = jsonFlightSummary[FLLANDINGLAT].toDouble();
     }
     return landingLat;
 }
 
-void FlightSummary::setLandingLat(int value)
+void FlightSummary::setLandingLat(const double value)
 {
     landingLat = value;
-    jsonFlightSummary["landingLat"] = landingLat;
+    jsonFlightSummary[FLLANDINGLAT] = landingLat;
 }
 
 std::string FlightSummary::getJsonFlightSummaryString()

@@ -13,6 +13,11 @@ FlightLogManager::FlightLogManager(QObject *parent) : QObject(parent)
             &TakeoffDetect::landed,
             this,
             &FlightLogManager::doLandLog);
+
+    connect(&TaskManager::instance().task,
+            SIGNAL(&Task::tasktp(int)),
+            this,
+            SLOT(&FlightLogManager::doTurnPoint(int)));
 }
 
 
@@ -22,4 +27,9 @@ void FlightLogManager::doTakeoffLog() {
 
 void FlightLogManager::doLandLog() {
     flightLog.stopLogging();
+}
+
+void FlightLogManager::doTurnPoint(int tpind) {
+    flightLog.addFlightLogTurnpoint(tpind);
+
 }

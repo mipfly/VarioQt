@@ -5,6 +5,8 @@
 #include <QString>
 #include "FlightLog.h"
 #include "AircraftManager.h"
+#include "NavigationWaypoint/TaskManager.h"
+
 class FlightLogManager : public QObject
 {
     Q_OBJECT
@@ -20,8 +22,10 @@ public:
     void doTakeoffLog();
     void doLandLog();
     FlightLog flightLog;
+    int tpindex;
 
 
+    void doTurnPoint(int tpind);
 private:
 
 signals:

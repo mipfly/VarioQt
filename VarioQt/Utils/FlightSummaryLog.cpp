@@ -31,7 +31,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QTextStream>
 #include <QThread>
 
-
+#include "IGC/IgcParser.h"
 #include "FlightSummaryLog.h"
 #include "FlightSummary.h"
 #include "Application/VarioQSettings.h"
@@ -43,7 +43,7 @@ void FlightSummaryLog::newflightsummarylog(FlightSummary *flightsummary)
     std::string ext = "json";
     evalFlightNumber("IGC");
     flightsummary->filename = getLogFilePath(ext);
-   // createDirIfNotExists(); //TODO: create common CreateDirNotExist
+
 
     if (summarylogfs.is_open()) {
         summarylogfs.close();
@@ -138,7 +138,7 @@ void FlightSummaryLog::evalFlightNumber(std::string extention)
     while(std::ifstream(getLogFilePath(extention).c_str())) {
         flightNumber++;
     }
-    flightNumber --; //new IGC file allready exist
+    //flightNumber --; //if new IGC file allready exist
 }
 
 
@@ -165,3 +165,72 @@ void FlightSummaryLog::createDirIfNotExists() {
     }
 }
 */
+
+bool FlightSummaryLog::flightSummaryigc(QString filePath, QString jsonfile) const{
+    QTime t(0,0,0,0);
+    igcParser igcP(filePath);
+    igcP.parse();
+
+        FlightSummary flightsummary;
+        flightsummary.filename = jsonfile.toStdString();
+
+
+        if (igcP.igcLogEntrys.isEmpty()) {
+            return false;
+        } else {
+            int startTimeSecOfDay = (igcP.igcLogEntrys.first().snapTime).hour() * 3600 +
+                    (igcP.igcLogEntrys.first().snapTime).minute() * 60 +
+                    (igcP.igcLogEntrys.first().snapTime).second();
+            int endTimeSecOfDay = (igcP.igcLogEntrys.last().snapTime).hour() * 3600 +
+                    (igcP.igcLogEntrys.last().snapTime).minute() * 60 +
+                    (igcP.igcLogEntrys.last().snapTime).second();
+
+
+            t = t.addSecs(startTimeSecOfDay);
+
+            flightsummary.setStartTime(t.toString("hh:mm:ss"));
+            t.setHMS(0,0,0);
+            t = t.addSecs(endTimeSecOfDay);
+
+            flightsummary.setLandingTime(t.toString("hh:mm:ss"));
+            flightsummary.setStartAltitude(igcP.igcLogEntrys.first().altitude);
+
+            double flightDistanceKm = (igcP.igcLogEntrys.first().coordonates).distanceSphere(igcP.igcLogEntrys.last().coordonates).toKiloMeters();
+
+            flightsummary.setDistance(flightDistanceKm * 1000);
+            int maxAltitude = 0;
+            int maxClimb = 0;
+            int maxSink = 0;
+
+            for(int i=0; i<igcP.igcLogEntrys.size(); i++) {
+                if (igcP.igcLogEntrys[i].altitude > maxAltitude) {
+                    maxAltitude = igcP.igcLogEntrys[i].altitude;
+                }
+
+                if (i>10 && i < igcP.igcLogEntrys.size() - 10 ) { //filter out start and landing
+
+                    int varioms = igcP.igcLogEntrys[i-1].altitude - igcP.igcLogEntrys[i].altitude; //Not yet valid
+
+                    if (varioms > maxClimb) {
+                        maxClimb = varioms;
+                    }
+
+                    if (varioms < maxSink) {
+                        maxSink = varioms;
+                    }
+                }
+
+            }
+
+            flightsummary.setMaxAltitude((QString::number(maxAltitude)).toInt());
+            flightsummary.setMaxAltitudeGain((QString::number(maxAltitude - igcP.igcLogEntrys.first().altitude)).toInt());
+
+            FlightSummaryLog flightsummarylog;
+            flightsummarylog.writeSummaryLogFile(&flightsummary);
+
+        }
+       return true;
+}
+
+
+

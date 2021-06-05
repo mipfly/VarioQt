@@ -42,6 +42,7 @@ public:
 
     void writeSummaryLogFile(FlightSummary *flightsummary);
     FlightSummary getFlightSummaryLog(QString filename);
+    bool flightSummaryigc(QString filePath, QString jsonfile) const;
 private:
 
 
