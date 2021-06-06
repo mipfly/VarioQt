@@ -57,6 +57,7 @@ signals:
 public slots:
     void gpioPressed(int btn);
     void gpioLongPressed(int btn);
+    void gpioRepeatedPressed(int btn);
 
 private:
     Ui::NumericInput *ui;

@@ -104,7 +104,7 @@ void Aircraft::setVerticalSpeed(const Speed &verticalSpeed)
 
 void Aircraft::doTakeoff()
 {
-    mMaxGpsHeight = Height(0);
+    mMaxGpsHeight = mGpsHeight;
     mTakeoffCoord = mCoord;
     mTakeoffTime = QTime::currentTime();
     mTakeoffHeight = mGpsHeight;

@@ -42,6 +42,7 @@ NumericInput::NumericInput(QWidget *parent) :
 
     connect(&HardwareManager::instance(),&HardwareManager::gpioPressed,this,&NumericInput::gpioPressed);
     connect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&NumericInput::gpioLongPressed);
+    connect(&HardwareManager::instance(),&HardwareManager::gpioRepeatedPressed,this,&NumericInput::gpioRepeatedPressed);
 
     move(240/2 - width()/2,320/2 - height()/2);
 }
@@ -114,6 +115,11 @@ void NumericInput::gpioPressed(int btn)
 void NumericInput::gpioLongPressed(int btn)
 {
     Q_UNUSED (btn)
+}
+
+void NumericInput::gpioRepeatedPressed(int btn)
+{
+    gpioPressed(btn);
 }
 
 void NumericInput::setMin(int min)

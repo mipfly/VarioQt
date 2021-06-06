@@ -34,6 +34,7 @@ private:
 signals:
     void gpioPressed(int buttonNumber);
     void gpioLongPressed(int buttonNumber);
+    void gpioRepeatPressed(int button);
     void gpioDown(int buttonNumber);
 
 public slots:

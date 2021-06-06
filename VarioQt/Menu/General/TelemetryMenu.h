@@ -23,6 +23,10 @@ protected:
     const QString captionForIndex(int index) const Q_DECL_OVERRIDE;
     enum
     {
+        GpsEnabled,
+        PovEnabled,
+        Lk8exEnabled,
+        Lxwp0Enabled,
         GpsPostscale,
         VarioPostscale,
         MenuBack
