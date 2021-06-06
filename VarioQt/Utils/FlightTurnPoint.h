@@ -33,8 +33,8 @@ public:
     QString turnPointLocation;
     QString turnPointType;
     int turnPointAltitude;
-    int turnPointLon;
-    int turnPointLat;
+    double turnPointLon;
+    double turnPointLat;
     int turnPointNumber;
 
     QJsonObject jsonFlightTurnPoint;
@@ -57,11 +57,11 @@ public:
     int getTurnPointAltitude();
     void setTurnPointAltitude(const int &value);
 
-    int getTurnPointLon();
-    void setTurnPointLon(const int &value);
+    double getTurnPointLon();
+    void setTurnPointLon(const double &value);
 
-    int getTurnPointLat();
-    void setTurnPointLat(const int &value);
+    double getTurnPointLat();
+    void setTurnPointLat(const double &value);
 
     int getTurnPointNumber();
     void setTurnPointNumber(const int value);

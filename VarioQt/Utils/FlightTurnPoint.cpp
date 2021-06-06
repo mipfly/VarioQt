@@ -108,7 +108,7 @@ void FlightTurnPoint::setTurnPointAltitude(const int &value)
     jsonFlightTurnPoint["TurnPointAltitude"] = value;
 }
 
-int FlightTurnPoint::getTurnPointLon()
+double FlightTurnPoint::getTurnPointLon()
 {
     turnPointLon = 0;
     if (jsonFlightTurnPoint.contains("TurnPointLon") && jsonFlightTurnPoint["TurnPointLon"].isDouble()) {
@@ -117,13 +117,13 @@ int FlightTurnPoint::getTurnPointLon()
     return turnPointLon;
 }
 
-void FlightTurnPoint::setTurnPointLon(const int &value)
+void FlightTurnPoint::setTurnPointLon(const double &value)
 {
     turnPointLon = value;
     jsonFlightTurnPoint["TurnPointLon"] = value;
 }
 
-int FlightTurnPoint::getTurnPointLat()
+double FlightTurnPoint::getTurnPointLat()
 {
     turnPointLat = 0;
     if (jsonFlightTurnPoint.contains("TurnPointLat") && jsonFlightTurnPoint["TurnPointLat"].isDouble()) {
@@ -132,7 +132,7 @@ int FlightTurnPoint::getTurnPointLat()
     return turnPointLat;
 }
 
-void FlightTurnPoint::setTurnPointLat(const int &value)
+void FlightTurnPoint::setTurnPointLat(const double &value)
 {
     turnPointLat = value;
     jsonFlightTurnPoint["TurnPointLat"] = value;

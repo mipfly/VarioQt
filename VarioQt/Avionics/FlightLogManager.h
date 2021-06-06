@@ -22,7 +22,6 @@ public:
     void doTakeoffLog();
     void doLandLog();
     FlightLog flightLog;
-    int tpindex;
 
 
     void doTurnPoint(int tpind);

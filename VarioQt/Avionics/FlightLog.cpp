@@ -66,6 +66,9 @@ void FlightLog::stopLogging() {
     flightsummary.setDistance( AircraftManager::instance().aircraft.coord().distanceSphere(AircraftManager::instance().aircraft.takeoffCoord()).toMeters());
     writeSummaryLog();
     isLogging = false;
+
+
+    //totalPathLength
 }
 
 
@@ -82,6 +85,7 @@ void FlightLog::addFlightLogTurnpoint(int tpIndex){
     turnpoint.setTurnPointLon(AircraftManager::instance().aircraft.coord().getLon().toDouble());
     flightsummary.addTurnpoint(&turnpoint);
     writeSummaryLog();
+
 
 }
 
