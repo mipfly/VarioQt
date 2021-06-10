@@ -7,6 +7,7 @@
 #include <QDebug>
 
 #include "UnitsUtils/Speed.h"
+#include "Hardware/SysGpio.h"
 
 VarioSound::VarioSound(QString varioMixerFile)
 {
@@ -20,6 +21,9 @@ VarioSound::VarioSound(QString varioMixerFile)
 VarioSound::~VarioSound()
 {
     qDebug()<<"VarioSound destructed";
+    //disable sound to prevend poping sound
+    SysGpio soundPower(130,-1);
+    soundPower.writePin(0);
 }
 
 void VarioSound::computeSineWave1Hz(bool square)
