@@ -25,6 +25,7 @@ void LiveTracking::setLiveTrackingEnabled(bool liveTrackingEnabled)
     mLiveTrackingEnabled = liveTrackingEnabled;
     VarioQSettings settings;
     settings.setValue("LiveTracking/Enabled",mLiveTrackingEnabled);
+    timer.start(1000);
 }
 
 void LiveTracking::timerEvent()
