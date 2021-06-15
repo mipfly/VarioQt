@@ -67,19 +67,22 @@ void UpdateManager::statusChanged(NetStats::connectionStatus status)
 
 void UpdateManager::managerFinished(QNetworkReply *reply)
 {
-    mLatestOnline = reply->readAll();
-    qDebug()<<"latestInstalled"<<mLatestInstalled<<"latestOnline"<<mLatestOnline;
-
-    if(mForceUpdate == true)
+    if(reply->error() == QNetworkReply::NetworkError::NoError)
     {
-        mForceUpdate = false;
-        update();
-        return;
-    }
+        mLatestOnline = reply->readAll();
+        qDebug()<<"latestInstalled"<<mLatestInstalled<<"latestOnline"<<mLatestOnline;
 
-    if(mLatestOnline != mLatestInstalled)
-    {
-        emit newVersionAvailable();
+        if(mForceUpdate == true)
+        {
+            mForceUpdate = false;
+            update();
+            return;
+        }
+
+        if(mLatestOnline != mLatestInstalled)
+        {
+            emit newVersionAvailable();
+        }
     }
 }
 

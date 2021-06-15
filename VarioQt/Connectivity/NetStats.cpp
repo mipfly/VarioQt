@@ -38,6 +38,7 @@ void NetStats::resetTimeout()
     if(mStats != NetStats::InternetConnected)
     {
         mStats = NetStats::InternetConnected;
+        NetUtils::forceNtpUpdate();
         emit statusChanged(NetStats::InternetConnected);
     }
 }
