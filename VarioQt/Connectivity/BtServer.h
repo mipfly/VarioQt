@@ -65,8 +65,12 @@ public:
     bool getGpsEnabled() const;
     void setGpsEnabled(bool gpsEnabled);
 
+    bool getFanetPlusEnabled() const;
+    void setFanetPlusEnabled(bool fanetPlusEnabled);
+
 public slots:
     void sendMessage(const QString &message);
+    void fanetMessageReceived(QString message);
 
     void GPSNMEAReceived(QString msg);
     void setVspeed(Speed vSpeedCMPS);
@@ -99,6 +103,7 @@ private:
     bool mLk8ex1Enabled;
     bool mLxwp0Enabled;
     bool mGpsEnabled;
+    bool mFanetPlusEnabled;
 
     int varioPostscaleCounter=0;
     int gnrmcPostscalerCounter = 0;

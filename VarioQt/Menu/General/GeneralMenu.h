@@ -28,6 +28,7 @@ protected:
         UserInterface,
         Bootloader,
         Update,
+        FanetPlus,
         MenuBack
     };
 };

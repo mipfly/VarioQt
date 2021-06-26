@@ -11,12 +11,15 @@ TelemetryMenu::TelemetryMenu(MenuListModel *parentMenu, QObject *parent) : MenuL
 int TelemetryMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 7;
+    return 8;
 }
 
 const QString TelemetryMenu::captionForIndex(int index) const
 {
     switch (index) {
+    case FanetPlusEnabled:
+        return (BtServerManager::instance().btServer->getGpsEnabled()) ?
+                    QString(tr("FANET+ Enabled - On")) : QString(tr("FANET+ Enabled - Off"));
     case GpsEnabled:
         return (BtServerManager::instance().btServer->getGpsEnabled()) ?
                     QString(tr("GPS Enabled - On")) : QString(tr("GPS Enabled - Off"));
@@ -75,6 +78,11 @@ void TelemetryMenu::before(MenuDialog &menuDialog)
 void TelemetryMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
     Q_UNUSED ( menuDialog )
+    if(index == FanetPlusEnabled)
+    {
+        BtServerManager::instance().btServer->setFanetPlusEnabled(
+                    !BtServerManager::instance().btServer->getFanetPlusEnabled());
+    }
     if(index == GpsEnabled)
     {
         BtServerManager::instance().btServer->setGpsEnabled(

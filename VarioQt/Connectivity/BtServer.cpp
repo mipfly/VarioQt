@@ -41,6 +41,7 @@ BTServer::BTServer(QObject *parent)
     mPovEnabled = settings.value("BTServer/POVEnabled",true).toBool();
     mLk8ex1Enabled = settings.value("BTServer/LK8EX1Enabled",true).toBool();
     mLxwp0Enabled = settings.value("BTServer/LXWP0Enabled",true).toBool();
+    mFanetPlusEnabled = settings.value("BTServer/FanetPlusEnabled",true).toBool();
     assesTelemetry();
 }
 
@@ -131,6 +132,17 @@ void BTServer::sendMessage(const QString &message)
     }
 }
 
+void BTServer::fanetMessageReceived(QString message)
+{
+    if(clientSockets.count()>0)
+    {
+        if(mFanetPlusEnabled)
+        {
+            sendMessage(message);
+        }
+    }
+}
+
 void BTServer::sendDebugMessage(const QString &message)
 {
     if(!mTelemetryEnabled)
@@ -165,6 +177,18 @@ void BTServer::GPSNMEAReceived(QString msg)
 double BTServer::getSeaLevel(double pressure, double altitude) {
     return ((double) pressure
             / pow(1.0f - ((double) altitude / 44330.0f), 5.255f));
+}
+
+bool BTServer::getFanetPlusEnabled() const
+{
+    return mFanetPlusEnabled;
+}
+
+void BTServer::setFanetPlusEnabled(bool fanetPlusEnabled)
+{
+    mFanetPlusEnabled = fanetPlusEnabled;
+    VarioQSettings settings;
+    settings.setValue("BTServer/FanetPlusEnabled",fanetPlusEnabled);
 }
 
 bool BTServer::getGpsEnabled() const

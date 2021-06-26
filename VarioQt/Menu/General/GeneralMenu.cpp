@@ -5,6 +5,7 @@
 #include "BootloaderMenu.h"
 #include "LocalizationMenu.h"
 #include "Application/UpdateManager.h"
+#include "FanetPlusMenu.h"
 
 GeneralMenu::GeneralMenu(MenuListModel *parentMenu,
                          QObject *parent)
@@ -19,7 +20,7 @@ void GeneralMenu::before(MenuDialog &menuDialog)
 int GeneralMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 6;
+    return 7;
 }
 
 const QString GeneralMenu::captionForIndex(int index) const
@@ -35,6 +36,8 @@ const QString GeneralMenu::captionForIndex(int index) const
         return QString(tr("Bootloader"));
     case Update:
         return QString(tr("Update"));
+    case FanetPlus:
+        return QString(tr("Fanet Plus"));
     case MenuBack:
         return QString(tr("Back"));
     default:
@@ -49,6 +52,7 @@ MenuListModel::MenuType GeneralMenu::typeForIndex(int index) const
     case UserInterface:
     case Bootloader:
     case Localization:
+    case FanetPlus:
         return List;
     case MenuBack:
         return Back;
@@ -81,6 +85,8 @@ MenuListModel *GeneralMenu::modelForIndex(int index)
         return new UiMenu(this);
     case Bootloader:
         return new BootloaderMenu(this);
+    case FanetPlus:
+        return new FanetPlusMenu(this);
     default:
         return nullptr;
     }
@@ -97,6 +103,8 @@ const QString GeneralMenu::descAtIndex(int index) const
         return QString(tr("Grab or set user interface file. New user interface files can be created in the MipFly account"));
     case Bootloader:
         return QString(tr("Bootload new or different firmware"));
+    case FanetPlus:
+        return QString(tr("Manage Fanet + Flarm related settings"));
     case Update:
         return QString(tr("Update to latest VarioQt version"));
     default:

@@ -346,6 +346,11 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
                 BtServerManager::instance().btServer,
                 &BTServer::setVspeed
                 );
+        connect(&mFanetPlusInterface,
+                &FanetPlusInterface::fanetMessageReceived,
+                BtServerManager::instance().btServer,
+                &BTServer::fanetMessageReceived
+                );
     }
 
     connectTakeoffSignals();

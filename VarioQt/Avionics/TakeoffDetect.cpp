@@ -2,6 +2,7 @@
 #include "AircraftManager.h"
 #include "Hardware/TimeManager.h"
 #include "Application/VarioQSettings.h"
+#include "Nmea/NmeaParserManager.h"
 
 TakeoffDetect::TakeoffDetect(QObject *parent) : QObject(parent)
 {
@@ -42,7 +43,7 @@ void TakeoffDetect::timerTick()
     }
 
     if (!mFlying) {
-        if (speed.toKilometersPerHour() > 10.0 && true) {
+        if (speed.toKilometersPerHour() > 10.0 && NmeaParserManager::instance().gpsDataGood()) {
             mCount++;
             if (mCount >= mTakeoffLimit && qAbs(vSpeed.value()) > mVSpeedLimit) {
                 mCount = 0;

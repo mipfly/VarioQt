@@ -271,7 +271,8 @@ SOURCES += \
     DataSources/BluetoothSpeedInterface.cpp \
     Ui/Boxes/TrueAirSpeedBox.cpp \
     Application/ObexProcessor.cpp \
-    Ui/Boxes/HeadWindBox.cpp
+    Ui/Boxes/HeadWindBox.cpp \
+    Menu/General/FanetPlusMenu.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -512,7 +513,8 @@ HEADERS += \
     DataSources/BluetoothSpeedInterface.h \
     Ui/Boxes/TrueAirSpeedBox.h \
     Application/ObexProcessor.h \
-    Ui/Boxes/HeadWindBox.h
+    Ui/Boxes/HeadWindBox.h \
+    Menu/General/FanetPlusMenu.h
 
 FORMS += \
         mainui.ui \

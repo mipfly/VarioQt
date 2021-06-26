@@ -27,6 +27,7 @@ protected:
         PovEnabled,
         Lk8exEnabled,
         Lxwp0Enabled,
+        FanetPlusEnabled,
         GpsPostscale,
         VarioPostscale,
         MenuBack

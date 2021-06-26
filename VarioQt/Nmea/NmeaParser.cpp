@@ -27,7 +27,11 @@ void NmeaParser::processRMC(QString msg)
     if(tokens.at(2)!="")
     {
         if(tokens.at(2)=="A")mFixValid = true;
-        else return;
+        else
+        {
+            emit fixSignalGood(false);
+            return;
+        }
     }
     if(tokens.at(7)!="")
     {
@@ -60,10 +64,6 @@ void NmeaParser::processRMC(QString msg)
             emit fixSpeedCourseReceived(fixSpeed,fixCourse);
             emit fixCourseReceived(fixCourse);
         }
-    }
-    else
-    {
-        emit fixSignalGood(false);
     }
 }
 

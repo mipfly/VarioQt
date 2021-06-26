@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QSerialPort>
 #include <QTimer>
+#include <QDate>
 
 #include "SysGpio.h"
 
@@ -19,18 +20,31 @@ class FanetPlusInterface : public QObject
     int mRedetectTimeout = 0;
     bool mWaitForFNFOk = false;
     bool mEnabled;
+    bool mReceiveEnabled;
+    bool mFlarmEnabled;
+    QString mId = "";
+    QDate mFlarmExpiration;
 public:
     FanetPlusInterface(QObject *parent=nullptr);
     void querrySerialNumber();
     void querryExpirationDate();
-    void enableFlarm();
-    void disableFlarm();
-    void enableDonglePower();
+    void flarmEnable(bool enable);
+    void receiveEnable(bool enable);
 
     bool flarmDetected() const;
 
     bool enabled() const;
     void setEnabled(bool enabled);
+
+    bool receiveEnabled() const;
+    void setReceiveEnabled(bool enabled);
+
+    bool flarmEnabled() const;
+    void setFlarmEnabled(bool enabled);
+
+    QString id() const;
+
+    QDate flarmExpiration() const;
 
 private:
     void processFanetMessage(QString msg);
@@ -39,6 +53,10 @@ private:
 private slots:
     void dataReady();
     void transmitStateData();
+
+signals:
+    void statusUpdated();
+    void fanetMessageReceived(QString msg);
 };
 
 #endif // FANETPLUSINTERFACE_H

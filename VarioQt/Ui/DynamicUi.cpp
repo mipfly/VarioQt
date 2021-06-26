@@ -519,7 +519,6 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
         el = new FanetPlusPlot(descriptor,mParent);
     }
 
-
     if(el != nullptr)
     {
         mUiElements.append(el);

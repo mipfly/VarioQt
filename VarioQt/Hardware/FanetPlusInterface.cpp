@@ -5,6 +5,7 @@
 #include "Avionics/AircraftManager.h"
 #include "DataSources/FanetPlusBinaryParser.h"
 #include "DataSources/FanetPlusManager.h"
+#include "Application/VarioQSettings.h"
 
 bool FanetPlusInterface::flarmDetected() const
 {
@@ -20,6 +21,41 @@ void FanetPlusInterface::setEnabled(bool enabled)
 {
     mEnabled = enabled;
     VarioQSettings().setValue("FanetPlusInterface/Enabled",mEnabled);
+    enableModuleIfRequired();
+}
+
+bool FanetPlusInterface::receiveEnabled() const
+{
+    return mReceiveEnabled;
+}
+
+void FanetPlusInterface::setReceiveEnabled(bool enabled)
+{
+    mReceiveEnabled = enabled;
+    VarioQSettings().setValue("FanetPlusInterface/ReceiveEnabled",mReceiveEnabled);
+    receiveEnable(mReceiveEnabled);
+}
+
+bool FanetPlusInterface::flarmEnabled() const
+{
+    return mFlarmEnabled;
+}
+
+void FanetPlusInterface::setFlarmEnabled(bool enabled)
+{
+    mFlarmEnabled = enabled;
+    VarioQSettings().setValue("FanetPlusInterface/FlarmEnabled",mFlarmEnabled);
+    flarmEnable(mFlarmEnabled);
+}
+
+QString FanetPlusInterface::id() const
+{
+    return mId;
+}
+
+QDate FanetPlusInterface::flarmExpiration() const
+{
+    return mFlarmExpiration;
 }
 
 FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
@@ -50,6 +86,8 @@ FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
     mPowerEn.writePin(0);
 
     mEnabled = VarioQSettings().value("FanetPlusInterface/Enabled",true).toBool();
+    mReceiveEnabled = VarioQSettings().value("FanetPlusInterface/ReceiveEnabled",true).toBool();
+    mFlarmEnabled = VarioQSettings().value("FanetPlusInterface/FlarmEnabled",true).toBool();
 
     enableModuleIfRequired();
 
@@ -57,8 +95,8 @@ FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
     QTimer::singleShot(5000,[&]{
         querrySerialNumber();
         querryExpirationDate();
-        enableDonglePower();
-        enableFlarm();
+        receiveEnable(mReceiveEnabled);
+        flarmEnable(mFlarmEnabled);
     });
 #endif
 
@@ -82,27 +120,25 @@ void FanetPlusInterface::querryExpirationDate()
     }
 }
 
-void FanetPlusInterface::enableFlarm()
+void FanetPlusInterface::flarmEnable(bool enable)
 {
     if(mSerial.isOpen())
     {
-        mSerial.write("#FAP 1\n");
+        if(enable)
+            mSerial.write("#FAP 1\n");
+        else
+            mSerial.write("#FAP 0\n");
     }
 }
 
-void FanetPlusInterface::disableFlarm()
+void FanetPlusInterface::receiveEnable(bool enable)
 {
     if(mSerial.isOpen())
     {
-        mSerial.write("#FAP 0\n");
-    }
-}
-
-void FanetPlusInterface::enableDonglePower()
-{
-    if(mSerial.isOpen())
-    {
-        mSerial.write("#DGP powermode 1\n");
+        if(enable)
+            mSerial.write("#DGP powermode 1\n");
+        else
+            mSerial.write("#DGP powermode 0\n");
     }
 }
 
@@ -118,6 +154,7 @@ void FanetPlusInterface::processFanetMessage(QString msg)
     {
         qDebug()<<msg;
     }
+    msg.chop(1);
     QStringList tokens = msg.split(QRegExp("[, ]"));
     mFlarmDetected = true;
     if(tokens.count()>=2 && tokens.at(0)=="#FNR" && tokens.at(1).trimmed()=="OK")
@@ -133,13 +170,15 @@ void FanetPlusInterface::processFanetMessage(QString msg)
             qDebug()<<"Querry serial number";
             querrySerialNumber();
             querryExpirationDate();
-            enableDonglePower();
-            enableFlarm();
+            receiveEnable(mReceiveEnabled);
+            flarmEnable(mFlarmEnabled);
             mFlarmDetected = true;
+            emit statusUpdated();
         }
     }
     if(tokens.count()>7 && tokens.at(0)=="#FNF")
     {
+        emit fanetMessageReceived(msg);
         FanetPlusBinaryParser binParser(tokens.at(7));
         if(tokens.at(5).toInt(nullptr,16) == FanetPlusBinaryParser::Tracking)
         {
@@ -148,6 +187,21 @@ void FanetPlusInterface::processFanetMessage(QString msg)
             craft.setFlarmId(tokens.at(1)+tokens.at(2));
             FanetPlusManager::instance().processCraft(craft);
         }
+    }
+    if(tokens.count()>2 && tokens.at(0)=="#FNA")
+    {
+        mId = tokens.at(2);
+        qDebug()<<"Id received:"<<mId;
+        emit statusUpdated();
+    }
+    if(tokens.count()>3 && tokens.at(0)=="#FAX")
+    {
+        int year = 1900 + tokens.at(1).toInt();
+        int month = tokens.at(2).toInt();
+        int day = tokens.at(3).toInt();
+        mFlarmExpiration.setDate(year,month,day);
+        qDebug()<<"Expiration received:"<<mFlarmExpiration;
+        emit statusUpdated();
     }
 }
 
@@ -181,6 +235,7 @@ void FanetPlusInterface::transmitStateData()
     if(mWaitForFNFOk)
     {
         mFlarmDetected = false;
+        mWaitForFNFOk = false;
     }
     Aircraft *myCraft = &AircraftManager::instance().aircraft;
     if(mFlarmDetected)
@@ -204,8 +259,8 @@ void FanetPlusInterface::transmitStateData()
             qDebug()<<"try detecting FANET";
             querrySerialNumber();
             querryExpirationDate();
-            enableDonglePower();
-            enableFlarm();
+            receiveEnable(mReceiveEnabled);
+            flarmEnable(mFlarmEnabled);
             mRedetectTimeout = 0;
         }
     }

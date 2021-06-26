@@ -35,6 +35,7 @@ void FanetPlusPlot::paintEvent(QPaintEvent *event)
     double distanceMax = 0;
 
     foreach (FanetPlusCraft trackedCraft, FanetPlusManager::instance().trackedCrafts()) {
+        if(trackedCraft.lastInfo().secsTo(QTime::currentTime()) > 30)continue;
         double distance = myCoord.distanceSphere(trackedCraft.coord()).toMeters();
         double aob = myCoord.bearingTo(trackedCraft.coord());
         aob -= myCourse.toRadians();
@@ -64,6 +65,9 @@ void FanetPlusPlot::paintEvent(QPaintEvent *event)
     mapScale.setMetersToPixels(_metersToPixels);
     mapScale.setTargetWidth(50);
     mapScale.paint(5,height()-14);
+
+    //_metersToPixels = 2.5;
+
 
     if(distanceMax>height()/2-10)
     {
