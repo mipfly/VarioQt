@@ -653,8 +653,17 @@ void Task::taskProgressionTimerTick()
     if(turnPoints.count()<2)return;
     if(navTargetIndex>=turnPoints.count())return;
 
-    //bool alarm5MinSSSActivated = false;
-    //bool alarmSSSActivated = false;
+    if(getDistWp() < 250)
+    {
+        //we are attempting to get to the wp
+        mTurnPointNearWarningActive = true;
+    }
+
+    if(mTurnPointNearWarningActive && getDistWp() > 300)
+    {
+        mTurnPointNearWarningActive = false;
+        Warning::showWarningSound(tr("TASK INFO"),tr("TP missed"),5,"turnpointMissed.wav");
+    }
 
     if(recomputeArrivalHeightTime.secsTo(QTime::currentTime())>10)
     {
@@ -726,6 +735,7 @@ void Task::taskProgressionTimerTick()
         if(navTargetIndex<turnPoints.count()-1)
         {
             navTargetIndex ++;
+            mTurnPointNearWarningActive = false;
             Warning::showWarningSound(tr("TASK INFO"),tr("TP reached"),5,"turnPointReached.wav");
 
         }

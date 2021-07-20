@@ -176,6 +176,7 @@ private:
     TurnPoint specialTurnpoint;
     bool navToSpecial;
     bool optimumStart = false;
+    bool mTurnPointNearWarningActive = false;
 
     bool flying = false;
 
