@@ -6,6 +6,7 @@
 #include "Utils/PixelStr.h"
 #include "Avionics/AircraftManager.h"
 #include "Avionics/WindManager.h"
+#include "NavigationWaypoint/TaskManager.h"
 
 Compass::Compass(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiElement(parent)
 {
@@ -173,8 +174,8 @@ void Compass::setThermalDir(Angle dir) {
 
 void Compass::paintEvent(QPaintEvent *event) {
     Q_UNUSED( event )
-    mWaypointDirection = Angle::fromDegrees(0);
-    mWaypointDirectionOptimised = Angle::fromDegrees(0);
+    mWaypointDirection = Angle::fromRadians(TaskManager::instance().task.getCourseToWp());
+    mWaypointDirectionOptimised = Angle::fromRadians(TaskManager::instance().task.getCourseToWpOptimised());
 
     _xc = ((width() - mRight) / 2) + (mRight/2);
     _yc = (height() - mBottom) / 2 + 2;
