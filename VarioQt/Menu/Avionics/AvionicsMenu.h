@@ -25,6 +25,7 @@ protected:
     {
         AirSpeed,
         Algorithms,
+        Ppg,
         MenuBack
     };
 };

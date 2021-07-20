@@ -37,7 +37,7 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     btnPower.setLongPressTimeout(250,50);
 #endif
 
-    //mPrometeusInterface = BluetoothPrometeusInterface::fab(parent);
+    mPrometeusInterface = BluetoothPrometeusInterface::fab(parent);
     //mSpeedInterface = BluetoothSpeedInterface::fab(parent);
 
 
@@ -144,6 +144,11 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &NmeaParser::btFuelCountReceived,
             &PpgManager::instance().ppg,
             &Ppg::setFuelCount);
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::btFuelCapacytiReceived,
+            &PpgManager::instance().ppg,
+            &Ppg::setCapacitiveNow);
 
     connect(&NmeaParserManager::instance().parser,
             &NmeaParser::btFuelResetButtonIndexReceived,

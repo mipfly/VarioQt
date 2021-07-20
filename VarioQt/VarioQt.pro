@@ -272,7 +272,9 @@ SOURCES += \
     Ui/Boxes/TrueAirSpeedBox.cpp \
     Application/ObexProcessor.cpp \
     Ui/Boxes/HeadWindBox.cpp \
-    Menu/General/FanetPlusMenu.cpp
+    Menu/General/FanetPlusMenu.cpp \
+    Avionics/PpgCapacitiveFuel.cpp \
+    Menu/Avionics/PpgMenu.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -514,7 +516,9 @@ HEADERS += \
     Ui/Boxes/TrueAirSpeedBox.h \
     Application/ObexProcessor.h \
     Ui/Boxes/HeadWindBox.h \
-    Menu/General/FanetPlusMenu.h
+    Menu/General/FanetPlusMenu.h \
+    Avionics/PpgCapacitiveFuel.h \
+    Menu/Avionics/PpgMenu.h
 
 FORMS += \
         mainui.ui \

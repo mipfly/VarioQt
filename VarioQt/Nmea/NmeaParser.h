@@ -23,6 +23,7 @@ private:
     void processSVAR(QString msg);
     void processGGA(QString msg);
     void processGPRO(QString msg);
+    void processFSCL(QString msg);
 
     void processGVER(QString msg);
     void processGSN(QString msg);
@@ -48,6 +49,7 @@ signals:
     void btFuelConsumptionReceived(int consumption);
     void btFuelCountReceived(int fuelCount);
     void btFuelResetButtonIndexReceived(int index);
+    void btFuelCapacytiReceived(int cDry,int cAct, int cWet);
 
     void fixDataGood();
     void fixSignalGood(bool fixGood);
@@ -55,6 +57,7 @@ signals:
     void fixHdopReceived(float hdop);
 
     void varioDinamicPressureChanged(float mBar);
+
 
 public slots:
     void parseMessage(QString msg);

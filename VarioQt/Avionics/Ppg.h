@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include "Utils/CircularBuffer.h"
+#include "PpgCapacitiveFuel.h"
 
 class Ppg : public QObject
 {
@@ -29,6 +30,7 @@ public:
     void setFuelResetLiters(float fuelResetLiters);
     float fuelLevelLiters();
     float fuelConsumptionLitersPerHour();
+    PpgCapacitiveFuel capacitiveFuel;
 
 signals:
     void rpmAverageChanged(int rpm);
@@ -41,6 +43,7 @@ public slots:
     void setFuelConsumption(int consumption);
     void setTemp1(int temp);
     void setTemp2(int temp);
+    void setCapacitiveNow(int cDry,int cAct, int cWet);
 };
 
 #endif // PPG_H

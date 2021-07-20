@@ -71,3 +71,12 @@ void Ppg::setTemp2(int temp)
 {
     mTemp2 = temp;
 }
+
+void Ppg::setCapacitiveNow(int cDry, int cAct, int cWet)
+{
+    PpgCapacitiveMark markNow;
+    markNow.cDry = cDry;
+    markNow.cActl = cAct;
+    markNow.cWet = cWet;
+    capacitiveFuel.setNow(markNow);
+}

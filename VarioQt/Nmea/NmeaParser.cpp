@@ -182,6 +182,17 @@ void NmeaParser::processGPRO(QString msg)
     }
 }
 
+void NmeaParser::processFSCL(QString msg)
+{
+    int cDry,cAct,cWet;
+    QStringList tokens = msg.split(",");
+    if(tokens.count()<4)return;
+    cDry = tokens.at(1).toInt();
+    cAct = tokens.at(2).toInt();
+    cWet = tokens.at(3).toInt();
+    btFuelCapacytiReceived(cDry,cAct,cWet);
+}
+
 void NmeaParser::processGVER(QString msg)
 {
     QStringList tokens = msg.split(",");
@@ -221,6 +232,10 @@ void NmeaParser::parseMessage(QString msg)
     if(msg.startsWith("$GVAR"))
     {
         processGVAR(msg);
+    }
+    if(msg.startsWith("$FSCL"))
+    {
+        processFSCL(msg);
     }
     if(msg.startsWith("$SVAR"))
     {

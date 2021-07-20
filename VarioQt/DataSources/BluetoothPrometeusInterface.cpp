@@ -96,7 +96,7 @@ void BluetoothPrometeusInterface::updateData(const QLowEnergyCharacteristic &c,c
     {
         int newLineIndex = msg.indexOf("\n");
         emit dataReady(mMsg+msg.left(newLineIndex));
-        //qDebug()<<mMsg+msg.left(newLineIndex);
+        qDebug()<<mMsg+msg.left(newLineIndex);
         mMsg = msg.right(msg.count()-newLineIndex-1);
     }
     else

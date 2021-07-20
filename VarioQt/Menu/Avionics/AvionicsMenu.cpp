@@ -1,6 +1,7 @@
 #include "AvionicsMenu.h"
 #include "AlgorithmsMenu.h"
 #include "AirSpeedMenu.h"
+#include "PpgMenu.h"
 
 AvionicsMenu::AvionicsMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent)
 {
@@ -10,7 +11,7 @@ AvionicsMenu::AvionicsMenu(MenuListModel *parentMenu, QObject *parent) : MenuLis
 int AvionicsMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 3;
+    return 4;
 }
 
 const QString AvionicsMenu::captionForIndex(int index) const
@@ -20,6 +21,8 @@ const QString AvionicsMenu::captionForIndex(int index) const
         return QString(tr("Air speed"));
     case Algorithms:
         return QString(tr("Algorithms"));
+    case Ppg:
+        return QString(tr("Ppg"));
     case MenuBack:
         return QString(tr("Back"));
         break;
@@ -53,6 +56,8 @@ MenuListModel *AvionicsMenu::modelForIndex(int index)
         return new AirSpeedMenu(this);
     case Algorithms:
         return new AlgorithmsMenu(this);
+    case Ppg:
+        return new PpgMenu(this);
         break;
     default:
         return nullptr;
