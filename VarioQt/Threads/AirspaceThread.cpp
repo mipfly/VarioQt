@@ -24,6 +24,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QList>
 #include <QPointF>
 #include "Application/VarioQSettings.h"
+#include <cmath>
 
 #include "Ui/Warning.h"
 
