@@ -47,8 +47,10 @@ private:
     QString display = "none";
     int blinkPostscale;
     AirSpaceThread *airSpaceThreadP;
+    void paintSideView(QPainter &paint, QPainter &paintBlack);
 
-    void paintAirspaceSide(int airspaceId, int xMin, int xMax,QPainter *painter);
+    void paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainter &painter, QPainter &painterBlack);
+    void paintAirspaceLocal();
 protected:
     void timerEvent(QTimerEvent *event);
 

@@ -29,7 +29,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QtConcurrent/QtConcurrent>
 #include "MapScaleIndicator.h"
 #include "Avionics/AircraftManager.h"
+#include "Avionics/GlideManager.h"
 #include "Airspace/AirspaceManager.h"
+#include "Ui/Utils/PixelStr.h"
 #include <algorithm>
 
 using namespace std;
@@ -130,9 +132,12 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     int i;
 
     QImage image(240, 320, QImage::Format_RGB16);
+    QImage imageBlack(240, 320, QImage::Format_RGB16);
 
     QPainter paint;
+    QPainter paintBlack;
     paint.begin(&image);
+    paintBlack.begin(&imageBlack);
     image.fill(QColor(Qt::white).rgb());
 
     if(_p->repathRequired(mapCenter,_metersToPixels))
@@ -237,72 +242,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
 
     if(display=="side")
     {
-        //painter.drawImage(0,0,image);
-        paint.fillRect(0,240,240,80,Qt::white);
-        for(i=0;i<_p->airSpaceUnits.count();i++)
-        {
-            if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit() || _p->airSpaceUnits[i].getDistance()==VIOLATED)continue;
-            int xMin = 10000;
-            int xMax = -10000;
-            for(int elementIndex=0;elementIndex<_p->airSpaceUnits[i].sideView.elementCount();elementIndex++)
-            {
-                QPainterPath::Element e = _p->airSpaceUnits[i].sideView.elementAt(elementIndex);
-                //qDebug()<<"Element-nr.: "<<elementIndex<<" Type:"<<e.type<<" x="<<e.x<<" y="<<e.y;
-                if(e.type == 0)//move command
-                {
-                    if(xMin != 10000 || xMax != -10000)
-                    {
-                        paintAirspaceSide(i,xMin,xMax,&paint);
-                        xMin = 10000;
-                        xMax = -10000;
-                    }
-                }
-                else
-                {
-                    xMin = min(e.x,(qreal)xMin);
-                    xMax = max(e.x,(qreal)xMax);
-                }
-            }
-            if(xMin != 10000 || xMax != -10000)
-            {
-                paintAirspaceSide(i,xMin,xMax,&paint);
-            }
-        }
-        for(i=0;i<_p->airSpaceUnits.count();i++)
-        {
-            if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit() || _p->airSpaceUnits[i].getDistance()!=VIOLATED)continue;
-            int xMin = 10000;
-            int xMax = -10000;
-            for(int elementIndex=0;elementIndex<_p->airSpaceUnits[i].sideView.elementCount();elementIndex++)
-            {
-                QPainterPath::Element e = _p->airSpaceUnits[i].sideView.elementAt(elementIndex);
-                //qDebug()<<"Element-nr.: "<<elementIndex<<" Type:"<<e.type<<" x="<<e.x<<" y="<<e.y;
-                if(e.type == 0)//move command
-                {
-                    if(xMin != 10000 || xMax != -10000)
-                    {
-                        paintAirspaceSide(i,xMin,xMax,&paint);
-                        xMin = 10000;
-                        xMax = -10000;
-                    }
-                }
-                else
-                {
-                    xMin = min(e.x,(qreal)xMin);
-                    xMax = max(e.x,(qreal)xMax);
-                }
-            }
-            if(xMin != 10000 || xMax != -10000)
-            {
-                paintAirspaceSide(i,xMin,xMax,&paint);
-            }
-        }
-        //draw local
-        paint.fillRect(0,height()-80,5,80,Qt::white);
-        float maxDrawCeiling = airSpaceThreadP->getDrawHLimit();
-        float myHeight = AircraftManager::instance().aircraft.mslHeight().toMeters();
-        int diffY = (myHeight / maxDrawCeiling) * 80;
-        paint.fillRect(0,height()-diffY+2,5,4,Qt::black);
+        paintSideView(paint,paintBlack);
     }
 
     for(int i=0;i<240;i++)
@@ -310,10 +250,14 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         for(int j=0;j<320;j++)
         {
             QRgb rgb = image.pixel(i,j);
+            QRgb rgbBlack = imageBlack.pixel(i,j);
             //blue line
             if(qBlue(rgb)>20 && qRed(rgb) < 20 && qGreen(rgb) < 20 && (i+j)%2)painter.drawPoint(i,j);
             //black line
             if(qBlue(rgb)<20 && qRed(rgb) < 20 && qGreen(rgb) < 20)painter.drawPoint(i,j);
+
+            //black line
+            if(qBlue(rgbBlack)<20 && qRed(rgbBlack) < 20 && qGreen(rgbBlack) < 20)painter.drawPoint(i,j);
         }
     }
 
@@ -415,6 +359,60 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     mapScale.setUnit(unit);
     mapScale.setTargetWidth(50);
     mapScale.paint(5,0);
+
+    if(display=="side")
+    {
+        paintAirspaceLocal();
+    }
+
+}
+
+void AirSpacePlot::paintSideView(QPainter &paint,QPainter &paintBlack)
+{
+    //painter.drawImage(0,0,image);
+    int i;
+    paint.fillRect(0,240,240,80,Qt::white);
+    paintBlack.fillRect(0,0,240,320,Qt::white);
+
+    float maxDrawCeiling = airSpaceThreadP->getDrawHLimit();
+
+    paintBlack.setPen(Qt::DotLine);
+    for(int i=1;i<=maxDrawCeiling;i+=1000)
+    {
+        int diffY = (i / maxDrawCeiling) * 80;
+        paintBlack.drawLine(0,height()-diffY,240,height()-diffY);
+    }
+
+    for(i=0;i<_p->airSpaceUnits.count();i++)
+    {
+        if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit() || _p->airSpaceUnits[i].getDistance()==VIOLATED)continue;
+        int xMin = 10000;
+        int xMax = -10000;
+        for(int elementIndex=0;elementIndex<_p->airSpaceUnits[i].sideView.elementCount();elementIndex++)
+        {
+            QPainterPath::Element e = _p->airSpaceUnits[i].sideView.elementAt(elementIndex);
+            //qDebug()<<"Element-nr.: "<<elementIndex<<" Type:"<<e.type<<" x="<<e.x<<" y="<<e.y;
+            if(e.type == 0)//move command
+            {
+                if(xMin != 10000 || xMax != -10000)
+                {
+                    paintAirspaceSide(i,xMin,xMax,paint,paintBlack);
+                    xMin = 10000;
+                    xMax = -10000;
+                }
+            }
+            else
+            {
+                xMin = min(e.x,(qreal)xMin);
+                xMax = max(e.x,(qreal)xMax);
+            }
+        }
+        if(xMin != 10000 || xMax != -10000)
+        {
+            paintAirspaceSide(i,xMin,xMax,paint,paintBlack);
+        }
+    }
+
 }
 
 QString AirSpacePlot::getDisplay() const
@@ -430,19 +428,55 @@ void AirSpacePlot::setDisplay(const QString &value)
         display = value;
 }
 
-void AirSpacePlot::paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainter *painter)
+void AirSpacePlot::paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainter &painter, QPainter &painterBlack)
 {
-    int offsetX = 5;
+    int offsetX = 10;
     float div = airSpaceThreadP->getDrawHLimit()/80;
     int top = _p->airSpaceUnits[airspaceId].getAHiMeters()/div;
     int bottom = _p->airSpaceUnits[airspaceId].getALowMeters()/div;
     if(top>80)top = 80;
     if(bottom>80)bottom=80;
     if(_p->airSpaceUnits[airspaceId].getDistance()==VIOLATED)
-        painter->fillRect(xMin+offsetX,320-top,xMax-xMin,top-bottom,QBrush(Qt::black));
+    {
+        painter.setPen(QPen(QBrush(Qt::black),4));
+        painter.drawRect(xMin+offsetX+2,320-top+2,xMax-xMin-4,top-bottom-4);
+    }
     else
-        painter->fillRect(xMin+offsetX,320-top,xMax-xMin,top-bottom,QBrush(Qt::blue));
+    {
+        painter.setPen(QPen(QBrush(Qt::blue),4));
+        painter.drawRect(xMin+offsetX+2,320-top+2,xMax-xMin-4,top-bottom-4);
+    }
+
+    painterBlack.setPen(QPen(QBrush(Qt::black),2));
+    painterBlack.drawRect(xMin+offsetX,320-top,xMax-xMin,top-bottom);
+
+    painterBlack.setPen(QPen(QBrush(Qt::black),1));
+    PixelStr::drawStr((xMin+min(xMax,240))/2,320-top+2,_p->airSpaceUnits[airspaceId].aName.left(7),14,painterBlack,Qt::AlignHCenter);
     //painter.drawRect(xMin,320-top,xMax-xMin,top-bottom);
+}
+
+void AirSpacePlot::paintAirspaceLocal()
+{
+    //draw local
+    QPainter paint(this);
+    paint.fillRect(0,height()-80,10,80,Qt::white);
+    float maxDrawCeiling = airSpaceThreadP->getDrawHLimit();
+    float myHeight = AircraftManager::instance().aircraft.mslHeight().toMeters();
+    float glide = GlideManager::instance().glide();
+    int diffY = (myHeight / maxDrawCeiling) * 80;
+    if(glide<0)glide = 10000000;
+    int diffY10Km = ((myHeight-(1/glide) * 10000) / maxDrawCeiling) * 80;
+
+    QPoint p(10,height()-diffY);
+    QPoint p10km(10000*_metersToPixels,height()-diffY10Km);
+    QPainterPath path;
+    path.moveTo(p);
+    path.lineTo(QPoint(p.x()-7,p.y()-7));
+    path.lineTo(QPoint(p.x()-7,p.y()+7));
+    path.lineTo(p);
+    paint.fillPath(path,Qt::black);
+    paint.setPen(QPen(QBrush(Qt::black),2));
+    paint.drawLine(p.x(),p.y(),p10km.x(),p10km.y());
 }
 
 QString AirSpacePlot::getUnit() const
