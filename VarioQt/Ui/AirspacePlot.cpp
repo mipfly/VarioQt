@@ -385,7 +385,7 @@ void AirSpacePlot::paintSideView(QPainter &paint,QPainter &paintBlack)
 
     for(i=0;i<_p->airSpaceUnits.count();i++)
     {
-        if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit() || _p->airSpaceUnits[i].getDistance()==VIOLATED)continue;
+        if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit())continue;
         int xMin = 10000;
         int xMax = -10000;
         for(int elementIndex=0;elementIndex<_p->airSpaceUnits[i].sideView.elementCount();elementIndex++)
