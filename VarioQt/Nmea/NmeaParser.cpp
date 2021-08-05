@@ -120,6 +120,7 @@ void NmeaParser::processGGA(QString msg)
     if(!mFixValid)return;
     QStringList tokens = msg.split(",");
     Coord fixCoord;
+    bool fixGood = true;
     Height height;
     float hdop;
 
@@ -128,13 +129,25 @@ void NmeaParser::processGGA(QString msg)
         QTime snapTime = QTime::fromString(tokens.at(1),"HHmmss.z");
         fixCoord.setSnaptime(snapTime);
     }
+    else
+    {
+        fixGood = false;
+    }
     if(tokens.at(2)!="")
     {
         fixCoord.setLat(Latitude::fromNmeaString(tokens.at(2),tokens.at(3)));
     }
+    else
+    {
+        fixGood = false;
+    }
     if(tokens.at(4)!="")
     {
         fixCoord.setLon(Longitude::fromNmeaString(tokens.at(4),tokens.at(5)));
+    }
+    else
+    {
+        fixGood = false;
     }
     if(tokens.at(9)!="")
     {
@@ -148,7 +161,7 @@ void NmeaParser::processGGA(QString msg)
         emit fixHdopReceived(hdop);
     }
 
-    emit fixCoordonateReceived(fixCoord);
+    if(fixGood)emit fixCoordonateReceived(fixCoord);
     emit fixHeightReceived(height);
 }
 
