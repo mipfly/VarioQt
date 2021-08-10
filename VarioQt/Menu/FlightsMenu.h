@@ -32,6 +32,9 @@ private:
     QStringList mFlightNameList;
     QStringList mFlightNameListWithExtension;
     IGCUploader mIgcUploader;
+    const QString flightSummaryjson(QString jsonfile) const;
+
+    const QString flightSummary(QString filePath) const;
 };
 
 #endif // FLIGHTSMENU_H

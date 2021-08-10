@@ -5,6 +5,8 @@
 #include "Utils/FileUtils.h"
 #include "Connectivity/AccountConnectionManager.h"
 #include "Ui/GlideDetails.h"
+#include "Utils/FlightSummary.h"
+#include "Utils/FlightSummaryLog.h"
 
 FlightsMenu::FlightsMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent) , mFlights("flights")
 {
@@ -124,11 +126,61 @@ MenuListModel *FlightsMenu::modelForIndex(int index)
 
 const QString FlightsMenu::descAtIndex(int index) const
 {
-    Q_UNUSED ( index )
-    return QString();
+    if(index<mFlightNameList.count()) {
+        return flightSummary("flights/" + mFlightNameListWithExtension.at(index));
+    }
+     return QString();
 }
 
 void FlightsMenu::messageReceived(QString msg, QString capt)
 {
     Warning::showWarning(capt,msg,3);
 }
+
+
+const QString FlightsMenu::flightSummary(QString filePath) const{
+
+    QString jsonfile =  filePath.left(filePath.length() - 3);;
+    jsonfile.append("json");
+
+    FlightSummaryLog flightsummarylog;
+    if (QFileInfo::exists(jsonfile)) {
+        return flightSummaryjson(jsonfile);
+    } else {
+        if (flightsummarylog.flightSummaryigc(filePath, jsonfile)) {
+            return flightSummaryjson(jsonfile);
+        } else {
+            return "N/A \r\n";
+        }
+    }
+}
+
+const QString FlightsMenu::flightSummaryjson(QString jsonfile) const{
+    QString ret;
+
+    FlightSummaryLog flightsummarylog;
+
+
+    FlightSummary flightsummary = flightsummarylog.getFlightSummaryLog(jsonfile);
+
+    if (flightsummary.getStartTime().length() > 10) {
+      QDateTime  starttime = QDateTime().fromString(flightsummary.getStartTime());
+     // ret = "Date: " + starttime.date().toString("dd-MM-yy") + "\r\n";
+      ret = "Start Time: " + starttime.time().toString() + "\r\n";
+    } else {
+        ret = "Start Time: " + flightsummary.getStartTime() + "\r\n";
+    }
+
+    QTime d = flightsummary.getFlightDuraton();
+    ret += "Duration: " + d.toString("hh:mm:ss") + "\r\n";
+    QString text;
+    ret += "Distance: " + text.sprintf("%.02f",(float)flightsummary.getDistance()/1000)  + "Km\r\n";
+    ret += "Start Alt: " + QString::number(flightsummary.getStartAltitude())+ "m\r\n";
+    ret += "Max Alt: " + QString::number(flightsummary.getMaxAltitude()) + "m\r\n";
+    ret += "Max Alt Gain: " + QString::number(flightsummary.getMaxAltitudeGain()) + "m\r\n";
+    ret += "Max Climb: " + QString::number(flightsummary.getMaxClimb()/100) + "ms\r\n";
+    ret += "Max Sink: " + QString::number(flightsummary.getMaxSink()/100) + "ms\r\n";
+
+    return ret;
+}
+

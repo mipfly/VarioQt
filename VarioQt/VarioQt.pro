@@ -278,7 +278,12 @@ SOURCES += \
     Ui/Boxes/HeadWindBox.cpp \
     Menu/General/FanetPlusMenu.cpp \
     Avionics/PpgCapacitiveFuel.cpp \
-    Menu/Avionics/PpgMenu.cpp
+    Menu/Avionics/PpgMenu.cpp \
+    Avionics/FlightLog.cpp \
+    Avionics/FlightLogManager.cpp \
+    Utils/FlightSummary.cpp \
+    Utils/FlightSummaryLog.cpp \
+    Utils/FlightTurnPoint.cpp
 
 HEADERS += \
     Application/TimezoneManager.h \
@@ -522,7 +527,12 @@ HEADERS += \
     Ui/Boxes/HeadWindBox.h \
     Menu/General/FanetPlusMenu.h \
     Avionics/PpgCapacitiveFuel.h \
-    Menu/Avionics/PpgMenu.h
+    Menu/Avionics/PpgMenu.h \
+    Avionics/FlightLog.h \
+    Avionics/FlightLogManager.h \
+    Utils/FlightSummary.h \
+    Utils/FlightSummaryLog.h \
+    Utils/FlightTurnPoint.h
 
 FORMS += \
         mainui.ui \
