@@ -72,6 +72,7 @@ const QString TurnpointEditMenu::captionForIndex(int index) const
         if(pTask->editedTurnpoint.getGoal() == TurnPoint::GoalType::Line)return QString(tr("Line"));
         if(pTask->editedTurnpoint.getGoal() == TurnPoint::GoalType::CylinterEnter)return QString(tr("Cylinder enter"));
         if(pTask->editedTurnpoint.getGoal() == TurnPoint::GoalType::CylinderExit)return QString(tr("Cylinder exit"));
+        return QString();
     }
     case TurnpointEditMenuRadiusLengthCaption:
         return QString(tr("-RADIUS/LENGTH-"));
@@ -168,6 +169,7 @@ void TurnpointEditMenu::execAtIndex(int index, MenuDialog &menuDialog)
     {
         pTask->setESSIndex(turnpointId);
         Warning::showWarning(tr("INFO"),tr("ESS saved"),1);
+        break;
     }
     case TurnpointEditMenuAdd:
     {

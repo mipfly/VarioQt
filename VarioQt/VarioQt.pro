@@ -15,6 +15,9 @@ QMAKE_CXXFLAGS += -std=c++11
 QMAKE_CXXFLAGS += -Wno-int-to-pointer-cast
 QMAKE_CXXFLAGS += -Wno-unused-result
 QMAKE_CXXFLAGS += -Wno-deprecated-declarations
+QMAKE_CXXFLAGS += -Wno-deprecated-copy
+QMAKE_CXXFLAGS += -Wno-expansion-to-defined
+
 #CONFIG += object_parallel_to_source
 
 

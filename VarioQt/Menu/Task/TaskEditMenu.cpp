@@ -63,6 +63,7 @@ const QString TaskEditMenu::captionForIndex(int index) const
         if(pTask->getTaskType() == Task::ElapsedTime)return QString(tr("Elapsed time"));
         if(pTask->getTaskType() == Task::Race)return QString(tr("Race"));
         if(pTask->getTaskType() == Task::TimeGates)return QString(tr("Time gates"));
+        return QString();
     }
     case TaskEditMenuSSSOpenCaption:
         return QString(tr("-SSS OPEN-"));
