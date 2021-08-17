@@ -8,22 +8,22 @@
         <location filename="Threads/AirspaceThread.cpp" line="267"/>
         <location filename="Threads/AirspaceThread.cpp" line="273"/>
         <source>WARNING</source>
-        <translation type="unfinished"></translation>
+        <translation>UYARI</translation>
     </message>
     <message>
         <location filename="Threads/AirspaceThread.cpp" line="261"/>
         <source>A.S. near!</source>
-        <translation type="unfinished"></translation>
+        <translation>H.S. yakin!</translation>
     </message>
     <message>
         <location filename="Threads/AirspaceThread.cpp" line="267"/>
         <source>A.S. very near!</source>
-        <translation type="unfinished"></translation>
+        <translation>H.S. cok yakin!</translation>
     </message>
     <message>
         <location filename="Threads/AirspaceThread.cpp" line="273"/>
         <source>A.S. violated!</source>
-        <translation type="unfinished"></translation>
+        <translation>H.S. ihlali!</translation>
     </message>
 </context>
 <context>
@@ -103,7 +103,7 @@
     <message>
         <location filename="Menu/Map/AirspaceMenu.cpp" line="40"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
 </context>
 <context>
@@ -111,77 +111,77 @@
     <message>
         <location filename="Menu/Map/AirspaceOptionsMenu.cpp" line="23"/>
         <source>V.Near-</source>
-        <translation type="unfinished"></translation>
+        <translation>D.Yakin</translation>
     </message>
     <message>
         <location filename="Menu/Map/AirspaceOptionsMenu.cpp" line="31"/>
         <source>H.Near-</source>
-        <translation type="unfinished"></translation>
+        <translation>Y.Yakin</translation>
     </message>
     <message>
         <location filename="Menu/Map/AirspaceOptionsMenu.cpp" line="39"/>
         <source>H.Very Near-</source>
-        <translation type="unfinished"></translation>
+        <translation>D.Cok Yakin</translation>
     </message>
     <message>
         <location filename="Menu/Map/AirspaceOptionsMenu.cpp" line="53"/>
         <source>Airspace Front-Up - On</source>
-        <translation type="unfinished"></translation>
+        <translation>Havasahasi Yukarida - Acik</translation>
     </message>
     <message>
         <location filename="Menu/Map/AirspaceOptionsMenu.cpp" line="55"/>
         <source>Airspace Front-Up - Off</source>
-        <translation type="unfinished"></translation>
+        <translation>Havasahasi Yukarida - Kapali</translation>
     </message>
     <message>
         <location filename="Menu/Map/AirspaceOptionsMenu.cpp" line="58"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Map/AirspaceOptionsMenu.cpp" line="98"/>
         <source>Vertical warning</source>
-        <translation type="unfinished"></translation>
+        <translation>Dikey Uyari</translation>
     </message>
     <message>
         <location filename="Menu/Map/AirspaceOptionsMenu.cpp" line="123"/>
         <source>Near warning</source>
-        <translation type="unfinished"></translation>
+        <translation>Yakinlasma uyarisi</translation>
     </message>
     <message>
         <location filename="Menu/Map/AirspaceOptionsMenu.cpp" line="147"/>
         <source>Very near warning</source>
-        <translation type="unfinished"></translation>
+        <translation>Cok yakin uyarisi</translation>
     </message>
     <message>
         <location filename="Menu/Map/AirspaceOptionsMenu.cpp" line="163"/>
         <source>Ignore over</source>
-        <translation type="unfinished"></translation>
+        <translation>Yukariyi yoksay</translation>
     </message>
     <message>
         <location filename="Menu/Map/AirspaceOptionsMenu.cpp" line="195"/>
         <source>Set vertical separation to airspace for warning</source>
-        <translation type="unfinished"></translation>
+        <translation>Uyari icin havasahasina dikey mesafe koy</translation>
     </message>
     <message>
         <location filename="Menu/Map/AirspaceOptionsMenu.cpp" line="197"/>
         <source>Set horizontal separation to airspace for NEAR warning</source>
-        <translation type="unfinished"></translation>
+        <translation>YAKIN uyarisi icin havasahasina dikey mesafe koy</translation>
     </message>
     <message>
         <location filename="Menu/Map/AirspaceOptionsMenu.cpp" line="199"/>
         <source>Set horizontal separation to airspace for VERY NEAR warning</source>
-        <translation type="unfinished"></translation>
+        <translation>COK YAKIN uyarisi icin havasahasina dikey mesafe koy</translation>
     </message>
     <message>
         <location filename="Menu/Map/AirspaceOptionsMenu.cpp" line="201"/>
         <source>Set superior limmit for airspace display. Note that the automatic airspace infrigement algorithm will still consider the hidden airspaces</source>
-        <translation type="unfinished"></translation>
+        <translation>Havasahasi gosterimi icin limit ayarla.</translation>
     </message>
     <message>
         <location filename="Menu/Map/AirspaceOptionsMenu.cpp" line="203"/>
         <source>Toggle airspace plotting. If disables the map will always display with the N to the top. If enabled the map will rotate to display the pront position on the top of the map</source>
-        <translation type="unfinished"></translation>
+        <translation>Havasahasi gosterimi: Aktifken gidis yonunu haritanın ustunde gosterir, kapali ise Kuzey yonu yukarida gosterir.</translation>
     </message>
 </context>
 <context>
@@ -189,59 +189,59 @@
     <message>
         <location filename="Menu/Avionics/AlgorithmsMenu.cpp" line="27"/>
         <source>Wind</source>
-        <translation type="unfinished"></translation>
+        <translation>Ruzgar</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AlgorithmsMenu.cpp" line="29"/>
         <source>Termaling</source>
-        <translation type="unfinished"></translation>
+        <translation>Termik donus</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AlgorithmsMenu.cpp" line="32"/>
         <source>Trim speed - </source>
-        <translation type="unfinished"></translation>
+        <translation>Trim hizi</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AlgorithmsMenu.cpp" line="40"/>
         <location filename="Menu/Avionics/AlgorithmsMenu.cpp" line="87"/>
         <source>Vario Avg. sec</source>
-        <translation type="unfinished"></translation>
+        <translation>Vario Ort.sn</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AlgorithmsMenu.cpp" line="42"/>
         <location filename="Menu/Avionics/AlgorithmsMenu.cpp" line="103"/>
         <source>Glide Avg. sec</source>
-        <translation type="unfinished"></translation>
+        <translation>Suz.Oran.Ort.sn</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AlgorithmsMenu.cpp" line="44"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AlgorithmsMenu.cpp" line="121"/>
         <source>Trim Speed</source>
-        <translation type="unfinished"></translation>
+        <translation>Trim hizi</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AlgorithmsMenu.cpp" line="155"/>
         <source>Set termaling detect algorithm parameters. If enabled, this module will automatically switch page to termal assystant when termaling is detected</source>
-        <translation type="unfinished"></translation>
+        <translation>Termik algilama degerleri. Termik algilama acik oldugunda ucusta otomatik olarak termik asistan sayfasi acilir.</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AlgorithmsMenu.cpp" line="157"/>
         <source>Set wind algorithm parameters. Correct wind determination has a crucial impact on task data</source>
-        <translation type="unfinished"></translation>
+        <translation>Ruzgar parametrelerini ayarla. Dogru degerler task optimizasyonda onemli rol oynar.</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AlgorithmsMenu.cpp" line="159"/>
         <source>Set average time in seconds for average climb. This setting also affects min and max values of the day</source>
-        <translation type="unfinished"></translation>
+        <translation>Vario ortalamasi icin zaman belirle. Bu degerler gunun max ve min vario degerlerini de etkiler.</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AlgorithmsMenu.cpp" line="161"/>
         <source>Set average time in seconds for average glide</source>
-        <translation type="unfinished"></translation>
+        <translation>Suzulus orani icin ortalama sureyi belirle.</translation>
     </message>
 </context>
 <context>
@@ -254,7 +254,7 @@
     <message>
         <location filename="Menu/Avionics/AvionicsMenu.cpp" line="23"/>
         <source>Algorithms</source>
-        <translation type="unfinished"></translation>
+        <translation>Algoritmalar</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AvionicsMenu.cpp" line="25"/>
@@ -264,7 +264,7 @@
     <message>
         <location filename="Menu/Avionics/AvionicsMenu.cpp" line="27"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
 </context>
 <context>
@@ -272,17 +272,17 @@
     <message>
         <location filename="Connectivity/BtServer.cpp" line="86"/>
         <source>Bt Chat Server</source>
-        <translation type="unfinished"></translation>
+        <translation>Bt Chat Server</translation>
     </message>
     <message>
         <location filename="Connectivity/BtServer.cpp" line="88"/>
         <source>Example bluetooth chat server</source>
-        <translation type="unfinished"></translation>
+        <translation>Example bluetooth chat server</translation>
     </message>
     <message>
         <location filename="Connectivity/BtServer.cpp" line="89"/>
         <source>qt-project.org</source>
-        <translation type="unfinished"></translation>
+        <translation>qt-project.org</translation>
     </message>
 </context>
 <context>
@@ -469,12 +469,12 @@
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="38"/>
         <source>Remote</source>
-        <translation type="unfinished"></translation>
+        <translation>Kumanda</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="40"/>
         <source>Telemetry</source>
-        <translation type="unfinished"></translation>
+        <translation>Telemetri</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="45"/>
@@ -489,12 +489,12 @@
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="53"/>
         <source>WiFi</source>
-        <translation type="unfinished"></translation>
+        <translation>WiFi</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="55"/>
         <source>Account</source>
-        <translation type="unfinished"></translation>
+        <translation>Hesap</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="57"/>
@@ -581,12 +581,12 @@
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="170"/>
         <source>Setup remote button actions</source>
-        <translation type="unfinished"></translation>
+        <translation>Kumanda tuslarini ayarla</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="172"/>
         <source>Connect and manage WiFi networks. Compatible WiFi dongle required</source>
-        <translation type="unfinished"></translation>
+        <translation>WiFi aglarini ayarla. WiFi dongle gereklidir.</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="174"/>
@@ -601,7 +601,7 @@
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="178"/>
         <source>Set telemetry postscale to reduce message number and select messages to generate</source>
-        <translation type="unfinished"></translation>
+        <translation>Telemetri ayarlari. Mesaj sayisini ve içeriğini ayarlar.</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="213"/>
@@ -627,63 +627,63 @@
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="56"/>
         <source>Set TP1</source>
-        <translation type="unfinished"></translation>
+        <translation>TP1 belirle</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="58"/>
         <source>Set TP2</source>
-        <translation type="unfinished"></translation>
+        <translation>TP2 belirle</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="60"/>
         <source>Det Base</source>
-        <translation type="unfinished"></translation>
+        <translation>Bazi belirle</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="62"/>
         <source>Nav to FAI</source>
-        <translation type="unfinished"></translation>
+        <translation>Git -&gt; FAI</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="64"/>
         <source>Nav to Tp1</source>
-        <translation type="unfinished"></translation>
+        <translation>Git -&gt; TP1</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="66"/>
         <source>Zoom</source>
-        <translation type="unfinished"></translation>
+        <translation>Zoom</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="68"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="105"/>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="137"/>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="168"/>
         <source>WARNING</source>
-        <translation type="unfinished"></translation>
+        <translation>UYARI</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="106"/>
         <source>Reset TP1?</source>
-        <translation type="unfinished"></translation>
+        <translation>Reset TP1?</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="107"/>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="139"/>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="170"/>
         <source>Cancel</source>
-        <translation type="unfinished">İptal</translation>
+        <translation>Iptal</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="108"/>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="140"/>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="171"/>
         <source>Confirm</source>
-        <translation type="unfinished"></translation>
+        <translation>Onayla</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="116"/>
@@ -691,39 +691,39 @@
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="148"/>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="156"/>
         <source>INFO</source>
-        <translation type="unfinished"></translation>
+        <translation>BILGI</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="116"/>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="122"/>
         <source>TP1 marked!</source>
-        <translation type="unfinished"></translation>
+        <translation>TP1 isaretlendi</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="130"/>
         <source>ERROR</source>
-        <translation type="unfinished">HATA</translation>
+        <translation>HATA</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="130"/>
         <source>TP1 not marked!</source>
-        <translation type="unfinished"></translation>
+        <translation>TP1 isaretlenMEdi</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="138"/>
         <source>Reset TP2?</source>
-        <translation type="unfinished"></translation>
+        <translation>Reset TP2?</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="148"/>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="156"/>
         <source>TP2 marked!</source>
-        <translation type="unfinished"></translation>
+        <translation>TP2 isaretlendi!</translation>
     </message>
     <message>
         <location filename="Menu/Task/FaiNavigationMenu.cpp" line="169"/>
         <source>Recompute area?</source>
-        <translation type="unfinished"></translation>
+        <translation>Mesafeyi tekrar hesapla?</translation>
     </message>
 </context>
 <context>
@@ -731,12 +731,12 @@
     <message>
         <location filename="NavigationUtils/FaiAssistCompute.cpp" line="92"/>
         <source>TASK INFO</source>
-        <translation type="unfinished"></translation>
+        <translation>TASK BILGISI</translation>
     </message>
     <message>
         <location filename="NavigationUtils/FaiAssistCompute.cpp" line="92"/>
         <source>FAI AREA REACHED</source>
-        <translation type="unfinished"></translation>
+        <translation>FAI BOLGESINE ULASILDI</translation>
     </message>
 </context>
 <context>
@@ -822,7 +822,7 @@
 <context>
     <name>FlightsMenu</name>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="24"/>
+        <location filename="Menu/FlightsMenu.cpp" line="26"/>
         <source>Back</source>
         <translation>Geri</translation>
     </message>
@@ -835,19 +835,19 @@
         <translation type="vanished">EYLEM?</translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="45"/>
-        <location filename="Menu/FlightsMenu.cpp" line="93"/>
+        <location filename="Menu/FlightsMenu.cpp" line="47"/>
+        <location filename="Menu/FlightsMenu.cpp" line="95"/>
         <source>Upload</source>
         <translation>Yükle</translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="46"/>
-        <location filename="Menu/FlightsMenu.cpp" line="67"/>
+        <location filename="Menu/FlightsMenu.cpp" line="48"/>
+        <location filename="Menu/FlightsMenu.cpp" line="69"/>
         <source>Delete</source>
         <translation>Sil</translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="47"/>
+        <location filename="Menu/FlightsMenu.cpp" line="49"/>
         <source>Show</source>
         <translation>Göster</translation>
     </message>
@@ -860,43 +860,43 @@
         <translation type="vanished">ONAYLA?</translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="43"/>
+        <location filename="Menu/FlightsMenu.cpp" line="45"/>
         <source>Flight</source>
-        <translation type="unfinished"></translation>
+        <translation>Ucus</translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="44"/>
+        <location filename="Menu/FlightsMenu.cpp" line="46"/>
         <source>Action?</source>
-        <translation type="unfinished"></translation>
+        <translation>Secim?</translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="68"/>
+        <location filename="Menu/FlightsMenu.cpp" line="70"/>
         <source>Confirm?</source>
-        <translation type="unfinished"></translation>
+        <translation>Onayla?</translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="69"/>
-        <location filename="Menu/FlightsMenu.cpp" line="97"/>
+        <location filename="Menu/FlightsMenu.cpp" line="71"/>
+        <location filename="Menu/FlightsMenu.cpp" line="99"/>
         <source>Cancel</source>
         <translation>İptal</translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="70"/>
+        <location filename="Menu/FlightsMenu.cpp" line="72"/>
         <source>Ok</source>
         <translation>Ok</translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="94"/>
+        <location filename="Menu/FlightsMenu.cpp" line="96"/>
         <source>Target?</source>
         <translation>Nereye yüklenecek?</translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="95"/>
+        <location filename="Menu/FlightsMenu.cpp" line="97"/>
         <source>Cloud</source>
         <translation>Cloud</translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="96"/>
+        <location filename="Menu/FlightsMenu.cpp" line="98"/>
         <source>XCCont.</source>
         <translation>XConte</translation>
     </message>
@@ -982,17 +982,17 @@
     <message>
         <location filename="Menu/Task/GoalTypeMenu.cpp" line="46"/>
         <source>Line</source>
-        <translation type="unfinished"></translation>
+        <translation>Cizgi</translation>
     </message>
     <message>
         <location filename="Menu/Task/GoalTypeMenu.cpp" line="48"/>
         <source>Cylinder enter</source>
-        <translation type="unfinished"></translation>
+        <translation>Silindir giris</translation>
     </message>
     <message>
         <location filename="Menu/Task/GoalTypeMenu.cpp" line="50"/>
         <source>Cylinder exit</source>
-        <translation type="unfinished"></translation>
+        <translation>Silindir cikis</translation>
     </message>
 </context>
 <context>
@@ -1059,17 +1059,17 @@
     <message>
         <location filename="Connectivity/IgcUploader.cpp" line="173"/>
         <source>Not Responding</source>
-        <translation type="unfinished"></translation>
+        <translation>Yanit yok</translation>
     </message>
     <message>
         <location filename="Connectivity/IgcUploader.cpp" line="175"/>
         <source>Duplicate</source>
-        <translation type="unfinished"></translation>
+        <translation>Duplike</translation>
     </message>
     <message>
         <location filename="Connectivity/IgcUploader.cpp" line="177"/>
         <source>No Profile</source>
-        <translation type="unfinished"></translation>
+        <translation>Profil yok</translation>
     </message>
 </context>
 <context>
@@ -1258,7 +1258,7 @@
     <message>
         <location filename="Menu/MainMenu.cpp" line="163"/>
         <source>Restarting!</source>
-        <translation type="unfinished"></translation>
+        <translation>Yeniden baslatiliyor!</translation>
     </message>
 </context>
 <context>
@@ -1266,33 +1266,33 @@
     <message>
         <location filename="Menu/Map/MapMenu.cpp" line="24"/>
         <source>Auto</source>
-        <translation type="unfinished"></translation>
+        <translation>Oto</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapMenu.cpp" line="32"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapMenu.cpp" line="56"/>
         <location filename="Menu/Map/MapMenu.cpp" line="63"/>
         <source>INFO</source>
-        <translation type="unfinished"></translation>
+        <translation>BILGI</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapMenu.cpp" line="56"/>
         <source>Map set to auto</source>
-        <translation type="unfinished"></translation>
+        <translation>Oto. harita</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapMenu.cpp" line="63"/>
         <source>Map was saved</source>
-        <translation type="unfinished"></translation>
+        <translation>Harita ayarlandi</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapMenu.cpp" line="76"/>
         <source>Automatically set the map based on your possition. This option is the preffered one unless you want to explicitly use another predetermined map in case of data overlap</source>
-        <translation type="unfinished"></translation>
+        <translation>Lokasyonuna gore otomatik harita secimi yapilir</translation>
     </message>
 </context>
 <context>
@@ -1300,47 +1300,47 @@
     <message>
         <location filename="Menu/Map/MapNavigationMenu.cpp" line="23"/>
         <source>Airspace</source>
-        <translation type="unfinished"></translation>
+        <translation>Hava sahasi</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapNavigationMenu.cpp" line="25"/>
         <source>Airspace Opt.</source>
-        <translation type="unfinished"></translation>
+        <translation>Airspace Ayarlari</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapNavigationMenu.cpp" line="27"/>
         <source>Map</source>
-        <translation type="unfinished"></translation>
+        <translation>Harita</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapNavigationMenu.cpp" line="29"/>
         <source>Map Opt.</source>
-        <translation type="unfinished"></translation>
+        <translation>Harita Ayarlari</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapNavigationMenu.cpp" line="31"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapNavigationMenu.cpp" line="77"/>
         <source>Select active airspaces</source>
-        <translation type="unfinished"></translation>
+        <translation>Aktif havasahalarini sec</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapNavigationMenu.cpp" line="79"/>
         <source>Set airspace options</source>
-        <translation type="unfinished"></translation>
+        <translation>Havasahasi ayarlarini sec</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapNavigationMenu.cpp" line="81"/>
         <source>Select active topo map</source>
-        <translation type="unfinished"></translation>
+        <translation>Aktif topo harita sec</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapNavigationMenu.cpp" line="83"/>
         <source>Set topo map options</source>
-        <translation type="unfinished"></translation>
+        <translation>Topo harita ayarlarini belirle</translation>
     </message>
 </context>
 <context>
@@ -1348,37 +1348,37 @@
     <message>
         <location filename="Menu/Map/MapOptionsMenu.cpp" line="24"/>
         <source>Show Woods - On</source>
-        <translation type="unfinished"></translation>
+        <translation>Ormanlar - Acik</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapOptionsMenu.cpp" line="26"/>
         <source>Show Woods - Off</source>
-        <translation type="unfinished"></translation>
+        <translation>Ormanlar - Kapali</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapOptionsMenu.cpp" line="31"/>
         <source>High contrast - On</source>
-        <translation type="unfinished"></translation>
+        <translation>Yuksek contrast - Acik</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapOptionsMenu.cpp" line="33"/>
         <source>High contrast - Off</source>
-        <translation type="unfinished"></translation>
+        <translation>Yuksek contrast - Kapali</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapOptionsMenu.cpp" line="36"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapOptionsMenu.cpp" line="88"/>
         <source>Hide or show woods on the topo map</source>
-        <translation type="unfinished"></translation>
+        <translation>Topo haritada ormanlari goster veya gizle</translation>
     </message>
     <message>
         <location filename="Menu/Map/MapOptionsMenu.cpp" line="90"/>
         <source>Increase the contrast for how the fonst are displayed on the map</source>
-        <translation type="unfinished"></translation>
+        <translation>haritada harflerin kontrastini artirir.</translation>
     </message>
 </context>
 <context>
@@ -1523,7 +1523,7 @@
     <message>
         <location filename="Menu/Avionics/PpgMenu.cpp" line="40"/>
         <source>Add</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ekle</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/PpgMenu.cpp" line="44"/>
@@ -1556,74 +1556,74 @@
     <message>
         <location filename="Menu/General/RemoteSetupMenu.cpp" line="21"/>
         <source>KEY:Left/Up</source>
-        <translation type="unfinished"></translation>
+        <translation>TUS:SoL/Ust</translation>
     </message>
     <message>
         <location filename="Menu/General/RemoteSetupMenu.cpp" line="23"/>
         <source>KEY:Right/Down</source>
-        <translation type="unfinished"></translation>
+        <translation>TUS:Sag/Asagi</translation>
     </message>
     <message>
         <location filename="Menu/General/RemoteSetupMenu.cpp" line="25"/>
         <source>KEY:Enter</source>
-        <translation type="unfinished"></translation>
+        <translation>TUS:Enter</translation>
     </message>
     <message>
         <location filename="Menu/General/RemoteSetupMenu.cpp" line="27"/>
         <source>KEY:Esc</source>
-        <translation type="unfinished"></translation>
+        <translation>TUS:Esc</translation>
     </message>
     <message>
         <location filename="Menu/General/RemoteSetupMenu.cpp" line="29"/>
         <source>KEY:Function</source>
-        <translation type="unfinished"></translation>
+        <translation>TUS:Fonksiyon</translation>
     </message>
     <message>
         <location filename="Menu/General/RemoteSetupMenu.cpp" line="31"/>
         <source>KEY:Menu</source>
-        <translation type="unfinished"></translation>
+        <translation>TUS:Menu</translation>
     </message>
     <message>
         <location filename="Menu/General/RemoteSetupMenu.cpp" line="33"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/General/RemoteSetupMenu.cpp" line="59"/>
         <source>ACTION</source>
-        <translation type="unfinished"></translation>
+        <translation>SECINIZ</translation>
     </message>
     <message>
         <location filename="Menu/General/RemoteSetupMenu.cpp" line="59"/>
         <source>Press remote button</source>
-        <translation type="unfinished"></translation>
+        <translation>Kumanda tusuna basiniz</translation>
     </message>
     <message>
         <location filename="Menu/General/RemoteSetupMenu.cpp" line="66"/>
         <source>WARNING</source>
-        <translation type="unfinished"></translation>
+        <translation>UYARI</translation>
     </message>
     <message>
         <location filename="Menu/General/RemoteSetupMenu.cpp" line="66"/>
         <source>Button not set</source>
-        <translation type="unfinished"></translation>
+        <translation>Tus ayarlanmadi</translation>
     </message>
     <message>
         <location filename="Menu/General/RemoteSetupMenu.cpp" line="89"/>
         <source>INFO</source>
-        <translation type="unfinished"></translation>
+        <translation>BILGI</translation>
     </message>
     <message>
         <location filename="Menu/General/RemoteSetupMenu.cpp" line="89"/>
         <source>Key Mapped</source>
-        <translation type="unfinished"></translation>
+        <translation>Tus ayarlandi</translation>
     </message>
 </context>
 <context>
     <name>SoundMenu</name>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="27"/>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="112"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="162"/>
         <source>Volume</source>
         <translation>Ses</translation>
     </message>
@@ -1651,6 +1651,8 @@
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="45"/>
         <location filename="Menu/Sound/SoundMenu.cpp" line="52"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="59"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="67"/>
         <source>Off</source>
         <translation>Off</translation>
     </message>
@@ -1660,37 +1662,69 @@
         <translation>Güçlü</translation>
     </message>
     <message>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="56"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="57"/>
+        <source>Climb ovrr - </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="60"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="68"/>
+        <source> m/s</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="65"/>
+        <source>Sink ovrr - </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="72"/>
         <source>Back</source>
         <translation>Geri</translation>
     </message>
     <message>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="95"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="111"/>
         <source>Augumentation param.</source>
         <translation>Artış parametreleri</translation>
     </message>
     <message>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="139"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="128"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="145"/>
+        <source>Climb Override</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="189"/>
         <source>Get or set new sound mixer file. Account needs to be connected. New mixer files can be created via the web interface</source>
         <translation>Ses dosyası sec veya indir. Hesabınıza bağlanmanız gereklidir. Web arayüzünden ses dosyaları oluşturabilirsiniz.</translation>
     </message>
     <message>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="141"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="191"/>
         <source>Set device base volume. Actual volume can be affected by tas overcompensation</source>
         <translation>En düşük ses seviyesini belirler. Anlık ses TAS&apos;a göre değişebilir</translation>
     </message>
     <message>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="143"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="193"/>
+        <source>Set climb override value in m/s. Use 0 to deactivate it and use the one form the mixer file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="195"/>
+        <source>Set sink override value in m/s. Use 0 to deactivate it and use the one form the mixer file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="197"/>
         <source>Used to increase sound as the TAS increases. This value will be added to the base volume for every unit over 40 km/h</source>
         <translation>TAS artışıyla sesi artır. Bu değer 40km/s üzerindeki her birim için en düşük sese eklenir</translation>
     </message>
     <message>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="145"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="199"/>
         <source>Used to disable variometer sounds while not in flight. Other warning sounds are still active even if silent on ground is set</source>
         <translation>Vario&apos;yu uçmuyorsaniz ve yerdeyseniz sessize alır.</translation>
     </message>
     <message>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="147"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="201"/>
         <source>Enables or disables square sound waveform. A square waveform is louder but less pleasant to the ear</source>
         <translation>Güçlü sesi açıp kapatır.</translation>
     </message>
@@ -1707,7 +1741,7 @@
         <location filename="NavigationWaypoint/Task.cpp" line="739"/>
         <location filename="NavigationWaypoint/Task.cpp" line="744"/>
         <source>TASK INFO</source>
-        <translation type="unfinished"></translation>
+        <translation>TASK BILGISI</translation>
     </message>
     <message>
         <location filename="NavigationWaypoint/Task.cpp" line="665"/>
@@ -1717,37 +1751,37 @@
     <message>
         <location filename="NavigationWaypoint/Task.cpp" line="680"/>
         <source>5 min to SSS</source>
-        <translation type="unfinished"></translation>
+        <translation>STARTA 5DK</translation>
     </message>
     <message>
         <location filename="NavigationWaypoint/Task.cpp" line="691"/>
         <source>Start open</source>
-        <translation type="unfinished"></translation>
+        <translation>Start verildi</translation>
     </message>
     <message>
         <location filename="NavigationWaypoint/Task.cpp" line="712"/>
         <source>Task started</source>
-        <translation type="unfinished"></translation>
+        <translation>Task basladi</translation>
     </message>
     <message>
         <location filename="NavigationWaypoint/Task.cpp" line="717"/>
         <source>Task restarted</source>
-        <translation type="unfinished"></translation>
+        <translation>Task tekrar basladi</translation>
     </message>
     <message>
         <location filename="NavigationWaypoint/Task.cpp" line="733"/>
         <source>ESS completed</source>
-        <translation type="unfinished"></translation>
+        <translation>ESS tamamlandi</translation>
     </message>
     <message>
         <location filename="NavigationWaypoint/Task.cpp" line="739"/>
         <source>TP reached</source>
-        <translation type="unfinished"></translation>
+        <translation>TP tamamlandi</translation>
     </message>
     <message>
         <location filename="NavigationWaypoint/Task.cpp" line="744"/>
         <source>Task finished</source>
-        <translation type="unfinished"></translation>
+        <translation>Task bitti</translation>
     </message>
 </context>
 <context>
@@ -1755,118 +1789,118 @@
     <message>
         <location filename="Menu/Task/TaskEditMenu.cpp" line="60"/>
         <source>-TASK TYPE-</source>
-        <translation type="unfinished"></translation>
+        <translation>-TASK TURU-</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskEditMenu.cpp" line="63"/>
         <source>Elapsed time</source>
-        <translation type="unfinished"></translation>
+        <translation>Gecen sure</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskEditMenu.cpp" line="64"/>
         <source>Race</source>
-        <translation type="unfinished"></translation>
+        <translation>Yaris</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskEditMenu.cpp" line="65"/>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="76"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="77"/>
         <source>Time gates</source>
-        <translation type="unfinished"></translation>
+        <translation>Zaman gecitleri</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="68"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="69"/>
         <source>-SSS OPEN-</source>
-        <translation type="unfinished"></translation>
+        <translation>-START ZAMANI-</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="72"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="73"/>
         <source>-TASK DEADLINE-</source>
-        <translation type="unfinished"></translation>
+        <translation>-TASK BITIS-</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="78"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="79"/>
         <source>Turn points</source>
-        <translation type="unfinished"></translation>
+        <translation>Donus noktalari</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="80"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="81"/>
         <source>Save/Prepare/Reset</source>
-        <translation type="unfinished"></translation>
+        <translation>Kaydet/Hazirla/Sil</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="82"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="83"/>
         <source>Clear</source>
-        <translation type="unfinished"></translation>
+        <translation>Temizle</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="84"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="85"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="147"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="148"/>
         <source>INFO</source>
-        <translation type="unfinished"></translation>
+        <translation>BILGI</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="147"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="148"/>
         <source>Task prepared</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="153"/>
-        <source>CLEAR</source>
-        <translation type="unfinished"></translation>
+        <translation>Task hazirlandi</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskEditMenu.cpp" line="154"/>
-        <source>Delete?</source>
-        <translation type="unfinished"></translation>
+        <source>CLEAR</source>
+        <translation>SIL</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskEditMenu.cpp" line="155"/>
-        <source>Cancel</source>
-        <translation type="unfinished">İptal</translation>
+        <source>Delete?</source>
+        <translation>Sil?</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskEditMenu.cpp" line="156"/>
+        <source>Cancel</source>
+        <translation>Iptal</translation>
+    </message>
+    <message>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="157"/>
         <source>Delete</source>
-        <translation type="unfinished">Sil</translation>
+        <translation>Sil</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="186"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="187"/>
         <source>Select competition rules for the task</source>
-        <translation type="unfinished"></translation>
+        <translation>Yarisma kurallarini sec</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="188"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="189"/>
         <source>Choose the opening time for the task. If this is a Time Gate competition this will also be the first time gate</source>
-        <translation type="unfinished"></translation>
+        <translation>Task baslangic saatini belirle. Birden fazla başlangic saati varsa bu ilk gecit olacaktir</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="190"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="191"/>
         <source>This is the time until you can score competition points</source>
-        <translation type="unfinished"></translation>
+        <translation>Task bu saatten sonra biter ve puan vermez.</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="192"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="193"/>
         <source>If this is a Time Gate competition you can add new Time Gates here</source>
-        <translation type="unfinished"></translation>
+        <translation>Farkli başlangic saatlerini buradan girebilirsiniz</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="194"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="195"/>
         <source>Add/Edit turnpoints</source>
-        <translation type="unfinished"></translation>
+        <translation>Donus noktalarini duzenle</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="196"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="197"/>
         <source>Prepare task to be flown. This action is also done automatically at takeoff</source>
-        <translation type="unfinished"></translation>
+        <translation>Task aktif et. Task kalkistan sonra da otomatik olarak aktif olur.</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="198"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="199"/>
         <source>Clear task</source>
-        <translation type="unfinished"></translation>
+        <translation>Taski sil</translation>
     </message>
 </context>
 <context>
@@ -1875,54 +1909,54 @@
         <location filename="Menu/Task/TaskImportMenu.cpp" line="58"/>
         <source>Back</source>
         <oldsource>BACK</oldsource>
-        <translation type="unfinished">GERİ</translation>
+        <translation type="unfinished">GERI</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskImportMenu.cpp" line="91"/>
         <source>FILE</source>
-        <translation type="unfinished"></translation>
+        <translation>DOSYA</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskImportMenu.cpp" line="92"/>
         <source>Action?</source>
-        <translation type="unfinished"></translation>
+        <translation>Secim?</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskImportMenu.cpp" line="93"/>
         <source>Cancel</source>
-        <translation type="unfinished">İptal</translation>
+        <translation>Iptal</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskImportMenu.cpp" line="94"/>
         <source>Delete</source>
-        <translation type="unfinished">Sil</translation>
+        <translation>Sil</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskImportMenu.cpp" line="95"/>
         <source>Import</source>
-        <translation type="unfinished"></translation>
+        <translation>Ice aktar</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskImportMenu.cpp" line="111"/>
         <location filename="Menu/Task/TaskImportMenu.cpp" line="113"/>
         <location filename="Menu/Task/TaskImportMenu.cpp" line="122"/>
         <source>INFO</source>
-        <translation type="unfinished"></translation>
+        <translation>BILGI</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskImportMenu.cpp" line="111"/>
         <source>Task imported</source>
-        <translation type="unfinished"></translation>
+        <translation>Task aktarildi</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskImportMenu.cpp" line="113"/>
         <source>Task import failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Task aktarma basarisiz</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskImportMenu.cpp" line="122"/>
         <source>Removed</source>
-        <translation type="unfinished"></translation>
+        <translation>Kaldirildi</translation>
     </message>
 </context>
 <context>
@@ -1930,53 +1964,53 @@
     <message>
         <location filename="Menu/Task/TaskMenu.cpp" line="53"/>
         <source>Options</source>
-        <translation type="unfinished"></translation>
+        <translation>Secenekler</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskMenu.cpp" line="55"/>
         <source>Waypoints</source>
-        <translation type="unfinished"></translation>
+        <translation>Noktalar</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskMenu.cpp" line="57"/>
         <source>Task</source>
-        <translation type="unfinished"></translation>
+        <translation>Task</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskMenu.cpp" line="59"/>
         <location filename="Menu/Task/TaskMenu.cpp" line="126"/>
         <source>Import task</source>
-        <translation type="unfinished"></translation>
+        <translation>Taski ice aktar</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskMenu.cpp" line="61"/>
         <source>Task info</source>
-        <translation type="unfinished"></translation>
+        <translation>Task bilgisi</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskMenu.cpp" line="63"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskMenu.cpp" line="120"/>
         <source>Set pilot name and other task relates options</source>
-        <translation type="unfinished"></translation>
+        <translation>Pilot adi ve task seceneklerini belirle</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskMenu.cpp" line="122"/>
         <source>Manage waypoints for tasks</source>
-        <translation type="unfinished"></translation>
+        <translation>Task donus noktalarini duzenle</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskMenu.cpp" line="124"/>
         <source>Create/Edit task</source>
-        <translation type="unfinished"></translation>
+        <translation>Task olustur/duzenle</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskMenu.cpp" line="128"/>
         <source>Show task info page</source>
-        <translation type="unfinished"></translation>
+        <translation>Task bilgi ekranini goster</translation>
     </message>
 </context>
 <context>
@@ -1984,109 +2018,115 @@
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="60"/>
         <source>Nav to TO</source>
-        <translation type="unfinished"></translation>
+        <translation>Git -&gt; TO</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="62"/>
         <source>Nav to task Tp</source>
-        <translation type="unfinished"></translation>
+        <translation>Git -&gt; Task TP</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="64"/>
         <source>Nav to WP</source>
-        <translation type="unfinished"></translation>
+        <translation>Git -&gt; WP</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="66"/>
         <source>Back to task</source>
-        <translation type="unfinished"></translation>
+        <translation>Taska don</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="68"/>
         <source>Reset task</source>
-        <translation type="unfinished"></translation>
+        <translation>Taski resetle</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="70"/>
         <source>Zoom</source>
-        <translation type="unfinished"></translation>
+        <translation>Zoom</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="74"/>
         <source>C. to TP1 ON</source>
-        <translation type="unfinished"></translation>
+        <translation>TP1 merkezle ON</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="75"/>
         <source>C. to TP1 OFF</source>
-        <translation type="unfinished"></translation>
+        <translation>TP1 merkezle OFF</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="80"/>
         <source>Optimum start ON</source>
-        <translation type="unfinished"></translation>
+        <translation>Optimum start ON</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="81"/>
         <source>Optimum start OFF</source>
-        <translation type="unfinished"></translation>
+        <translation>Optimum start OFF</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="84"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="122"/>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="143"/>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="151"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="131"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="135"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="157"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="165"/>
         <source>NAV</source>
-        <translation type="unfinished"></translation>
+        <translation>GIT</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="122"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="131"/>
         <source>Nav to T.O.</source>
+        <translation>Git -&gt; T.O.</translation>
+    </message>
+    <message>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="135"/>
+        <source>No T.O.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="143"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="157"/>
         <source>Task reset</source>
-        <translation type="unfinished"></translation>
+        <translation>Task reset</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="151"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="165"/>
         <source>Nav to task</source>
-        <translation type="unfinished"></translation>
+        <translation>Taska git</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="185"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="199"/>
         <source>Navigate to takeoff point</source>
-        <translation type="unfinished"></translation>
+        <translation>Kalkişa git</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="187"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="201"/>
         <source>Reset task to first turnpoint</source>
-        <translation type="unfinished"></translation>
+        <translation>Taski ilk noktaya resetle</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="189"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="203"/>
         <source>Go back to task navigation after a waypoint navigation was activated. Task will be resumed from the last activated turnpoint</source>
-        <translation type="unfinished"></translation>
+        <translation>Bir WP aktive edildikten sonra tekrar taska doner. SOn aktif edilen noktadan task navigasyonu devam edecektir.</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="191"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="205"/>
         <source>Navigate to a turnpoint defined in the task</source>
-        <translation type="unfinished"></translation>
+        <translation>Tasktaki bir noktaya rota belirler</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="193"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="207"/>
         <source>Navigate to a loaded waypoint, not necessary from the active task</source>
-        <translation type="unfinished"></translation>
+        <translation>Bir noktayı rota olarak belirler. Nokta taskta olmayabilir.</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="195"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="209"/>
         <source>Zoom functionality for task widget</source>
-        <translation type="unfinished"></translation>
+        <translation>Task haritasi için ölçeklendirme</translation>
     </message>
 </context>
 <context>
@@ -2094,37 +2134,37 @@
     <message>
         <location filename="Menu/Task/TaskNavigationMenuTp.cpp" line="45"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenuTp.cpp" line="80"/>
         <source>NAV</source>
-        <translation type="unfinished"></translation>
+        <translation>GIT</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenuTp.cpp" line="80"/>
         <source>Turnpoint set</source>
-        <translation type="unfinished"></translation>
+        <translation>Donus Noktasini sec</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenuTp.cpp" line="102"/>
         <source>Navigate to:</source>
-        <translation type="unfinished"></translation>
+        <translation>Secime git:</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenuTp.cpp" line="111"/>
         <source>LINE</source>
-        <translation type="unfinished"></translation>
+        <translation>CIZGI</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenuTp.cpp" line="112"/>
         <source>CYLINDER ENTER</source>
-        <translation type="unfinished"></translation>
+        <translation>SILINDIR GIRIS</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenuTp.cpp" line="113"/>
         <source>CYLINDER EXIT</source>
-        <translation type="unfinished"></translation>
+        <translation>SILINDIR CIKIS</translation>
     </message>
 </context>
 <context>
@@ -2132,27 +2172,27 @@
     <message>
         <location filename="Menu/Task/TaskNavigationMenuWp.cpp" line="48"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenuWp.cpp" line="50"/>
         <source>Sort by dist</source>
-        <translation type="unfinished"></translation>
+        <translation>Sirala Msfe</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenuWp.cpp" line="51"/>
         <source>Sort by name</source>
-        <translation type="unfinished"></translation>
+        <translation>Sirala Isim</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenuWp.cpp" line="103"/>
         <source>NAV</source>
-        <translation type="unfinished"></translation>
+        <translation>GIT</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenuWp.cpp" line="103"/>
         <source>Waypoint set</source>
-        <translation type="unfinished"></translation>
+        <translation>Donus Noktasini sec</translation>
     </message>
 </context>
 <context>
@@ -2160,22 +2200,22 @@
     <message>
         <location filename="Menu/Task/TaskNavigationMenuZoom.cpp" line="48"/>
         <source>Zoom In</source>
-        <translation type="unfinished"></translation>
+        <translation>Yakinlastir</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenuZoom.cpp" line="50"/>
         <source>Zoom Out</source>
-        <translation type="unfinished"></translation>
+        <translation>Uzaklastir</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenuZoom.cpp" line="52"/>
         <source>Zoom to Fit</source>
-        <translation type="unfinished"></translation>
+        <translation>Ekrana sigdir</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenuZoom.cpp" line="54"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
 </context>
 <context>
@@ -2183,17 +2223,17 @@
     <message>
         <location filename="Menu/Task/TaskOptionsMenu.cpp" line="21"/>
         <source>-Pilot Name-</source>
-        <translation type="unfinished"></translation>
+        <translation>-Pilot Adi-</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskOptionsMenu.cpp" line="26"/>
         <source>Dist. mode - </source>
-        <translation type="unfinished"></translation>
+        <translation>Msfe. modu - </translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskOptionsMenu.cpp" line="32"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
 </context>
 <context>
@@ -2201,7 +2241,7 @@
     <message>
         <location filename="Ui/TaskPlot.cpp" line="265"/>
         <source>Total op: </source>
-        <translation type="unfinished"></translation>
+        <translation>Toplam op:</translation>
     </message>
 </context>
 <context>
@@ -2209,17 +2249,17 @@
     <message>
         <location filename="Menu/Task/TaskTypeMenu.cpp" line="46"/>
         <source>Race</source>
-        <translation type="unfinished"></translation>
+        <translation>Yaris</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskTypeMenu.cpp" line="48"/>
         <source>Time gates</source>
-        <translation type="unfinished"></translation>
+        <translation>Zaman gecitleri</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskTypeMenu.cpp" line="50"/>
         <source>Elapsed time</source>
-        <translation type="unfinished"></translation>
+        <translation>Gecen sure</translation>
     </message>
 </context>
 <context>
@@ -2277,47 +2317,47 @@
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="38"/>
         <source>GPSPostscale - NAN</source>
-        <translation type="unfinished"></translation>
+        <translation>GPSPostscale - NAN</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="41"/>
         <source>GPSPostscale - </source>
-        <translation type="unfinished"></translation>
+        <translation>GPSPostscale</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="47"/>
         <source>VarioPostscale - NAN</source>
-        <translation type="unfinished"></translation>
+        <translation>VarioPostscale - NAN</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="50"/>
         <source>VarioPostscale - </source>
-        <translation type="unfinished"></translation>
+        <translation>VarioPostscale - </translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="54"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="114"/>
         <source>GPS Postscale</source>
-        <translation type="unfinished"></translation>
+        <translation>GPS Postscale</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="130"/>
         <source>Vario Postscale</source>
-        <translation type="unfinished"></translation>
+        <translation>Vario Postscale</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="151"/>
         <source>Set GPS postscale. If set to 1 every message will be sent. Otherwhise only every Xth message will be sent. Default rate is 5 Hz. Set to 0 to disable</source>
-        <translation type="unfinished"></translation>
+        <translation>Set GPS postscale. If set to 1 every message will be sent. Otherwhise only every Xth message will be sent. Default rate is 5 Hz. Set to 0 to disable</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="154"/>
         <source>Set Vario postscale. If set to 1 every message will be sent. Otherwhise only every Xth message will be sent. Default rate is 10 Hz. Set to 0 to disable</source>
-        <translation type="unfinished"></translation>
+        <translation>Set Vario postscale. If set to 1 every message will be sent. Otherwhise only every Xth message will be sent. Default rate is 10 Hz. Set to 0 to disable</translation>
     </message>
 </context>
 <context>
@@ -2325,74 +2365,74 @@
     <message>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="23"/>
         <source>Detect On</source>
-        <translation type="unfinished"></translation>
+        <translation>Termik Algilama Acik</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="25"/>
         <source>Detect Off</source>
-        <translation type="unfinished"></translation>
+        <translation>Termik Algilama Kapali</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="29"/>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="106"/>
         <source>Saturation</source>
-        <translation type="unfinished"></translation>
+        <translation>Isaretleme yogunlugu</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="35"/>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="121"/>
         <source>Decay</source>
-        <translation type="unfinished"></translation>
+        <translation>Termik iz azalimi</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="41"/>
         <source>Activate Threshold</source>
-        <translation type="unfinished"></translation>
+        <translation>Esigi aktiflestir</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="47"/>
         <source>Deactivate Threshold</source>
-        <translation type="unfinished"></translation>
+        <translation>Esigi aktiflestirme</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="52"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="136"/>
         <source>Activate th.</source>
-        <translation type="unfinished"></translation>
+        <translation>Esigi aktiflestir</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="151"/>
         <source>Deactivate th.</source>
-        <translation type="unfinished"></translation>
+        <translation>Esigi aktiflestirme</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="174"/>
         <source>Activate/Deactivate thermaling detector</source>
-        <translation type="unfinished"></translation>
+        <translation>Termik asistanini ac/kapat</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="176"/>
         <source>Saturation value. Used to limmit maximum turn integral to facilitate deactivation. Recommended 150</source>
-        <translation type="unfinished"></translation>
+        <translation>Saturation value. Used to limmit maximum turn integral to facilitate deactivation. Recommended 150</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="178"/>
         <source>Decay value. Each unit is equivalent to 5 deg/sec decay. Recommended 1</source>
-        <translation type="unfinished"></translation>
+        <translation>Decay value. Each unit is equivalent to 5 deg/sec decay. Recommended 1</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="180"/>
         <source>Threshold that will trigger an activate event. Recommended 80</source>
-        <translation type="unfinished"></translation>
+        <translation>Threshold that will trigger an activate event. Recommended 80</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/TermalingDetectMenu.cpp" line="182"/>
         <source>Threshold that will trigger an deactivate event. Recommended 60</source>
-        <translation type="unfinished"></translation>
+        <translation>Threshold that will trigger an deactivate event. Recommended 60</translation>
     </message>
 </context>
 <context>
@@ -2408,42 +2448,42 @@
     <message>
         <location filename="Menu/Task/TimeGatesMenu.cpp" line="48"/>
         <source>Add</source>
-        <translation type="unfinished"></translation>
+        <translation>Ekle</translation>
     </message>
     <message>
         <location filename="Menu/Task/TimeGatesMenu.cpp" line="50"/>
         <source>Clear</source>
-        <translation type="unfinished"></translation>
+        <translation>Sil</translation>
     </message>
     <message>
         <location filename="Menu/Task/TimeGatesMenu.cpp" line="52"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Task/TimeGatesMenu.cpp" line="54"/>
         <source>-TIME GATES-</source>
-        <translation type="unfinished"></translation>
+        <translation>-ZAMAN GECITLERI-</translation>
     </message>
     <message>
         <location filename="Menu/Task/TimeGatesMenu.cpp" line="122"/>
         <source>CLEAR</source>
-        <translation type="unfinished"></translation>
+        <translation>SIL</translation>
     </message>
     <message>
         <location filename="Menu/Task/TimeGatesMenu.cpp" line="123"/>
         <source>Delete?</source>
-        <translation type="unfinished"></translation>
+        <translation>Sil?</translation>
     </message>
     <message>
         <location filename="Menu/Task/TimeGatesMenu.cpp" line="124"/>
         <source>Cancel</source>
-        <translation type="unfinished">İptal</translation>
+        <translation>İptal</translation>
     </message>
     <message>
         <location filename="Menu/Task/TimeGatesMenu.cpp" line="125"/>
         <source>Delete</source>
-        <translation type="unfinished">Sil</translation>
+        <translation>Sil</translation>
     </message>
 </context>
 <context>
@@ -2482,112 +2522,112 @@
     <message>
         <location filename="Menu/Task/TurnpointEditMenu.cpp" line="65"/>
         <source>-TURN POINT-</source>
-        <translation type="unfinished"></translation>
+        <translation>-DONUS NOKTASI-</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointEditMenu.cpp" line="69"/>
         <source>-GOAL-</source>
-        <translation type="unfinished"></translation>
+        <translation>-GOL-</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointEditMenu.cpp" line="72"/>
         <source>Line</source>
-        <translation type="unfinished"></translation>
+        <translation>Cizgi</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointEditMenu.cpp" line="73"/>
         <source>Cylinder enter</source>
-        <translation type="unfinished"></translation>
+        <translation>Silindir giris</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointEditMenu.cpp" line="74"/>
         <source>Cylinder exit</source>
-        <translation type="unfinished"></translation>
+        <translation>Silindir cikis</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="77"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="78"/>
         <source>-RADIUS/LENGTH-</source>
-        <translation type="unfinished"></translation>
+        <translation>-YARICAP/UZUNLUK-</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="87"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="88"/>
         <source>Add</source>
-        <translation type="unfinished"></translation>
+        <translation>Ekle</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="91"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="92"/>
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>Kaydet</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="95"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="96"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="97"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="98"/>
         <source>Set SSS</source>
-        <translation type="unfinished"></translation>
+        <translation>SSS Belirle</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="99"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="100"/>
         <source>Set ESS</source>
-        <translation type="unfinished"></translation>
+        <translation>ESS belirle</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="101"/>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="198"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="102"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="200"/>
         <source>Delete</source>
-        <translation type="unfinished">Sil</translation>
+        <translation>Sil</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="164"/>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="170"/>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="180"/>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="185"/>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="207"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="165"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="171"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="182"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="187"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="209"/>
         <source>INFO</source>
-        <translation type="unfinished"></translation>
+        <translation>BILGI</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="164"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="165"/>
         <source>SSS saved</source>
-        <translation type="unfinished"></translation>
+        <translation>SSS belirlendi</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="170"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="171"/>
         <source>ESS saved</source>
-        <translation type="unfinished"></translation>
+        <translation>ESS belirlendi</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="180"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="182"/>
         <source>TP added</source>
-        <translation type="unfinished"></translation>
+        <translation>TP eklendi</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="185"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="187"/>
         <source>TP saved</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="195"/>
-        <source>CLEAR</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="196"/>
-        <source>Delete?</source>
-        <translation type="unfinished"></translation>
+        <translation>TP kaydedildi</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointEditMenu.cpp" line="197"/>
-        <source>Cancel</source>
-        <translation type="unfinished">İptal</translation>
+        <source>CLEAR</source>
+        <translation>SIL</translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="207"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="198"/>
+        <source>Delete?</source>
+        <translation>Sil?</translation>
+    </message>
+    <message>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="199"/>
+        <source>Cancel</source>
+        <translation>Iptal</translation>
+    </message>
+    <message>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="209"/>
         <source>TP deleted</source>
-        <translation type="unfinished"></translation>
+        <translation>TP silindi</translation>
     </message>
 </context>
 <context>
@@ -2595,92 +2635,92 @@
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="49"/>
         <source>Add</source>
-        <translation type="unfinished"></translation>
+        <translation>Ekle</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="51"/>
         <source>Clear</source>
-        <translation type="unfinished"></translation>
+        <translation>Sil</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="53"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="55"/>
         <source>-TPs-</source>
-        <translation type="unfinished"></translation>
+        <translation>-TPler-</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="98"/>
         <source>CLEAR</source>
-        <translation type="unfinished"></translation>
+        <translation>SIL</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="99"/>
         <source>Delete?</source>
-        <translation type="unfinished"></translation>
+        <translation>Sil?</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="100"/>
         <source>Cancel</source>
-        <translation type="unfinished">İptal</translation>
+        <translation>Iptal</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="101"/>
         <source>Delete</source>
-        <translation type="unfinished">Sil</translation>
+        <translation>Sil</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="126"/>
         <source>Move/Edit</source>
-        <translation type="unfinished"></translation>
+        <translation>Tasi/Duzenle</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="130"/>
         <source>Up</source>
-        <translation type="unfinished"></translation>
+        <translation>Yukari</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="131"/>
         <source>Down</source>
-        <translation type="unfinished"></translation>
+        <translation>Asagi</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="132"/>
         <source>Edit</source>
-        <translation type="unfinished"></translation>
+        <translation>Duzenle</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="159"/>
         <source>Add a new turnpoint from an existing waypoint</source>
-        <translation type="unfinished"></translation>
+        <translation>Kayitli WPlerden bir TP ekle</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="161"/>
         <source>Clear all turnpoints</source>
-        <translation type="unfinished"></translation>
+        <translation>Turnpointlerin hepsini sil</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="165"/>
         <source>Edit/modify turnpoint and set custom SSS and ESS.</source>
-        <translation type="unfinished"></translation>
+        <translation>SSS ve ESS secip, turnpointleri duzenleyebilirsiniz</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="173"/>
         <source>LINE</source>
-        <translation type="unfinished"></translation>
+        <translation>CIZGI</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="174"/>
         <source>CYLINDER ENTER</source>
-        <translation type="unfinished"></translation>
+        <translation>SILINDIR GIRIS</translation>
     </message>
     <message>
         <location filename="Menu/Task/TurnpointMenu.cpp" line="175"/>
         <source>CYLINDER EXIT</source>
-        <translation type="unfinished"></translation>
+        <translation>SILINDIR CIKIS</translation>
     </message>
 </context>
 <context>
@@ -2689,7 +2729,7 @@
         <location filename="Menu/General/UiMenu.cpp" line="29"/>
         <source>Get UI</source>
         <oldsource>Get mixers</oldsource>
-        <translation type="unfinished">Ses dosyasi indir</translation>
+        <translation>Kisisel Arayuz  indir</translation>
     </message>
     <message>
         <location filename="Menu/General/UiMenu.cpp" line="41"/>
@@ -2776,7 +2816,7 @@
         <location filename="Menu/General/UnitInputMenu.cpp" line="30"/>
         <location filename="Menu/General/UnitInputMenu.cpp" line="32"/>
         <source>Coord</source>
-        <translation type="unfinished"></translation>
+        <translation>Koord</translation>
     </message>
     <message>
         <location filename="Menu/General/UnitInputMenu.cpp" line="35"/>
@@ -2800,7 +2840,7 @@
     <message>
         <location filename="Menu/General/UnitInputMenu.cpp" line="113"/>
         <source>Coordonate</source>
-        <translation type="unfinished"></translation>
+        <translation>Kordinat</translation>
     </message>
 </context>
 <context>
@@ -2855,76 +2895,81 @@
 <context>
     <name>WaypointEditMenu</name>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="74"/>
-        <source>-LATITUDE-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="Menu/Task/WaypointEdit.cpp" line="76"/>
-        <source>-LONGITUDE-</source>
-        <translation type="unfinished"></translation>
+        <source>-LATITUDE-</source>
+        <translation>-ENLEM-</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointEdit.cpp" line="78"/>
-        <source>-NAME-</source>
-        <translation type="unfinished"></translation>
+        <source>-LONGITUDE-</source>
+        <translation>-BOYLAM-</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointEdit.cpp" line="80"/>
-        <source>-DESC-</source>
-        <translation type="unfinished"></translation>
+        <source>-NAME-</source>
+        <translation>-ISIM-</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointEdit.cpp" line="82"/>
-        <source>-HEIGHT-</source>
-        <translation type="unfinished"></translation>
+        <source>-DESC-</source>
+        <translation>-TANIM-</translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="86"/>
-        <source>Add</source>
-        <translation type="unfinished"></translation>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="84"/>
+        <source>-HEIGHT-</source>
+        <translation>-YUKSEKLIK-</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointEdit.cpp" line="88"/>
+        <source>Add</source>
+        <translation>Ekle</translation>
+    </message>
+    <message>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="90"/>
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>Kaydet</translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="91"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="93"/>
         <source>Delete</source>
-        <translation type="unfinished">Sil</translation>
+        <translation>Sil</translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="94"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="96"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="201"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="99"/>
+        <source>Get from GPS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="211"/>
         <source>Height</source>
-        <translation type="unfinished">Yükseklik</translation>
+        <translation>Yukseklik</translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="217"/>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="222"/>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="228"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="227"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="232"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="238"/>
         <source>INFO</source>
-        <translation type="unfinished"></translation>
+        <translation>BILGI</translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="217"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="227"/>
         <source>WP added</source>
-        <translation type="unfinished"></translation>
+        <translation>WP eklendi</translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="222"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="232"/>
         <source>WP invalid</source>
-        <translation type="unfinished"></translation>
+        <translation>WP gecersiz</translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="228"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="238"/>
         <source>WP updated</source>
-        <translation type="unfinished"></translation>
+        <translation>WP guncellendi</translation>
     </message>
 </context>
 <context>
@@ -2932,32 +2977,32 @@
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="53"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="86"/>
         <source>FILE</source>
-        <translation type="unfinished"></translation>
+        <translation>DOSYA</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="87"/>
         <source>Action?</source>
-        <translation type="unfinished"></translation>
+        <translation>Secim?</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="88"/>
         <source>Remove</source>
-        <translation type="unfinished">Kaldır</translation>
+        <translation>Kaldir</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="89"/>
         <source>Cancel</source>
-        <translation type="unfinished">İptal</translation>
+        <translation>Iptal</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="90"/>
         <source>Load</source>
-        <translation type="unfinished"></translation>
+        <translation>Yukle</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="103"/>
@@ -2966,54 +3011,54 @@
         <location filename="Menu/Task/WaypointLoad.cpp" line="118"/>
         <location filename="Menu/Task/WaypointLoad.cpp" line="121"/>
         <source>ERROR</source>
-        <translation type="unfinished">HATA</translation>
+        <translation>HATA</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="103"/>
         <source>Error</source>
-        <translation type="unfinished"></translation>
+        <translation>Hata</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="106"/>
         <location filename="Menu/Task/WaypointLoad.cpp" line="112"/>
         <location filename="Menu/Task/WaypointLoad.cpp" line="129"/>
         <source>INFO</source>
-        <translation type="unfinished"></translation>
+        <translation>BILGI</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="106"/>
         <source>WPT loaded</source>
-        <translation type="unfinished"></translation>
+        <translation>WP yuklendi</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="109"/>
         <source>Load failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Yukleme basarisiz</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="112"/>
         <source>Not all wpt loaded</source>
-        <translation type="unfinished"></translation>
+        <translation>Tum WPler yuklenmedi</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="115"/>
         <source>Unsupported format</source>
-        <translation type="unfinished"></translation>
+        <translation>Desteklenmeyen format</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="118"/>
         <source>Unknown format</source>
-        <translation type="unfinished"></translation>
+        <translation>Bilinmeyen format</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="121"/>
         <source>Unhandled state</source>
-        <translation type="unfinished"></translation>
+        <translation>Beklenmeyen durum</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointLoad.cpp" line="129"/>
         <source>WPT removed</source>
-        <translation type="unfinished"></translation>
+        <translation>WP kaldirildi</translation>
     </message>
 </context>
 <context>
@@ -3021,93 +3066,93 @@
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="55"/>
         <source>Add WP</source>
-        <translation type="unfinished"></translation>
+        <translation>WP ekle</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="57"/>
         <source>Clear all WPs</source>
-        <translation type="unfinished"></translation>
+        <translation>WPlerin hepsini sil</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="59"/>
         <source>Save WP list</source>
-        <translation type="unfinished"></translation>
+        <translation>WP dosyasini kaydet</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="61"/>
         <source>Load WP list</source>
-        <translation type="unfinished"></translation>
+        <translation>WP dosyasi yukle</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="63"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="105"/>
         <source>CLEAR</source>
-        <translation type="unfinished"></translation>
+        <translation>SIL</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="106"/>
         <source>Delete?</source>
-        <translation type="unfinished"></translation>
+        <translation>Sil?</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="107"/>
         <location filename="Menu/Task/WaypointMenu.cpp" line="135"/>
         <source>Cancel</source>
-        <translation type="unfinished">İptal</translation>
+        <translation>Iptal</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="108"/>
         <source>Delete</source>
-        <translation type="unfinished">Sil</translation>
+        <translation>Sil</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="133"/>
         <source>FILE EXISTS</source>
-        <translation type="unfinished"></translation>
+        <translation>DOSYA ZATEN VAR</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="134"/>
         <source>Replace?</source>
-        <translation type="unfinished"></translation>
+        <translation>Degistir?</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="136"/>
         <source>Replace</source>
-        <translation type="unfinished"></translation>
+        <translation>Degistir</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="147"/>
         <source>INFO</source>
-        <translation type="unfinished"></translation>
+        <translation>BILGI</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="147"/>
         <source>File saved</source>
-        <translation type="unfinished"></translation>
+        <translation>Dosya kaydedildi</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="151"/>
         <source>ERROR</source>
-        <translation type="unfinished">HATA</translation>
+        <translation>HATA</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="151"/>
         <source>File not saved</source>
-        <translation type="unfinished"></translation>
+        <translation>Dosya kaydedilMEdi</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="185"/>
         <source>Lat</source>
-        <translation type="unfinished"></translation>
+        <translation>Lat</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointMenu.cpp" line="186"/>
         <source>Lon</source>
-        <translation type="unfinished"></translation>
+        <translation>Lon</translation>
     </message>
 </context>
 <context>
@@ -3115,17 +3160,17 @@
     <message>
         <location filename="Menu/Task/WaypointSelectMenu.cpp" line="45"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointSelectMenu.cpp" line="91"/>
         <source>Lat</source>
-        <translation type="unfinished"></translation>
+        <translation>Enl</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointSelectMenu.cpp" line="92"/>
         <source>Lon</source>
-        <translation type="unfinished"></translation>
+        <translation>Boy</translation>
     </message>
 </context>
 <context>
@@ -3133,24 +3178,24 @@
     <message>
         <location filename="Menu/General/WiFiMenu.cpp" line="79"/>
         <source>WiFi search</source>
-        <translation type="unfinished"></translation>
+        <translation>WiFi arama</translation>
     </message>
     <message>
         <location filename="Menu/General/WiFiMenu.cpp" line="81"/>
         <location filename="Menu/General/WiFiMenu.cpp" line="155"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/General/WiFiMenu.cpp" line="150"/>
         <source>Rescan WiFi networks</source>
-        <translation type="unfinished"></translation>
+        <translation>Tekrar ara WiFi</translation>
     </message>
     <message>
         <location filename="Menu/General/WiFiMenu.cpp" line="152"/>
         <source>No WiFiAdapter available
 </source>
-        <translation type="unfinished"></translation>
+        <translation>WiFi agi bulunamadi</translation>
     </message>
 </context>
 <context>
@@ -3158,67 +3203,67 @@
     <message>
         <location filename="Menu/Avionics/WindMenu.cpp" line="20"/>
         <source>Num. Readings</source>
-        <translation type="unfinished"></translation>
+        <translation>Okuma sayisi</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/WindMenu.cpp" line="26"/>
         <source>Num. Average</source>
-        <translation type="unfinished"></translation>
+        <translation>Ortalama okuma</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/WindMenu.cpp" line="32"/>
         <source>Data Spread</source>
-        <translation type="unfinished"></translation>
+        <translation>Data Genisligi</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/WindMenu.cpp" line="36"/>
         <source>RMS Error</source>
-        <translation type="unfinished"></translation>
+        <translation>RMS Error</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/WindMenu.cpp" line="40"/>
         <source>Back</source>
-        <translation type="unfinished">Geri</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/WindMenu.cpp" line="83"/>
         <source>Num Readings</source>
-        <translation type="unfinished"></translation>
+        <translation>Okuma Sayisi</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/WindMenu.cpp" line="99"/>
         <source>Num Avg.</source>
-        <translation type="unfinished"></translation>
+        <translation>Okuma Ort.</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/WindMenu.cpp" line="115"/>
         <source>Data spreed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Data Genisligi.</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/WindMenu.cpp" line="131"/>
         <source>RMS Err.</source>
-        <translation type="unfinished"></translation>
+        <translation>RMS Err.</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/WindMenu.cpp" line="154"/>
         <source>Set number of readings to for wind algorithm</source>
-        <translation type="unfinished"></translation>
+        <translation>Ruzgar hesaplamasi icin okuma sayisini belirle</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/WindMenu.cpp" line="156"/>
         <source>Set average number of readings for wind algorithm</source>
-        <translation type="unfinished"></translation>
+        <translation>Ruzgar hesaplamasi icin ortalama okuma sayisini belirle</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/WindMenu.cpp" line="158"/>
         <source>Set data spread for wind algorithm</source>
-        <translation type="unfinished"></translation>
+        <translation>Ruzgar hesaplamasi icin  data genisligini belirle</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/WindMenu.cpp" line="160"/>
         <source>Set RMS error for wind algorithm</source>
-        <translation type="unfinished"></translation>
+        <translation>Ruzgar hesaplamasi icinRMS hatasini belirle</translation>
     </message>
 </context>
 <context>
@@ -3257,22 +3302,22 @@
     <message>
         <location filename="mainui.cpp" line="96"/>
         <source>Power off</source>
-        <translation type="unfinished">Cihazı Kapat</translation>
+        <translation>Cihazi Kapat</translation>
     </message>
     <message>
         <location filename="mainui.cpp" line="97"/>
         <source>Power Off</source>
-        <translation type="unfinished">Cihazı Kapat</translation>
+        <translation>Cihazi Kapat</translation>
     </message>
     <message>
         <location filename="mainui.cpp" line="98"/>
         <source>Pwr. Off</source>
-        <translation type="unfinished">Chz. Kpt</translation>
+        <translation>Chz. Kpt</translation>
     </message>
     <message>
         <location filename="mainui.cpp" line="99"/>
         <source>Restart</source>
-        <translation type="unfinished">Yeniden başlat</translation>
+        <translation>Yeniden baslat</translation>
     </message>
     <message>
         <location filename="mainui.cpp" line="109"/>
@@ -3280,17 +3325,17 @@
         <location filename="mainui.cpp" line="127"/>
         <location filename="mainui.cpp" line="139"/>
         <source>INFO</source>
-        <translation type="unfinished"></translation>
+        <translation>BILGI</translation>
     </message>
     <message>
         <location filename="mainui.cpp" line="109"/>
         <source>Exiting</source>
-        <translation type="unfinished">Çıkılıyor</translation>
+        <translation>Cikiyor</translation>
     </message>
     <message>
         <location filename="mainui.cpp" line="127"/>
         <source>Restarting!</source>
-        <translation type="unfinished"></translation>
+        <translation>Yeniden baslatiliyor!</translation>
     </message>
     <message>
         <location filename="mainui.cpp" line="164"/>
@@ -3300,12 +3345,12 @@
     <message>
         <location filename="mainui.cpp" line="164"/>
         <source>Rebooting!</source>
-        <translation type="unfinished"></translation>
+        <translation>Tekrar yukleniyor!</translation>
     </message>
     <message>
         <location filename="mainui.cpp" line="115"/>
         <source>Powering Off!</source>
-        <translation>Kapatılıyor!</translation>
+        <translation>Kapatiliyor!</translation>
     </message>
 </context>
 </TS>

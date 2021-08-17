@@ -818,65 +818,65 @@
 <context>
     <name>FlightsMenu</name>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="24"/>
+        <location filename="Menu/FlightsMenu.cpp" line="26"/>
         <source>Back</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="45"/>
-        <location filename="Menu/FlightsMenu.cpp" line="93"/>
+        <location filename="Menu/FlightsMenu.cpp" line="47"/>
+        <location filename="Menu/FlightsMenu.cpp" line="95"/>
         <source>Upload</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="46"/>
-        <location filename="Menu/FlightsMenu.cpp" line="67"/>
+        <location filename="Menu/FlightsMenu.cpp" line="48"/>
+        <location filename="Menu/FlightsMenu.cpp" line="69"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="47"/>
+        <location filename="Menu/FlightsMenu.cpp" line="49"/>
         <source>Show</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="43"/>
+        <location filename="Menu/FlightsMenu.cpp" line="45"/>
         <source>Flight</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="44"/>
+        <location filename="Menu/FlightsMenu.cpp" line="46"/>
         <source>Action?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="68"/>
+        <location filename="Menu/FlightsMenu.cpp" line="70"/>
         <source>Confirm?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="69"/>
-        <location filename="Menu/FlightsMenu.cpp" line="97"/>
+        <location filename="Menu/FlightsMenu.cpp" line="71"/>
+        <location filename="Menu/FlightsMenu.cpp" line="99"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="70"/>
+        <location filename="Menu/FlightsMenu.cpp" line="72"/>
         <source>Ok</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="94"/>
+        <location filename="Menu/FlightsMenu.cpp" line="96"/>
         <source>Target?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="95"/>
+        <location filename="Menu/FlightsMenu.cpp" line="97"/>
         <source>Cloud</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/FlightsMenu.cpp" line="96"/>
+        <location filename="Menu/FlightsMenu.cpp" line="98"/>
         <source>XCCont.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1603,7 +1603,7 @@
     <name>SoundMenu</name>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="27"/>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="112"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="162"/>
         <source>Volume</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1631,6 +1631,8 @@
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="45"/>
         <location filename="Menu/Sound/SoundMenu.cpp" line="52"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="59"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="67"/>
         <source>Off</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1640,37 +1642,69 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="56"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="57"/>
+        <source>Climb ovrr - </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="60"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="68"/>
+        <source> m/s</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="65"/>
+        <source>Sink ovrr - </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="72"/>
         <source>Back</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="95"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="111"/>
         <source>Augumentation param.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="139"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="128"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="145"/>
+        <source>Climb Override</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="189"/>
         <source>Get or set new sound mixer file. Account needs to be connected. New mixer files can be created via the web interface</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="141"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="191"/>
         <source>Set device base volume. Actual volume can be affected by tas overcompensation</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="143"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="193"/>
+        <source>Set climb override value in m/s. Use 0 to deactivate it and use the one form the mixer file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="195"/>
+        <source>Set sink override value in m/s. Use 0 to deactivate it and use the one form the mixer file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="197"/>
         <source>Used to increase sound as the TAS increases. This value will be added to the base volume for every unit over 40 km/h</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="145"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="199"/>
         <source>Used to disable variometer sounds while not in flight. Other warning sounds are still active even if silent on ground is set</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Sound/SoundMenu.cpp" line="147"/>
+        <location filename="Menu/Sound/SoundMenu.cpp" line="201"/>
         <source>Enables or disables square sound waveform. A square waveform is louder but less pleasant to the ear</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1749,102 +1783,102 @@
     </message>
     <message>
         <location filename="Menu/Task/TaskEditMenu.cpp" line="65"/>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="76"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="77"/>
         <source>Time gates</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="68"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="69"/>
         <source>-SSS OPEN-</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="72"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="73"/>
         <source>-TASK DEADLINE-</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="78"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="79"/>
         <source>Turn points</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="80"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="81"/>
         <source>Save/Prepare/Reset</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="82"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="83"/>
         <source>Clear</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="84"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="85"/>
         <source>Back</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="147"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="148"/>
         <source>INFO</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="147"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="148"/>
         <source>Task prepared</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="153"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="154"/>
         <source>CLEAR</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="154"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="155"/>
         <source>Delete?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="155"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="156"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="156"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="157"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="186"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="187"/>
         <source>Select competition rules for the task</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="188"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="189"/>
         <source>Choose the opening time for the task. If this is a Time Gate competition this will also be the first time gate</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="190"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="191"/>
         <source>This is the time until you can score competition points</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="192"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="193"/>
         <source>If this is a Time Gate competition you can add new Time Gates here</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="194"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="195"/>
         <source>Add/Edit turnpoints</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="196"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="197"/>
         <source>Prepare task to be flown. This action is also done automatically at takeoff</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskEditMenu.cpp" line="198"/>
+        <location filename="Menu/Task/TaskEditMenu.cpp" line="199"/>
         <source>Clear task</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2017,54 +2051,60 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="122"/>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="143"/>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="151"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="131"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="135"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="157"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="165"/>
         <source>NAV</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="122"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="131"/>
         <source>Nav to T.O.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="143"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="135"/>
+        <source>No T.O.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="157"/>
         <source>Task reset</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="151"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="165"/>
         <source>Nav to task</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="185"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="199"/>
         <source>Navigate to takeoff point</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="187"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="201"/>
         <source>Reset task to first turnpoint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="189"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="203"/>
         <source>Go back to task navigation after a waypoint navigation was activated. Task will be resumed from the last activated turnpoint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="191"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="205"/>
         <source>Navigate to a turnpoint defined in the task</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="193"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="207"/>
         <source>Navigate to a loaded waypoint, not necessary from the active task</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="195"/>
+        <location filename="Menu/Task/TaskNavigationMenu.cpp" line="209"/>
         <source>Zoom functionality for task widget</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2485,87 +2525,87 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="77"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="78"/>
         <source>-RADIUS/LENGTH-</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="87"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="88"/>
         <source>Add</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="91"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="92"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="95"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="96"/>
         <source>Back</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="97"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="98"/>
         <source>Set SSS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="99"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="100"/>
         <source>Set ESS</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="101"/>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="198"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="102"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="200"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="164"/>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="170"/>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="180"/>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="185"/>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="207"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="165"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="171"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="182"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="187"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="209"/>
         <source>INFO</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="164"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="165"/>
         <source>SSS saved</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="170"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="171"/>
         <source>ESS saved</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="180"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="182"/>
         <source>TP added</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="185"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="187"/>
         <source>TP saved</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="195"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="197"/>
         <source>CLEAR</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="196"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="198"/>
         <source>Delete?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="197"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="199"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="207"/>
+        <location filename="Menu/Task/TurnpointEditMenu.cpp" line="209"/>
         <source>TP deleted</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2835,74 +2875,79 @@
 <context>
     <name>WaypointEditMenu</name>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="74"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="76"/>
         <source>-LATITUDE-</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="76"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="78"/>
         <source>-LONGITUDE-</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="78"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="80"/>
         <source>-NAME-</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="80"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="82"/>
         <source>-DESC-</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="82"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="84"/>
         <source>-HEIGHT-</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="86"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="88"/>
         <source>Add</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="88"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="90"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="91"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="93"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="94"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="96"/>
         <source>Back</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="201"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="99"/>
+        <source>Get from GPS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="211"/>
         <source>Height</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="217"/>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="222"/>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="228"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="227"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="232"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="238"/>
         <source>INFO</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="217"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="227"/>
         <source>WP added</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="222"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="232"/>
         <source>WP invalid</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="Menu/Task/WaypointEdit.cpp" line="228"/>
+        <location filename="Menu/Task/WaypointEdit.cpp" line="238"/>
         <source>WP updated</source>
         <translation type="unfinished"></translation>
     </message>
