@@ -96,6 +96,13 @@ MenuListModel::MenuType TaskNavigationMenu::typeForIndex(int index) const
 {
     switch(index) {
     case TaskNavigationMenuNavToTo:
+    {
+        if(!AircraftManager::instance().aircraft.takeoffCoord().isValid())
+        {
+            return Caption;
+        }
+        else return Choice;
+    }
     case TaskNavigationMenuResetTask:
     case TaskNavigationMenuBackToTask:
     case TaskNavigationMenuCenterToTO:
@@ -115,11 +122,18 @@ void TaskNavigationMenu::execAtIndex(int index, MenuDialog &menuDialog)
     case TaskNavigationMenuNavToTo:
     {
         Waypoint wp;
-        wp.setCoordonate(AircraftManager::instance().aircraft.takeoffCoord());
-        wp.setHeight(AircraftManager::instance().aircraft.takeoffHeight().toMeters());
-        wp.setName(QString("TO"));
-        pTask->navToSpecialWp(wp);
-        Warning::showWarning(tr("NAV"),tr("Nav to T.O."),3);
+        if(AircraftManager::instance().aircraft.takeoffCoord().isValid())
+        {
+            wp.setCoordonate(AircraftManager::instance().aircraft.takeoffCoord());
+            wp.setHeight(AircraftManager::instance().aircraft.takeoffHeight().toMeters());
+            wp.setName(QString("TO"));
+            pTask->navToSpecialWp(wp);
+            Warning::showWarning(tr("NAV"),tr("Nav to T.O."),3);
+        }
+        else
+        {
+            Warning::showWarning(tr("NAV"),tr("No T.O."),3);
+        }
         menuDialog.goBack();
         menuDialog.hide();
         break;

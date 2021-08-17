@@ -38,6 +38,12 @@ public:
 
     void playFile(QString filename);
 
+    int sinkCmpsOverride() const;
+    void setSinkCmpsOverride(int newSinkCmpsOverride);
+
+    int climbCmpsOverride() const;
+    void setClimbCmpsOverride(int newClimbCmpsOverride);
+
 private:
     explicit SoundManager(QObject *parent = nullptr);
     SoundMixer mSoundMixer;
@@ -52,6 +58,8 @@ private:
     QString mConfigFile;
     bool mSilentOnGround;
     float mTasCompensation;
+    int mSinkCmpsOverride;
+    int mClimbCmpsOverride;
 
     bool mTesting;
     int mTestCmps;

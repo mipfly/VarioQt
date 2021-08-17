@@ -18,6 +18,8 @@ public:
         static TaskManager instance;
         return instance;
     }
+    QString getNearestWpName();
+
     WaypointManager waypointManager;
     FaiAssistCompute faiAssistCompute;
     Glider glider;

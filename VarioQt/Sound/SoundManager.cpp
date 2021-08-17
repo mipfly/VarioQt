@@ -15,6 +15,9 @@ SoundManager::SoundManager(QObject *parent) : QObject(parent),
 {
     VarioQSettings settings;
     mVolumePercentage = settings.value("SoundManager/volume",20).toInt();
+    mClimbCmpsOverride = settings.value("SoundManager/ClimbCmpsOverride",0).toInt();
+    mSinkCmpsOverride = settings.value("SoundManager/SinkCmpsOverride",0).toInt();
+
     mSquare = settings.value("SoundManager/square",false).toBool();
     mConfigFile = settings.value("SoundManager/configFile",SoundManagerFiles::defaultFile()).toString();
     mSilentOnGround = settings.value("SoundManager/silentOnGround",true).toBool();
@@ -25,6 +28,35 @@ SoundManager::SoundManager(QObject *parent) : QObject(parent),
     mVarioSound.start();
     mSoundMixer.setVolume(mVolumePercentage);
     doSilentOrFlyingChanged();
+
+    mVarioSound.setClimbCmpsOverride(mClimbCmpsOverride);
+    mVarioSound.setSinkCmpsOverride(mSinkCmpsOverride);
+}
+
+int SoundManager::climbCmpsOverride() const
+{
+    return mClimbCmpsOverride;
+}
+
+void SoundManager::setClimbCmpsOverride(int newClimbCmpsOverride)
+{
+    mClimbCmpsOverride = newClimbCmpsOverride;
+    VarioQSettings settings;
+    settings.setValue("SoundManager/ClimbCmpsOverride",newClimbCmpsOverride);
+    mVarioSound.setClimbCmpsOverride(mClimbCmpsOverride);
+}
+
+int SoundManager::sinkCmpsOverride() const
+{
+    return mSinkCmpsOverride;
+}
+
+void SoundManager::setSinkCmpsOverride(int newSinkCmpsOverride)
+{
+    mSinkCmpsOverride = newSinkCmpsOverride;
+    VarioQSettings settings;
+    settings.setValue("SoundManager/SinkCmpsOverride",newSinkCmpsOverride);
+    mVarioSound.setSinkCmpsOverride(mSinkCmpsOverride);
 }
 
 void SoundManager::doSilentOrFlyingChanged()

@@ -25,6 +25,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Ui/NumericInputDecimal.h"
 #include "Ui/Warning.h"
 #include "MenuDialog.h"
+#include "Avionics/AircraftManager.h"
 
 enum
 {
@@ -32,6 +33,7 @@ enum
     WaypointEditMenuLat,
     WaypointEditMenuLonCaption,
     WaypointEditMenuLon,
+    WaypointEditMenuLocal,
     WaypointEditMenuNameCaption,
     WaypointEditMenuName,
     WaypointEditMenuDescCaption,
@@ -64,7 +66,7 @@ WaypointEditMenu::WaypointEditMenu(int waypointId, MenuListModel *parentMenu, QO
 int WaypointEditMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 13;
+    return 14;
 }
 
 const QString WaypointEditMenu::captionForIndex(int index) const
@@ -92,6 +94,9 @@ const QString WaypointEditMenu::captionForIndex(int index) const
 
     case WaypointEditMenuBack:
         return QString(tr("Back"));
+
+    case WaypointEditMenuLocal:
+        return QString(tr("Get from GPS"));
 
     case WaypointEditMenuLat:
         return waypoint.coordonate().getLatStr();
@@ -151,6 +156,11 @@ MenuListModel::MenuType WaypointEditMenu::typeForIndex(int index) const
 void WaypointEditMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
     switch (index) {
+    case WaypointEditMenuLocal:
+    {
+        waypoint.setCoordonate(AircraftManager::instance().aircraft.coord());
+        break;
+    }
     case WaypointEditMenuLat:
     {
         CoordInput * ci = new CoordInput();
@@ -237,6 +247,7 @@ void WaypointEditMenu::execAtIndex(int index, MenuDialog &menuDialog)
         break;
     }
     }
+    emit dataChanged(QModelIndex(),QModelIndex());
 }
 
 MenuListModel* WaypointEditMenu::modelForIndex(int index)

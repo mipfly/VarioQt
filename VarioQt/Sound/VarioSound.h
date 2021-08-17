@@ -18,6 +18,10 @@ public:
     void playFile(const QString filenameToPlay);
     void setSilent(bool silent);
 
+    void setSinkCmpsOverride(int newSinkCmpsOverride);
+
+    void setClimbCmpsOverride(int newClimbCmpsOverride);
+
 public slots:
     void setCmps(int localCMPS);
     void setConfigFilename(QString name);
@@ -52,6 +56,9 @@ private:
 
     bool mSilent = false;
     bool mSilentZone;
+
+    int mSinkCmpsOverride;
+    int mClimbCmpsOverride;
 
     int mReinitPostscale = 0;
 

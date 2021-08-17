@@ -50,6 +50,8 @@ private:
     Longitude mLon;
     QTime mSnaptime;
     int mGpsHeight;
+
+    bool mLatSet = false,mLonSet = false;
 public:
     static CoordDistanceMethod s_distanceMethod;
     static void setGlobalDistanceMethod(CoordDistanceMethod dm);
@@ -85,6 +87,8 @@ public:
 
     void revertLat();
     void revertLon();
+
+    bool isValid();
 
     QTime snaptime() const;
     void setSnaptime(QTime snaptime);

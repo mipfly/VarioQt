@@ -16,7 +16,7 @@ void SoundMenu::before(MenuDialog &menuDialog)
 int SoundMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 6;
+    return 8;
 }
 
 const QString SoundMenu::captionForIndex(int index) const
@@ -50,6 +50,22 @@ const QString SoundMenu::captionForIndex(int index) const
         QString ret = tr("Square");
         ret+=" ";
         ret+= SoundManager::instance().square() ? tr("On") : tr("Off");
+        return ret;
+    }
+    case ClimbOverride:
+    {
+        QString ret = tr("Climb ovrr - ");
+        ret+=" ";
+        ret+= SoundManager::instance().climbCmpsOverride() == 0 ? tr("Off") : QString::number((float)SoundManager::instance().climbCmpsOverride()/100,'f',1);
+        if(SoundManager::instance().climbCmpsOverride() != 0)ret += tr(" m/s");
+        return ret;
+    }
+    case SinkOverride:
+    {
+        QString ret = tr("Sink ovrr - ");
+        ret+=" ";
+        ret+= SoundManager::instance().sinkCmpsOverride() == 0 ? tr("Off") : QString::number(fabs((float)SoundManager::instance().sinkCmpsOverride()/100),'f',1);
+        if(SoundManager::instance().sinkCmpsOverride() != 0)ret += tr(" m/s");
         return ret;
     }
     case MenuBack:
@@ -100,6 +116,40 @@ void SoundMenu::execAtIndex(int index, MenuDialog &menuDialog)
         emit dataChanged(QModelIndex(),QModelIndex());
         break;
     }
+    case ClimbOverride:
+    {
+        NumericInput *ni = new NumericInput;
+
+        ni->setValue((float)SoundManager::instance().climbCmpsOverride()/100);
+        ni->setStep(0.1);
+        ni->setMax(10);
+        ni->setMin(0);
+        ni->setPrecision(1);
+        ni->setCaption(tr("Climb Override"));
+        ni->move(240/2 - ni->width()/2,320/2 - ni->height()/2);
+        ni->exec();
+        SoundManager::instance().setClimbCmpsOverride(ni->value()*100);
+        delete ni;
+        emit dataChanged(QModelIndex(),QModelIndex());
+        break;
+    }
+    case SinkOverride:
+    {
+        NumericInput *ni = new NumericInput;
+
+        ni->setValue((float)SoundManager::instance().sinkCmpsOverride()/100);
+        ni->setStep(0.1);
+        ni->setMax(0);
+        ni->setMin(-10);
+        ni->setPrecision(1);
+        ni->setCaption(tr("Climb Override"));
+        ni->move(240/2 - ni->width()/2,320/2 - ni->height()/2);
+        ni->exec();
+        SoundManager::instance().setSinkCmpsOverride(ni->value()*100);
+        delete ni;
+        emit dataChanged(QModelIndex(),QModelIndex());
+        break;
+    }
     case Volume:
     {
         NumericInput *ni = new NumericInput;
@@ -139,6 +189,10 @@ const QString SoundMenu::descAtIndex(int index) const
         return QString(tr("Get or set new sound mixer file. Account needs to be connected. New mixer files can be created via the web interface"));
     case Volume:
         return QString(tr("Set device base volume. Actual volume can be affected by tas overcompensation"));
+    case ClimbOverride:
+        return QString(tr("Set climb override value in m/s. Use 0 to deactivate it and use the one form the mixer file"));
+    case SinkOverride:
+        return QString(tr("Set sink override value in m/s. Use 0 to deactivate it and use the one form the mixer file"));
     case VolumeAugumentation:
         return QString(tr("Used to increase sound as the TAS increases. This value will be added to the base volume for every unit over 40 km/h"));
     case SilentOnGround:

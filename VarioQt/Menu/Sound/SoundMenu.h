@@ -25,6 +25,8 @@ protected:
     {
         Volume,
         Mixer,
+        ClimbOverride,
+        SinkOverride,
         VolumeAugumentation,
         SilentOnGround,
         Square,

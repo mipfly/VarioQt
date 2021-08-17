@@ -448,6 +448,7 @@ void HardwareManager::doTakeoff()
 #ifdef USE_MIPFLY_LOGGER
     qDebug()<<"START RECORDING USING MIPFLY_LOGGER";
     Igc igc;
+    QString locName = TaskManager::instance().getNearestWpName();
     QString igcName = igc.createNewFile(NmeaParserManager::instance().gpsHdop());
     igc.closeFile();
     startRec(igcName);

@@ -38,13 +38,13 @@ public:
     explicit VarioMixerFile(QObject *parent = nullptr);
     bool loadData(QString filename);
 
-    float climbToneOnThreshold() const;
+    float climbToneOnThreshold(int climbOverrideCmps) const;
 
-    float climbToneOffThreshold() const;
+    float climbToneOffThreshold(int climbOverrideCmps) const;
 
-    float sinkToneOnThreshold() const;
+    float sinkToneOnThreshold(int sinkOverrideCmps) const;
 
-    float sinkToneOffThreshol() const;
+    float sinkToneOffThreshol(int sinkOverrideCmps) const;
 
     int itIndex(float vSpeedMps);
     float ratio(float vSpeedMps, int itIndex);

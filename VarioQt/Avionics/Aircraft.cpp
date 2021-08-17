@@ -37,7 +37,7 @@ Angle Aircraft::course() const
 void Aircraft::setCourse(const Angle &course)
 {
     mCourse = course;
-    courseChanged(mCourse);
+    emit courseChanged(mCourse);
 }
 
 Height Aircraft::gpsHeight() const
@@ -48,7 +48,7 @@ Height Aircraft::gpsHeight() const
 void Aircraft::setGpsHeight(const Height &gpsHeight)
 {
     mGpsHeight = gpsHeight;
-    if(mMaxGpsHeight > mGpsHeight)mMaxGpsHeight = mGpsHeight;
+    if(mMaxGpsHeight < mGpsHeight)mMaxGpsHeight = mGpsHeight;
     emit gpsHeightChanged(mGpsHeight);
 }
 
@@ -60,7 +60,7 @@ Height Aircraft::mslHeight() const
 void Aircraft::setMslHeight(const Height &mslHeight)
 {
     mMslHeight = mslHeight;
-    mslHeightChanged(mMslHeight);
+    emit mslHeightChanged(mMslHeight);
 }
 
 Speed Aircraft::verticalSpeed() const

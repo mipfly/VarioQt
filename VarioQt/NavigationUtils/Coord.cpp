@@ -213,11 +213,13 @@ void Coord::translateToAuto(double distancem, double bearing)
 void Coord::setLat(double lat)
 {
     mLat = lat;
+    mLatSet = true;
 }
 
 void Coord::setLon(double lon)
 {
     mLon = lon;
+    mLonSet = true;
 }
 
 Latitude Coord::getLat() const
@@ -284,6 +286,11 @@ QString Coord::getLonStr()
         return valueStr;
     }
     return QString();
+}
+
+bool Coord::isValid()
+{
+    return mLatSet & mLonSet;
 }
 
 int Coord::getDegrees(double coordonate)
@@ -365,7 +372,10 @@ Coord::Coord()
 
 Coord::Coord(const Latitude &lat, const Longitude &lon)
     : mLat(lat.toDouble()), mLon(lon.toDouble())
-{}
+{
+    mLatSet = true;
+    mLonSet = true;
+}
 
 Coord::~Coord()
 {

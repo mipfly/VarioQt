@@ -133,22 +133,26 @@ bool VarioMixerFile::configured() const
     return mConfigured;
 }
 
-float VarioMixerFile::climbToneOnThreshold() const
+float VarioMixerFile::climbToneOnThreshold(int climbOverrideCmps) const
 {
+    if(climbOverrideCmps!=0)return (float)climbOverrideCmps/100+0.01;
     return mClimbToneOnThreshold;
 }
 
-float VarioMixerFile::climbToneOffThreshold() const
+float VarioMixerFile::climbToneOffThreshold(int climbOverrideCmps) const
 {
+    if(climbOverrideCmps!=0)return (float)climbOverrideCmps/100-0.01;
     return mClimbToneOffThreshold;
 }
 
-float VarioMixerFile::sinkToneOnThreshold() const
+float VarioMixerFile::sinkToneOnThreshold(int sinkOverrideCmps) const
 {
+    if(sinkOverrideCmps!=0)return (float)sinkOverrideCmps/100-0.01;
     return mSinkToneOnThreshold;
 }
 
-float VarioMixerFile::sinkToneOffThreshol() const
+float VarioMixerFile::sinkToneOffThreshol(int sinkOverrideCmps) const
 {
+    if(sinkOverrideCmps!=0)return (float)sinkOverrideCmps/100+0.01;
     return mSinkToneOffThreshol;
 }

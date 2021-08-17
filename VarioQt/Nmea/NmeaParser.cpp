@@ -203,7 +203,7 @@ void NmeaParser::processFSCL(QString msg)
     cDry = tokens.at(1).toInt();
     cAct = tokens.at(2).toInt();
     cWet = tokens.at(3).toInt();
-    btFuelCapacytiReceived(cDry,cAct,cWet);
+    emit btFuelCapacytiReceived(cDry,cAct,cWet);
 }
 
 void NmeaParser::processGVER(QString msg)

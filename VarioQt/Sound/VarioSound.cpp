@@ -140,9 +140,9 @@ void VarioSound::varioSoundTask()
     float vSpeedMps = (float)mCmps/100;
     int i;
 
-    if(!mSilentZone && (vSpeedMps < mVmf.climbToneOffThreshold() && vSpeedMps > mVmf.sinkToneOffThreshol()))
+    if(!mSilentZone && (vSpeedMps < mVmf.climbToneOffThreshold(mClimbCmpsOverride) && vSpeedMps > mVmf.sinkToneOffThreshol(mSinkCmpsOverride)))
         mSilentZone = true;
-    if(mSilentZone && (vSpeedMps > mVmf.climbToneOnThreshold() || vSpeedMps < mVmf.sinkToneOnThreshold()))
+    if(mSilentZone && (vSpeedMps > mVmf.climbToneOnThreshold(mClimbCmpsOverride) || vSpeedMps < mVmf.sinkToneOnThreshold(mSinkCmpsOverride)))
         mSilentZone = false;
 
     if(!mSilentZone)
@@ -182,6 +182,16 @@ void VarioSound::run()
     while (!done) {
         varioSoundTask();
     }
+}
+
+void VarioSound::setClimbCmpsOverride(int newClimbCmpsOverride)
+{
+    mClimbCmpsOverride = newClimbCmpsOverride;
+}
+
+void VarioSound::setSinkCmpsOverride(int newSinkCmpsOverride)
+{
+    mSinkCmpsOverride = newSinkCmpsOverride;
 }
 
 void VarioSound::setSilent(bool silent)
