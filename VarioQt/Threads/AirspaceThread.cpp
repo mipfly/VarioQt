@@ -24,6 +24,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QList>
 #include <QPointF>
 #include "Application/VarioQSettings.h"
+#include "Sound/SoundManager.h"
 #include <cmath>
 
 #include "Ui/Warning.h"
@@ -54,9 +55,6 @@ AirSpaceThread::AirSpaceThread()
     verticalWarningMeters = settings.value("verticalNear",100).toFloat();
     drawHLimit = settings.value("ignoreAirspaceOver",5000).toFloat();
     airspaceFrontUp = settings.value("navigation/airspaceFrontUp",false).toBool();
-
-    connect(&mRunTimer,&QTimer::timeout,this,&AirSpaceThread::runTimerTimeout);
-    mRunTimer.start(10000);
 }
 
 AirSpaceThread::~AirSpaceThread()
@@ -71,32 +69,32 @@ AirSpaceThread::~AirSpaceThread()
 
 void AirSpaceThread::setCenter(Coord coord)
 {
-    accessible.lock();
-    mapCenter = coord;
-    //mapCenter.setLat(45.05);
-    //mapCenter.setLon(9.884);
-
-    accessible.unlock();
+    if(accessible.tryLock())
+    {
+        mapCenter = coord;
+        accessible.unlock();
+    }
 }
 
 void AirSpaceThread::setAltitude(Height h)
 {
-    accessible.lock();
-    altitudeMeters = h.toMeters();
-    accessible.unlock();
-}
-
-void AirSpaceThread::runTimerTimeout()
-{
-    accessible.lock();
-    process();
-    accessible.unlock();
+    if(accessible.tryLock())
+    {
+        altitudeMeters = h.toMeters();
+        accessible.unlock();
+    }
 }
 
 void AirSpaceThread::run()
 {
     QThread::sleep(10);
-    exec();
+    while(!done)
+    {
+        accessible.lock();
+        process();
+        accessible.unlock();
+        QThread::sleep(10);
+    }
 }
 
 bool AirSpaceThread::getAirspaceFrontUp() const
@@ -253,24 +251,23 @@ void AirSpaceThread::process()
             //qDebug()<<"Ignore airspace "<< _p->airSpaceUnits[i].aName;
         }
     }
-
     if(violationLevel == AirSpaceDistanceType::NEAR)
     {
         qDebug()<<"WARNING! Airspace NEAR!";
-        //VarioQt::instance().getVarioSound()->varioSoundPlayFile("resources/sounds/warning.wav resources/sounds/airspaceNear.wav");
-        Warning::showWarningSound(tr("WARNING"),tr("A.S. near!"),5,"airspaceNear.wav");
+        SoundManager::instance().playFile("airspaceNear.wav");
+        //Warning::showWarningSound(tr("WARNING"),tr("A.S. near!"),5,"airspaceNear.wav");
     }
     if(violationLevel == AirSpaceDistanceType::VERYNEAR)
     {
         qDebug()<<"WARNING! Airspace VERYNEAR!";
-        //VarioQt::instance().getVarioSound()->varioSoundPlayFile("resources/sounds/warning.wav resources/sounds/airspaceVeryNear.wav");
-        Warning::showWarningSound(tr("WARNING"),tr("A.S. very near!"),5,"airspaceVeryNear.wav");
+        SoundManager::instance().playFile("airspaceVeryNear.wav");
+        //Warning::showWarningSound(tr("WARNING"),tr("A.S. very near!"),5,"airspaceVeryNear.wav");
     }
     if(violationLevel == AirSpaceDistanceType::VIOLATED)
     {
         qDebug()<<"WARNING! Airspace VIOLATED!";
-        //VarioQt::instance().getVarioSound()->varioSoundPlayFile("resources/sounds/warning.wav resources/sounds/airspaceViolated.wav");
-        Warning::showWarningSound(tr("WARNING"),tr("A.S. violated!"),5,"airspaceViolated.wav");
+        SoundManager::instance().playFile("airspaceViolated.wav");
+        //Warning::showWarningSound(tr("WARNING"),tr("A.S. violated!"),5,"airspaceViolated.wav");
     }
 }
 

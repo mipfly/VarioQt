@@ -24,7 +24,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Airspace/OpenAirParser.h"
 #include "UnitsUtils/Height.h"
 #include <QMutex>
-#include <QTimer>
 
 class AirSpaceThread : public StoppableThread
 {
@@ -63,17 +62,12 @@ public slots:
     void setCenter(Coord coord);
     void setAltitude(Height h);
 
-private slots:
-    void runTimerTimeout();
-
 protected:
     void run() Q_DECL_OVERRIDE;
 private:
     QPainterPath pathNear;
     QPainterPath pathVeryNear;
     QPainterPath pathDrawDistance;
-
-    QTimer mRunTimer;
 
     bool airspaceFrontUp;
 
