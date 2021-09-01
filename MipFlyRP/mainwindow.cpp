@@ -41,6 +41,8 @@ MainWindow::MainWindow(QWidget *parent) :
         exit(0);
     }
     connect(m_server,SIGNAL(newConnection()),this,SLOT(connectSocket()));
+
+    tcpSocket = new QTcpSocket(this);
 }
 
 void MainWindow::connectSocket()
@@ -97,8 +99,13 @@ void MainWindow::btnOpenFileAction()
 
 void MainWindow::btnPlayPauseAction()
 {
+
     if(!m_replayRunning)
     {
+        if(!tcpSocket->isOpen())
+        {
+            tcpSocket->connectToHost(ui->txtIP->text(),ui->txtPort->text().toInt());
+        }
         ui->btnPlayPause->setText("Pause");
         m_replayRunning = true;
         setTimerInterval();
@@ -106,6 +113,10 @@ void MainWindow::btnPlayPauseAction()
     }
     else
     {
+        if(tcpSocket->isOpen())
+        {
+            tcpSocket->close();
+        }
         ui->btnPlayPause->setText("Play");
         m_replayRunning = false;
         m_timer.stop();
@@ -128,6 +139,11 @@ void MainWindow::timerTick()
                 m_socket->write(m_RawLines.at(ui->horizontalSlider->value()).toLocal8Bit());
                 //qDebug()<<"Data written!";
             }
+        }
+        if(tcpSocket->isOpen())
+        {
+            tcpSocket->write(m_RawLines.at(ui->horizontalSlider->value()).toLocal8Bit());
+            tcpSocket->flush();
         }
 
     }while(!m_RawLines.at(ui->horizontalSlider->value()).startsWith("$GVAR"));

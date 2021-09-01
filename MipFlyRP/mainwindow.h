@@ -4,6 +4,7 @@
 #include <QMainWindow>
 #include <QFile>
 #include <QtNetwork/QLocalServer>
+#include <QTcpSocket>
 #include <QTimer>
 
 namespace Ui {
@@ -23,6 +24,7 @@ private:
     QStringList m_RawLines;
     QLocalServer *m_server;
     QLocalSocket *m_socket = nullptr;
+    QTcpSocket *tcpSocket = nullptr;
     QTimer m_timer;
     bool m_replayRunning = false;
 
