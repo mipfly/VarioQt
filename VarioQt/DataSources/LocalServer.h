@@ -32,6 +32,8 @@ public:
 
     void sendMessage(QByteArray msg);
 
+    void pushFakeData(QString msg);
+
 signals:
     void dataReady(QString data);
 

@@ -25,6 +25,11 @@ void LocalServerConnection::sendMessage(QByteArray msg)
     m_socket->flush();
 }
 
+void LocalServerConnection::pushFakeData(QString msg)
+{
+    emit dataReady(msg);
+}
+
 LocalServerConnection::LocalServerConnection(QString socketName,QObject *parent) : QObject(parent)
 {
     m_socket = new QLocalSocket(this);
