@@ -101,13 +101,13 @@ void TaskPlot::paintEvent(QPaintEvent *event)
 
     painter.setPen(QPen(QColor("black")));
 
-  double metersToPixels = _metersToPixels;
+    double metersToPixels = _metersToPixels;
 
     if(pTask->zoom())metersToPixels = 0.5;
 
     int tpId=0;
 
-    QList<QPointF> centers;
+    QVector<QPointF> centers;
     QPolygonF poly;
     poly.clear();
     foreach (Coord coord, pFac->getTaskPoints()) {
