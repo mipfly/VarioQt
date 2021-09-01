@@ -74,7 +74,7 @@ void TaskOptimiser::computeTree()
             {
                 for( int k=0;k<turnPointBoundryes[i+1].count();k++)
                 {
-                    float distance = turnPointBoundryes[i][j].center.distanceWGS84(turnPointBoundryes[i+1][k].center).toKiloMeters();
+                    float distance = turnPointBoundryes[i][j].center.distanceAuto(turnPointBoundryes[i+1][k].center).toKiloMeters();
 
                     if(distance + turnPointBoundryes[i+1][k].costKm < turnPointBoundryes[i][j].costKm)
                     {
@@ -108,7 +108,7 @@ float TaskOptimiser::optimiseRoute(Coord location, int targetId, Coord &target, 
         for(int i=0; i<turnPointBoundryes[targetId].count();i++)
         {
             float distanceToWp = 0;
-            distanceToWp = turnPointBoundryes[targetId][i].center.distanceWGS84(location).toKiloMeters();
+            distanceToWp = turnPointBoundryes[targetId][i].center.distanceAuto(location).toKiloMeters();
             float distance = 0;
 
             if(targetId == SSSId and optimumStart)distance = turnPointBoundryes[targetId][i].costKm;
@@ -177,7 +177,6 @@ float TaskOptimiser::getDistanceGoal(Coord location,int targetId)
         cacheTimestamp = currentTimestamp;
         cacheValues(location,targetId);
         return cachedDistanceGoal;
-
     }
 }
 
@@ -234,7 +233,7 @@ float TaskOptimiser::getHeightCost(Coord location, Coord target, int windSpeed, 
 {
     float targetDistance;
     double course = location.bearingTo(target);
-    targetDistance = location.distanceWGS84(target).toKiloMeters();
+    targetDistance = location.distanceAuto(target).toKiloMeters();
     E6B e6b(course*57.2957795,trimSpeed,windDirDegrees,windSpeed);
     int groundSpeed = e6b.getGroundSpeed();
     if(groundSpeed == E6B::invalid || groundSpeed == 0)
