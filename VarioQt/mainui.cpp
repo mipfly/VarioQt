@@ -46,6 +46,7 @@ mainui::mainui(QWidget *parent) :
 mainui::~mainui()
 {
     delete ui;
+    qDebug()<<"Closing mainUi";
 }
 
 void mainui::gpioPressed(int btn)
@@ -182,6 +183,7 @@ void mainui::showFAIMenu(BasicUiElement *trianglePlot)
 
 bool mainui::eventFilter(QObject *o, QEvent *e)
 {
+    //qDebug()<<"eventFilter "<<e->type()<<o;
     Q_UNUSED ( o )
     if ( e->type() == QEvent::KeyPress ) {
         // special processing for key press
@@ -192,4 +194,18 @@ bool mainui::eventFilter(QObject *o, QEvent *e)
         // standard event processing
         return false;
     }
+}
+
+template<typename EnumType>
+QString ToString(const EnumType& enumValue)
+{
+    const char* enumName = qt_getEnumName(enumValue);
+    const QMetaObject* metaObject = qt_getEnumMetaObject(enumValue);
+    if (metaObject)
+    {
+        const int enumIndex = metaObject->indexOfEnumerator(enumName);
+        return QString("%1::%2::%3").arg(metaObject->className(), enumName, metaObject->enumerator(enumIndex).valueToKey(enumValue));
+    }
+
+    return QString("%1::%2").arg(enumName).arg(static_cast<int>(enumValue));
 }

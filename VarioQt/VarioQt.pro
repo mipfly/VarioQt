@@ -36,6 +36,7 @@ DEFINES += USE_MIPFLY_LOGGER
 
 SOURCES += \
     Application/TimezoneManager.cpp \
+    DataSources/LocalReplay.cpp \
     Menu/General/LanguageMenu.cpp \
     Menu/General/LocalizationMenu.cpp \
     Menu/General/TimezoneMenu.cpp \
@@ -287,6 +288,7 @@ SOURCES += \
 
 HEADERS += \
     Application/TimezoneManager.h \
+    DataSources/LocalReplay.h \
     Menu/General/LanguageMenu.h \
     Menu/General/LocalizationMenu.h \
     Menu/General/TimezoneMenu.h \

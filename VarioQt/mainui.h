@@ -1,6 +1,7 @@
 #ifndef MAINUI_H
 #define MAINUI_H
 
+#include <QTextStream>
 #include <QWidget>
 
 #include "MenuDialog.h"
