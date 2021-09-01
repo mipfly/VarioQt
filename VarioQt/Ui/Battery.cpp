@@ -67,8 +67,11 @@ void Battery::paintEvent(QPaintEvent *event) {
 
 void Battery::timerEvent(QTimerEvent *event) {
     Q_UNUSED ( event )
-    int newVal = mPower.GetBatteryCapacityPercent();
-    std::string newStatus = mPower.GetBatteryStatus();
+    if(mUpdateStatusPostscale++%10==0)
+    {
+        newVal = mPower.GetBatteryCapacityPercent();
+        newStatus = mPower.GetBatteryStatus();
+    }
 
     if ( newVal != mValue || newStatus == "Charging" || newStatus != mStatus) {
         mValue = newVal;

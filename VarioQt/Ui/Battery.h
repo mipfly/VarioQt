@@ -42,6 +42,11 @@ private:
     int mBarAnimationLevel;
     std::string mStatus;
 
+    int newVal;
+    std::string newStatus;
+
+    int mUpdateStatusPostscale = 0;
+
     int mReReadPostscaler = 0;
 
     VarioPower mPower;
