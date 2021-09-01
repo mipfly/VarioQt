@@ -67,6 +67,7 @@ void UpdateManager::statusChanged(NetStats::connectionStatus status)
 
 void UpdateManager::managerFinished(QNetworkReply *reply)
 {
+    reply->deleteLater();
     if(reply->error() == QNetworkReply::NetworkError::NoError)
     {
         mLatestOnline = reply->readAll();

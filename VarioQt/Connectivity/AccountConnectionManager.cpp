@@ -56,6 +56,7 @@ void AccountConnectionManager::managerFinished(QNetworkReply *reply)
 
     QString answer = reply->readLine();
     answer = answer.remove('\n');
+    qDebug()<<"Answer="<<answer;
     if(answer != "ok")
     {
         emit pairFinished(false);
@@ -74,6 +75,7 @@ void AccountConnectionManager::managerFinished(QNetworkReply *reply)
 
         emit pairFinished(true);
     }
+    reply->deleteLater();
 }
 
 QString AccountConnectionManager::accountId()

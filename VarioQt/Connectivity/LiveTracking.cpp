@@ -61,6 +61,7 @@ void LiveTracking::timerEvent()
 
 void LiveTracking::managerFinished(QNetworkReply *reply)
 {
+    reply->deleteLater();
     managerFinishedState = true;
     if (reply->error()) {
         return;

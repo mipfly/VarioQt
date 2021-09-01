@@ -99,6 +99,7 @@ void IGCUploader::checkUpload()
 
 void IGCUploader::managerFinished(QNetworkReply *reply)
 {
+    reply->deleteLater();
     if (reply->error()) {
         qDebug() << reply->errorString();
         emit message(tr("Fail 8"),tr("ERROR"));
