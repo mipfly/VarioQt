@@ -4,26 +4,20 @@
 <context>
     <name>AirSpaceThread</name>
     <message>
-        <location filename="Threads/AirspaceThread.cpp" line="261"/>
-        <location filename="Threads/AirspaceThread.cpp" line="267"/>
-        <location filename="Threads/AirspaceThread.cpp" line="273"/>
         <source>WARNING</source>
-        <translation>ATTENZIONE</translation>
+        <translation type="vanished">ATTENZIONE</translation>
     </message>
     <message>
-        <location filename="Threads/AirspaceThread.cpp" line="261"/>
         <source>A.S. near!</source>
-        <translation>S.A. vicino!</translation>
+        <translation type="vanished">S.A. vicino!</translation>
     </message>
     <message>
-        <location filename="Threads/AirspaceThread.cpp" line="267"/>
         <source>A.S. very near!</source>
-        <translation>S.A. molto vicino!</translation>
+        <translation type="vanished">S.A. molto vicino!</translation>
     </message>
     <message>
-        <location filename="Threads/AirspaceThread.cpp" line="273"/>
         <source>A.S. violated!</source>
-        <translation>S.A.  VIOLATO!</translation>
+        <translation type="vanished">S.A.  VIOLATO!</translation>
     </message>
 </context>
 <context>
@@ -979,76 +973,76 @@
 <context>
     <name>IGCUploader</name>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="69"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="75"/>
         <source>In progress!</source>
         <translation>In corso!</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="69"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="104"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="116"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="122"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="128"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="134"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="161"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="173"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="175"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="177"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="75"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="111"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="123"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="129"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="135"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="141"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="174"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="186"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="188"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="190"/>
         <source>ERROR</source>
         <translation>ERRORE</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="104"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="111"/>
         <source>Fail 8</source>
         <translation>Err. 8</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="116"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="123"/>
         <source>Fail 7</source>
         <translation>Err. 7</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="122"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="129"/>
         <source>Not paired</source>
         <translation>Non accoppiato</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="128"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="135"/>
         <source>File exists</source>
         <translation>Il file esiste</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="134"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="141"/>
         <source>No space</source>
         <translation>No spazio</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="161"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="174"/>
         <source>No Internet</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="171"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="184"/>
         <source>File Sent</source>
         <translation>File inviato</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="171"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="184"/>
         <source>INFO</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="173"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="186"/>
         <source>Not Responding</source>
         <translation>Non risponde</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="175"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="188"/>
         <source>Duplicate</source>
         <translation>Duplicato</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="177"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="190"/>
         <source>No Profile</source>
         <translation>Nessun profilo</translation>
     </message>
@@ -2827,40 +2821,40 @@
 <context>
     <name>UpdateManager</name>
     <message>
-        <location filename="Application/UpdateManager.cpp" line="32"/>
-        <location filename="Application/UpdateManager.cpp" line="94"/>
-        <location filename="Application/UpdateManager.cpp" line="127"/>
+        <location filename="Application/UpdateManager.cpp" line="37"/>
+        <location filename="Application/UpdateManager.cpp" line="103"/>
+        <location filename="Application/UpdateManager.cpp" line="136"/>
         <source>INFO</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="Application/UpdateManager.cpp" line="32"/>
+        <location filename="Application/UpdateManager.cpp" line="37"/>
         <source>Check Conn</source>
         <translation>Test Conn.</translation>
     </message>
     <message>
-        <location filename="Application/UpdateManager.cpp" line="94"/>
+        <location filename="Application/UpdateManager.cpp" line="103"/>
         <source>Conn OK</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="Application/UpdateManager.cpp" line="99"/>
-        <location filename="Application/UpdateManager.cpp" line="115"/>
+        <location filename="Application/UpdateManager.cpp" line="108"/>
+        <location filename="Application/UpdateManager.cpp" line="124"/>
         <source>ERROR</source>
         <translation>ERRORE</translation>
     </message>
     <message>
-        <location filename="Application/UpdateManager.cpp" line="99"/>
+        <location filename="Application/UpdateManager.cpp" line="108"/>
         <source>Not Connected</source>
         <translation>Non Connesso</translation>
     </message>
     <message>
-        <location filename="Application/UpdateManager.cpp" line="115"/>
+        <location filename="Application/UpdateManager.cpp" line="124"/>
         <source>Not Updated</source>
         <translation>Non aggiornato</translation>
     </message>
     <message>
-        <location filename="Application/UpdateManager.cpp" line="127"/>
+        <location filename="Application/UpdateManager.cpp" line="136"/>
         <source>Downloading</source>
         <translation>Scaricamento ...</translation>
     </message>
@@ -3255,81 +3249,81 @@
         <translation></translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="146"/>
+        <location filename="mainui.cpp" line="147"/>
         <source>New Update</source>
         <translation>Aggiornamento disponiile</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="147"/>
+        <location filename="mainui.cpp" line="148"/>
         <source>Update?</source>
         <translation>Aggiornare?</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="148"/>
+        <location filename="mainui.cpp" line="149"/>
         <source>Update</source>
         <translation>Aggiorna</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="149"/>
+        <location filename="mainui.cpp" line="150"/>
         <source>Postpone</source>
         <translation>Rimanda</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="100"/>
-        <location filename="mainui.cpp" line="150"/>
+        <location filename="mainui.cpp" line="101"/>
+        <location filename="mainui.cpp" line="151"/>
         <source>Cancel</source>
         <translation>Annulla</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="96"/>
+        <location filename="mainui.cpp" line="97"/>
         <source>Power off</source>
         <translation>Spegnimento</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="97"/>
+        <location filename="mainui.cpp" line="98"/>
         <source>Power Off</source>
         <translation>Spegnimento</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="98"/>
+        <location filename="mainui.cpp" line="99"/>
         <source>Pwr. Off</source>
         <translation>Arresta</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="99"/>
+        <location filename="mainui.cpp" line="100"/>
         <source>Restart</source>
         <translation>Riavvia</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="109"/>
-        <location filename="mainui.cpp" line="115"/>
-        <location filename="mainui.cpp" line="127"/>
-        <location filename="mainui.cpp" line="139"/>
+        <location filename="mainui.cpp" line="110"/>
+        <location filename="mainui.cpp" line="116"/>
+        <location filename="mainui.cpp" line="128"/>
+        <location filename="mainui.cpp" line="140"/>
         <source>INFO</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="109"/>
+        <location filename="mainui.cpp" line="110"/>
         <source>Exiting</source>
         <translation>Uscita</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="127"/>
+        <location filename="mainui.cpp" line="128"/>
         <source>Restarting!</source>
         <translation>Riavvio in corso!</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="164"/>
+        <location filename="mainui.cpp" line="165"/>
         <source>Success</source>
         <translation>Successo</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="164"/>
+        <location filename="mainui.cpp" line="165"/>
         <source>Rebooting!</source>
         <translation>Riavvio in corso!</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="115"/>
+        <location filename="mainui.cpp" line="116"/>
         <source>Powering Off!</source>
         <translation>Spegnimento in corso!</translation>
     </message>
