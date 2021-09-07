@@ -5,14 +5,20 @@
 #include "Hardware/HardwareManager.h"
 
 
-LocalReplay::LocalReplay(QString filename, QObject *parent) : QObject(parent)
+LocalReplay::LocalReplay(QString filename)
 {
     rawFile.setFileName(filename);
+    HardwareManager::instance().gpsServ.setActive(false);
+    HardwareManager::instance().varioServ.setActive(false);
     if(rawFile.open(QIODevice::ReadOnly))
     {
         qDebug()<<"Raw file opened succesfully!";
-        lastLine = rawFile.readLine();
-        connect(&replayTimer,&QTimer::timeout,this,&LocalReplay::timeout);
+
+        while(!rawFile.atEnd())
+        {
+            lines.append(rawFile.readLine());
+        }
+
         replayTimer.start(100);
     }
 }
@@ -22,11 +28,14 @@ LocalReplay::~LocalReplay()
     rawFile.close();
 }
 
-void LocalReplay::timeout()
+void LocalReplay::run()
 {
-    while (!rawFile.atEnd()) {
-        HardwareManager::instance().gpsServ.pushFakeData(lastLine);
-        lastLine = rawFile.readLine();
-        if(lastLine[2]=='V')break;
+    while(!done)
+    {
+        if(++linePos<lines.count())
+        {
+            HardwareManager::instance().varioServ.pushFakeData(lines[linePos]);
+            if(lines[linePos][2]=='V')QThread::msleep(100);
+        }
     }
 }

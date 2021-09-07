@@ -27,12 +27,15 @@ class LocalServerConnection : public QObject
     Q_OBJECT
 private:
     QLocalSocket* m_socket;
+    bool mActive = true;
 public:
     explicit LocalServerConnection(QString socketName, QObject *parent = nullptr);
 
     void sendMessage(QByteArray msg);
 
     void pushFakeData(QString msg);
+
+    void setActive(bool newActive);
 
 signals:
     void dataReady(QString data);

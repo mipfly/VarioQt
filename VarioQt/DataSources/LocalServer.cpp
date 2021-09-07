@@ -30,6 +30,11 @@ void LocalServerConnection::pushFakeData(QString msg)
     emit dataReady(msg);
 }
 
+void LocalServerConnection::setActive(bool newActive)
+{
+    mActive = newActive;
+}
+
 LocalServerConnection::LocalServerConnection(QString socketName,QObject *parent) : QObject(parent)
 {
     m_socket = new QLocalSocket(this);
@@ -44,6 +49,6 @@ void LocalServerConnection::readData()
     while(m_socket->canReadLine())
     {
         QByteArray buffer = m_socket->readLine();
-        emit dataReady(QString(buffer));
+        if(mActive) emit dataReady(QString(buffer));
     }
 }

@@ -14,6 +14,7 @@
 #include "DataSources/RawLogger.h"
 #include "Hardware/FanetPlusInterface.h"
 #include "Threads/InputThread.h"
+#include "Threads/Fb2SPIThread.h"
 
 class HardwareManager : public QObject
 {
@@ -36,6 +37,10 @@ private:
     FanetPlusInterface mFanetPlusInterface;
 
 public:
+#ifdef __ARMEL__
+    Fb2SPIThread fbThread;
+#endif
+
     InputThread inputThread;
     GpioEmulator gpioEmulator;
     static HardwareManager & instance()
@@ -67,6 +72,7 @@ signals:
 private slots:
     void doTakeoff();
     void doLand();
+    void varioDataReceived(QString msg);
 };
 
 #endif // HARDWAREMANAGER_H

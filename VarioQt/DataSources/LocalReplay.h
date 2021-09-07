@@ -6,20 +6,21 @@
 #include <QFile>
 #include <QTimer>
 
-class LocalReplay : public QObject
+#include "Threads/StoppableThread.h"
+
+class LocalReplay : public StoppableThread
 {
     QFile rawFile;
     QTimer replayTimer;
-    QString lastLine;
+    QStringList lines;
+    int linePos = 0;
+
     Q_OBJECT
 public:
-    explicit LocalReplay(QString filename, QObject *parent = nullptr);
+    explicit LocalReplay(QString filename);
     ~LocalReplay();
-
-signals:
-
-private slots:
-    void timeout();
+protected:
+    void run() Q_DECL_OVERRIDE;
 
 };
 

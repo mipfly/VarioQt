@@ -34,6 +34,7 @@ void ApplicationManager::init()
     QApplication::setApplicationName("VarioQt2");
 #ifdef __ARMEL__
     system("rm /mnt/mipfly/xinitrc");
+    system("rm /mnt/mipfly/VarioQt.r");
     system("systemctl enable getty@ttyGS0.service");
 
     //workarround for bt not active

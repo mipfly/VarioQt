@@ -51,17 +51,17 @@ int main(int argc, char *argv[])
     MyApp a(argc, argv);
     ApplicationManager::init();
 
-#ifdef __ARMEL__
-    Fb2SPIThread fbThread;
-    fbThread.start();
-#endif
+
     SoundManager::instance().playFile("bell.wav");
     NetStatsManager::instance();
     TaskManager::instance();
     ConnectivityManager::instance();
     FlightLogManager::instance();
 
-    //LocalReplay lr("Brazil.log");
+#ifdef LOCAL_REPLAY
+    LocalReplay lr("localraw.log");
+    lr.start();
+#endif
 
     mainui w;
     a.installEventFilter(&w);
@@ -71,10 +71,8 @@ int main(int argc, char *argv[])
 
     int returnCode = a.exec();
 
-#ifdef __ARMEL__
-    fbThread.stop();
-    fbThread.wait();
-    qDebug()<<"fbThread thread closed";
+#ifdef LOCAL_REPLAY
+    lr.stop();
 #endif
     return returnCode;
 }

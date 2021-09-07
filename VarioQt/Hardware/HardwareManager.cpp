@@ -35,6 +35,7 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     btn2.setLongPressTimeout(300,25);
     btn3.setLongPressTimeout(300,25);
     btnPower.setLongPressTimeout(250,50);
+    fbThread.start();
 #endif
 
     //mPrometeusInterface = BluetoothPrometeusInterface::fab(parent);
@@ -125,6 +126,11 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &RawWebReplay::logLine,
             &NmeaParserManager::instance().parser,
             &NmeaParser::parseMessage);
+
+    connect(&varioServ,
+            &LocalServerConnection::dataReady,
+            this,
+            &HardwareManager::varioDataReceived);
 
     //connect BluetoothPrometeusInterface signals to parser========================================
     if(mPrometeusInterface != nullptr)
@@ -373,6 +379,10 @@ HardwareManager::~HardwareManager()
 {
     inputThread.stop();
     inputThread.wait();
+#ifdef __ARMEL__
+    fbThread.stop();
+    fbThread.wait();
+#endif
 }
 
 void HardwareManager::connectTakeoffSignals()
@@ -460,5 +470,13 @@ void HardwareManager::doLand()
 #ifdef USE_MIPFLY_LOGGER
     qDebug()<<"STOP RECORDING USING MIPFLY_LOGGER";
     stopRec();
+#endif
+}
+
+void HardwareManager::varioDataReceived(QString msg)
+{
+    Q_UNUSED(msg)
+#ifdef __ARMEL__
+    fbThread.forceUpdate();
 #endif
 }
