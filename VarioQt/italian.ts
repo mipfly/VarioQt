@@ -31,52 +31,52 @@
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="20"/>
         <source>Presure comp - </source>
-        <translation type="unfinished"></translation>
+        <translation>Comp. Pressione</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="23"/>
         <source>TEC comp - </source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="26"/>
         <source>TAS average - </source>
-        <translation type="unfinished"></translation>
+        <translation>Media TAS</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="29"/>
         <source>Back</source>
-        <translation type="unfinished">--INDIETRO--</translation>
+        <translation>--INDIETRO--</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="69"/>
         <source>Pressure Coef.</source>
-        <translation type="unfinished"></translation>
+        <translation>Coef. Pressione</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="84"/>
         <source>TEC Coef.</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="99"/>
         <source>TAS Avg.</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="121"/>
         <source>Set the precentage of dinamic pressure compensation to correct from probe deviation</source>
-        <translation type="unfinished"></translation>
+        <translation>Imposta la percentuale di compensazione della pressione dinamica per correggere la deviazione della sonda</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="123"/>
         <source>Set the ammount of total energy compensation to be applyed form change in speed</source>
-        <translation type="unfinished"></translation>
+        <translation>Imposta la quantità di compensazione di energia totale da applicare sotto forma di cambiamento di velocità</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="125"/>
         <source>Set the number of samples used for the TAS average</source>
-        <translation type="unfinished"></translation>
+        <translation>Impostare il numero di campioni utilizzati per la media TAS</translation>
     </message>
 </context>
 <context>
@@ -249,7 +249,7 @@
     <message>
         <location filename="Menu/Avionics/AvionicsMenu.cpp" line="21"/>
         <source>Air speed</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AvionicsMenu.cpp" line="23"/>
@@ -259,7 +259,7 @@
     <message>
         <location filename="Menu/Avionics/AvionicsMenu.cpp" line="25"/>
         <source>Ppg</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AvionicsMenu.cpp" line="27"/>
@@ -475,12 +475,12 @@
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="45"/>
         <source>LiveTrack - On</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="49"/>
         <source>LiveTrack - Off</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="53"/>
@@ -572,7 +572,7 @@
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="168"/>
         <source>Enable or disable LiveTracking. Depending on how your account is set up live data can also be forwarded to other trackers</source>
-        <translation type="unfinished"></translation>
+        <translation>Abilita o disabilita il LiveTracking. A seconda di come è impostato il tuo account, i dati live possono anche essere inoltrati ad altri tracker</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="170"/>
@@ -740,79 +740,80 @@
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="24"/>
         <source>Power Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation>Abilitazione ALIM - On</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="26"/>
         <source>Power Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation>Abilitazione ALIM - Off</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="31"/>
         <source>Receive Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation>Abilitazione ricevitore - On</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="33"/>
         <source>Receive Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation>Abilitazione ricevitore - Off</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="38"/>
         <source>FLARM Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="40"/>
         <source>FLARM Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="43"/>
         <source>About</source>
-        <translation type="unfinished">SOFTWARE</translation>
+        <translation>SOFTWARE</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="45"/>
         <source>Back</source>
-        <translation type="unfinished">--INDIETRO--</translation>
+        <translation>--INDIETRO--</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="100"/>
         <source>Enable or disable module power</source>
-        <translation type="unfinished"></translation>
+        <translation>Abilita o disabilita alimentazione modulo</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="102"/>
         <source>Enable or disable module reception. If power is enabled the module will still work as a beacon. </source>
-        <translation type="unfinished"></translation>
+        <translation>Abilita o disabilita la ricezione del modulo. Se l&apos;alimentazione è abilitata, il modulo funzionerà ancora come beacon.</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="104"/>
         <source>Enable or disable Flarm beacon messages. </source>
-        <translation type="unfinished"></translation>
+        <translation>Abilita o disabilita i messaggi beacon del Flarm.</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="110"/>
         <source>Fanet+ module detected 
 </source>
-        <translation type="unfinished"></translation>
+        <translation>Modulo Fanet+ rilevato</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="111"/>
         <source>ID=</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="112"/>
         <source>Flarm expiration:
 </source>
-        <translation type="unfinished"></translation>
+        <translation>Scadenza del Flarm:
+</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="117"/>
         <source>Module not installed!</source>
-        <translation type="unfinished"></translation>
+        <translation>Modulo non installato</translation>
     </message>
 </context>
 <context>
@@ -911,7 +912,7 @@
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="40"/>
         <source>Fanet Plus</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="42"/>
@@ -941,7 +942,7 @@
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="107"/>
         <source>Manage Fanet + Flarm related settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Gestire le impostazioni relative a Fanet + Flarm</translation>
     </message>
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="109"/>
@@ -1644,18 +1645,18 @@
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="57"/>
         <source>Climb ovrr - </source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="60"/>
         <location filename="Menu/Sound/SoundMenu.cpp" line="68"/>
         <source> m/s</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="65"/>
         <source>Sink ovrr - </source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="72"/>
@@ -1671,7 +1672,7 @@
         <location filename="Menu/Sound/SoundMenu.cpp" line="128"/>
         <location filename="Menu/Sound/SoundMenu.cpp" line="145"/>
         <source>Climb Override</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="189"/>
@@ -1686,12 +1687,12 @@
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="193"/>
         <source>Set climb override value in m/s. Use 0 to deactivate it and use the one form the mixer file</source>
-        <translation type="unfinished"></translation>
+        <translation>Imposta il valore di override di salita in m/s. Usa 0 per disattivarlo e usare quello del file del mixer</translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="195"/>
         <source>Set sink override value in m/s. Use 0 to deactivate it and use the one form the mixer file</source>
-        <translation type="unfinished"></translation>
+        <translation>Imposta il valore di override di discesa in m/s. Usa 0 per disattivarlo e usare quello del file del mixer</translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="197"/>
@@ -2247,52 +2248,52 @@
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="22"/>
         <source>FANET+ Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="22"/>
         <source>FANET+ Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="25"/>
         <source>GPS Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="25"/>
         <source>GPS Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="28"/>
         <source>POV Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="28"/>
         <source>POV Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="31"/>
         <source>Lxwp0 Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="31"/>
         <source>Lxwp0 Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="34"/>
         <source>Lk8ex Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="34"/>
         <source>Lk8ex Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation></translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="38"/>
