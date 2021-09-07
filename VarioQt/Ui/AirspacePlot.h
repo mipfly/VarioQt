@@ -52,7 +52,7 @@ private:
     void paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainter &painter, QPainter &painterBlack);
     void paintAirspaceLocal();
 protected:
-    void timerEvent(QTimerEvent *event);
+    void timerEvent(QTimerEvent *event) Q_DECL_OVERRIDE;
 
 public:
     AirSpacePlot(UiElementDescriptor descriptor, QWidget *parent);
