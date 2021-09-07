@@ -34,7 +34,7 @@ public:
 
 protected:
     void paintEvent(QPaintEvent *event);
-    void timerEvent(QTimerEvent *event);
+    void updateTimerEvent(QTimerEvent *event);
 
 private:
     QTimer mTimerRedraw;

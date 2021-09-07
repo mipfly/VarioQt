@@ -50,7 +50,7 @@ protected:
 private slots:
     void internetAvailable(bool connected);
     void updateGrabResult(bool success);
-    void timerEvent();
+    void updateTimerEvent();
 };
 
 #endif // UIMENU_H

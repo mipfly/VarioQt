@@ -12,7 +12,7 @@ UiMenu::UiMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(paren
     mUpdater.setUserKey(mAccountConnectionManager.accountKey());
 
     mTimer.setInterval(1000);
-    connect(&mTimer,SIGNAL(timeout()),this,SLOT(timerEvent()));
+    connect(&mTimer,SIGNAL(timeout()),this,SLOT(updateTimerEvent()));
     mTimer.start();
 
     mUiFileNames = mUiFileList.files(false);
@@ -78,7 +78,7 @@ void UiMenu::updateGrabResult(bool success)
     mMenuAction = MenuSelectActionNothing;
 }
 
-void UiMenu::timerEvent()
+void UiMenu::updateTimerEvent()
 {
     if(mMenuAction == MenuSelectActionGet)
     {

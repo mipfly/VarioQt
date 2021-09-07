@@ -16,7 +16,7 @@ MixerSelectMenu::MixerSelectMenu(MenuListModel *parentMenu,
     mUpdater.setUserKey(mAccountConnectionManager.accountKey());
 
     mTimer.setInterval(1000);
-    connect(&mTimer,SIGNAL(timeout()),this,SLOT(timerEvent()));
+    connect(&mTimer,SIGNAL(timeout()),this,SLOT(updateTimerEvent()));
     mTimer.start();
 }
 
@@ -122,7 +122,7 @@ void MixerSelectMenu::updateGrabResult(bool success)
     mGeneralMenuAction = MixerMenuSelectActionNothing;
 }
 
-void MixerSelectMenu::timerEvent()
+void MixerSelectMenu::updateTimerEvent()
 {
     if(mGeneralMenuAction == MixerMenuSelectActionGet)
     {

@@ -16,7 +16,7 @@ public:
     MapPlot(UiElementDescriptor uiDescriptor, QWidget *parent);
 
 protected:
-    void timerEvent(QTimerEvent *event);
+    void updateTimerEvent(QTimerEvent *event);
 
 private:
     UiElementDescriptor mUiElementDescriptor;
