@@ -261,6 +261,7 @@ void Fb2SPIThread::setDarkTheme(bool dark)
 
 Fb2SPIThread::Fb2SPIThread()
 {
+    setObjectName("Fb2SPIThread");
     mDarkTheme = false;
     fd = open( "/dev/spidev2.0", O_RDWR);
     mode |= SPI_CS_HIGH;
@@ -303,7 +304,7 @@ void Fb2SPIThread::run()
 
     while (!done) {
         writeMem(fbp);
-        for(int i=0;i<8;i++)
+        for(int i=0;i<10;i++)
         {
             QThread::msleep(10);
             if(mPerformForcedUpdate)
