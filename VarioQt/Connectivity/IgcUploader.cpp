@@ -38,6 +38,12 @@ IGCUploader::IGCUploader(QString filename, QString userId, QString userKey, QObj
     connect(&mIgcUploadWatcher,SIGNAL(finished()),this,SLOT(IGCUploadFinished()));
     mManager = new QNetworkAccessManager();
     connect(mManager,SIGNAL(finished(QNetworkReply*)),this,SLOT(managerFinished(QNetworkReply*)),Qt::UniqueConnection);
+    connect(mManager,SIGNAL(sslErrors(QNetworkReply*)),this,SLOT(managerSslError(QNetworkReply*)),Qt::UniqueConnection);
+}
+
+IGCUploader::~IGCUploader()
+{
+    mManager->deleteLater();
 }
 
 void IGCUploader::setFilename(const QString &value)
@@ -150,6 +156,12 @@ void IGCUploader::managerFinished(QNetworkReply *reply)
         mIgcUploadFuture = QtConcurrent::run(NetUtils::uploadFile,url,mFilename,mUserId,mUserKey,mFwToXcContest);
         mIgcUploadWatcher.setFuture(mIgcUploadFuture);
     }
+}
+
+void IGCUploader::managerSslError(QNetworkReply *reply)
+{
+    reply->abort();
+    reply->deleteLater();
 }
 
 

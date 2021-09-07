@@ -32,6 +32,7 @@ class IGCUploader : public QObject
 public:
     explicit IGCUploader(QObject *parent = nullptr);
     IGCUploader(QString mFilename, QString mUserId, QString mUserKey, QObject *parent = nullptr);
+    ~IGCUploader();
 
     void setFilename(const QString &value);
 
@@ -68,6 +69,7 @@ private slots:
     void internetExistsFinished();
     void IGCUploadFinished();
     void managerFinished(QNetworkReply *reply);
+    void managerSslError(QNetworkReply *reply);
 };
 
 #endif // IGCUPLOADER_H

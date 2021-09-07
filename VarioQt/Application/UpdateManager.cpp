@@ -14,10 +14,15 @@ UpdateManager::UpdateManager(QObject *parent) : QObject(parent)
     connect(&mUpdater,SIGNAL(connectionStatusResult(bool)),this,SLOT(internetAvailable(bool)),Qt::UniqueConnection);
 
     mTimer.setInterval(1000);
-    connect(&mTimer,SIGNAL(timeout()),this,SLOT(timerEvent()));
+    connect(&mTimer,SIGNAL(timeout()),this,SLOT(updateTimerEvent()));
 
     VarioQSettings settings;
     mLatestInstalled = settings.value("UpdateManager/latestInstalled","").toString();
+}
+
+UpdateManager::~UpdateManager()
+{
+    mManager->deleteLater();
 }
 
 void UpdateManager::forceUpdate()
@@ -29,7 +34,7 @@ void UpdateManager::forceUpdate()
 void UpdateManager::update()
 {
     mUpdater.setUpdateToBeta(false);
-    newMessage(tr("INFO"),tr("Check Conn"));
+    emit newMessage(tr("INFO"),tr("Check Conn"));
     mUpdater.checkConnection();
 }
 
@@ -60,7 +65,9 @@ void UpdateManager::statusChanged(NetStats::connectionStatus status)
         if(mFirstNetAccess)
         {
             mFirstNetAccess = false;
-            checkForUpdate();
+            QTimer::singleShot(20000, [=](){
+                checkForUpdate();
+            });
         }
     }
 }
@@ -85,6 +92,7 @@ void UpdateManager::managerFinished(QNetworkReply *reply)
             emit newVersionAvailable();
         }
     }
+    reply->abort();
 }
 
 void UpdateManager::internetAvailable(bool connected)
@@ -118,7 +126,7 @@ void UpdateManager::updateGrabResult(bool scs)
     }
 }
 
-void UpdateManager::timerEvent()
+void UpdateManager::updateTimerEvent()
 {
     mMarquee+=1;
     QString dots;

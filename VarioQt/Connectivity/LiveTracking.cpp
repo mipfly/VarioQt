@@ -7,12 +7,17 @@
 
 LiveTracking::LiveTracking(QObject *parent) : QObject(parent)
 {
-    connect(&timer,&QTimer::timeout,this,&LiveTracking::timerEvent);
+    connect(&timer,&QTimer::timeout,this,&LiveTracking::updateTimerEvent);
     timer.start(1000);
     VarioQSettings settings;
     mLiveTrackingEnabled = settings.value("LiveTracking/Enabled",true).toBool();
     manager = new QNetworkAccessManager();
     connect(manager,SIGNAL(finished(QNetworkReply*)),this,SLOT(managerFinished(QNetworkReply*)));
+}
+
+LiveTracking::~LiveTracking()
+{
+    manager->deleteLater();
 }
 
 bool LiveTracking::liveTrackingEnabled() const
@@ -28,7 +33,7 @@ void LiveTracking::setLiveTrackingEnabled(bool liveTrackingEnabled)
     timer.start(1000);
 }
 
-void LiveTracking::timerEvent()
+void LiveTracking::updateTimerEvent()
 {
     if(!mLiveTrackingEnabled)
     {

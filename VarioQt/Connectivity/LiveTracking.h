@@ -10,6 +10,7 @@ class LiveTracking : public QObject
     Q_OBJECT
 public:
     explicit LiveTracking(QObject *parent = nullptr);
+    ~LiveTracking();
 
     bool liveTrackingEnabled() const;
     void setLiveTrackingEnabled(bool liveTrackingEnabled);
@@ -28,7 +29,7 @@ public slots:
 
 
 private slots:
-    void timerEvent();
+    void updateTimerEvent();
     void managerFinished(QNetworkReply *reply);
 };
 

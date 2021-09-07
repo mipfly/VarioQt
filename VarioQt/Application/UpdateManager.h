@@ -12,7 +12,7 @@ class UpdateManager : public QObject
 {
     Q_OBJECT
     explicit UpdateManager(QObject *parent = nullptr);
-    virtual ~UpdateManager() {}
+    virtual ~UpdateManager();
 public:
     static UpdateManager & instance()
     {
@@ -40,6 +40,7 @@ private:
     int mMarquee=0;
 
     QTimer mTimer;
+    QTimer mSingleShotTimer;
 
 signals:
     void success();
@@ -53,7 +54,7 @@ private slots:
     void managerFinished(QNetworkReply *reply);
     void internetAvailable(bool connected);
     void updateGrabResult(bool scs);
-    void timerEvent();
+    void updateTimerEvent();
 };
 
 #endif // UPDATEMANAGER_H
