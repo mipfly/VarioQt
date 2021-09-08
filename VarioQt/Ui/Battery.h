@@ -33,8 +33,8 @@ public:
     explicit Battery(UiElementDescriptor uiDescriptor,QWidget *parent);
 
 protected:
-    void paintEvent(QPaintEvent *event);
-    void updateTimerEvent(QTimerEvent *event);
+    void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
+    void timerEvent(QTimerEvent *event) Q_DECL_OVERRIDE;
 
 private:
     QTimer mTimerRedraw;

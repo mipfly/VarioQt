@@ -25,7 +25,7 @@ MapPlot::MapPlot(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiEle
     update();
 }
 
-void MapPlot::updateTimerEvent(QTimerEvent *event)
+void MapPlot::timerEvent(QTimerEvent *event)
 {
     Q_UNUSED ( event )
     update();

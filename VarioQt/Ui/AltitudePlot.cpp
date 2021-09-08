@@ -82,7 +82,7 @@ void AltitudePlot::paintEvent(QPaintEvent *event) {
 }
 
 
-void AltitudePlot::updateTimerEvent(QTimerEvent *event) {
+void AltitudePlot::timerEvent(QTimerEvent *event) {
     Q_UNUSED ( event )
     update();
 }

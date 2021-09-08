@@ -65,7 +65,7 @@ void Battery::paintEvent(QPaintEvent *event) {
 }
 
 
-void Battery::updateTimerEvent(QTimerEvent *event) {
+void Battery::timerEvent(QTimerEvent *event) {
     Q_UNUSED ( event )
     if(mUpdateStatusPostscale++%10==0)
     {
