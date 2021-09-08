@@ -11,6 +11,7 @@
 #include "NavigationWaypoint/TaskManager.h"
 #include "Avionics/FlightLogManager.h"
 #include "DataSources/LocalReplay.h"
+#include "Hardware/HardwareManager.h"
 
 class MyApp : public QApplication
 {
@@ -71,6 +72,10 @@ int main(int argc, char *argv[])
 
     int returnCode = a.exec();
 
+#ifdef __ARMEL__
+    HardwareManager::instance().fbThread.stop();
+    HardwareManager::instance().fbThread.wait();
+#endif
 #ifdef LOCAL_REPLAY
     lr.stop();
 #endif
