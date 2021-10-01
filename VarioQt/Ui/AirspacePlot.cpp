@@ -115,12 +115,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     this->setUpdatesEnabled(false);
     qDebug() << QTime::currentTime().toString();
     QPainter painter(this);
-    VarioQSettings settings;
-    bool airspaceFrontUp = settings.value("navigation/airspaceFrontUp",false).toBool();
-
-    //painter.fillRect(0, 0, width(), height(), Qt::white);
-    QElapsedTimer timer;
-    timer.start();
+    bool airspaceFrontUp = AirspaceManager::instance().airspaceThread.getAirspaceFrontUp();
 
     _p = airSpaceThreadP->_p;
 
@@ -131,14 +126,18 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     painter.setPen(QPen(QColor("black")));
     int i;
 
-    QImage image(240, 320, QImage::Format_RGB16);
-    QImage imageBlack(240, 320, QImage::Format_RGB16);
+    QImage image(240, 320, QImage::Format_RGB32);
+    QImage imageBlack(240, 320, QImage::Format_RGB32);
+    QImage imageResult(240, 320, QImage::Format_RGB32);
+
+    imageResult.fill(QColor(Qt::white).rgb());
 
     QPainter paint;
     QPainter paintBlack;
     paint.begin(&image);
     paintBlack.begin(&imageBlack);
     image.fill(QColor(Qt::white).rgb());
+    paintBlack.fillRect(0,0,240,320,Qt::white);
 
     if(_p->repathRequired(mapCenter,_metersToPixels))
     {
@@ -223,7 +222,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
             //for(int ii=0;ii<_p->airSpaceUnits[i].sideView.elementCount();ii++)
             //{
             //    QPainterPath::Element e = _p->airSpaceUnits[i].sideView.elementAt(ii);
-                //qDebug()<<"Element-nr.: "<<ii<<" Type:"<<e.type<<" x="<<e.x<<" y="<<e.y;
+            //qDebug()<<"Element-nr.: "<<ii<<" Type:"<<e.type<<" x="<<e.x<<" y="<<e.y;
             //}
             paint.drawPath(t.map(pp).translated(width()/2,height()/2));
         }
@@ -245,21 +244,41 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         paintSideView(paint,paintBlack);
     }
 
+
+    const uchar* rgb = image.constBits();
+    const uchar* rgbBlack = imageBlack.constBits();
+    uint32_t* rgbResult = (uint32_t*)imageResult.constBits();
+
     for(int i=0;i<240;i++)
     {
         for(int j=0;j<320;j++)
         {
-            QRgb rgb = image.pixel(i,j);
-            QRgb rgbBlack = imageBlack.pixel(i,j);
-            //blue line
-            if(qBlue(rgb)>20 && qRed(rgb) < 20 && qGreen(rgb) < 20 && (i+j)%2)painter.drawPoint(i,j);
-            //black line
-            if(qBlue(rgb)<20 && qRed(rgb) < 20 && qGreen(rgb) < 20)painter.drawPoint(i,j);
+            int pixelOffset = (j*240+i)*4;
+            //qDebug()<<rgb[pixelOffset]<<" "<<rgb[pixelOffset+1]<<" "<<rgb[pixelOffset+2]<<" "<<rgb[pixelOffset+3];
 
-            //black line
-            if(qBlue(rgbBlack)<20 && qRed(rgbBlack) < 20 && qGreen(rgbBlack) < 20)painter.drawPoint(i,j);
+            //check for red color value to move on faster
+            if(rgbBlack[pixelOffset+2] > 20 && rgb[pixelOffset+2] > 20)continue;
+
+            //blue line
+            if(rgb[pixelOffset] < 20 || rgbBlack[pixelOffset] < 20)
+            {
+                //painter.drawPoint(i,j);
+                rgbResult[pixelOffset/4]=0;
+                continue;
+            }
+            else
+            {
+                if((i+j)%2)
+                {
+                    //painter.drawPoint(i,j);
+                    rgbResult[pixelOffset/4]=0;
+                    continue;
+                }
+            }
         }
     }
+
+    painter.drawImage(0,0,imageResult);
 
     airSpaceThreadP->accessible.unlock();
     painter.setBrush(QColor("black"));
@@ -300,7 +319,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         painter.setPen(QColor("white"));
         painter.drawText(width()-18,18,"F");
     }
-    qDebug() << timer.elapsed();
+
 
     QPainter painter2(this);
     int _xc = width() / 2;
@@ -372,7 +391,6 @@ void AirSpacePlot::paintSideView(QPainter &paint,QPainter &paintBlack)
     //painter.drawImage(0,0,image);
     int i;
     paint.fillRect(0,240,240,80,Qt::white);
-    paintBlack.fillRect(0,0,240,320,Qt::white);
 
     float maxDrawCeiling = airSpaceThreadP->getDrawHLimit();
 
