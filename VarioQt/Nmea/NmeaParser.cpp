@@ -161,6 +161,12 @@ void NmeaParser::processGGA(QString msg)
         emit fixHdopReceived(hdop);
     }
 
+    //fixCoord.setLat(fixCoord.getLat().toDouble()+2);
+    //fixCoord.setLon(fixCoord.getLon().toDouble()-20);
+
+    //fixCoord.setLat(fixCoord.getLat().toDouble()+4);
+    //fixCoord.setLon(fixCoord.getLon().toDouble()-22);
+
     if(fixGood)emit fixCoordonateReceived(fixCoord);
     emit fixHeightReceived(height);
 }

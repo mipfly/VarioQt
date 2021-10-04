@@ -47,6 +47,8 @@ public:
     */
 };
 
+//#define LOCAL_REPLAY
+
 int main(int argc, char *argv[])
 {
     MyApp a(argc, argv);
