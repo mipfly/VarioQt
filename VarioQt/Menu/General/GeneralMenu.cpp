@@ -5,6 +5,7 @@
 #include "BootloaderMenu.h"
 #include "LocalizationMenu.h"
 #include "Application/UpdateManager.h"
+#include "Connectivity/NetStatsManager.h"
 #include "FanetPlusMenu.h"
 
 GeneralMenu::GeneralMenu(MenuListModel *parentMenu,
@@ -67,7 +68,14 @@ void GeneralMenu::execAtIndex(int index, MenuDialog &menuDialog)
     switch (index) {
     case Update:
     {
-        UpdateManager::instance().forceUpdate();
+        if(NetStatsManager::instance().netStats.stats() != NetStats::InternetConnected)
+        {
+            Warning::showWarning(tr("Error"),tr("No internet"));
+        }
+        else
+        {
+            UpdateManager::instance().forceUpdate();
+        }
     }
     default:
         break;

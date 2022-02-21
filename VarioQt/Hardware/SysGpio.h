@@ -29,6 +29,10 @@ private:
     int mPressTime = 0;
     int mPoolInterval;
 
+    int mEmitPostscale=0;
+    int mEmitPostscaleLimit = 20;
+    int mEmitPressedCount = 0;
+
     void exportPin();
 
 signals:

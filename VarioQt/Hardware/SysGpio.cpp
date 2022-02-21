@@ -92,7 +92,19 @@ void SysGpio::poolTimerTick()
     {
         if(mPressTime == 0)emit gpioDown(mButtonNumber);
         if(mPressTime >= 0)mPressTime += mPoolInterval;
-        if(mPressTime == -1)emit gpioRepeatPressed(mButtonNumber);
+        if(mPressTime == -1)
+        {
+            mEmitPressedCount +=25;
+            if(mEmitPressedCount < 1000)mEmitPostscaleLimit = 20;
+            if(mEmitPressedCount > 1000)mEmitPostscaleLimit = 10;
+            if(mEmitPressedCount > 2000)mEmitPostscaleLimit = 5;
+            if(mEmitPressedCount > 3000)mEmitPostscaleLimit = 3;
+            if(mEmitPostscale++ > mEmitPostscaleLimit)
+            {
+                mEmitPostscale = 0;
+                emit gpioRepeatPressed(mButtonNumber);
+            }
+        }
     }
     else
     {
@@ -112,5 +124,6 @@ void SysGpio::poolTimerTick()
         qDebug()<<"BTN long pressed:"<<mButtonNumber;
         emit gpioLongPressed(mButtonNumber);
         mPressTime = -1;
+        mEmitPressedCount = 0;
     }
 }

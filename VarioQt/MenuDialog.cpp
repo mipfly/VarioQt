@@ -181,6 +181,14 @@ void MenuDialog::gpioLongPressed(int btn)
     }
 }
 
+void MenuDialog::gpioRepeatedPressed(int btn)
+{
+    if(btn == 2)
+    {
+        gpioPressed(2);
+    }
+}
+
 void MenuDialog::rowChanged(const QModelIndex &current, const QModelIndex &previous)
 {
     Q_UNUSED ( previous )
@@ -249,6 +257,7 @@ void MenuDialog::showEvent(QShowEvent *event)
 {
     connect(&HardwareManager::instance(),&HardwareManager::gpioPressed,this,&MenuDialog::gpioPressed);
     connect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&MenuDialog::gpioLongPressed);
+    connect(&HardwareManager::instance(),&HardwareManager::gpioRepeatedPressed,this,&MenuDialog::gpioRepeatedPressed);
     ApplicationManager::instance().pushNewWidget(this);
     ui->descTextEdit->setFixedWidth(width());
     ui->listView->setFixedWidth(width());
@@ -259,6 +268,7 @@ void MenuDialog::hideEvent(QHideEvent *event)
 {
     disconnect(&HardwareManager::instance(),&HardwareManager::gpioPressed,this,&MenuDialog::gpioPressed);
     disconnect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&MenuDialog::gpioLongPressed);
+    disconnect(&HardwareManager::instance(),&HardwareManager::gpioRepeatedPressed,this,&MenuDialog::gpioRepeatedPressed);
     ApplicationManager::instance().deleteWidget(this);
     QWidget::hideEvent(event);
 }

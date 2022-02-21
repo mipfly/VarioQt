@@ -4,7 +4,7 @@
 #
 #-------------------------------------------------
 
-QT       += core gui bluetooth network multimedia positioning serialport sql
+QT       += core gui bluetooth network multimedia serialport sql
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
@@ -550,6 +550,6 @@ FORMS += \
     Ui/CoordInput.ui \
     Ui/GlideDetails.ui
 
-unix:!macx: LIBS += -lasound -lcrypto
+unix:!macx: LIBS += -lasound -lcrypto -lrt
 
 TRANSLATIONS = french.ts swedish.ts italian.ts german.ts turkish.ts

@@ -31,6 +31,7 @@ public slots:
 
     void gpioPressed(int btn);
     void gpioLongPressed(int btn);
+    void gpioRepeatedPressed(int btn);
     void rowChanged(const QModelIndex &current, const QModelIndex &previous);
 
     void choicePressed(const QModelIndex &index);
