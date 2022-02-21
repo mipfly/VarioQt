@@ -137,9 +137,9 @@
     <property name="geometry">
      <rect>
       <x>10</x>
-      <y>40</y>
+      <y>80</y>
       <width>681</width>
-      <height>221</height>
+      <height>181</height>
      </rect>
     </property>
    </widget>
@@ -191,8 +191,8 @@
    <widget class="QLineEdit" name="txtPort">
     <property name="geometry">
      <rect>
-      <x>542</x>
-      <y>10</y>
+      <x>179</x>
+      <y>47</y>
       <width>51</width>
       <height>25</height>
      </rect>
@@ -201,11 +201,47 @@
    <widget class="QLineEdit" name="txtIP">
     <property name="geometry">
      <rect>
-      <x>392</x>
-      <y>10</y>
+      <x>30</x>
+      <y>47</y>
       <width>141</width>
       <height>25</height>
      </rect>
+    </property>
+   </widget>
+   <widget class="QLabel" name="label">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>50</y>
+      <width>21</width>
+      <height>17</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>IP</string>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="txtSerialPort">
+    <property name="geometry">
+     <rect>
+      <x>578</x>
+      <y>46</y>
+      <width>113</width>
+      <height>25</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QLabel" name="label_2">
+    <property name="geometry">
+     <rect>
+      <x>520</x>
+      <y>50</y>
+      <width>51</width>
+      <height>20</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>SERIAL</string>
     </property>
    </widget>
   </widget>

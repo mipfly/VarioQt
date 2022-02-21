@@ -29,6 +29,7 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(&m_timer,SIGNAL(timeout()),this,SLOT(timerTick()));
 
     m_server = new QLocalServer(this);
+    m_serial = new QSerialPort(this);
 
     QString cmd = "rm /tmp/MipFlyLoggerServerGPS";
     QProcess process;
@@ -102,6 +103,15 @@ void MainWindow::btnPlayPauseAction()
 
     if(!m_replayRunning)
     {
+        if(ui->txtSerialPort->text() != "")
+        {
+            if(!m_serial->isOpen())
+            {
+                m_serial->setBaudRate(115200);
+                m_serial->setPortName(ui->txtSerialPort->text());
+                m_serial->open(QIODevice::ReadWrite);
+            }
+        }
         if(!tcpSocket->isOpen())
         {
             tcpSocket->connectToHost(ui->txtIP->text(),ui->txtPort->text().toInt());
@@ -116,6 +126,10 @@ void MainWindow::btnPlayPauseAction()
         if(tcpSocket->isOpen())
         {
             tcpSocket->close();
+        }
+        if(m_serial->isOpen())
+        {
+            m_serial->close();
         }
         ui->btnPlayPause->setText("Play");
         m_replayRunning = false;
@@ -144,6 +158,12 @@ void MainWindow::timerTick()
         {
             tcpSocket->write(m_RawLines.at(ui->horizontalSlider->value()).toLocal8Bit());
             tcpSocket->flush();
+        }
+        if(m_serial->isOpen())
+        {
+            m_serial->write(m_RawLines.at(ui->horizontalSlider->value()).toLocal8Bit());
+            m_serial->write("\n");
+            m_serial->flush();
         }
 
     }while(!m_RawLines.at(ui->horizontalSlider->value()).startsWith("$GVAR"));

@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QtNetwork/QLocalServer>
 #include <QTcpSocket>
+#include <QtSerialPort/QSerialPort>
 #include <QTimer>
 
 namespace Ui {
@@ -25,6 +26,7 @@ private:
     QLocalServer *m_server;
     QLocalSocket *m_socket = nullptr;
     QTcpSocket *tcpSocket = nullptr;
+    QSerialPort *m_serial;
     QTimer m_timer;
     bool m_replayRunning = false;
 
