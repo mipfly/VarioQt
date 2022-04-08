@@ -4,20 +4,26 @@
 <context>
     <name>AirSpaceThread</name>
     <message>
+        <location filename="Threads/AirspaceThread.cpp" line="261"/>
+        <location filename="Threads/AirspaceThread.cpp" line="267"/>
+        <location filename="Threads/AirspaceThread.cpp" line="273"/>
         <source>WARNING</source>
-        <translation type="vanished">UYARI</translation>
+        <translation>UYARI</translation>
     </message>
     <message>
+        <location filename="Threads/AirspaceThread.cpp" line="261"/>
         <source>A.S. near!</source>
-        <translation type="vanished">H.S. yakin!</translation>
+        <translation>H.S. yakin!</translation>
     </message>
     <message>
+        <location filename="Threads/AirspaceThread.cpp" line="267"/>
         <source>A.S. very near!</source>
-        <translation type="vanished">H.S. cok yakin!</translation>
+        <translation>H.S. cok yakin!</translation>
     </message>
     <message>
+        <location filename="Threads/AirspaceThread.cpp" line="273"/>
         <source>A.S. violated!</source>
-        <translation type="vanished">H.S. ihlali!</translation>
+        <translation>H.S. ihlali!</translation>
     </message>
 </context>
 <context>
@@ -25,52 +31,52 @@
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="20"/>
         <source>Presure comp - </source>
-        <translation type="unfinished"></translation>
+        <translation>Basinc comp</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="23"/>
         <source>TEC comp - </source>
-        <translation type="unfinished"></translation>
+        <translation>TEC comp</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="26"/>
         <source>TAS average - </source>
-        <translation type="unfinished"></translation>
+        <translation>TAS ortalama</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="29"/>
         <source>Back</source>
-        <translation type="unfinished"></translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="69"/>
         <source>Pressure Coef.</source>
-        <translation type="unfinished"></translation>
+        <translation>TEC Coef.</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="84"/>
         <source>TEC Coef.</source>
-        <translation type="unfinished"></translation>
+        <translation>TEC Coef.</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="99"/>
         <source>TAS Avg.</source>
-        <translation type="unfinished"></translation>
+        <translation>TAS Ort.</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="121"/>
         <source>Set the precentage of dinamic pressure compensation to correct from probe deviation</source>
-        <translation type="unfinished"></translation>
+        <translation>Prob sapmasindan duzeltmek icin dinamik basinc telafisi yuzdesini ayarlayin</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="123"/>
         <source>Set the ammount of total energy compensation to be applyed form change in speed</source>
-        <translation type="unfinished"></translation>
+        <translation>Hizda degisiklik seklinde uygulanacak toplam enerji telafisi miktarini ayarlayin</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AirSpeedMenu.cpp" line="125"/>
         <source>Set the number of samples used for the TAS average</source>
-        <translation type="unfinished"></translation>
+        <translation>TAS ortalamasi icin kullanilan ornek sayisini ayarlayin</translation>
     </message>
 </context>
 <context>
@@ -84,12 +90,12 @@
     <message>
         <location filename="Avionics/AircraftManager.cpp" line="46"/>
         <source>Takeoff!</source>
-        <translation>KALKIŞ!</translation>
+        <translation>KALKIS!</translation>
     </message>
     <message>
         <location filename="Avionics/AircraftManager.cpp" line="53"/>
         <source>Landed!</source>
-        <translation>İNİŞ YAPILDI!</translation>
+        <translation>INIS YAPILDI!</translation>
     </message>
 </context>
 <context>
@@ -243,7 +249,7 @@
     <message>
         <location filename="Menu/Avionics/AvionicsMenu.cpp" line="21"/>
         <source>Air speed</source>
-        <translation type="unfinished"></translation>
+        <translation>Hava hizi</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AvionicsMenu.cpp" line="23"/>
@@ -253,7 +259,7 @@
     <message>
         <location filename="Menu/Avionics/AvionicsMenu.cpp" line="25"/>
         <source>Ppg</source>
-        <translation type="unfinished"></translation>
+        <translation>Ppg</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/AvionicsMenu.cpp" line="27"/>
@@ -284,12 +290,12 @@
     <message>
         <location filename="Menu/General/BluetoothDeviceMenu.cpp" line="64"/>
         <source>Pair</source>
-        <translation>Eşleştir</translation>
+        <translation>Eslestir</translation>
     </message>
     <message>
         <location filename="Menu/General/BluetoothDeviceMenu.cpp" line="67"/>
         <source>Connect</source>
-        <translation>Bağlan</translation>
+        <translation>Baglan</translation>
     </message>
     <message>
         <location filename="Menu/General/BluetoothDeviceMenu.cpp" line="70"/>
@@ -314,22 +320,22 @@
         <location filename="Menu/General/BluetoothDeviceMenu.cpp" line="156"/>
         <location filename="Menu/General/BluetoothDeviceMenu.cpp" line="160"/>
         <source>INFO</source>
-        <translation>BİLGİ</translation>
+        <translation>BILGI</translation>
     </message>
     <message>
         <location filename="Menu/General/BluetoothDeviceMenu.cpp" line="105"/>
         <source>Pair started</source>
-        <translation>Eşleştirme başladı</translation>
+        <translation>Eslestirme basladi</translation>
     </message>
     <message>
         <location filename="Menu/General/BluetoothDeviceMenu.cpp" line="112"/>
         <source>Connect started</source>
-        <translation>Bağlantı başlatıldı</translation>
+        <translation>Baglanti basladi</translation>
     </message>
     <message>
         <location filename="Menu/General/BluetoothDeviceMenu.cpp" line="121"/>
         <source>Device removed</source>
-        <translation>Eşleştirme kaldırıldı</translation>
+        <translation>Eslestirme kaldirildi</translation>
     </message>
     <message>
         <location filename="Menu/General/BluetoothDeviceMenu.cpp" line="129"/>
@@ -339,12 +345,12 @@
     <message>
         <location filename="Menu/General/BluetoothDeviceMenu.cpp" line="156"/>
         <source>Device paired</source>
-        <translation>Cihaz eşleştirildi</translation>
+        <translation>Cihaz eslestirildi</translation>
     </message>
     <message>
         <location filename="Menu/General/BluetoothDeviceMenu.cpp" line="160"/>
         <source>Device unpaired</source>
-        <translation>Eşleştirme kaldırıldı</translation>
+        <translation>Eslestirme kaldirildi</translation>
     </message>
 </context>
 <context>
@@ -352,17 +358,17 @@
     <message>
         <location filename="Menu/General/BluetoothMenu.cpp" line="52"/>
         <source>Visible On</source>
-        <translation>Görünürlük açık</translation>
+        <translation>Gorunurluk acik</translation>
     </message>
     <message>
         <location filename="Menu/General/BluetoothMenu.cpp" line="56"/>
         <source>Visible Off</source>
-        <translation>Görünürlük kapalı</translation>
+        <translation>Gorunurluk kapali</translation>
     </message>
     <message>
         <location filename="Menu/General/BluetoothMenu.cpp" line="63"/>
         <source>Scan On</source>
-        <translation>Tarama Açık</translation>
+        <translation>Tarama Acik</translation>
     </message>
     <message>
         <location filename="Menu/General/BluetoothMenu.cpp" line="67"/>
@@ -377,32 +383,32 @@
     <message>
         <location filename="Menu/General/BluetoothMenu.cpp" line="77"/>
         <source>NULL</source>
-        <translation>BOŞ/GEÇERSİZ</translation>
+        <translation>BOS/GECERSIZ</translation>
     </message>
     <message>
         <location filename="Menu/General/BluetoothMenu.cpp" line="143"/>
         <source>Set MipFly visibility over bluetooth for outside connectivity.</source>
-        <translation>Mipfly&apos;ı bluetooth ile görünür yap</translation>
+        <translation>Mipfly&apos;ı bluetooth ile gorunur yap</translation>
     </message>
     <message>
         <location filename="Menu/General/BluetoothMenu.cpp" line="145"/>
         <source>Toggle BT devices scan mode.</source>
-        <translation>Tarama moduna geç</translation>
+        <translation>Tarama moduna gec.</translation>
     </message>
     <message>
         <location filename="Menu/General/BluetoothMenu.cpp" line="147"/>
         <source>BACK</source>
-        <translation>GERİ</translation>
+        <translation>GERI</translation>
     </message>
     <message>
         <location filename="Menu/General/BluetoothMenu.cpp" line="157"/>
         <source>paired</source>
-        <translation>eşleştirildi</translation>
+        <translation>eslestirildi</translation>
     </message>
     <message>
         <location filename="Menu/General/BluetoothMenu.cpp" line="161"/>
         <source>not paired</source>
-        <translation>eşleştirilmedi</translation>
+        <translation>eslestirilmedi</translation>
     </message>
 </context>
 <context>
@@ -425,12 +431,12 @@
     <message>
         <location filename="Menu/General/BootloaderMenu.cpp" line="111"/>
         <source>Load the standard firmware based only on pressure data</source>
-        <translation>Sadece barometre dayalı standart vario yükler</translation>
+        <translation>Sadece barometre dayalı standart vario yukler</translation>
     </message>
     <message>
         <location filename="Menu/General/BootloaderMenu.cpp" line="113"/>
         <source>Load the instant vario firmware based on pressure + accelerometer</source>
-        <translation>Baromente ve ivmeölçere dayalı hassas vario yükler</translation>
+        <translation>Baromente ve ivmeölcere dayali hassas vario uükler</translation>
     </message>
 </context>
 <context>
@@ -438,7 +444,7 @@
     <message>
         <location filename="Ui/CaptionBox.ui" line="14"/>
         <source>Form</source>
-        <translation>Oluştur</translation>
+        <translation>Olustur</translation>
     </message>
 </context>
 <context>
@@ -446,7 +452,7 @@
     <message>
         <location filename="Ui/ChooseInput.ui" line="14"/>
         <source>Dialog</source>
-        <translation>İleti</translation>
+        <translation>Ileti</translation>
     </message>
 </context>
 <context>
@@ -473,12 +479,12 @@
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="45"/>
         <source>LiveTrack - On</source>
-        <translation type="unfinished"></translation>
+        <translation>LiveTrack - Acik</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="49"/>
         <source>LiveTrack - Off</source>
-        <translation type="unfinished"></translation>
+        <translation>LiveTrack - Kapali</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="53"/>
@@ -498,7 +504,7 @@
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="59"/>
         <source>Activate tty</source>
-        <translation>TTY aktifleştir</translation>
+        <translation>TTY aktiflestir</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="61"/>
@@ -510,12 +516,12 @@
         <location filename="Menu/General/ConnectivityMenu.cpp" line="213"/>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="217"/>
         <source>INFO</source>
-        <translation>BİLGİ</translation>
+        <translation>BILGI</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="93"/>
         <source>Check Conn</source>
-        <translation>Bağlantı Kontrolu</translation>
+        <translation>Baglanti Kontrolu</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="113"/>
@@ -535,42 +541,42 @@
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="117"/>
         <source>ACTIVATED</source>
-        <translation>AKTİFLEŞTİRİLDİ</translation>
+        <translation>AKTIFLESTIRILDI</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="127"/>
         <source>TTY mode active</source>
-        <translation>TTY modu açık</translation>
+        <translation>TTY modu acik</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="127"/>
         <source>Pls. Reboot!</source>
-        <translation>Yenden Başlatın!</translation>
+        <translation>Yeniden Baslatin!</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="133"/>
         <source>MASS STORAGE MODE</source>
-        <translation>USB DİSK MODU</translation>
+        <translation>USB DISK MODU</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="133"/>
         <source>HOLD F TO EXIT</source>
-        <translation>ÇIKMAK İÇİN F&apos;YE BASILI TUT</translation>
+        <translation>CIKMAK ICIN F&apos;YE BASILI TUT</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="164"/>
         <source>Connect MipFly account to device to share flights, user interfaces, sound profiles, live tracking and other</source>
-        <translation>Mipfly hesabına bağlanarak uçuş kaydı yükleyebilir, ekran dizaynı, ses profilleri, canlı takip ve diğer özellikleri kullanabilirsiniz</translation>
+        <translation>Mipfly hesabina baglanarak ucus kaydi yukleyebilir, ekran dizayni, ses profilleri, canli takip ve diger ozellikleri kullanabilirsiniz</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="166"/>
         <source>Connect and manage Bluetooth capable devices</source>
-        <translation>Bluetooth cihazlarina bağlan</translation>
+        <translation>Bluetooth cihazlarina baglan</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="168"/>
         <source>Enable or disable LiveTracking. Depending on how your account is set up live data can also be forwarded to other trackers</source>
-        <translation type="unfinished"></translation>
+        <translation>LiveTrackingi acip kapatir. Hesabinizdan ayarladiniz ise diger serverlara da gonderim yapar.</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="170"/>
@@ -585,27 +591,27 @@
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="174"/>
         <source>Switch to mass storage mode for USB OTG. Tty mode must not be activated in this session</source>
-        <translation>Usb disk moduna geç. TTY modu aktifleştirilmemeli</translation>
+        <translation>Usb disk moduna gec. TTY modu aktiflestirilmemeli</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="176"/>
         <source>Enable tty mode. This will enable console debugging via USB OTG. It can lead to unstable system</source>
-        <translation>TTY modu aktive et. Bu mod hata ayıklama için kullanılır ancak sistemin stabilitesini bozabilir.</translation>
+        <translation>TTY modu aktive et. Bu mod hata ayıklama icin kullanilir ancak sistemin stabilitesini bozabilir.</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="178"/>
         <source>Set telemetry postscale to reduce message number and select messages to generate</source>
-        <translation>Telemetri ayarlari. Mesaj sayisini ve içeriğini ayarlar.</translation>
+        <translation>Telemetri ayarlari. Mesaj sayisini ve icerigini ayarlar.</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="213"/>
         <source>Success!</source>
-        <translation>Başarılı!</translation>
+        <translation>Basarili!</translation>
     </message>
     <message>
         <location filename="Menu/General/ConnectivityMenu.cpp" line="217"/>
         <source>Fail!</source>
-        <translation>Başarısız!</translation>
+        <translation>Basarisiz!</translation>
     </message>
 </context>
 <context>
@@ -613,7 +619,7 @@
     <message>
         <location filename="Ui/CoordInput.ui" line="14"/>
         <source>Form</source>
-        <translation>Oluştur</translation>
+        <translation>Olustur</translation>
     </message>
 </context>
 <context>
@@ -738,79 +744,79 @@
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="24"/>
         <source>Power Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation>Guc etkin</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="26"/>
         <source>Power Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation>Guc devre disi</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="31"/>
         <source>Receive Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation>Veri alma etkin</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="33"/>
         <source>Receive Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation>Veri alma devre disi</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="38"/>
         <source>FLARM Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation>Flarm etkin</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="40"/>
         <source>FLARM Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation>Flarm devre disi</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="43"/>
         <source>About</source>
-        <translation type="unfinished">Versiyon</translation>
+        <translation>Versiyon</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="45"/>
         <source>Back</source>
-        <translation type="unfinished"></translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="100"/>
         <source>Enable or disable module power</source>
-        <translation type="unfinished"></translation>
+        <translation>Modulu etkinlestiri veya devre disi birakir</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="102"/>
         <source>Enable or disable module reception. If power is enabled the module will still work as a beacon. </source>
-        <translation type="unfinished"></translation>
+        <translation>Modulun data alip vermesini etkinlestirir. Guc etkinlestirildiginde modul beacon olarak calisir.</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="104"/>
         <source>Enable or disable Flarm beacon messages. </source>
-        <translation type="unfinished"></translation>
+        <translation> Flarm beacon mesajlarini etkinlestirir veya devre disi birakir.</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="110"/>
         <source>Fanet+ module detected 
 </source>
-        <translation type="unfinished"></translation>
+        <translation>Fanet+ modulu algilandi </translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="111"/>
         <source>ID=</source>
-        <translation type="unfinished"></translation>
+        <translation>ID=</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="112"/>
         <source>Flarm expiration:
 </source>
-        <translation type="unfinished"></translation>
+        <translation>Flarm sona erme:</translation>
     </message>
     <message>
         <location filename="Menu/General/FanetPlusMenu.cpp" line="117"/>
         <source>Module not installed!</source>
-        <translation type="unfinished"></translation>
+        <translation>Module kurulu degil!</translation>
     </message>
 </context>
 <context>
@@ -832,7 +838,7 @@
         <location filename="Menu/FlightsMenu.cpp" line="47"/>
         <location filename="Menu/FlightsMenu.cpp" line="95"/>
         <source>Upload</source>
-        <translation>Yükle</translation>
+        <translation>Yukle</translation>
     </message>
     <message>
         <location filename="Menu/FlightsMenu.cpp" line="48"/>
@@ -872,7 +878,7 @@
         <location filename="Menu/FlightsMenu.cpp" line="71"/>
         <location filename="Menu/FlightsMenu.cpp" line="99"/>
         <source>Cancel</source>
-        <translation>İptal</translation>
+        <translation>Iptal</translation>
     </message>
     <message>
         <location filename="Menu/FlightsMenu.cpp" line="72"/>
@@ -882,7 +888,7 @@
     <message>
         <location filename="Menu/FlightsMenu.cpp" line="96"/>
         <source>Target?</source>
-        <translation>Nereye yüklenecek?</translation>
+        <translation>Nereye yuklenecek?</translation>
     </message>
     <message>
         <location filename="Menu/FlightsMenu.cpp" line="97"/>
@@ -900,7 +906,7 @@
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="30"/>
         <source>Connectivity</source>
-        <translation>Bağlantı</translation>
+        <translation>Baglanti</translation>
     </message>
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="32"/>
@@ -910,7 +916,7 @@
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="34"/>
         <source>User Interface</source>
-        <translation>Kişisel ekran dizaynı</translation>
+        <translation>Kisisel ekran dizayni</translation>
     </message>
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="36"/>
@@ -920,12 +926,12 @@
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="38"/>
         <source>Update</source>
-        <translation>Güncelle</translation>
+        <translation>Guncelle</translation>
     </message>
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="40"/>
         <source>Fanet Plus</source>
-        <translation type="unfinished"></translation>
+        <translation>Fanet Plus</translation>
     </message>
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="42"/>
@@ -935,7 +941,7 @@
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="99"/>
         <source>Setup bt or wifi connections, set remote buttons, connect account or change other connectivity and telemetry options. Send crash reports</source>
-        <translation>BT ve Wifi bağlantılarını ayarlayıp, hesabınıza, diğer cihaz bağlantılarını ayarlar</translation>
+        <translation>BT ve Wifi baglantilaini ayarlayip, hesabiniza, diger cihaz baglantilarini ayarlar</translation>
     </message>
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="101"/>
@@ -945,22 +951,22 @@
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="103"/>
         <source>Grab or set user interface file. New user interface files can be created in the MipFly account</source>
-        <translation>Kişisel ekran dizaynı ayarları. Yeni dizaynlar Mipfly hesabınızdan indirebilirsiniz.</translation>
+        <translation>Kisisel ekran dizayni ayarlari. Yeni dizaynlari Mipfly hesabinizdan indirebilirsiniz.</translation>
     </message>
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="105"/>
         <source>Bootload new or different firmware</source>
-        <translation>Yeni veya farklı bir versiyon yükle</translation>
+        <translation>Yeni veya farklı bir versiyon yukle</translation>
     </message>
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="107"/>
         <source>Manage Fanet + Flarm related settings</source>
-        <translation type="unfinished"></translation>
+        <translation> Fanet + Flarm ayarlarini yapilandirir</translation>
     </message>
     <message>
         <location filename="Menu/General/GeneralMenu.cpp" line="109"/>
         <source>Update to latest VarioQt version</source>
-        <translation>En son VarioQt versiyonuna günceller</translation>
+        <translation>En son VarioQt versiyonuna gunceller</translation>
     </message>
 </context>
 <context>
@@ -968,7 +974,7 @@
     <message>
         <location filename="Ui/GlideDetails.ui" line="14"/>
         <source>Dialog</source>
-        <translation>İleti</translation>
+        <translation>Ileti</translation>
     </message>
 </context>
 <context>
@@ -992,76 +998,76 @@
 <context>
     <name>IGCUploader</name>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="75"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="69"/>
         <source>In progress!</source>
-        <translation>İşleniyor!</translation>
+        <translation>Isleniyor!</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="75"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="111"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="123"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="129"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="135"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="141"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="174"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="186"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="188"/>
-        <location filename="Connectivity/IgcUploader.cpp" line="190"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="69"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="104"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="116"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="122"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="128"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="134"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="161"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="173"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="175"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="177"/>
         <source>ERROR</source>
         <translation>HATA</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="111"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="104"/>
         <source>Fail 8</source>
         <translation>Hata 8</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="123"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="116"/>
         <source>Fail 7</source>
         <translation>Hata 7</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="129"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="122"/>
         <source>Not paired</source>
-        <translation>Eşleştirilmedi</translation>
+        <translation>Eslestirilmedi</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="135"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="128"/>
         <source>File exists</source>
         <translation>Dosya mevcut</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="141"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="134"/>
         <source>No space</source>
         <translation>Yer yok</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="174"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="161"/>
         <source>No Internet</source>
-        <translation>İnternet yok</translation>
+        <translation>Internet yok</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="184"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="171"/>
         <source>File Sent</source>
         <translation>Dosya gönderildi</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="184"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="171"/>
         <source>INFO</source>
-        <translation>BİLGİ</translation>
+        <translation>BILGI</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="186"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="173"/>
         <source>Not Responding</source>
         <translation>Yanit yok</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="188"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="175"/>
         <source>Duplicate</source>
         <translation>Duplike</translation>
     </message>
     <message>
-        <location filename="Connectivity/IgcUploader.cpp" line="190"/>
+        <location filename="Connectivity/IgcUploader.cpp" line="177"/>
         <source>No Profile</source>
         <translation>Profil yok</translation>
     </message>
@@ -1076,7 +1082,7 @@
     <message>
         <location filename="Menu/General/LanguageMenu.cpp" line="59"/>
         <source>INFO</source>
-        <translation>BİLGİ</translation>
+        <translation>BILGI</translation>
     </message>
     <message>
         <location filename="Menu/General/LanguageMenu.cpp" line="59"/>
@@ -1089,7 +1095,7 @@
     <message>
         <location filename="Ui/LetterChooser.ui" line="14"/>
         <source>Form</source>
-        <translation>Oluştur</translation>
+        <translation>Olustur</translation>
     </message>
 </context>
 <context>
@@ -1107,7 +1113,7 @@
     <message>
         <location filename="Menu/General/LocalizationMenu.cpp" line="26"/>
         <source>Input Units</source>
-        <translation>Ölçü Birimleri</translation>
+        <translation>Olcu Birimleri</translation>
     </message>
     <message>
         <location filename="Menu/General/LocalizationMenu.cpp" line="28"/>
@@ -1117,17 +1123,17 @@
     <message>
         <location filename="Menu/General/LocalizationMenu.cpp" line="78"/>
         <source>Select timezone from a list of named timezones</source>
-        <translation>Listeden zaman dilimlerini seç</translation>
+        <translation>Listeden zaman dilimlerini sec</translation>
     </message>
     <message>
         <location filename="Menu/General/LocalizationMenu.cpp" line="80"/>
         <source>Select menu language</source>
-        <translation>Cihaz dilini değiştirir</translation>
+        <translation>Cihaz dilini degistirir</translation>
     </message>
     <message>
         <location filename="Menu/General/LocalizationMenu.cpp" line="82"/>
         <source>Select the units used for input in the menu. The choices doesn&apos;t affect user interface elements. For the UI the units are selected from the builder</source>
-        <translation>Menüde kullanılan birimleri seçin. Seçimler, kullanıcı arayüzü öğelerini etkilemez. UI için birimler UI builder sayfasından  seçilir</translation>
+        <translation>Menude kullanilan birimleri secin. Secimler, kullaniciı arayuzu ogelerini etkilemez. UI icin birimler UI builder sayfasindan  secilir</translation>
     </message>
 </context>
 <context>
@@ -1155,7 +1161,7 @@
     <message>
         <location filename="Menu/MainMenu.cpp" line="41"/>
         <source>Flights</source>
-        <translation>Uçuş Kayıtları</translation>
+        <translation>Ucus kayitlari</translation>
     </message>
     <message>
         <location filename="Menu/MainMenu.cpp" line="43"/>
@@ -1175,12 +1181,12 @@
     <message>
         <location filename="Menu/MainMenu.cpp" line="93"/>
         <source>Sound options</source>
-        <translation>Ses seçenekleri</translation>
+        <translation>Ses secenekleri</translation>
     </message>
     <message>
         <location filename="Menu/MainMenu.cpp" line="95"/>
         <source>General, connectivity and reports options</source>
-        <translation>Genel, bağlantı ve rapor seçenekleri</translation>
+        <translation>Genel, baglanti ve rapor secenekleri</translation>
     </message>
     <message>
         <location filename="Menu/MainMenu.cpp" line="97"/>
@@ -1190,22 +1196,22 @@
     <message>
         <location filename="Menu/MainMenu.cpp" line="99"/>
         <source>Task navigation options</source>
-        <translation>task seçenekleri</translation>
+        <translation>task secenekleri</translation>
     </message>
     <message>
         <location filename="Menu/MainMenu.cpp" line="101"/>
         <source>Manage recorded flights</source>
-        <translation>Uçuş kayıtlarını düzenle</translation>
+        <translation>Ucus kayitlarini duzenle</translation>
     </message>
     <message>
         <location filename="Menu/MainMenu.cpp" line="103"/>
         <source>Flight algorithms related settings</source>
-        <translation>Uçuş algoritma ayarları</translation>
+        <translation>Ucus algortima ayarlari</translation>
     </message>
     <message>
         <location filename="Menu/MainMenu.cpp" line="119"/>
         <source>Turn off or restart the device</source>
-        <translation>Cihazı kapat veya yeniden başlat</translation>
+        <translation>Cihaiı kapat veya yeniden baslat</translation>
     </message>
     <message>
         <location filename="Menu/MainMenu.cpp" line="132"/>
@@ -1225,24 +1231,24 @@
     <message>
         <location filename="Menu/MainMenu.cpp" line="135"/>
         <source>Restart</source>
-        <translation>Yeniden başlat</translation>
+        <translation>Yeniden baslat</translation>
     </message>
     <message>
         <location filename="Menu/MainMenu.cpp" line="136"/>
         <source>Cancel</source>
-        <translation>İptal</translation>
+        <translation>Iptal</translation>
     </message>
     <message>
         <location filename="Menu/MainMenu.cpp" line="145"/>
         <location filename="Menu/MainMenu.cpp" line="151"/>
         <location filename="Menu/MainMenu.cpp" line="163"/>
         <source>INFO</source>
-        <translation>BİLGİ</translation>
+        <translation>BILGI</translation>
     </message>
     <message>
         <location filename="Menu/MainMenu.cpp" line="145"/>
         <source>Exiting</source>
-        <translation>Çıkılıyor</translation>
+        <translation>Cikiyor</translation>
     </message>
     <message>
         <location filename="Menu/MainMenu.cpp" line="151"/>
@@ -1380,7 +1386,7 @@
     <message>
         <location filename="MenuDialog.ui" line="23"/>
         <source>Dialog</source>
-        <translation>İleti</translation>
+        <translation>Ileti</translation>
     </message>
 </context>
 <context>
@@ -1402,12 +1408,12 @@
         <location filename="Menu/Sound/MixerSelectMenu.cpp" line="112"/>
         <location filename="Menu/Sound/MixerSelectMenu.cpp" line="134"/>
         <source>INFO</source>
-        <translation>BİLGİ</translation>
+        <translation>BILGI</translation>
     </message>
     <message>
         <location filename="Menu/Sound/MixerSelectMenu.cpp" line="66"/>
         <source>Check Conn</source>
-        <translation>Bağlantı Kontrolu</translation>
+        <translation>Baglanti Kontrolu</translation>
     </message>
     <message>
         <location filename="Menu/Sound/MixerSelectMenu.cpp" line="72"/>
@@ -1417,7 +1423,7 @@
     <message>
         <location filename="Menu/Sound/MixerSelectMenu.cpp" line="94"/>
         <source>Conn OK</source>
-        <translation>Bağlantı OK</translation>
+        <translation>Baglanti OK</translation>
     </message>
     <message>
         <location filename="Menu/Sound/MixerSelectMenu.cpp" line="100"/>
@@ -1428,22 +1434,22 @@
     <message>
         <location filename="Menu/Sound/MixerSelectMenu.cpp" line="100"/>
         <source>Not Connected</source>
-        <translation>Bağlanmadı</translation>
+        <translation>Baglanmadi</translation>
     </message>
     <message>
         <location filename="Menu/Sound/MixerSelectMenu.cpp" line="112"/>
         <source>Success!</source>
-        <translation>Başarılı!</translation>
+        <translation>Basarili!</translation>
     </message>
     <message>
         <location filename="Menu/Sound/MixerSelectMenu.cpp" line="120"/>
         <source>Not Updated</source>
-        <translation>Güncellenmedi</translation>
+        <translation>Guncellenmedi</translation>
     </message>
     <message>
         <location filename="Menu/Sound/MixerSelectMenu.cpp" line="134"/>
         <source>Downloading</source>
-        <translation>İndiriliyor</translation>
+        <translation>Indiriliyor</translation>
     </message>
 </context>
 <context>
@@ -1451,7 +1457,7 @@
     <message>
         <location filename="Ui/NumericInput.ui" line="17"/>
         <source>Dialog</source>
-        <translation>İleti</translation>
+        <translation>Ileti</translation>
     </message>
 </context>
 <context>
@@ -1459,7 +1465,7 @@
     <message>
         <location filename="Ui/NumericInputDecimal.ui" line="17"/>
         <source>Dialog</source>
-        <translation>İleti</translation>
+        <translation>Ileti</translation>
     </message>
 </context>
 <context>
@@ -1467,27 +1473,27 @@
     <message>
         <location filename="Application/ObexProcessor.cpp" line="30"/>
         <source>Map received</source>
-        <translation type="unfinished"></translation>
+        <translation>Harita alindi</translation>
     </message>
     <message>
         <location filename="Application/ObexProcessor.cpp" line="35"/>
         <source>Airspace received</source>
-        <translation type="unfinished"></translation>
+        <translation>Havasahasi alindi</translation>
     </message>
     <message>
         <location filename="Application/ObexProcessor.cpp" line="40"/>
         <source>Waypoints received</source>
-        <translation type="unfinished"></translation>
+        <translation>WPler alindi</translation>
     </message>
     <message>
         <location filename="Application/ObexProcessor.cpp" line="47"/>
         <source>*.xctsk received</source>
-        <translation type="unfinished"></translation>
+        <translation>*.xctsk alindi</translation>
     </message>
     <message>
         <location filename="Application/ObexProcessor.cpp" line="52"/>
         <source>*.qm received</source>
-        <translation type="unfinished"></translation>
+        <translation>*.qm alindi</translation>
     </message>
 </context>
 <context>
@@ -1495,54 +1501,54 @@
     <message>
         <location filename="Menu/Avionics/PpgMenu.cpp" line="22"/>
         <source>Max RPM - </source>
-        <translation type="unfinished"></translation>
+        <translation>Max RPM - </translation>
     </message>
     <message>
         <location filename="Menu/Avionics/PpgMenu.cpp" line="27"/>
         <location filename="Menu/Avionics/PpgMenu.cpp" line="110"/>
         <source>--Calibration--</source>
-        <translation type="unfinished"></translation>
+        <translation>--Kalibrasyon--</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/PpgMenu.cpp" line="31"/>
         <location filename="Menu/Avionics/PpgMenu.cpp" line="114"/>
         <source>Mark - </source>
-        <translation type="unfinished"></translation>
+        <translation>Isaretle</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/PpgMenu.cpp" line="36"/>
         <source>Delete</source>
-        <translation type="unfinished">Sil</translation>
+        <translation>Sil</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/PpgMenu.cpp" line="40"/>
         <source>Add</source>
-        <translation type="unfinished">Ekle</translation>
+        <translation>Ekle</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/PpgMenu.cpp" line="44"/>
         <source>Back</source>
-        <translation type="unfinished"></translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/PpgMenu.cpp" line="78"/>
         <source>RPM</source>
-        <translation type="unfinished"></translation>
+        <translation>RPM</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/PpgMenu.cpp" line="106"/>
         <source>Max RPM for PPG dial</source>
-        <translation type="unfinished"></translation>
+        <translation>Max RPM  Paramotor icin</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/PpgMenu.cpp" line="122"/>
         <source>Delete last fuel mark</source>
-        <translation type="unfinished"></translation>
+        <translation>Son yakit isaretini sil</translation>
     </message>
     <message>
         <location filename="Menu/Avionics/PpgMenu.cpp" line="126"/>
         <source>Add fuel mark at current level. Increments are in 1 liters values. First mark has to be done with empty tank</source>
-        <translation type="unfinished"></translation>
+        <translation>Mevcut seviye icin yakit isareti koy. Gostergeler 1 litre icindir. Ilk isaret bos depo ile yapilmalidir.</translation>
     </message>
 </context>
 <context>
@@ -1629,7 +1635,7 @@
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="36"/>
         <source>Volume A./kmh</source>
-        <translation>Ses Artış/kmh</translation>
+        <translation>Ses Artıs/kmh</translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="43"/>
@@ -1653,23 +1659,23 @@
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="50"/>
         <source>Square</source>
-        <translation>Güçlü</translation>
+        <translation>Guclu</translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="57"/>
         <source>Climb ovrr - </source>
-        <translation type="unfinished"></translation>
+        <translation>Termik esigi</translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="60"/>
         <location filename="Menu/Sound/SoundMenu.cpp" line="68"/>
         <source> m/s</source>
-        <translation type="unfinished"></translation>
+        <translation>m/s</translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="65"/>
         <source>Sink ovrr - </source>
-        <translation type="unfinished"></translation>
+        <translation>Cokus esigi</translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="72"/>
@@ -1679,48 +1685,48 @@
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="111"/>
         <source>Augumentation param.</source>
-        <translation>Artış parametreleri</translation>
+        <translation>Artis parametreleri</translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="128"/>
         <location filename="Menu/Sound/SoundMenu.cpp" line="145"/>
         <source>Climb Override</source>
-        <translation type="unfinished"></translation>
+        <translation>Termik Esigi</translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="189"/>
         <source>Get or set new sound mixer file. Account needs to be connected. New mixer files can be created via the web interface</source>
-        <translation>Ses dosyası sec veya indir. Hesabınıza bağlanmanız gereklidir. Web arayüzünden ses dosyaları oluşturabilirsiniz.</translation>
+        <translation>Ses dosyasi sec veya indir. Hesabiniza baglanmaniz gereklidir. Web arayuzunden ses dosyalari olusturabilirsiniz.</translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="191"/>
         <source>Set device base volume. Actual volume can be affected by tas overcompensation</source>
-        <translation>En düşük ses seviyesini belirler. Anlık ses TAS&apos;a göre değişebilir</translation>
+        <translation>En dusuk ses seviyesini belirler. Anlik ses TAS&apos;a gore degisebilir</translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="193"/>
         <source>Set climb override value in m/s. Use 0 to deactivate it and use the one form the mixer file</source>
-        <translation type="unfinished"></translation>
+        <translation>Termik vario esigi  m/s. Deaktive etmek icin 0 kulanın.</translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="195"/>
         <source>Set sink override value in m/s. Use 0 to deactivate it and use the one form the mixer file</source>
-        <translation type="unfinished"></translation>
+        <translation>Basticici vario esigi  m/s. Deaktive etmek icin 0 kulanın.</translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="197"/>
         <source>Used to increase sound as the TAS increases. This value will be added to the base volume for every unit over 40 km/h</source>
-        <translation>TAS artışıyla sesi artır. Bu değer 40km/s üzerindeki her birim için en düşük sese eklenir</translation>
+        <translation>TAS artisiyla sesi artır. Bu deger 40km/s uzerindeki her birim icin en dusuk sese eklenir</translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="199"/>
         <source>Used to disable variometer sounds while not in flight. Other warning sounds are still active even if silent on ground is set</source>
-        <translation>Vario&apos;yu uçmuyorsaniz ve yerdeyseniz sessize alır.</translation>
+        <translation>Vario&apos;yu ucmuyorsaniz ve yerdeyseniz sessize alır.</translation>
     </message>
     <message>
         <location filename="Menu/Sound/SoundMenu.cpp" line="201"/>
         <source>Enables or disables square sound waveform. A square waveform is louder but less pleasant to the ear</source>
-        <translation>Güçlü sesi açıp kapatır.</translation>
+        <translation>Guclu sesi acar kapatir.</translation>
     </message>
 </context>
 <context>
@@ -1740,7 +1746,7 @@
     <message>
         <location filename="NavigationWaypoint/Task.cpp" line="665"/>
         <source>TP missed</source>
-        <translation type="unfinished"></translation>
+        <translation>TP alinmadi!</translation>
     </message>
     <message>
         <location filename="NavigationWaypoint/Task.cpp" line="680"/>
@@ -1869,7 +1875,7 @@
     <message>
         <location filename="Menu/Task/TaskEditMenu.cpp" line="189"/>
         <source>Choose the opening time for the task. If this is a Time Gate competition this will also be the first time gate</source>
-        <translation>Task baslangic saatini belirle. Birden fazla başlangic saati varsa bu ilk gecit olacaktir</translation>
+        <translation>Task baslangic saatini belirle. Birden fazla baslangic saati varsa bu ilk gecit olacaktir</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskEditMenu.cpp" line="191"/>
@@ -1879,7 +1885,7 @@
     <message>
         <location filename="Menu/Task/TaskEditMenu.cpp" line="193"/>
         <source>If this is a Time Gate competition you can add new Time Gates here</source>
-        <translation>Farkli başlangic saatlerini buradan girebilirsiniz</translation>
+        <translation>Farkli baslangic saatlerini buradan girebilirsiniz</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskEditMenu.cpp" line="195"/>
@@ -1903,7 +1909,7 @@
         <location filename="Menu/Task/TaskImportMenu.cpp" line="58"/>
         <source>Back</source>
         <oldsource>BACK</oldsource>
-        <translation type="unfinished">GERI</translation>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskImportMenu.cpp" line="91"/>
@@ -2080,7 +2086,7 @@
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="135"/>
         <source>No T.O.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yok T.O.</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="157"/>
@@ -2095,7 +2101,7 @@
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="199"/>
         <source>Navigate to takeoff point</source>
-        <translation>Kalkişa git</translation>
+        <translation>Kalkisa git</translation>
     </message>
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="201"/>
@@ -2120,7 +2126,7 @@
     <message>
         <location filename="Menu/Task/TaskNavigationMenu.cpp" line="209"/>
         <source>Zoom functionality for task widget</source>
-        <translation>Task haritasi için ölçeklendirme</translation>
+        <translation>Task haritasi icin olceklendirme</translation>
     </message>
 </context>
 <context>
@@ -2261,52 +2267,52 @@
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="22"/>
         <source>FANET+ Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation>FANET+ Aktif modu - Acik</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="22"/>
         <source>FANET+ Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation>FANET+ Aktif modu - Kapali</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="25"/>
         <source>GPS Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation>GPS Aktif modu - Acik</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="25"/>
         <source>GPS Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation>GPS Aktif modu - Kapali</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="28"/>
         <source>POV Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation>POV Aktif modu - Acik</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="28"/>
         <source>POV Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation>POV Aktif modu - Kapali</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="31"/>
         <source>Lxwp0 Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation>Lxwp0 Aktif modu - Acik</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="31"/>
         <source>Lxwp0 Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation>Lxwp0 Aktif modu - Kapali</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="34"/>
         <source>Lk8ex Enabled - On</source>
-        <translation type="unfinished"></translation>
+        <translation>Lk8ex Aktif modu - Acik</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="34"/>
         <source>Lk8ex Enabled - Off</source>
-        <translation type="unfinished"></translation>
+        <translation>Lk8ex Aktif modu - Kapali</translation>
     </message>
     <message>
         <location filename="Menu/General/TelemetryMenu.cpp" line="38"/>
@@ -2434,7 +2440,7 @@
     <message>
         <location filename="Ui/TextInput.ui" line="14"/>
         <source>Dialog</source>
-        <translation>İleti</translation>
+        <translation>Ileti</translation>
     </message>
 </context>
 <context>
@@ -2472,7 +2478,7 @@
     <message>
         <location filename="Menu/Task/TimeGatesMenu.cpp" line="124"/>
         <source>Cancel</source>
-        <translation>İptal</translation>
+        <translation>Iptal</translation>
     </message>
     <message>
         <location filename="Menu/Task/TimeGatesMenu.cpp" line="125"/>
@@ -2485,7 +2491,7 @@
     <message>
         <location filename="Ui/TimeInput.ui" line="14"/>
         <source>Dialog</source>
-        <translation>İleti</translation>
+        <translation>Ileti</translation>
     </message>
 </context>
 <context>
@@ -2498,7 +2504,7 @@
     <message>
         <location filename="Menu/General/TimezoneMenu.cpp" line="67"/>
         <source>INFO</source>
-        <translation>BİLGİ</translation>
+        <translation>BILGI</translation>
     </message>
     <message>
         <location filename="Menu/General/TimezoneMenu.cpp" line="67"/>
@@ -2508,7 +2514,7 @@
     <message>
         <location filename="Menu/General/TimezoneMenu.cpp" line="81"/>
         <source>Timezone modifications requires reboot to take effect!</source>
-        <translation>Saat dilimi değişiklerinde cihazı yeniden başlatmak gerekir!</translation>
+        <translation>Saat dilimi degisiklerinde cihazı yeniden baslatmak gerekir!</translation>
     </message>
 </context>
 <context>
@@ -2737,12 +2743,12 @@
         <location filename="Menu/General/UiMenu.cpp" line="115"/>
         <location filename="Menu/General/UiMenu.cpp" line="121"/>
         <source>INFO</source>
-        <translation>BİLGİ</translation>
+        <translation>BILGI</translation>
     </message>
     <message>
         <location filename="Menu/General/UiMenu.cpp" line="50"/>
         <source>Conn OK</source>
-        <translation>Bağl OK</translation>
+        <translation>Bagl OK</translation>
     </message>
     <message>
         <location filename="Menu/General/UiMenu.cpp" line="56"/>
@@ -2753,27 +2759,27 @@
     <message>
         <location filename="Menu/General/UiMenu.cpp" line="56"/>
         <source>Not Connected</source>
-        <translation>Bağlanmadı</translation>
+        <translation>Baglanmadi</translation>
     </message>
     <message>
         <location filename="Menu/General/UiMenu.cpp" line="68"/>
         <source>Success!</source>
-        <translation>Başarılı!</translation>
+        <translation>Basarili!</translation>
     </message>
     <message>
         <location filename="Menu/General/UiMenu.cpp" line="76"/>
         <source>Not Updated</source>
-        <translation>Güncellenmedi</translation>
+        <translation>Guncellenmedi</translation>
     </message>
     <message>
         <location filename="Menu/General/UiMenu.cpp" line="90"/>
         <source>Downloading</source>
-        <translation>İndiriliyor</translation>
+        <translation>Indiriliyor</translation>
     </message>
     <message>
         <location filename="Menu/General/UiMenu.cpp" line="115"/>
         <source>Check Conn</source>
-        <translation>Bağlantı Kontrolu</translation>
+        <translation>Baglanti Kontrolu</translation>
     </message>
     <message>
         <location filename="Menu/General/UiMenu.cpp" line="121"/>
@@ -2804,7 +2810,7 @@
         <location filename="Menu/General/UnitInputMenu.cpp" line="26"/>
         <location filename="Menu/General/UnitInputMenu.cpp" line="100"/>
         <source>Height</source>
-        <translation>Yükseklik</translation>
+        <translation>Yukseklik</translation>
     </message>
     <message>
         <location filename="Menu/General/UnitInputMenu.cpp" line="30"/>
@@ -2840,42 +2846,42 @@
 <context>
     <name>UpdateManager</name>
     <message>
-        <location filename="Application/UpdateManager.cpp" line="37"/>
-        <location filename="Application/UpdateManager.cpp" line="103"/>
-        <location filename="Application/UpdateManager.cpp" line="136"/>
+        <location filename="Application/UpdateManager.cpp" line="32"/>
+        <location filename="Application/UpdateManager.cpp" line="94"/>
+        <location filename="Application/UpdateManager.cpp" line="127"/>
         <source>INFO</source>
-        <translation>BİLGİ</translation>
+        <translation>BILGI</translation>
     </message>
     <message>
-        <location filename="Application/UpdateManager.cpp" line="37"/>
+        <location filename="Application/UpdateManager.cpp" line="32"/>
         <source>Check Conn</source>
-        <translation>Bağlantı Kontrolu</translation>
+        <translation>Baglanti Kontrolu</translation>
     </message>
     <message>
-        <location filename="Application/UpdateManager.cpp" line="103"/>
+        <location filename="Application/UpdateManager.cpp" line="94"/>
         <source>Conn OK</source>
-        <translation>Bağlantı OK</translation>
+        <translation>Baglanti OK</translation>
     </message>
     <message>
-        <location filename="Application/UpdateManager.cpp" line="108"/>
-        <location filename="Application/UpdateManager.cpp" line="124"/>
+        <location filename="Application/UpdateManager.cpp" line="99"/>
+        <location filename="Application/UpdateManager.cpp" line="115"/>
         <source>ERROR</source>
         <translation>HATA</translation>
     </message>
     <message>
-        <location filename="Application/UpdateManager.cpp" line="108"/>
+        <location filename="Application/UpdateManager.cpp" line="99"/>
         <source>Not Connected</source>
-        <translation>Bağlanmadı</translation>
+        <translation>Baglanmadi</translation>
     </message>
     <message>
-        <location filename="Application/UpdateManager.cpp" line="124"/>
+        <location filename="Application/UpdateManager.cpp" line="115"/>
         <source>Not Updated</source>
-        <translation>Güncellenmedi</translation>
+        <translation>Guncellenmedi</translation>
     </message>
     <message>
-        <location filename="Application/UpdateManager.cpp" line="136"/>
+        <location filename="Application/UpdateManager.cpp" line="127"/>
         <source>Downloading</source>
-        <translation>İndiriliyor</translation>
+        <translation>Indiriliyor</translation>
     </message>
 </context>
 <context>
@@ -2883,7 +2889,7 @@
     <message>
         <location filename="Ui/Warning.ui" line="17"/>
         <source>Dialog</source>
-        <translation>İleti</translation>
+        <translation>Ileti</translation>
     </message>
 </context>
 <context>
@@ -2936,7 +2942,7 @@
     <message>
         <location filename="Menu/Task/WaypointEdit.cpp" line="99"/>
         <source>Get from GPS</source>
-        <translation type="unfinished"></translation>
+        <translation>GPSden al</translation>
     </message>
     <message>
         <location filename="Menu/Task/WaypointEdit.cpp" line="211"/>
@@ -3268,81 +3274,81 @@
         <translation>anaekran</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="147"/>
+        <location filename="mainui.cpp" line="146"/>
         <source>New Update</source>
-        <translation>Yeni Güncelleme</translation>
+        <translation>Yeni Guncelleme</translation>
+    </message>
+    <message>
+        <location filename="mainui.cpp" line="147"/>
+        <source>Update?</source>
+        <translation>Guncelle?</translation>
     </message>
     <message>
         <location filename="mainui.cpp" line="148"/>
-        <source>Update?</source>
-        <translation>Güncelle?</translation>
+        <source>Update</source>
+        <translation>Guncelle</translation>
     </message>
     <message>
         <location filename="mainui.cpp" line="149"/>
-        <source>Update</source>
-        <translation>Güncelle</translation>
-    </message>
-    <message>
-        <location filename="mainui.cpp" line="150"/>
         <source>Postpone</source>
         <translation>Ertele</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="101"/>
-        <location filename="mainui.cpp" line="151"/>
+        <location filename="mainui.cpp" line="100"/>
+        <location filename="mainui.cpp" line="150"/>
         <source>Cancel</source>
-        <translation>İptal</translation>
+        <translation>Iptal</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="97"/>
+        <location filename="mainui.cpp" line="96"/>
         <source>Power off</source>
         <translation>Cihazi Kapat</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="98"/>
+        <location filename="mainui.cpp" line="97"/>
         <source>Power Off</source>
         <translation>Cihazi Kapat</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="99"/>
+        <location filename="mainui.cpp" line="98"/>
         <source>Pwr. Off</source>
         <translation>Chz. Kpt</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="100"/>
+        <location filename="mainui.cpp" line="99"/>
         <source>Restart</source>
         <translation>Yeniden baslat</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="110"/>
-        <location filename="mainui.cpp" line="116"/>
-        <location filename="mainui.cpp" line="128"/>
-        <location filename="mainui.cpp" line="140"/>
+        <location filename="mainui.cpp" line="109"/>
+        <location filename="mainui.cpp" line="115"/>
+        <location filename="mainui.cpp" line="127"/>
+        <location filename="mainui.cpp" line="139"/>
         <source>INFO</source>
         <translation>BILGI</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="110"/>
+        <location filename="mainui.cpp" line="109"/>
         <source>Exiting</source>
         <translation>Cikiyor</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="128"/>
+        <location filename="mainui.cpp" line="127"/>
         <source>Restarting!</source>
         <translation>Yeniden baslatiliyor!</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="165"/>
+        <location filename="mainui.cpp" line="164"/>
         <source>Success</source>
-        <translation>Başarılı</translation>
+        <translation>Basarili</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="165"/>
+        <location filename="mainui.cpp" line="164"/>
         <source>Rebooting!</source>
         <translation>Tekrar yukleniyor!</translation>
     </message>
     <message>
-        <location filename="mainui.cpp" line="116"/>
+        <location filename="mainui.cpp" line="115"/>
         <source>Powering Off!</source>
         <translation>Kapatiliyor!</translation>
     </message>
