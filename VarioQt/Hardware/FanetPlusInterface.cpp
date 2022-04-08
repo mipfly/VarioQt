@@ -1,11 +1,13 @@
 #include "FanetPlusInterface.h"
 #include <QDebug>
 #include <QThread>
+#include <QFile>
 #include "Application/VarioQSettings.h"
 #include "Avionics/AircraftManager.h"
 #include "DataSources/FanetPlusBinaryParser.h"
 #include "DataSources/FanetPlusManager.h"
 #include "Application/VarioQSettings.h"
+#include "Connectivity/xmodem.h"
 
 bool FanetPlusInterface::flarmDetected() const
 {
@@ -58,6 +60,24 @@ QDate FanetPlusInterface::flarmExpiration() const
     return mFlarmExpiration;
 }
 
+void FanetPlusInterface::flash()
+{
+    XMODEM modem(&mSerial);
+    qDebug()<<"Reset";
+    mInhibitTransmit = true;
+    mFlarmDetected = false;
+    mReset.writePin(0);
+    mSerial.flush();
+    mSerial.readAll();
+    QThread::usleep(200000);
+    mReset.writePin(1);
+    connect(&modem,&XMODEM::progress,this,&FanetPlusInterface::updateProgress);
+    modem.sendFile("/mnt/mipfly/fanet.xlb");
+    mInhibitTransmit = false;
+    qDebug()<<"Finished update!";
+    emit updateFinished();
+}
+
 FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
     mPowerEn(SysGpio::PH,22,0,this),
     mReset(SysGpio::PI,1,0,this),
@@ -106,6 +126,7 @@ FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
 
 void FanetPlusInterface::querrySerialNumber()
 {
+    if(mInhibitTransmit)return;
     if(mSerial.isOpen())
     {
         mSerial.write("#FNA\n");
@@ -114,6 +135,8 @@ void FanetPlusInterface::querrySerialNumber()
 
 void FanetPlusInterface::querryExpirationDate()
 {
+    if(mInhibitTransmit)return;
+
     if(mSerial.isOpen())
     {
         mSerial.write("#FAX\n");
@@ -122,6 +145,8 @@ void FanetPlusInterface::querryExpirationDate()
 
 void FanetPlusInterface::flarmEnable(bool enable)
 {
+    if(mInhibitTransmit)return;
+
     if(mSerial.isOpen())
     {
         if(enable)
@@ -129,16 +154,26 @@ void FanetPlusInterface::flarmEnable(bool enable)
         else
             mSerial.write("#FAP 0\n");
     }
+    else
+    {
+        qDebug()<<"Serial not open";
+    }
 }
 
 void FanetPlusInterface::receiveEnable(bool enable)
 {
+    if(mInhibitTransmit)return;
+
     if(mSerial.isOpen())
     {
         if(enable)
             mSerial.write("#DGP powermode 1\n");
         else
             mSerial.write("#DGP powermode 0\n");
+    }
+    else
+    {
+        qDebug()<<"Serial not open";
     }
 }
 
@@ -207,6 +242,8 @@ void FanetPlusInterface::processFanetMessage(QString msg)
 
 void FanetPlusInterface::enableModuleIfRequired()
 {
+    if(mInhibitTransmit)return;
+
     if(mEnabled)
     {
         mPowerEn.writePin(1);
@@ -221,6 +258,8 @@ void FanetPlusInterface::enableModuleIfRequired()
 
 void FanetPlusInterface::dataReady()
 {
+    if(mInhibitTransmit)return;
+
     while(mSerial.canReadLine())
     {
         QString msg;
@@ -232,6 +271,8 @@ void FanetPlusInterface::dataReady()
 
 void FanetPlusInterface::transmitStateData()
 {
+    if(mInhibitTransmit)return;
+
     if(mWaitForFNFOk)
     {
         mFlarmDetected = false;

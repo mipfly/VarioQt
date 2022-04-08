@@ -24,6 +24,7 @@ class FanetPlusInterface : public QObject
     bool mFlarmEnabled;
     QString mId = "";
     QDate mFlarmExpiration;
+    bool mInhibitTransmit = false;
 public:
     FanetPlusInterface(QObject *parent=nullptr);
     void querrySerialNumber();
@@ -46,6 +47,7 @@ public:
 
     QDate flarmExpiration() const;
 
+    void flash();
 private:
     void processFanetMessage(QString msg);
     void enableModuleIfRequired();
@@ -57,6 +59,8 @@ private slots:
 signals:
     void statusUpdated();
     void fanetMessageReceived(QString msg);
+    void updateFinished();
+    void updateProgress(int prc);
 };
 
 #endif // FANETPLUSINTERFACE_H

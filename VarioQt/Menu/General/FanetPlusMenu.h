@@ -2,6 +2,7 @@
 #define FANETPLUSMENU_H
 
 #include "MenuListModel.h"
+#include <QtConcurrent/QtConcurrent>
 
 class FanetPlusMenu : public MenuListModel
 {
@@ -26,11 +27,16 @@ protected:
         PowerEnabled,
         ReceiveEnabled,
         FlarmEnabled,
+        FlashFirmware,
         About,
         MenuBack
     };
 
 private slots:
     void updateData();
+    void firmwareUpdateFinished();
+    void firmwareUpdateProgress(int prc);
+private:
+    QFuture<void> future;
 };
 #endif // FANETPLUSMENU_H
