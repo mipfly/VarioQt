@@ -126,7 +126,7 @@ void MenuDialog::gpioPressed(int btn)
 
     int row = ui->listView->currentIndex().row();
 
-    if (btn == 2) {
+    if (btn == ApplicationManager::instance().getDownButton()) {
         row++;
         if (row == ui->listView->model()->rowCount())
             row = 0;
@@ -143,7 +143,7 @@ void MenuDialog::gpioPressed(int btn)
 
 
         ui->listView->setCurrentIndex(ui->listView->model()->index(row, 0));
-    } else if (btn == 1) {
+    } else if (btn == ApplicationManager::instance().getUpButton()) {
         row--;
 
         if (row < 0)
@@ -231,8 +231,6 @@ void MenuDialog::choicePressed(const QModelIndex &index)
 
 void MenuDialog::setupUI()
 {
-    this->setFixedSize(180, 300);
-
     //TODO implement font selection
     QFont menuFont(ApplicationManager::menuFontName(),ApplicationManager::menuFontSize());
     menuFont.setStyleStrategy(QFont::NoAntialias);
@@ -255,6 +253,23 @@ void MenuDialog::checkDescAtIndex(int index)
 
 void MenuDialog::showEvent(QShowEvent *event)
 {
+    if(ApplicationManager::instance().landscapeMode())
+    {
+        this->setFixedSize(300, 220);
+        move(320/2 - width()/2,240/2 - height()/2);
+        this->ui->listView->resize(ui->listView->width(),80);
+        this->ui->descTextEdit->resize(ui->descTextEdit->width(),140);
+        this->ui->descTextEdit->move(ui->descTextEdit->x(),80);
+    }
+    else
+    {
+        this->setFixedSize(180, 300);
+        move(240/2 - width()/2,320/2 - height()/2);
+        this->ui->listView->resize(ui->listView->width(),160);
+        this->ui->descTextEdit->resize(ui->descTextEdit->width(),160);
+        this->ui->descTextEdit->move(ui->descTextEdit->x(),160);
+    }
+
     connect(&HardwareManager::instance(),&HardwareManager::gpioPressed,this,&MenuDialog::gpioPressed);
     connect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&MenuDialog::gpioLongPressed);
     connect(&HardwareManager::instance(),&HardwareManager::gpioRepeatedPressed,this,&MenuDialog::gpioRepeatedPressed);

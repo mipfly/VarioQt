@@ -251,6 +251,7 @@ void NmeaParser::parseMessage(QString msg)
     if(msg.startsWith("$GVAR"))
     {
         processGVAR(msg);
+        qDebug()<<msg;
     }
     if(msg.startsWith("$FSCL"))
     {

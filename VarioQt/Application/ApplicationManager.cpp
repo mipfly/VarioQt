@@ -6,12 +6,39 @@
 #include "Application/VarioQSettings.h"
 #include "Application/TimezoneManager.h"
 #include <QThread>
+#include <QWidget>
+#include "Hardware/HardwareManager.h"
 
 ApplicationManager::ApplicationManager(QObject *parent) : QObject(parent)
 {
     VarioQSettings settings;
     QString language = settings.value("ApplicationManager/language","English").toString();
+    mLandscapeMode = settings.value("ApplicationManager/landscapeMode",false).toBool();
     translator.load("languages/"+language);
+
+#ifdef __ARMEL__
+    HardwareManager::instance().fbThread.setLandscapeMode(mLandscapeMode);
+#endif
+}
+
+bool ApplicationManager::landscapeMode() const
+{
+    return mLandscapeMode;
+}
+
+void ApplicationManager::setLandscapeMode(bool newLandscapeMode)
+{
+    mLandscapeMode = newLandscapeMode;
+    VarioQSettings settings;
+    settings.setValue("ApplicationManager/landscapeMode",newLandscapeMode);
+#ifdef __ARMEL__
+    HardwareManager::instance().fbThread.setLandscapeMode(mLandscapeMode);
+#endif
+    for(int i=0;i<mOrderedWindgetList.count();i++)
+    {
+        mOrderedWindgetList[i]->hide();
+        mOrderedWindgetList[i]->show();
+    }
 }
 
 bool ApplicationManager::getTtyMode() const
@@ -22,6 +49,16 @@ bool ApplicationManager::getTtyMode() const
 void ApplicationManager::setTtyMode(bool ttyMode)
 {
     mTtyMode = ttyMode;
+}
+
+int ApplicationManager::getUpButton()
+{
+    return 1+(int)mLandscapeMode;
+}
+
+int ApplicationManager::getDownButton()
+{
+    return 2-(int)mLandscapeMode;
 }
 
 void ApplicationManager::init()

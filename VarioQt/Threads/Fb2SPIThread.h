@@ -55,13 +55,14 @@ private:
     void initSpi();
     pixel_t getPixel(long x, long y, uint8_t *p);
     long getPixelLocation(long x, long y, uint8_t *p);
-    void computeLuTable(uint8_t *vmem16);
+    void computeLuTable(uint8_t *vmem16, bool rotate);
 
     void fillBuffer(uint8_t *buf, int startX, int endX, unsigned int *lookupPtr);
 
 public slots:
     void forceUpdate();
     void setDarkTheme(bool dark);
+    void setLandscapeMode(bool landscapeActive);
 };
 
 #endif // FB2SPITHREAD_H

@@ -46,6 +46,14 @@ TimeInput::~TimeInput()
 
 void TimeInput::showEvent(QShowEvent *e)
 {
+    if(ApplicationManager::instance().landscapeMode())
+    {
+        move(320/2 - width()/2,240/2 - height()/2);
+    }
+    else
+    {
+        move(240/2 - width()/2,320/2 - height()/2);
+    }
     QWidget::showEvent(e);
     ApplicationManager::instance().pushNewWidget(this);
 }
@@ -106,7 +114,7 @@ void TimeInput::gpioPressed(int btn)
     {
         advanceVirtualPointer();
     }
-    if(btn == 1)
+    if(btn == ApplicationManager::instance().getUpButton())
     {
         if(virtualCursorPoint == 0)
         {
@@ -134,7 +142,7 @@ void TimeInput::gpioPressed(int btn)
         }
         setTime(_time);
     }
-    if(btn == 2)
+    if(btn == ApplicationManager::instance().getDownButton())
     {
         if(virtualCursorPoint == 0)
         {

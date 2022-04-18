@@ -55,6 +55,14 @@ NumericInput::~NumericInput()
 
 void NumericInput::showEvent(QShowEvent *e)
 {
+    if(ApplicationManager::instance().landscapeMode())
+    {
+        move(320/2 - width()/2,240/2 - height()/2);
+    }
+    else
+    {
+        move(240/2 - width()/2,320/2 - height()/2);
+    }
     QWidget::showEvent(e);
     ApplicationManager::instance().pushNewWidget(this);
 }
@@ -92,14 +100,14 @@ void NumericInput::setCaption(QString caption)
 
 void NumericInput::gpioPressed(int btn)
 {
-    if(btn == 1)
+    if(btn == ApplicationManager::instance().getUpButton())
     {
         value_+=step_;
         if(value_>max_)value_=max_;
         setValue(value_);
         emit valueChanged(value_);
     }
-    if(btn == 2)
+    if(btn == ApplicationManager::instance().getDownButton())
     {
         value_ -= step_;
         if(value_ < min_)value_ = min_;

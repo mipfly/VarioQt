@@ -14,6 +14,8 @@ class ApplicationManager : public QObject
     virtual ~ApplicationManager() {}
     QList<QWidget *> mOrderedWindgetList;
     bool mTtyMode = false;
+    bool mLandscapeMode = true;
+
 public:
     static ApplicationManager & instance()
     {
@@ -37,6 +39,11 @@ public:
 
     TermalCenteringUiSettings termalCenteringUiSettings;
     ObexProcessor obexProcessor;
+
+    int getUpButton();
+    int getDownButton();
+    bool landscapeMode() const;
+    void setLandscapeMode(bool newLandscapeMode);
 
 signals:
 

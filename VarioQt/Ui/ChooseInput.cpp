@@ -31,8 +31,6 @@ ChooseInput::ChooseInput(QWidget *parent) :
     connect(&HardwareManager::instance(),&HardwareManager::gpioPressed,this,&ChooseInput::gpioPressed);
     connect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&ChooseInput::gpioLongPressed);
 
-    move(240/2 - width()/2,320/2 - height()/2);
-
     ui->msg1->setAlignment(Qt::AlignHCenter);
     ui->msg2->setAlignment(Qt::AlignHCenter);
     ui->msg3->setAlignment(Qt::AlignHCenter);
@@ -86,6 +84,14 @@ void ChooseInput::setChouse3(QString value)
 
 void ChooseInput::showEvent(QShowEvent *e)
 {
+    if(ApplicationManager::instance().landscapeMode())
+    {
+        move(320/2 - width()/2,240/2 - height()/2);
+    }
+    else
+    {
+        move(240/2 - width()/2,320/2 - height()/2);
+    }
     QWidget::showEvent(e);
     ApplicationManager::instance().pushNewWidget(this);
 }
@@ -100,6 +106,7 @@ void ChooseInput::gpioPressed(int btn)
 {
     if(btn == 1 && ui->msg1->getValue()!="")_choice = 1;
     if(btn == 2 && ui->msg2->getValue()!="")_choice = 2;
+
     if(btn == 3 && ui->msg3->getValue()!="")_choice = 3;
     if(_choice!=-1) close();
 }

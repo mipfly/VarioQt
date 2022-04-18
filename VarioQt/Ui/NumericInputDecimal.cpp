@@ -52,6 +52,14 @@ NumericInputDecimal::~NumericInputDecimal()
 
 void NumericInputDecimal::showEvent(QShowEvent *e)
 {
+    if(ApplicationManager::instance().landscapeMode())
+    {
+        move(320/2 - width()/2,240/2 - height()/2);
+    }
+    else
+    {
+        move(240/2 - width()/2,320/2 - height()/2);
+    }
     QWidget::showEvent(e);
     ApplicationManager::instance().pushNewWidget(this);
 }
@@ -83,7 +91,7 @@ void NumericInputDecimal::setCaption(QString caption)
 
 void NumericInputDecimal::gpioPressed(int btn)
 {
-    if(btn == 1)
+    if(btn == ApplicationManager::instance().getUpButton())
     {
         if(value_%10 != 9)
             value_+=step_;
@@ -93,7 +101,7 @@ void NumericInputDecimal::gpioPressed(int btn)
         setValue(value_);
         emit valueChanged(value_);
     }
-    if(btn == 2)
+    if(btn == ApplicationManager::instance().getDownButton())
     {
         if(value_%10 != 0)
             value_ -= step_;

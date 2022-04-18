@@ -1,6 +1,7 @@
 #include "UiMenu.h"
 #include "Ui/DynamicUi.h"
 #include "Ui/Warning.h"
+#include "Application/ApplicationManager.h"
 
 UiMenu::UiMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent),
     mUiFileList("ui/")
@@ -21,12 +22,13 @@ UiMenu::UiMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(paren
 int UiMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return mUiFileNames.count()+2;
+    return mUiFileNames.count()+3;
 }
 
 const QString UiMenu::captionForIndex(int index) const
 {
-    if(index==0)return QString(tr("Get UI"));
+    if(index==GetItem)return QString(tr("Get UI"));
+    if(index==Rotate)return QString(tr("Rotate UI"));
     if(index-1 < mUiFileNames.count())
     {
         QString str = mUiFileNames[index-1];
@@ -107,7 +109,11 @@ void UiMenu::before(MenuDialog &menuDialog)
 void UiMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
     Q_UNUSED ( menuDialog )
-    if(index == 0)
+    if(index == Rotate)
+    {
+        ApplicationManager::instance().setLandscapeMode(!ApplicationManager::instance().landscapeMode());
+    }
+    else if(index == GetItem)
     {
         mMenuAction = MenuSelectActionGet;
         mUpdater.checkConnection();

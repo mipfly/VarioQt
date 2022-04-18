@@ -72,10 +72,10 @@ static void pabort(const char *s)
 }
 
 char reverseByte(char b) {
-  b = (b & 0xF0) >> 4 | (b & 0x0F) << 4;
-  b = (b & 0xCC) >> 2 | (b & 0x33) << 2;
-  b = (b & 0xAA) >> 1 | (b & 0x55) << 1;
-  return b;
+    b = (b & 0xF0) >> 4 | (b & 0x0F) << 4;
+    b = (b & 0xCC) >> 2 | (b & 0x33) << 2;
+    b = (b & 0xAA) >> 1 | (b & 0x55) << 1;
+    return b;
 }
 
 #define TXBUFLEN       80*(40+2)+2
@@ -84,18 +84,30 @@ char reverseByte(char b) {
 
 #define DISPLAY_WIDTH 1920
 
-void Fb2SPIThread::computeLuTable(uint8_t *vmem16)
+void Fb2SPIThread::computeLuTable(uint8_t *vmem16, bool rotate)
 {
-
-    for (int x=0;x<240;x++) {
-        for (int y=0;y<40;y++) {
-            for (int i=1;i<=8;i++) {
-                luTable[luTablePos++] = (unsigned int) getPixelLocation(239 - x, y * 8 + (8 - i), vmem16);
-                //luTable[luTablePos++] = (unsigned int) getPixelLocation(y * 8 + (8 - i),x, vmem16);
+    if(rotate)
+    {
+        for (int x=0;x<240;x++) {
+            for (int y=0;y<40;y++) {
+                for (int i=1;i<=8;i++) {
+                    //luTable[luTablePos++] = (unsigned int) getPixelLocation(239 - x, y * 8 + (8 - i), vmem16);
+                    luTable[luTablePos++] = (unsigned int) getPixelLocation(y * 8 + (8 - i),x, vmem16);
+                }
             }
         }
     }
-
+    else
+    {
+        for (int x=0;x<240;x++) {
+            for (int y=0;y<40;y++) {
+                for (int i=1;i<=8;i++) {
+                    luTable[luTablePos++] = (unsigned int) getPixelLocation(239 - x, y * 8 + (8 - i), vmem16);
+                    //luTable[luTablePos++] = (unsigned int) getPixelLocation(y * 8 + (8 - i),x, vmem16);
+                }
+            }
+        }
+    }
 }
 
 void Fb2SPIThread::writeMem(uint8_t *vmem16)
@@ -259,6 +271,14 @@ void Fb2SPIThread::setDarkTheme(bool dark)
     mDarkTheme = dark;
 }
 
+void Fb2SPIThread::setLandscapeMode(bool landscapeActive)
+{
+    if(landscapeActive)
+        computeLuTable(shadow,true);
+    else
+        computeLuTable(shadow,false);
+}
+
 Fb2SPIThread::Fb2SPIThread()
 {
     setObjectName("Fb2SPIThread");
@@ -300,7 +320,7 @@ void Fb2SPIThread::run()
 
     uint8_t *fbp = (uint8_t *) mmap(0, screensize, PROT_READ, MAP_SHARED, fb_fd, (off_t)0);
 
-    computeLuTable(shadow);
+    computeLuTable(shadow,false);
 
     while (!done) {
         writeMem(fbp);
@@ -333,39 +353,39 @@ void Fb2SPIThread::initSpi() {
     /*
          * spi mode
          */
-        int ret = ioctl(fd, SPI_IOC_WR_MODE, &mode);
-        if (ret == -1)
-            pabort("can't set spi mode");
+    int ret = ioctl(fd, SPI_IOC_WR_MODE, &mode);
+    if (ret == -1)
+        pabort("can't set spi mode");
 
-        ret = ioctl(fd, SPI_IOC_RD_MODE, &mode);
-        if (ret == -1)
-            pabort("can't get spi mode");
+    ret = ioctl(fd, SPI_IOC_RD_MODE, &mode);
+    if (ret == -1)
+        pabort("can't get spi mode");
 
-        /*
+    /*
          * bits per word
          */
-        ret = ioctl(fd, SPI_IOC_WR_BITS_PER_WORD, &bits);
-        if (ret == -1)
-            pabort("can't set bits per word");
+    ret = ioctl(fd, SPI_IOC_WR_BITS_PER_WORD, &bits);
+    if (ret == -1)
+        pabort("can't set bits per word");
 
-        ret = ioctl(fd, SPI_IOC_RD_BITS_PER_WORD, &bits);
-        if (ret == -1)
-            pabort("can't get bits per word");
+    ret = ioctl(fd, SPI_IOC_RD_BITS_PER_WORD, &bits);
+    if (ret == -1)
+        pabort("can't get bits per word");
 
-        /*
+    /*
          * max speed hz
          */
-        ret = ioctl(fd, SPI_IOC_WR_MAX_SPEED_HZ, &speed);
-        if (ret == -1)
-            pabort("can't set max speed hz");
+    ret = ioctl(fd, SPI_IOC_WR_MAX_SPEED_HZ, &speed);
+    if (ret == -1)
+        pabort("can't set max speed hz");
 
-        ret = ioctl(fd, SPI_IOC_RD_MAX_SPEED_HZ, &speed);
-        if (ret == -1)
-            pabort("can't get max speed hz");
+    ret = ioctl(fd, SPI_IOC_RD_MAX_SPEED_HZ, &speed);
+    if (ret == -1)
+        pabort("can't get max speed hz");
 
-        printf("spi mode: %d\n", mode);
-        printf("bits per word: %d\n", bits);
-        printf("max speed: %d Hz (%d KHz)\n", speed, speed/1000);
+    printf("spi mode: %d\n", mode);
+    printf("bits per word: %d\n", bits);
+    printf("max speed: %d Hz (%d KHz)\n", speed, speed/1000);
 }
 
 
@@ -394,9 +414,9 @@ pixel_t Fb2SPIThread::getPixel(long x, long y, uint8_t *p)
 {
     //long location = (x + vinfo.xoffset) * (vinfo.bits_per_pixel / 8) + (y + vinfo.yoffset) * finfo.line_length;
     long location = (x + vinfo.xoffset) * (vinfo.bits_per_pixel / 8) + (y + vinfo.yoffset) * finfo.line_length;
-//    printf("loc %d, x %d, y %d\n", location, x, y);
+    //    printf("loc %d, x %d, y %d\n", location, x, y);
     return *((pixel_t*)(p + location));
-//    return 0;
+    //    return 0;
 }
 
 long Fb2SPIThread::getPixelLocation(long x, long y, uint8_t *p)

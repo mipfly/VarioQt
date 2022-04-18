@@ -50,6 +50,14 @@ CoordInput::~CoordInput()
 
 void CoordInput::showEvent(QShowEvent *e)
 {
+    if(ApplicationManager::instance().landscapeMode())
+    {
+        move(320/2 - width()/2,240/2 - height()/2);
+    }
+    else
+    {
+        move(240/2 - width()/2,320/2 - height()/2);
+    }
     QWidget::showEvent(e);
     ApplicationManager::instance().pushNewWidget(this);
 }
@@ -240,7 +248,7 @@ void CoordInput::setType(const CoordInput::CoordType &type)
 
 void CoordInput::gpioPressed(int btn)
 {
-    if(btn == 1)
+    if(btn == ApplicationManager::instance().getUpButton())
     {
         if(mFormat == SystemCoord::CoordInputFormat::Decimal)
         {
@@ -315,7 +323,7 @@ void CoordInput::gpioPressed(int btn)
             }
         }
     }
-    if(btn == 2)
+    if(btn == ApplicationManager::instance().getDownButton())
     {
         if(mFormat == SystemCoord::CoordInputFormat::Decimal)
         {
