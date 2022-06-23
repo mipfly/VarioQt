@@ -238,14 +238,21 @@ void NmeaParser::processGSN(QString msg)
 
 void NmeaParser::parseMessage(QString msg)
 {
+#ifdef GPS_PASS_ALL
+    gpsMessageReceived(msg);
+#endif
     if(msg.startsWith("$GNRMC"))
     {
+#ifndef GPS_PASS_ALL
         emit gpsMessageReceived(msg);
+#endif
         processRMC(msg);
     }
     if(msg.startsWith("$GNGGA"))
     {
+#ifndef GPS_PASS_ALL
         emit gpsMessageReceived(msg);
+#endif
         processGGA(msg);
     }
     if(msg.startsWith("$GVAR"))

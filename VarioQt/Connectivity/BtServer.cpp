@@ -159,6 +159,9 @@ void BTServer::GPSNMEAReceived(QString msg)
 {
     if(clientSockets.count()>0)
     {
+#ifdef GPS_PASS_ALL
+        sendMessage(msg);
+#else
         if(gpsPostscale != 0 && mGpsEnabled)
         {
             if(msg.startsWith("$GNRMC") && ++gnrmcPostscalerCounter>=gpsPostscale)
@@ -172,6 +175,7 @@ void BTServer::GPSNMEAReceived(QString msg)
                 sendMessage(msg);
             }
         }
+#endif
     }
 }
 
