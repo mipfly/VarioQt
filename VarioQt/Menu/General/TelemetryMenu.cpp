@@ -32,22 +32,22 @@ const QString TelemetryMenu::captionForIndex(int index) const
     case Lk8exEnabled:
         return (BtServerManager::instance().btServer->getLk8ex1Enabled()) ?
                     QString(tr("Lk8ex Enabled - On")) : QString(tr("Lk8ex Enabled - Off"));
-    case GpsPostscale:
+    case GpsHz:
     {
         if(BtServerManager::instance().btServer == nullptr)
-            return QString(tr("GPSPostscale - NAN"));
+            return QString(tr("GPSHz - NAN"));
         else
         {
-            return QString(tr("GPSPostscale - ")) + QString::number(BtServerManager::instance().btServer->getGpsPostscale());
+            return QString(tr("GPSHz - ")) + QString::number(BtServerManager::instance().btServer->getGpsHz());
         }
     }
-    case VarioPostscale:
+    case VarioHz:
     {
         if(BtServerManager::instance().btServer == nullptr)
-            return QString(tr("VarioPostscale - NAN"));
+            return QString(tr("VarioHz - NAN"));
         else
         {
-            return QString(tr("VarioPostscale - ")) + QString::number(BtServerManager::instance().btServer->getVarioPostscale());
+            return QString(tr("VarioHz - ")) + QString::number(BtServerManager::instance().btServer->getVarioHz());
         }
     }
     case MenuBack:
@@ -103,35 +103,35 @@ void TelemetryMenu::execAtIndex(int index, MenuDialog &menuDialog)
         BtServerManager::instance().btServer->setLk8ex1Enabled(
                     !BtServerManager::instance().btServer->getLk8ex1Enabled());
     }
-    if(index == GpsPostscale)
+    if(index == GpsHz)
     {
         if(BtServerManager::instance().btServer != nullptr)
         {
             NumericInput *ni = new NumericInput();
             ni->setMax(10);
             ni->setMin(0);
-            ni->setValue(BtServerManager::instance().btServer->getGpsPostscale());
-            ni->setCaption(tr("GPS Postscale"));
+            ni->setValue(BtServerManager::instance().btServer->getGpsHz());
+            ni->setCaption(tr("GPS Hz"));
             ni->move(240/2 - ni->width()/2,320/2 - ni->height()/2);
             ni->exec();
 
-            BtServerManager::instance().btServer->setGpsPostscale(ni->value());
+            BtServerManager::instance().btServer->setGpsHz(ni->value());
             delete ni;
         }
     }
-    if(index == VarioPostscale)
+    if(index == VarioHz)
     {
         if(BtServerManager::instance().btServer != nullptr)
         {
             NumericInput *ni = new NumericInput();
             ni->setMax(10);
             ni->setMin(0);
-            ni->setValue(BtServerManager::instance().btServer->getVarioPostscale());
-            ni->setCaption(tr("Vario Postscale"));
+            ni->setValue(BtServerManager::instance().btServer->getVarioHz());
+            ni->setCaption(tr("Vario Hz"));
             ni->move(240/2 - ni->width()/2,320/2 - ni->height()/2);
             ni->exec();
 
-            BtServerManager::instance().btServer->setVarioPostscale(ni->value());
+            BtServerManager::instance().btServer->setVarioHz(ni->value());
             delete ni;
         }
     }
@@ -147,11 +147,11 @@ MenuListModel *TelemetryMenu::modelForIndex(int index)
 const QString TelemetryMenu::descAtIndex(int index) const
 {
     switch (index) {
-    case GpsPostscale:
-        return QString(tr("Set GPS postscale. If set to 1 every message will be sent. Otherwhise only every Xth message will be sent. Default rate is 5 Hz. Set to 0 to disable"));
+    case GpsHz:
+        return QString(tr("Set GPS freqvency. When the timer triggers the last message is sent. Default rate is 5 Hz. Set to 0 to disable"));
         break;
-    case VarioPostscale:
-        return QString(tr("Set Vario postscale. If set to 1 every message will be sent. Otherwhise only every Xth message will be sent. Default rate is 10 Hz. Set to 0 to disable"));
+    case VarioHz:
+        return QString(tr("Set Vario freqvency. When the timer triggers the last value is sent. Default rate is 10 Hz. Set to 0 to disable"));
         break;
     default:
         break;

@@ -7,7 +7,7 @@ BtServerManager::BtServerManager()
     if(btServer != nullptr)
     {
         btServer->startServer();
-        if(btServer->getGpsPostscale()==0 && btServer->getVarioPostscale()==0)
+        if(btServer->getGpsHz()==0 && btServer->getVarioHz()==0)
             qInstallMessageHandler(myMessageHandler);
     }
     else
@@ -18,7 +18,7 @@ BtServerManager::BtServerManager()
         if(btServer != nullptr)
         {
             btServer->startServer();
-            if(btServer->getGpsPostscale()==0 && btServer->getVarioPostscale()==0)
+            if(btServer->getGpsHz()==0 && btServer->getVarioHz()==0)
                 qInstallMessageHandler(myMessageHandler);
         }
 #endif

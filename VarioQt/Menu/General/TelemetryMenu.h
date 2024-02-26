@@ -28,8 +28,8 @@ protected:
         Lk8exEnabled,
         Lxwp0Enabled,
         FanetPlusEnabled,
-        GpsPostscale,
-        VarioPostscale,
+        GpsHz,
+        VarioHz,
         MenuBack
     };
 };

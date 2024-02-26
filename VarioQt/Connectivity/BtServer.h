@@ -27,6 +27,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "UnitsUtils/Speed.h"
 #include "UnitsUtils/Height.h"
+#include <QTimer>
 
 QT_FORWARD_DECLARE_CLASS(QBluetoothServer)
 QT_FORWARD_DECLARE_CLASS(QBluetoothSocket)
@@ -44,13 +45,13 @@ public:
     void startServer(const QBluetoothAddress &localAdapter = QBluetoothAddress());
     void stopServer();
 
-    void setVarioPostscale(int value);
+    void setVarioHz(int value);
 
-    void setGpsPostscale(int value);
+    void setGpsHz(int value);
 
-    int getVarioPostscale() const;
+    int getVarioHz() const;
 
-    int getGpsPostscale() const;
+    int getGpsHz() const;
 
     void sendDebugMessage(const QString &message);
     bool getPovEnabled() const;
@@ -86,6 +87,8 @@ private slots:
     void clientConnected();
     void clientDisconnected();
     void readSocket();
+    void telemetryGPSTimeout();
+    void telemetryVarioTimeout();
 
 private:
     QBluetoothServer *rfcommServer;
@@ -94,9 +97,15 @@ private:
     Height baroHeight;
     Speed iaskmh = 0;
     double getSeaLevel(double pressure, double altitude);
+    QString GNRMCBuffer = "";
+    QString GNGGABuffer = "";
+    QTimer telemetryGPSTimer;
+    QTimer telemetryVarioTimer;
 
-    int varioPostscale = 1;
-    int gpsPostscale = 1;
+    Speed mVertSpeed=Speed::BaseUnit(0);
+
+    int varioHz = 1;
+    int gpsHz = 1;
     bool mTelemetryEnabled = false;
 
     bool mPovEnabled;

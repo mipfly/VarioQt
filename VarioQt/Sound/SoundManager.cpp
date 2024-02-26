@@ -4,6 +4,7 @@
 #include <QString>
 
 #include "SoundManagerFiles.h"
+#include "Hardware/SysGpio.h"
 
 SoundManager::SoundManager(QObject *parent) : QObject(parent),
 #ifndef __ARMEL__
@@ -162,4 +163,15 @@ void SoundManager::setVolumePercentage(int volumePercentage)
     VarioQSettings settings;
     settings.setValue("SoundManager/volume",volumePercentage);
     mSoundMixer.setVolume(volumePercentage);
+
+    if(volumePercentage == 0)
+    {
+        SysGpio soundPower(130,-1);
+        soundPower.writePin(0);
+    }
+    else
+    {
+        SysGpio soundPower(130,-1);
+        soundPower.writePin(1);
+    }
 }

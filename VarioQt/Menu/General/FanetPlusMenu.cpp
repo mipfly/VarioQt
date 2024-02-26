@@ -101,12 +101,12 @@ void FanetPlusMenu::execAtIndex(int index, MenuDialog &menuDialog)
         }
         else
         {
-            if(HardwareManager::instance().fanetPlusInterface().flarmDetected())
+            if(true)//HardwareManager::instance().fanetPlusInterface().flarmDetected())
             {
-            future=QtConcurrent::run(&HardwareManager::instance().fanetPlusInterface(),&FanetPlusInterface::flash);
-            Warning::showWarning(tr("Info!"),tr("Upd. Start!"));
-            connect(&HardwareManager::instance().fanetPlusInterface(),&FanetPlusInterface::updateFinished,this,&FanetPlusMenu::firmwareUpdateFinished);
-            connect(&HardwareManager::instance().fanetPlusInterface(),&FanetPlusInterface::updateProgress,this,&FanetPlusMenu::firmwareUpdateProgress);
+                future=QtConcurrent::run(&HardwareManager::instance().fanetPlusInterface(),&FanetPlusInterface::flash);
+                Warning::showWarning(tr("Info!"),tr("Upd. Start!"));
+                connect(&HardwareManager::instance().fanetPlusInterface(),&FanetPlusInterface::updateFinished,this,&FanetPlusMenu::firmwareUpdateFinished);
+                connect(&HardwareManager::instance().fanetPlusInterface(),&FanetPlusInterface::updateProgress,this,&FanetPlusMenu::firmwareUpdateProgress);
             }
             else
             {
