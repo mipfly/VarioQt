@@ -18,6 +18,8 @@ QMAKE_CXXFLAGS += -Wno-deprecated-declarations
 QMAKE_CXXFLAGS += -Wno-deprecated-copy
 QMAKE_CXXFLAGS += -Wno-expansion-to-defined
 
+INCLUDEPATH += "/usr/include/eigen3/"
+
 #CONFIG += object_parallel_to_source
 
 
@@ -43,7 +45,9 @@ SOURCES += \
     Menu/General/TimezoneMenu.cpp \
     Menu/General/UiMenu.cpp \
     Menu/General/UnitInputMenu.cpp \
+    RotatableWidget.cpp \
     Ui/VarioScaleUi.cpp \
+    Utils/MagnetometerCompensation.cpp \
     Utils/UiFileList.cpp \
         main.cpp \
         mainui.cpp \
@@ -296,7 +300,10 @@ HEADERS += \
     Menu/General/TimezoneMenu.h \
     Menu/General/UiMenu.h \
     Menu/General/UnitInputMenu.h \
+    RotatableWidget.h \
     Ui/VarioScaleUi.h \
+    Utils/MagnetometerCompensation.h \
+    Utils/Matrix3X3.h \
     Utils/UiFileList.h \
         mainui.h \
     NavigationUtils/Geo.h \

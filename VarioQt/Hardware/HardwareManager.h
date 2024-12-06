@@ -3,10 +3,8 @@
 
 #include <QObject>
 
-
 #include "SysGpio.h"
 #include "GpioEmulator.h"
-#include "MipFlyOne.h"
 #include "DataSources/LocalServer.h"
 #include "DataSources/RawWebReplay.h"
 #include "DataSources/BluetoothPrometeusInterface.h"
@@ -14,7 +12,9 @@
 #include "DataSources/RawLogger.h"
 #include "Hardware/FanetPlusInterface.h"
 #include "Threads/InputThread.h"
+#include "Utils/Matrix3X3.h"
 #include "Threads/Fb2SPIThread.h"
+#include <Eigen/Geometry>
 
 class HardwareManager : public QObject
 {
@@ -60,6 +60,11 @@ public:
     void startRec(QString igcName);
     void stopRec();
     void requestSerialNumber();
+    void requestXCal();
+    void requestYCal();
+    void requestZCal();
+    void requestMagCal();
+    void sendMagCal(const Eigen::Vector3f &hardIronOffset, const Eigen::Matrix3f &softIronMatrix);
 
     FanetPlusInterface &fanetPlusInterface();
 

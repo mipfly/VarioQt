@@ -20,6 +20,7 @@ private:
 
     void processRMC(QString msg);
     void processGVAR(QString msg);
+    void processGVARRAW(QString msg);
     void processSVAR(QString msg);
     void processGGA(QString msg);
     void processGPRO(QString msg);
@@ -57,6 +58,8 @@ signals:
     void fixHdopReceived(float hdop);
 
     void varioDinamicPressureChanged(float mBar);
+
+    void rawDataReceived(SensorData sensorData);
 
 
 public slots:

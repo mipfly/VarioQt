@@ -43,6 +43,12 @@ ChooseInput::ChooseInput(QWidget *parent) :
     ui->msg1->setNoBorder();
     ui->msg2->setNoBorder();
     ui->msg3->setNoBorder();
+
+    ui->msg1->setStyleSheet("background-color:white;");
+    ui->msg2->setStyleSheet("background-color:white;");
+    ui->msg3->setStyleSheet("background-color:white;");
+
+    ui->valueBox->setStyleSheet("background-color:white;");
 }
 
 ChooseInput::~ChooseInput()
@@ -86,7 +92,21 @@ void ChooseInput::showEvent(QShowEvent *e)
 {
     if(ApplicationManager::instance().landscapeMode())
     {
+        resize(300,90);
         move(320/2 - width()/2,240/2 - height()/2);
+
+        /*
+        this->ui->msg3->move(220,20 - 10);
+        this->ui->msg2->move(220,120 -14 - 10);
+        this->ui->msg1->move(220,220 - 20 - 14 -10);
+        this->ui->valueBox->move(0,80);
+        */
+        this->ui->msg3->move(220,0);
+        this->ui->msg2->move(220,30);
+        this->ui->msg1->move(220,60);
+        this->ui->valueBox->move(5,5);
+
+        this->ui->msg3->resize(ui->msg2->width(),ui->msg2->height());
     }
     else
     {

@@ -1,6 +1,7 @@
 #include "BootloaderMenu.h"
 
 #include "Hardware/HardwareManager.h"
+#include "Nmea/NmeaParserManager.h"
 
 BootloaderMenu::BootloaderMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent)
 {
@@ -11,7 +12,7 @@ BootloaderMenu::BootloaderMenu(MenuListModel *parentMenu, QObject *parent) : Men
 int BootloaderMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 3;
+    return 7;
 }
 
 const QString BootloaderMenu::captionForIndex(int index) const
@@ -22,7 +23,25 @@ const QString BootloaderMenu::captionForIndex(int index) const
     if (index == FlashExperimental) {
         return QString(tr("Flash Exp."));
     }
+    if (index == CalibrateZ) {
+        return QString(tr("Calibrate Z"));
+    }
+    if (index == CalibrateY) {
+        return QString(tr("Calibrate Y"));
+    }
+    if (index == CalibrateX) {
+        return QString(tr("Calibrate X"));
+    }
+    if (index == CalibrateMag) {
+        return QString(tr("Calibrate Mag."));
+    }
     return QString(tr("Back"));
+}
+
+void BootloaderMenu::handleCompensation(const  Eigen::Vector3f &hardIronOffset, const Eigen::Matrix3f &softIronMatrix)
+{
+    Warning::showWarning("INFO","Mag.Cal. Finished!");
+    HardwareManager::instance().sendMagCal(hardIronOffset,softIronMatrix);
 }
 
 void BootloaderMenu::futureFinished()
@@ -50,6 +69,18 @@ MenuListModel::MenuType BootloaderMenu::typeForIndex(int index) const
         return Choice;
     }
     if (index == FlashExperimental) {
+        return Choice;
+    }
+    if (index == CalibrateZ) {
+        return Choice;
+    }
+    if (index == CalibrateY) {
+        return Choice;
+    }
+    if (index == CalibrateX) {
+        return Choice;
+    }
+    if (index == CalibrateMag) {
         return Choice;
     }
     if(future.isRunning())return Choice;
@@ -96,6 +127,36 @@ void BootloaderMenu::execAtIndex(int index, MenuDialog &menuDialog)
         future=QtConcurrent::run(bl,&Bootloader::flash);
         watcher->setFuture(future);
     }
+    if(index == CalibrateZ)
+    {
+        Warning::showWarning("INFO","Calibrate Z");
+        HardwareManager::instance().requestZCal();
+    }
+    if(index == CalibrateY)
+    {
+        Warning::showWarning("INFO","Calibrate Y");
+        HardwareManager::instance().requestYCal();
+    }
+    if(index == CalibrateX)
+    {
+        Warning::showWarning("INFO","Calibrate X");
+        HardwareManager::instance().requestXCal();
+    }
+    if(index == CalibrateMag)
+    {
+        Warning::showWarning("INFO","Calibrate mag");
+        HardwareManager::instance().requestMagCal();
+        connect(&NmeaParserManager::instance().parser,
+                &NmeaParser::rawDataReceived,
+                &magComp,
+                &MagnetometerCompensation::onNewSensorData
+                );
+        connect(&magComp,
+                &MagnetometerCompensation::compensationCalculated,
+                this,
+                &BootloaderMenu::handleCompensation);
+        magComp.test();
+    }
 }
 
 MenuListModel *BootloaderMenu::modelForIndex(int index)
@@ -111,6 +172,14 @@ const QString BootloaderMenu::descAtIndex(int index) const
         return QString(tr("Load the standard firmware based only on pressure data"));
     case FlashExperimental:
         return QString(tr("Load the instant vario firmware based on pressure + accelerometer"));
+    case CalibrateZ:
+        return QString(tr("Lay the device flat on the back and calibrate"));
+    case CalibrateY:
+        return QString(tr("Lay the device flat on the left side and calibrate"));
+    case CalibrateX:
+        return QString(tr("Lay the device flat on the bottom (string side) and calibrate"));
+    case CalibrateMag:
+        return QString(tr("Start magnetometer calibration and rotate your device arround all axis for 1 minute to gather data"));
     default:
         return QString();
     }

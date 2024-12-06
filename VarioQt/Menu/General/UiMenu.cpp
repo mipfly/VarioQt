@@ -29,9 +29,9 @@ const QString UiMenu::captionForIndex(int index) const
 {
     if(index==GetItem)return QString(tr("Get UI"));
     if(index==Rotate)return QString(tr("Rotate UI"));
-    if(index-1 < mUiFileNames.count())
+    if(index-2 < mUiFileNames.count())
     {
-        QString str = mUiFileNames[index-1];
+        QString str = mUiFileNames[index-2];
         DynamicUi du(nullptr);
         if(str+".xml" == du.uiFile())
         {
@@ -95,7 +95,7 @@ void UiMenu::updateTimerEvent()
 
 MenuListModel::MenuType UiMenu::typeForIndex(int index) const
 {
-    if (index == mUiFileNames.count()+1) {
+    if (index == mUiFileNames.count()+2) {
         return Back;
     }
     return Choice;
@@ -120,9 +120,9 @@ void UiMenu::execAtIndex(int index, MenuDialog &menuDialog)
         qDebug()<<"Check internet connection...";
         Warning::showWarning(tr("INFO"),tr("Check Conn"));
     }
-    else if(index - 1 < mUiFileNames.count())
+    else if(index - 2 < mUiFileNames.count())
     {
-        QString str = mUiFileNames[index - 1];
+        QString str = mUiFileNames[index - 2];
         DynamicUi(nullptr).setUiFile(str+".xml");
         Warning::showWarning(tr("INFO"),tr("Config saved"), 1);
     }

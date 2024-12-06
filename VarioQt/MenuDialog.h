@@ -7,12 +7,13 @@
 #include "Menu/MainMenu.h"
 
 #include "Ui/BasicUiElement.h"
+#include "RotatableWidget.h"
 
 namespace Ui {
 class MenuDialog;
 }
 
-class MenuDialog : public QDialog
+class MenuDialog : public QDialog, public RotatableWidget
 {
     Q_OBJECT
 
@@ -27,6 +28,7 @@ public:
     void goToNav(BasicUiElement* taskPlot);
     void goToFAI(BasicUiElement* trianglePlot);
 
+    void updateOrientation() override;
 public slots:
 
     void gpioPressed(int btn);

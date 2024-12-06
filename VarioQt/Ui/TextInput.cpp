@@ -97,6 +97,14 @@ void TextInput::showEvent(QShowEvent *e)
 {
     QWidget::showEvent(e);
     ApplicationManager::instance().pushNewWidget(this);
+    if(ApplicationManager::instance().landscapeMode())
+    {
+        move(320/2 - width()/2,240/2 - height()/2);
+    }
+    else
+    {
+        move(240/2 - width()/2,320/2 - height()/2);
+    }
 }
 
 void TextInput::hideEvent(QHideEvent *e)

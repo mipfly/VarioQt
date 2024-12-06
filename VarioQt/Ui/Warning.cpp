@@ -95,6 +95,14 @@ void Warning::showEvent(QShowEvent *event)
         QTimer::singleShot(500, this, SLOT(GPIOActivationTimeout()));
     }
     ApplicationManager::instance().pushNewWidget(this);
+    if(ApplicationManager::instance().landscapeMode())
+    {
+        move(320/2 - width()/2,this->y());
+    }
+    else
+    {
+        move(240/2 - width()/2,this->y());
+    }
 }
 
 void Warning::hideEvent(QHideEvent *event)

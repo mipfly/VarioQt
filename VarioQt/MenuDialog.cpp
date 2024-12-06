@@ -251,7 +251,7 @@ void MenuDialog::checkDescAtIndex(int index)
     }
 }
 
-void MenuDialog::showEvent(QShowEvent *event)
+void MenuDialog::updateOrientation()
 {
     if(ApplicationManager::instance().landscapeMode())
     {
@@ -269,6 +269,11 @@ void MenuDialog::showEvent(QShowEvent *event)
         this->ui->descTextEdit->resize(ui->descTextEdit->width(),160);
         this->ui->descTextEdit->move(ui->descTextEdit->x(),160);
     }
+}
+
+void MenuDialog::showEvent(QShowEvent *event)
+{
+    updateOrientation();
 
     connect(&HardwareManager::instance(),&HardwareManager::gpioPressed,this,&MenuDialog::gpioPressed);
     connect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&MenuDialog::gpioLongPressed);

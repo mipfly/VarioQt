@@ -42,10 +42,10 @@ void VarioSound::computeSineWave1Hz(bool square)
     {
         int k;
         for(k = 0; k < BUFFER_LEN; k++) {
-            buffer1Hz[k] = (int16_t)((sin(2 * M_PI * 1 / fs * k))*(float)INT16_MAX/4); // sine wave value generation
-            buffer1Hz[k] += (int16_t)((sin(2 * M_PI * 1 / fs * k*2))*(float)INT16_MAX/4); // sine wave value generation
-            buffer1Hz[k] += (int16_t)((sin(2 * M_PI * 1 / fs * k*3))*(float)INT16_MAX/4); // sine wave value generation
-            buffer1Hz[k] += (int16_t)((sin(2 * M_PI * 1 / fs * k*4))*(float)INT16_MAX/4); // sine wave value generation
+            buffer1Hz[k] = (int16_t)((sin(2 * M_PI * 1 / fs * k))*(float)INT16_MAX); // sine wave value generation
+            //buffer1Hz[k] += (int16_t)((sin(2 * M_PI * 1 / fs * k*2))*(float)INT16_MAX/4); // sine wave value generation
+            //buffer1Hz[k] += (int16_t)((sin(2 * M_PI * 1 / fs * k*3))*(float)INT16_MAX/4); // sine wave value generation
+            //buffer1Hz[k] += (int16_t)((sin(2 * M_PI * 1 / fs * k*4))*(float)INT16_MAX/4); // sine wave value generation
         }
     }
 }

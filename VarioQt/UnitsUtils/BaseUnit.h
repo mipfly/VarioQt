@@ -21,4 +21,24 @@ protected:
     float mValue;
 };
 
+struct SensorData {
+    struct Gyroscope {
+        float x;
+        float y;
+        float z;
+    } gyroscope;
+
+    struct Accelerometer {
+        float x;
+        float y;
+        float z;
+    } accelerometer;
+
+    struct Magnetometer {
+        float x;
+        float y;
+        float z;
+    } magnetometer;
+};
+
 #endif // BASEUNIT_H

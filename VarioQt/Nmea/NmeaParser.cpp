@@ -105,6 +105,59 @@ void NmeaParser::processGVAR(QString msg)
     emit varioMslHeightChanged(height);
 }
 
+void NmeaParser::processGVARRAW(QString msg)
+{
+    //$GVARRAW,gyrx,gyry,gyrz,accx,accy,accz,magx,magy,magz
+    //[1]gyrx
+    //[2]gyry
+    //[3]gyrz
+    //[4]accx
+    //[5]accy
+    //[6]accz
+    //[7]magx
+    //[8]magy
+    //[9]magz
+
+    //qDebug()<<msg;
+
+    QStringList tokens = msg.split(",");
+    SensorData sensorData;
+
+    if(tokens.length()<3)return;
+
+    if (tokens.at(1) != "") {
+        sensorData.gyroscope.x = tokens.at(1).toInt();
+    }
+    if (tokens.at(2) != "") {
+        sensorData.gyroscope.y = tokens.at(2).toInt();
+    }
+    if (tokens.at(3) != "") {
+        sensorData.gyroscope.z = tokens.at(3).toInt();
+    }
+
+    if (tokens.at(4) != "") {
+        sensorData.accelerometer.x = tokens.at(4).toInt();
+    }
+    if (tokens.at(5) != "") {
+        sensorData.accelerometer.y = tokens.at(5).toInt();
+    }
+    if (tokens.at(6) != "") {
+        sensorData.accelerometer.z = tokens.at(6).toInt();
+    }
+
+    if (tokens.at(7) != "") {
+        sensorData.magnetometer.x = tokens.at(7).toInt();
+    }
+    if (tokens.at(8) != "") {
+        sensorData.magnetometer.y = tokens.at(8).toInt();
+    }
+    if (tokens.at(9) != "") {
+        sensorData.magnetometer.z = tokens.at(9).toInt();
+    }
+
+    emit rawDataReceived(sensorData);
+}
+
 void NmeaParser::processSVAR(QString msg)
 {
     QStringList tokens = msg.split(",");
@@ -258,7 +311,12 @@ void NmeaParser::parseMessage(QString msg)
     if(msg.startsWith("$GVAR"))
     {
         processGVAR(msg);
-        qDebug()<<msg;
+        //qDebug()<<msg;
+    }
+    if(msg.startsWith("$GVARRAW"))
+    {
+        processGVARRAW(msg);
+        //qDebug()<<msg;
     }
     if(msg.startsWith("$FSCL"))
     {
@@ -267,7 +325,7 @@ void NmeaParser::parseMessage(QString msg)
     if(msg.startsWith("$SVAR"))
     {
         processSVAR(msg);
-        qDebug()<<msg;
+        //qDebug()<<msg;
     }
     if(msg.startsWith("$GPRO"))
     {
@@ -279,7 +337,7 @@ void NmeaParser::parseMessage(QString msg)
     }
     if(msg.startsWith("$GSN"))
     {
-        qDebug()<<msg;
+        //qDebug()<<msg;
         processGSN(msg);
     }
 }

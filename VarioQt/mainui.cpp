@@ -43,6 +43,11 @@ mainui::mainui(QWidget *parent) :
     connect(&ApplicationManager::instance().obexProcessor,&ObexProcessor::fileReceivedMsg,this,&mainui::displayInfo);
 }
 
+void mainui::updateOrientation()
+{
+
+}
+
 mainui::~mainui()
 {
     delete ui;

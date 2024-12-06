@@ -6,17 +6,19 @@
 
 #include "MenuDialog.h"
 #include "Ui/DynamicUi.h"
+#include "RotatableWidget.h"
 
 namespace Ui {
 class mainui;
 }
 
-class mainui : public QWidget
+class mainui : public QWidget, public RotatableWidget
 {
     Q_OBJECT
 
 public:
     explicit mainui(QWidget *parent = 0);
+    void updateOrientation() override;
     ~mainui();
 
 public slots:

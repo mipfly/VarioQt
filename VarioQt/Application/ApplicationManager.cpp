@@ -7,7 +7,11 @@
 #include "Application/TimezoneManager.h"
 #include <QThread>
 #include <QWidget>
+#include "MenuDialog.h"
+#include "mainui.h"
+#ifdef __ARMEL__
 #include "Hardware/HardwareManager.h"
+#endif
 
 ApplicationManager::ApplicationManager(QObject *parent) : QObject(parent)
 {
@@ -36,8 +40,23 @@ void ApplicationManager::setLandscapeMode(bool newLandscapeMode)
 #endif
     for(int i=0;i<mOrderedWindgetList.count();i++)
     {
-        mOrderedWindgetList[i]->hide();
-        mOrderedWindgetList[i]->show();
+        QWidget* widget = mOrderedWindgetList[i];
+        MenuDialog* menuDialog = dynamic_cast<MenuDialog*>(widget);
+        if (menuDialog) {
+            // Successfully cast to MenuDialog
+            menuDialog->updateOrientation();
+        } else {
+            qDebug() << "Widget at index" << i << "is not a MenuDialog";
+        }
+
+        // Attempt to cast to mainui
+        mainui* mainUi = dynamic_cast<mainui*>(widget);
+        if (mainUi) {
+            // Successfully cast to mainui, call the updateOrientation method
+            mainUi->updateOrientation();
+        } else {
+            qDebug() << "Widget at index" << i << "is not a mainui";
+        }
     }
 }
 

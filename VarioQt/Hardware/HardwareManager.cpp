@@ -1,5 +1,7 @@
 #include "HardwareManager.h"
 
+#include "MipFlyOne.h"
+#include "Threads/Fb2SPIThread.h"
 #include "Nmea/NmeaParserManager.h"
 #include "Hardware/SysGpio.h"
 #include "Avionics/AircraftManager.h"
@@ -14,6 +16,8 @@
 #include "LK8000OLC/OlcManager.h"
 #include "NavigationWaypoint/TaskManager.h"
 #include "Connectivity/BtServerManager.h"
+#include <Eigen/Geometry>
+
 
 HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     btn1(MipFlyOne::GPIO1,1),
@@ -449,6 +453,91 @@ void HardwareManager::requestSerialNumber()
     QThread::usleep(20000);
     varioServ.sendMessage("\r$STID,1\r\n");
     qDebug()<<"$STID,1\n";
+    varioServ.sendMessage("\r$STOM,0\r\n");
+    qDebug()<<"$STOM,0\n";
+}
+
+void HardwareManager::requestXCal()
+{
+    varioServ.sendMessage("\r$STOM,1\r\n");
+    qDebug()<<"$STOM,1\n";
+    QThread::usleep(20000);
+    varioServ.sendMessage("\r$STXCAL,1\r\n");
+    qDebug()<<"$STID,1\n";
+    varioServ.sendMessage("\r$STOM,0\r\n");
+    qDebug()<<"$STOM,0\n";
+}
+
+void HardwareManager::requestYCal()
+{
+    varioServ.sendMessage("\r$STOM,1\r\n");
+    qDebug()<<"$STOM,1\n";
+    QThread::usleep(20000);
+    varioServ.sendMessage("\r$STYCAL,1\r\n");
+    qDebug()<<"$STID,1\n";
+    varioServ.sendMessage("\r$STOM,0\r\n");
+    qDebug()<<"$STOM,0\n";
+}
+
+void HardwareManager::requestZCal()
+{
+    varioServ.sendMessage("\r$STOM,1\r\n");
+    qDebug()<<"$STOM,1\n";
+    QThread::usleep(20000);
+    varioServ.sendMessage("\r$STZCAL,1\r\n");
+    qDebug()<<"$STID,1\n";
+    varioServ.sendMessage("\r$STOM,0\r\n");
+    qDebug()<<"$STOM,0\n";
+}
+
+void HardwareManager::requestMagCal()
+{
+    varioServ.sendMessage("\r$STOM,1\r\n");
+    qDebug()<<"$STOM,1\n";
+    QThread::usleep(20000);
+    varioServ.sendMessage("\r$MAGCALR,600\r\n");
+    qDebug()<<"$STID,1\n";
+    varioServ.sendMessage("\r$STOM,0\r\n");
+    qDebug()<<"$STOM,0\n";
+}
+
+void HardwareManager::sendMagCal(const Eigen::Vector3f &hardIronOffset, const Eigen::Matrix3f &softIronMatrix)
+{
+    varioServ.sendMessage("\r$STOM,1\r\n");
+    qDebug()<<"$STOM,1\n";
+    QThread::usleep(20000);
+    // Prepare the NMEA message
+    QString message = "$MAGCALS,";
+
+    // Append hard iron offset values
+    message += QString::number(hardIronOffset.x(), 'f', 6) + ",";
+    message += QString::number(hardIronOffset.y(), 'f', 6) + ",";
+    message += QString::number(hardIronOffset.z(), 'f', 6) + ",";
+
+    // Append soft iron matrix values
+    for (int i = 0; i < 3; ++i) {
+        for (int j = 0; j < 3; ++j) {
+            message += QString::number(softIronMatrix(i, j), 'f', 6) + ",";
+        }
+    }
+
+    // Remove the last comma
+    message.chop(1);
+
+    // Add a checksum
+    quint8 checksum = 0;
+    for (int i = 1; i < message.length(); ++i) {
+        checksum ^= message.at(i).toLatin1();
+    }
+
+    message += QString::asprintf("*%02X", checksum);
+    message = "\r"+ message + "\r\n";
+
+    // Send the message
+    QByteArray br = message.toUtf8();
+    qDebug()<<br;
+    varioServ.sendMessage(br);
+
     varioServ.sendMessage("\r$STOM,0\r\n");
     qDebug()<<"$STOM,0\n";
 }
