@@ -3,8 +3,7 @@
 # Project created by QtCreator 2020-11-10T13:29:52
 #
 #-------------------------------------------------
-
-QT       += core gui bluetooth network multimedia serialport sql
+QT       += core gui bluetooth network serialport sql
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
@@ -18,7 +17,7 @@ QMAKE_CXXFLAGS += -Wno-deprecated-declarations
 QMAKE_CXXFLAGS += -Wno-deprecated-copy
 QMAKE_CXXFLAGS += -Wno-expansion-to-defined
 
-INCLUDEPATH += "/usr/include/eigen3/"
+INCLUDEPATH += $$[QT_SYSROOT]/usr/include/eigen3
 
 #CONFIG += object_parallel_to_source
 
@@ -49,6 +48,7 @@ SOURCES += \
     Ui/VarioScaleUi.cpp \
     Utils/MagnetometerCompensation.cpp \
     Utils/UiFileList.cpp \
+    Utils/magneto.c \
         main.cpp \
         mainui.cpp \
     NavigationUtils/Geo.cpp \
@@ -305,6 +305,7 @@ HEADERS += \
     Utils/MagnetometerCompensation.h \
     Utils/Matrix3X3.h \
     Utils/UiFileList.h \
+    Utils/magneto.h \
         mainui.h \
     NavigationUtils/Geo.h \
     UnitsUtils/Distance.h \
