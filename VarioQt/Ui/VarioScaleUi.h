@@ -3,7 +3,16 @@
 
 #include "BasicUiElement.h"
 #include "Ui/Utils/UiElementDescriptor.h"
+#include "Ui/Utils/ChamferUtils.h"
 #include "UnitsUtils/Speed.h"
+
+// Whether a device chamfer intersects a specific corner of the bar rect,
+// and where the chamfer diagonal crosses the two affected edges.
+struct BarCornerChamfer {
+    bool active = false;
+    int  px = 0;  // topX (TL/TR) or botX (BL/BR) — entry on horizontal edge
+    int  py = 0;  // leftY (TL/BL) or rightY (TR/BR) — exit on vertical edge
+};
 
 class VarioScaleUi : public BasicUiElement
 {
@@ -23,6 +32,7 @@ private:
 
 protected:
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE;
+    void moveEvent(QMoveEvent *event) Q_DECL_OVERRIDE;
     void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
 
     virtual Speed passAverage()=0;
@@ -39,13 +49,16 @@ protected:
     int mBarWidth = 40;
     int mBarHeight = 0;
 
-    /*
-     * Set in resizeEvent() — true when the text area to the left of the bar
-     * is wide enough to display all labels.  When false, the bar expands to
-     * fill the entire widget width and all text/triangles are suppressed.
-     * Mirrors the JS `barOnly` flag in Vario.js.
-     */
     bool mTextVisible = true;
+
+    // Chamfer state — recomputed in resizeEvent/moveEvent
+    QVector<LocalChamfer> mLocalChamfers;
+    BarCornerChamfer mBarTL, mBarTR, mBarBL, mBarBR;
+    int mMaxTextY    = 1;
+    int mMinTextEndY = 0;
+
+private:
+    void recomputeChamfers();
 
 public slots:
     void processVerticalSpeed(Speed vSpeed);

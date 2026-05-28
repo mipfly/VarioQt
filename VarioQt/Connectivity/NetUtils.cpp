@@ -21,7 +21,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QString>
 #include <QFile>
 #include <QFileInfo>
-#include <QProcess>
+#include <QUrl>
+#include <QEventLoop>
+#include <QNetworkAccessManager>
+#include <QNetworkRequest>
+#include <QNetworkReply>
 
 #include "Utils/Exec.h"
 
@@ -54,12 +58,39 @@ bool NetUtils::internetExists()
     }
 }
 
+static void downloadToFile(const QString &url, const QString &filePath)
+{
+    QNetworkAccessManager manager;
+    QUrl qurl(url);
+    QNetworkRequest request(qurl);
+    QNetworkReply *reply = manager.get(request);
+
+    QFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly)) {
+        reply->abort();
+        reply->deleteLater();
+        return;
+    }
+
+    QObject::connect(reply, &QNetworkReply::readyRead, [&]() {
+        file.write(reply->readAll());
+    });
+
+    QEventLoop loop;
+    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    loop.exec();
+
+    file.close();
+    if (reply->error() != QNetworkReply::NoError) {
+        qDebug() << "Download error:" << reply->errorString();
+        file.remove();
+    }
+    reply->deleteLater();
+}
+
 void NetUtils::wgetNamed(QString url, QString path)
 {
-    QString cmd = "wget -O "+path+"/ui.zip '";
-    cmd += url;
-    cmd += "'";
-    system(qPrintable(cmd));
+    downloadToFile(url, path + "/ui.zip");
 }
 
 void NetUtils::forceNtpUpdate()
@@ -69,11 +100,10 @@ void NetUtils::forceNtpUpdate()
 
 void NetUtils::wget(QString url, QString path)
 {
-    QString cmd = "wget ";
-    cmd += url;
-    cmd += " --directory-prefix=";
-    cmd += path;
-    system(qPrintable(cmd));
+    QString filename = QUrl(url).fileName();
+    if (filename.isEmpty())
+        filename = "download";
+    downloadToFile(url, path + "/" + filename);
 }
 
 int NetUtils::uploadFile(QString url, QString path, QString usrId, QString usrKey, bool fwToXcContest)

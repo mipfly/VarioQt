@@ -12,11 +12,138 @@ inline int fractionOf(int value, int numerator, int denominator) {
     return int(double(value) * (double(numerator) / denominator));
 }
 
+// Draws the bar outline, replacing rounded arcs with device-chamfer diagonals
+// wherever a physical screen chamfer intersects a bar corner.
+static void drawBarOutline(QPainter &painter, int bx, int bw, int bh, int cr,
+                           const BarCornerChamfer &tl, const BarCornerChamfer &tr,
+                           const BarCornerChamfer &bl, const BarCornerChamfer &br)
+{
+    const int trStart = tr.active ? qMax(tr.px, bx) : -1;
+    const bool sharpTL = (trStart != -1 && trStart <= bx + cr) && !tl.active;
+
+    QPainterPath path;
+
+    // Entry point on left/top edge
+    if (tl.active) {
+        path.moveTo(bx, tl.py);       // left edge at TL chamfer entry
+        path.lineTo(tl.px, 0);        // TL diagonal → top edge
+    } else if (sharpTL) {
+        path.moveTo(bx, 0);           // sharp TL corner (no room for arc)
+    } else {
+        path.moveTo(bx + cr, 0);      // TL arc handled at path end
+    }
+
+    // Top edge + TR corner
+    if (tr.active) {
+        path.lineTo(trStart, 0);
+        path.lineTo(bx + bw, tr.py);  // TR diagonal → right edge
+    } else {
+        path.lineTo(bx + bw - cr, 0);
+        path.arcTo(bx + bw - 2*cr, 0, 2*cr, 2*cr, 90, -90);
+    }
+
+    // Right edge + BR corner
+    if (br.active) {
+        path.lineTo(bx + bw, br.py);
+        path.lineTo(br.px, bh);
+    } else {
+        path.lineTo(bx + bw, bh - cr);
+        path.arcTo(bx + bw - 2*cr, bh - 2*cr, 2*cr, 2*cr, 0, -90);
+    }
+
+    // Bottom edge + BL corner
+    if (bl.active) {
+        path.lineTo(bl.px, bh);
+        path.lineTo(bx, bl.py);
+    } else {
+        path.lineTo(bx + cr, bh);
+        path.arcTo(bx, bh - 2*cr, 2*cr, 2*cr, 270, -90);
+    }
+
+    // Left edge + TL corner
+    if (tl.active) {
+        path.lineTo(bx, tl.py);
+    } else if (sharpTL) {
+        path.lineTo(bx, 0);
+    } else {
+        path.lineTo(bx, cr);
+        path.arcTo(bx, 0, 2*cr, 2*cr, 180, -90);
+    }
+
+    path.closeSubpath();
+    painter.drawPath(path);
+}
+
 VarioScaleUi::VarioScaleUi(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiElement(parent)
 {
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);
     resize(uiDescriptor.with,mUiElementDescriptor.height);
+}
+
+void VarioScaleUi::recomputeChamfers()
+{
+    const int wx   = pos().x();
+    const int wy   = pos().y();
+    const int W    = width();
+    const int H    = height();
+
+    mLocalChamfers = ChamferUtils::computeLocalChamfers(wx, wy, W, H);
+
+    // Bar rect in widget-local coords
+    const int bw = mTextVisible ? mBarWidth : (W - 2);
+    const int bx = W - bw - 1;
+    const int bh = H - 1;
+
+    mBarTL = mBarTR = mBarBL = mBarBR = BarCornerChamfer();
+
+    for (int i = 0; i < mLocalChamfers.size(); ++i) {
+        const LocalChamfer &ch = mLocalChamfers[i];
+        if (ch.corner == LocalChamfer::TR && ch.topX < bx + bw) {
+            int topX  = qMax(ch.topX, bx);
+            int denom = W - ch.topX;
+            int rightY = denom > 0 ? ch.sideY * (bx + bw - ch.topX) / denom : 0;
+            mBarTR.active = true;
+            mBarTR.px = topX;
+            mBarTR.py = qMin(rightY, bh);
+        } else if (ch.corner == LocalChamfer::TL && ch.topX > bx) {
+            int topX  = qMin(ch.topX, bx + bw);
+            int leftY = ch.topX > 0 ? ch.sideY * (ch.topX - bx) / ch.topX : 0;
+            mBarTL.active = true;
+            mBarTL.px = topX;
+            mBarTL.py = qMin(leftY, bh);
+        }
+        // BL/BR not present on portrait 300x400
+    }
+
+    // Min y for Max text block — nudge down to clear any top chamfer
+    mMaxTextY = 1;
+    if (mTextVisible && !mLocalChamfers.isEmpty()) {
+        const int xr = bx - 1;
+        QString sv = "-1.0";
+        QString sl = "Max";
+        int tw   = qMax(PixelStr::strWidth(sv, mFontSizeLargeText),
+                        PixelStr::strWidth(sl, mFontSizeSmallText));
+        int xLeft = qMax(0, xr - tw);
+        for (int i = 0; i < mLocalChamfers.size(); ++i) {
+            const LocalChamfer &ch = mLocalChamfers[i];
+            int yCham = 0;
+            if (ch.corner == LocalChamfer::TL && xLeft < ch.topX && ch.topX > 0)
+                yCham = ch.sideY * (ch.topX - xLeft) / ch.topX;
+            else if (ch.corner == LocalChamfer::TR && xLeft > ch.topX && W > ch.topX)
+                yCham = ch.sideY * (xLeft - ch.topX) / (W - ch.topX);
+            if (yCham > mMaxTextY) mMaxTextY = yCham + 1;
+        }
+    }
+
+    // Max y-end for Min text block (no bottom chamfers on portrait, stays H)
+    mMinTextEndY = H;
+}
+
+void VarioScaleUi::moveEvent(QMoveEvent *event)
+{
+    Q_UNUSED(event)
+    recomputeChamfers();
 }
 
 void VarioScaleUi::processVerticalSpeed(Speed vSpeed)
@@ -133,11 +260,17 @@ void VarioScaleUi::resizeEvent(QResizeEvent *event) {
     mTextVisible = (textAreaWidth >= minTextWidth);
 
     if ((hgt != height()) || (wdt != width())) resize(wdt, hgt);
+
+    recomputeChamfers();
 }
 
 void VarioScaleUi::paintEvent(QPaintEvent *event) {
     Q_UNUSED (event)
     QPainter painter(this);
+
+    // Clip to the chamfer polygon so no pixels stray into the cut corners
+    if (!mLocalChamfers.isEmpty())
+        ChamferUtils::applyClipPath(painter, width(), height(), mLocalChamfers);
 
     painter.setPen(QPen(QBrush("black"),1));
 
@@ -157,7 +290,8 @@ void VarioScaleUi::drawBar(QPainter &painter) {
     int x = width() - barWidth - 1;
 
     painter.setPen(QPen(QBrush("black"),2));
-    painter.drawRoundedRect(x, 0, barWidth, (height() - 1), 5, 5);
+    drawBarOutline(painter, x, barWidth, height() - 1, 5,
+                   mBarTL, mBarTR, mBarBL, mBarBR);
     painter.setPen(QPen(QBrush("black"),1));
 
     for (int i = 1; i < 10; i++) {
@@ -176,14 +310,14 @@ void VarioScaleUi::drawBar(QPainter &painter) {
 
     // ── Text labels and triangles (standard mode only) ────────────────────
 
-    PixelStr::drawStr(x-1, 1, QString::number(mAverageMax.value(),'f',1), mFontSizeLargeText, painter, Qt::AlignRight);
-    PixelStr::drawStr(x-1, (mFontSizeSmallText) + 1, "Max", mFontSizeSmallText, painter, Qt::AlignRight);
+    PixelStr::drawStr(x-1, mMaxTextY,                        QString::number(mAverageMax.value(),'f',1), mFontSizeLargeText, painter, Qt::AlignRight);
+    PixelStr::drawStr(x-1, mMaxTextY + mFontSizeSmallText,   "Max",                                       mFontSizeSmallText, painter, Qt::AlignRight);
 
     PixelStr::drawStr(x-1, (height()/2)-mFontSizeAverage, QString::number(mAverage.value(),'f',1), mFontSizeAverage, painter, Qt::AlignRight);
     PixelStr::drawStr(x-1, (height()/2), mUiElementDescriptor.unit, mFontSizeSmallText, painter, Qt::AlignRight);
 
-    PixelStr::drawStr(x-1, height()-((mFontSizeSmallText)*2), QString::number(mAverageMin.value(),'f',1), mFontSizeLargeText, painter, Qt::AlignRight);
-    PixelStr::drawStr(x-1, height()-(mFontSizeSmallText), "Min", mFontSizeSmallText, painter, Qt::AlignRight);
+    PixelStr::drawStr(x-1, mMinTextEndY - 2*mFontSizeSmallText, QString::number(mAverageMin.value(),'f',1), mFontSizeLargeText, painter, Qt::AlignRight);
+    PixelStr::drawStr(x-1, mMinTextEndY -   mFontSizeSmallText, "Min",                                       mFontSizeSmallText, painter, Qt::AlignRight);
 
     // ── Climb / sink average triangles ───────────────────────────────────
     // Right-pointing triangle polygon: {0,-5}, {6,0}, {0,5}
