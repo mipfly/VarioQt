@@ -588,8 +588,6 @@ void Fb2SPIThread::st7306_flush()
     // End timing and print duration
     auto end_time = std::chrono::high_resolution_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end_time - start_time);
-    qDebug() << "st7306_flush() took:" << duration.count() << "us ("
-             << (duration.count() / 1000.0) << "ms)";
 }
 
 void Fb2SPIThread::run()

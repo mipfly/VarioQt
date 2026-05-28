@@ -31,6 +31,11 @@ AccountConnectionManager::AccountConnectionManager(QObject *parent) : QObject(pa
 {
     mManager = new QNetworkAccessManager();
     connect(mManager,SIGNAL(finished(QNetworkReply*)),this,SLOT(managerFinished(QNetworkReply*)),Qt::UniqueConnection);
+    connect(mManager, &QNetworkAccessManager::sslErrors,
+            [](QNetworkReply *, const QList<QSslError> &errors) {
+                for (const QSslError &e : errors)
+                    qDebug() << "SSL error:" << e.errorString();
+            });
 
     VarioQSettings settings;
     mAccountId = settings.value("AccountConnectionManager/accountId").toString();

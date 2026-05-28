@@ -26,6 +26,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QNetworkAccessManager>
 #include <QNetworkRequest>
 #include <QNetworkReply>
+#include <QSslError>
+#include <QUdpSocket>
+#include <QDateTime>
+#include <sys/time.h>
 
 #include "Utils/Exec.h"
 
@@ -76,6 +80,12 @@ static void downloadToFile(const QString &url, const QString &filePath)
         file.write(reply->readAll());
     });
 
+    QObject::connect(reply, &QNetworkReply::sslErrors,
+        [](const QList<QSslError> &errors) {
+            for (const QSslError &e : errors)
+                qDebug() << "SSL error:" << e.errorString();
+        });
+
     QEventLoop loop;
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
     loop.exec();
@@ -95,7 +105,42 @@ void NetUtils::wgetNamed(QString url, QString path)
 
 void NetUtils::forceNtpUpdate()
 {
-    system("sntp -Ss -M 128 0.de.pool.ntp.org");
+    // SNTP (RFC 4330): 48-byte UDP exchange on port 123.
+    // NTP epoch starts 1900-01-01; Unix epoch 1970-01-01 → 70 years = 2208988800 s.
+    static const quint64 NTP_DELTA = 2208988800ULL;
+
+    QUdpSocket sock;
+    sock.connectToHost("pool.ntp.org", 123);
+    if (!sock.waitForConnected(3000)) {
+        qDebug() << "NTP: connect failed";
+        return;
+    }
+
+    QByteArray req(48, 0);
+    req[0] = 0x1B;  // LI=0, VN=3, Mode=3 (client)
+    sock.write(req);
+
+    if (!sock.waitForReadyRead(3000)) {
+        qDebug() << "NTP: no response";
+        return;
+    }
+
+    QByteArray resp = sock.readAll();
+    if (resp.size() < 48) {
+        qDebug() << "NTP: short response";
+        return;
+    }
+
+    // Transmit timestamp is at bytes 40–43 (seconds, big-endian)
+    quint32 ntpSecs = ((quint8)resp[40] << 24) | ((quint8)resp[41] << 16)
+                    | ((quint8)resp[42] <<  8) |  (quint8)resp[43];
+    quint64 unixSecs = ntpSecs - NTP_DELTA;
+
+    struct timeval tv { (time_t)unixSecs, 0 };
+    if (settimeofday(&tv, nullptr) == 0)
+        qDebug() << "NTP: clock set to" << QDateTime::fromSecsSinceEpoch(unixSecs).toString();
+    else
+        qDebug() << "NTP: settimeofday failed (not root?)";
 }
 
 void NetUtils::wget(QString url, QString path)
