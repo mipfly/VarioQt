@@ -33,11 +33,19 @@ protected:
 
     int mFontSizeLargeText = 22;
     int mFontSizeSmallText = 18;
-    int mFontSizeAverage = 22;
-    int mStep = 0;
-    int mX = 20;
+    int mFontSizeAverage   = 22;
+    int mStep     = 0;
+    int mX        = 20;
     int mBarWidth = 40;
     int mBarHeight = 0;
+
+    /*
+     * Set in resizeEvent() — true when the text area to the left of the bar
+     * is wide enough to display all labels.  When false, the bar expands to
+     * fill the entire widget width and all text/triangles are suppressed.
+     * Mirrors the JS `barOnly` flag in Vario.js.
+     */
+    bool mTextVisible = true;
 
 public slots:
     void processVerticalSpeed(Speed vSpeed);

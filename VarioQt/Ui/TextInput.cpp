@@ -99,11 +99,11 @@ void TextInput::showEvent(QShowEvent *e)
     ApplicationManager::instance().pushNewWidget(this);
     if(ApplicationManager::instance().landscapeMode())
     {
-        move(320/2 - width()/2,240/2 - height()/2);
+        move(400/2 - width()/2,300/2 - height()/2);
     }
     else
     {
-        move(240/2 - width()/2,320/2 - height()/2);
+        move(300/2 - width()/2,400/2 - height()/2);
     }
 }
 
@@ -117,13 +117,18 @@ void TextInput::gpioPressed(int btn)
 {
     if(btn == 1)
     {
-        ui->letterChooser->previous();
+        _value.chop(1);
+        setValue(_value);
     }
     if(btn == 2)
     {
-        ui->letterChooser->next();
+        ui->letterChooser->previous();
     }
     if(btn == 3)
+    {
+        ui->letterChooser->next();
+    }
+    if(btn == 4)
     {
         ui->letterChooser->choose();
     }
@@ -131,16 +136,12 @@ void TextInput::gpioPressed(int btn)
 
 void TextInput::gpioLongPressed(int btn)
 {
-    if(btn == 3)
+    if(btn == 4)
     {
         close();
     }
-    if(btn == 1)
-    {
-        _value.chop(1);
-        setValue(_value);
-    }
-    if(btn == 2)
+
+    if(btn == 2 || btn == 3)
     {
         setValue("");
     }

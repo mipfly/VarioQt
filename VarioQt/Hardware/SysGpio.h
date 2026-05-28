@@ -1,47 +1,53 @@
 #ifndef SYSGPIO_H
 #define SYSGPIO_H
-
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#ifdef __ARMEL__
+#include <gpiod.h>
+#endif
 
 class SysGpio : public QObject
 {
     Q_OBJECT
 public:
-    enum PinDirection{Input,Output};
-    enum PinPort{PA,PB,PC,PD,PE,PF,PG,PH,PI,PJ,PK,PL,PM};
+    enum PinDirection{Input, Output};
+    enum PinPort{PA, PB, PC, PD, PE, PF, PG, PH, PI, PJ, PK, PL, PM};
+
     explicit SysGpio(int gpioPin, int buttonNumber, QObject *parent = nullptr);
     explicit SysGpio(PinPort gpioPinPort, int pinNumber, int buttonNumber, QObject *parent = nullptr);
+    explicit SysGpio(const QString &chipName, int gpioPin, int buttonNumber, QObject *parent = nullptr);
+    ~SysGpio();
+
     void writePin(int value);
     int readPin();
     void setDirection(PinDirection dir);
     void setLongPressTimeout(int longPressTimeout, int poolInterval = 25);
 
 private:
-    static const QString mSysFsBase;
-
+#ifdef __ARMEL__
+    struct gpiod_chip *mChip = nullptr;
+    struct gpiod_line *mLine = nullptr;
+#endif
+    QString mChipName;
     QTimer mPoolTimer;
-    QString mValuePath;
     int mButtonNumber;
     int mGpioPin;
-    int mLongPressTimeout;
+    int mLongPressTimeout = 1000;
     int mPressTime = 0;
     int mPoolInterval;
-
-    int mEmitPostscale=0;
+    int mEmitPostscale = 0;
     int mEmitPostscaleLimit = 20;
     int mEmitPressedCount = 0;
 
-    void exportPin();
+    bool initGpio();
+    void cleanup();
 
 signals:
     void gpioPressed(int buttonNumber);
     void gpioLongPressed(int buttonNumber);
     void gpioRepeatPressed(int button);
     void gpioDown(int buttonNumber);
-
-public slots:
 
 private slots:
     void poolTimerTick();

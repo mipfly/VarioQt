@@ -55,7 +55,6 @@ int main(int argc, char *argv[])
     MyApp a(argc, argv);
     ApplicationManager::init();
 
-
     SoundManager::instance().playFile("bell.wav");
     NetStatsManager::instance();
     TaskManager::instance();

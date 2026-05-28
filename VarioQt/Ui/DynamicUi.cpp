@@ -21,6 +21,7 @@
 #include "Ui/TrianglePlot.h"
 #include "Ui/FanetPlusPlot.h"
 #include "Ui/AltitudePlot.h"
+#include "Ui/Gpsstat.h"
 #include "Application/ApplicationManager.h"
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
@@ -512,6 +513,13 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     {
         el = new TaskPlot(descriptor,mParent);
         taskPlot = el;
+    }
+
+    if(type == "GpsStat")
+    {
+        el = new GpsStat(descriptor,mParent);
+        el->hide();
+        el->show();
     }
 
     if(type == "FanetPlusPlot")

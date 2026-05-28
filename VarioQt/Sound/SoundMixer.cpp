@@ -17,29 +17,44 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "SoundMixer.h"
-
 #include <iostream>
 
 SoundMixer::SoundMixer(const char *name)
 {
     snd_mixer_open(&mHandle, 0);
-    snd_mixer_attach(mHandle, "default");
+    snd_mixer_attach(mHandle, "hw:0");  // Changed from "default" to "hw:0"
     snd_mixer_selem_register(mHandle, NULL, NULL);
     snd_mixer_load(mHandle);
     snd_mixer_selem_id_malloc(&mSid);
     snd_mixer_selem_id_set_index(mSid, 0);
     snd_mixer_selem_id_set_name(mSid, name);
     mElem = snd_mixer_find_selem(mHandle, mSid);
+
+    // Add error check to prevent crash
+    if (!mElem) {
+        std::cerr << "Error: Mixer element '" << name << "' not found\n";
+        mRangeMin = 0;
+        mRangeMax = 100;
+        return;
+    }
+
     snd_mixer_selem_get_playback_volume_range(mElem, &mRangeMin, &mRangeMax);
 }
 
 SoundMixer::~SoundMixer()
 {
-
+    if (mHandle) {
+        snd_mixer_close(mHandle);
+    }
+    if (mSid) {
+        snd_mixer_selem_id_free(mSid);
+    }
 }
 
 void SoundMixer::setVolume(int volumePercent)
 {
+    if (!mElem) return;  // Safety check
+
     if(volumePercent<0)volumePercent = 0;
     if(volumePercent>100)volumePercent = 100;
     snd_mixer_selem_set_playback_volume_all(mElem, volumePercent * mRangeMax / 100);

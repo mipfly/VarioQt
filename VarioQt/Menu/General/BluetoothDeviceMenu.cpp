@@ -39,7 +39,7 @@ enum
 };
 
 BluetoothDeviceMenu::BluetoothDeviceMenu(MenuListModel *parentMenu, QObject *parent, QString BTMAC)
-    : MenuListModel(parentMenu, parent), mLocalDevice(new QBluetoothLocalDevice), mDevice(BTMAC)
+    : MenuListModel(parentMenu, parent), mLocalDevice(new QBluetoothLocalDevice(this)), mDevice(BTMAC)
 {
     connect(mLocalDevice, SIGNAL(pairingFinished(QBluetoothAddress,QBluetoothLocalDevice::Pairing))
             , this, SLOT(pairingDone(QBluetoothAddress,QBluetoothLocalDevice::Pairing)));

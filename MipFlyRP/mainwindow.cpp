@@ -166,7 +166,7 @@ void MainWindow::timerTick()
             m_serial->flush();
         }
 
-    }while(!m_RawLines.at(ui->horizontalSlider->value()).startsWith("$GVAR"));
+    }while(!m_RawLines.at(ui->horizontalSlider->value()).startsWith("$GNRMC"));
 }
 
 void MainWindow::rdbSpeedChanged()

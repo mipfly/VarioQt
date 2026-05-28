@@ -45,6 +45,7 @@ SOURCES += \
     Menu/General/UiMenu.cpp \
     Menu/General/UnitInputMenu.cpp \
     RotatableWidget.cpp \
+    Ui/Gpsstat.cpp \
     Ui/VarioScaleUi.cpp \
     Utils/MagnetometerCompensation.cpp \
     Utils/UiFileList.cpp \
@@ -295,12 +296,14 @@ HEADERS += \
     Application/TimezoneManager.h \
     Connectivity/xmodem.h \
     DataSources/LocalReplay.h \
+    GlobalDefines.h \
     Menu/General/LanguageMenu.h \
     Menu/General/LocalizationMenu.h \
     Menu/General/TimezoneMenu.h \
     Menu/General/UiMenu.h \
     Menu/General/UnitInputMenu.h \
     RotatableWidget.h \
+    Ui/Gpsstat.h \
     Ui/VarioScaleUi.h \
     Utils/MagnetometerCompensation.h \
     Utils/Matrix3X3.h \
@@ -563,3 +566,5 @@ FORMS += \
 unix:!macx: LIBS += -lasound -lcrypto -lrt
 
 TRANSLATIONS = french.ts swedish.ts italian.ts german.ts turkish.ts
+
+CONFIG+=sanitizer

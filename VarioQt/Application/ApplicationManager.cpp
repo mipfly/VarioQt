@@ -72,23 +72,27 @@ void ApplicationManager::setTtyMode(bool ttyMode)
 
 int ApplicationManager::getUpButton()
 {
-    return 1+(int)mLandscapeMode;
+    return 2+(int)mLandscapeMode;
 }
 
 int ApplicationManager::getDownButton()
 {
-    return 2-(int)mLandscapeMode;
+    return 3-(int)mLandscapeMode;
 }
 
 void ApplicationManager::init()
 {
+
 #ifdef __ARMEL__
-    system("rm -r /var/log/*");
+    //system("rm -r /var/log/*");
 #endif
+
     QApplication::setOrganizationName("Techswarm");
     QApplication::setOrganizationDomain("techswarm.ro");
     QApplication::setApplicationName("VarioQt2");
+
 #ifdef __ARMEL__
+    /*
     system("rm /mnt/mipfly/xinitrc");
     system("rm /mnt/mipfly/VarioQt.r");
     system("systemctl enable getty@ttyGS0.service");
@@ -101,7 +105,9 @@ void ApplicationManager::init()
     system("systemctl start obexpush.service");
 
     system("hwclock --hctosys --localtime");
+    */
 #endif
+
     qDebug()<<"Loading fonts";
     if(QFontDatabase::addApplicationFont("resources/fonts/PixelOperator.ttf") == -1)
     {
@@ -121,7 +127,7 @@ QString ApplicationManager::menuFontName()
 
 int ApplicationManager::menuFontSize()
 {
-    return 12;
+    return 16;
 }
 
 void ApplicationManager::setLanguage(QString language)

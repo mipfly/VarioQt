@@ -25,11 +25,13 @@ private:
     void processGGA(QString msg);
     void processGPRO(QString msg);
     void processFSCL(QString msg);
-
     void processGVER(QString msg);
     void processGSN(QString msg);
+    void processGBAT(QString msg);
+
 signals:
     void gpsMessageReceived(const QString &msg);
+    void gpsMessageReceivedInternal(const QString &msg);
     void fixCoordonateReceived(Coord coord);
     void fixSpeedReceived(Speed speed);
     void fixCourseReceived(Angle degree);
@@ -61,6 +63,13 @@ signals:
 
     void rawDataReceived(SensorData sensorData);
 
+    // Battery signals from $GBAT sentence
+    // voltageUv: battery voltage in microvolts (e.g. 3810000 for 3.81V)
+    // levelPercent: battery level 0-100
+    // charging: true if currently charging
+    void batteryVoltageReceived(int32_t voltageUv);
+    void batteryLevelReceived(int16_t levelPercent);
+    void batteryChargingReceived(bool charging);
 
 public slots:
     void parseMessage(QString msg);

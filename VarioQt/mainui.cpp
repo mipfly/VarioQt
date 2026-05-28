@@ -58,17 +58,21 @@ void mainui::gpioPressed(int btn)
 {
     if(ApplicationManager::instance().isActiveWidget(this))
     {
-        if(btn==1)
+        if(btn==2)
         {
             mDynamicUi.keyPrew();
         }
-        if(btn==2)
+        if(btn==3)
         {
             mDynamicUi.keyNext();
         }
-        if(btn==3)
+        if(btn==4)
         {
             mDynamicUi.keyEnter();
+        }
+        if(btn == 1)
+        {
+            mDynamicUi.keyF();
         }
     }
 }
@@ -77,15 +81,50 @@ void mainui::gpioLongPressed(int btn)
 {
     if(ApplicationManager::instance().isActiveWidget(this))
     {
-        if(btn == 3)
+        if(btn == 1)
         {
             menuDialog.move(this->frameGeometry().x() + (this->width() - menuDialog.width()) / 2, this->frameGeometry().y() + (this->height() - menuDialog.height()) / 2);
             menuDialog.checkDescAtLastIndex();
             menuDialog.show();
         }
-        if(btn == 2)
+        if(btn == 4)
         {
-            mDynamicUi.keyF();
+            if(AircraftManager::instance().flying())return;
+            ChooseInput *ci = new ChooseInput;
+            ci->setCaption(tr("Power off"));
+            ci->setValue(tr("Power Off"));
+            ci->setChouse1(tr("Pwr. Off"));
+            ci->setChouse2(tr("Restart"));
+            ci->setChouse3(tr("Cancel"));
+
+            ci->exec();
+
+            if(ci->choice()==1)
+            {
+#ifndef __ARMEL__
+                PowerOffManager *p = new PowerOffManager();
+                p->exitProgram();
+                Warning::showWarning(tr("INFO"), tr("Exiting"), 5);
+#else
+                PowerOffManager *p = new PowerOffManager();
+                p->powerOff();
+                //workarround for shutdown not happening bug.
+                system("shutdown -P 2");
+                Warning::showWarning(tr("INFO"), tr("Powering Off!"), 5);
+#endif
+            }
+            if(ci->choice()==2)
+            {
+#ifndef __ARMEL__
+
+#else
+                PowerOffManager *p = new PowerOffManager();
+                p->reboot();
+                //workarround for shutdown not happening bug.
+                //system("shutdown -r -P 2");
+                Warning::showWarning(tr("INFO"), tr("Restarting!"), 5);
+#endif
+            }
         }
     }
     else
@@ -96,43 +135,7 @@ void mainui::gpioLongPressed(int btn)
 
 void mainui::gpioDown(int btn)
 {
-    if(btn != 4)return;
-    if(AircraftManager::instance().flying())return;
-    ChooseInput *ci = new ChooseInput;
-    ci->setCaption(tr("Power off"));
-    ci->setValue(tr("Power Off"));
-    ci->setChouse1(tr("Pwr. Off"));
-    ci->setChouse2(tr("Restart"));
-    ci->setChouse3(tr("Cancel"));
 
-    ci->exec();
-
-    if(ci->choice()==1)
-    {
-#ifndef __ARMEL__
-        PowerOffManager *p = new PowerOffManager();
-        p->exitProgram();
-        Warning::showWarning(tr("INFO"), tr("Exiting"), 5);
-#else
-        PowerOffManager *p = new PowerOffManager();
-        p->powerOff();
-        //workarround for shutdown not happening bug.
-        system("shutdown -P 2");
-        Warning::showWarning(tr("INFO"), tr("Powering Off!"), 5);
-#endif
-    }
-    if(ci->choice()==2)
-    {
-#ifndef __ARMEL__
-
-#else
-        PowerOffManager *p = new PowerOffManager();
-        p->reboot();
-        //workarround for shutdown not happening bug.
-        //system("shutdown -r -P 2");
-        Warning::showWarning(tr("INFO"), tr("Restarting!"), 5);
-#endif
-    }
 }
 
 void mainui::displayMessage(QString caption, QString message)

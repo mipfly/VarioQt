@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "LocalServer.h"
 #include <QtNetwork/QLocalSocket>
+#include <QFileInfo>>
 
 void LocalServerConnection::sendMessage(QByteArray msg)
 {
@@ -35,13 +36,23 @@ void LocalServerConnection::setActive(bool newActive)
     mActive = newActive;
 }
 
-LocalServerConnection::LocalServerConnection(QString socketName,QObject *parent) : QObject(parent)
+LocalServerConnection::LocalServerConnection(QString socketName, QObject *parent) : QObject(parent)
 {
     m_socket = new QLocalSocket(this);
     m_socket->abort();
     m_socket->connectToServer(socketName);
-    connect(m_socket,SIGNAL(readyRead()),this,SLOT(readData()));
-    qDebug()<<"#######Setup done!";
+
+    // Wait for connection with timeout (e.g., 1000ms)
+    if (!m_socket->waitForConnected(1000)) {
+        qDebug() << "Failed to connect to" << socketName
+                 << "Error:" << m_socket->errorString()
+                 << "Error code:" << m_socket->error();
+    } else {
+        qDebug() << "Successfully connected to" << socketName;
+    }
+
+    connect(m_socket, SIGNAL(readyRead()), this, SLOT(readData()));
+    qDebug() << "#######Setup done!" << socketName;
 }
 
 void LocalServerConnection::readData()
@@ -49,6 +60,7 @@ void LocalServerConnection::readData()
     while(m_socket->canReadLine())
     {
         QByteArray buffer = m_socket->readLine();
+        //qDebug()<<buffer;
         if(mActive) emit dataReady(QString(buffer));
     }
 }

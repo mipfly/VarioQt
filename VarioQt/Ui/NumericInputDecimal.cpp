@@ -110,7 +110,7 @@ void NumericInputDecimal::gpioPressed(int btn)
         setValue(value_);
         emit valueChanged(value_);
     }
-    if(btn == 3)
+    if(btn == 4)
     {
         if(value_ * 10 < max_)
         {
@@ -127,13 +127,13 @@ void NumericInputDecimal::gpioPressed(int btn)
 
 void NumericInputDecimal::gpioLongPressed(int btn)
 {
-    if(btn == 1)
+    if(btn == 4)
     {
         value_ /= 10;
         setValue(value_);
         emit valueChanged(value_);
     }
-    if(btn == 3)
+    if(btn == 1)
     {
         close();
     }

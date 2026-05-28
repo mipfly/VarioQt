@@ -18,181 +18,149 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "TimezoneManager.h"
 
-#include <string>
-#include <cstdlib>
-#include <iostream>
-#include <QProcess>
+#include <QTimeZone>
+#include <QFile>
+#include <QDebug>
 
-QStringList TimezoneManager::Sregions = QStringList();
+#include <ctime>      // tzset()
+#include <cstdlib>    // setenv()
+
+QStringList TimezoneManager::Sregions    = QStringList();
 QStringList TimezoneManager::Ssubregions = QStringList();
-QString TimezoneManager::SregionName = QString();
+QString     TimezoneManager::SregionName = QString();
 
+static const QString kZoneinfoBase = QStringLiteral("/usr/share/zoneinfo/posix/");
+
+// ─── helpers ──────────────────────────────────────────────────────────────────
+
+// Populate Sregions from Qt's built-in timezone database (no subprocess needed).
+static void ensureRegionsLoaded()
+{
+    if (!TimezoneManager::Sregions.isEmpty())
+        return;
+
+    for (const QByteArray &id : QTimeZone::availableTimeZoneIds()) {
+        const QString region = QString::fromUtf8(id).split('/').first();
+        if (region.isEmpty())
+            continue;
+        if (TimezoneManager::Sregions.isEmpty() || TimezoneManager::Sregions.last() != region)
+            TimezoneManager::Sregions.append(region);
+    }
+}
+
+// Populate Ssubregions for the given region.
+static void ensureSubRegionsLoaded(const QString &region)
+{
+    if (region == TimezoneManager::SregionName)
+        return;
+
+    QStringList res;
+    for (const QByteArray &id : QTimeZone::availableTimeZoneIds()) {
+        const QString tzId = QString::fromUtf8(id);
+        if (tzId.startsWith(region + '/') || tzId == region)
+            res.append(tzId);
+    }
+    TimezoneManager::Ssubregions = res;
+    TimezoneManager::SregionName = region;
+}
+
+// ─── constructor ──────────────────────────────────────────────────────────────
 
 TimezoneManager::TimezoneManager()
 {
-
 }
 
-int TimezoneManager::getTimezone() const {
+// ─── getters ──────────────────────────────────────────────────────────────────
+
+int TimezoneManager::getTimezone() const
+{
     return timezone;
 }
 
 QStringList TimezoneManager::getRegions()
 {
-    if(Sregions.count()!=0)return Sregions;
-    QProcess process;
-    process.start("timedatectl list-timezones");
-    process.waitForFinished(-1); // will wait forever until finished
-
-    QString stdout = process.readAllStandardOutput();
-
-    QStringList tokens = stdout.split("\n");
-    foreach (QString token, tokens) {
-        token = token.split("/").at(0);
-        if(token == "")continue;
-        if(Sregions.count()==0)
-        {
-            Sregions.append(token);
-        }
-        if(token != Sregions.last())
-        {
-            Sregions.append(token);
-        }
-    }
+    ensureRegionsLoaded();
     return Sregions;
 }
 
 QStringList TimezoneManager::getSubRegions(QString region)
 {
-    if(region == SregionName)return Ssubregions;
-    QProcess process;
-    process.start("timedatectl list-timezones");
-    process.waitForFinished(-1); // will wait forever until finished
-
-    QString stdout = process.readAllStandardOutput();
-
-    QStringList tokens = stdout.split("\n");
-    QStringList res;
-    foreach (QString token, tokens) {
-        if(token.contains(region))
-            res.append(token);
-    }
-    Ssubregions = res;
-    SregionName = region;
-    return res;
+    ensureSubRegionsLoaded(region);
+    return Ssubregions;
 }
 
 QString TimezoneManager::getRegion(int id)
 {
-    if(Sregions.count()!=0)return Sregions[id];
-    QProcess process;
-    process.start("timedatectl list-timezones");
-    process.waitForFinished(-1); // will wait forever until finished
-
-    QString stdout = process.readAllStandardOutput();
-
-    QStringList tokens = stdout.split("\n");
-    foreach (QString token, tokens) {
-        token = token.split("/").at(0);
-        if(token == "")continue;
-        if(Sregions.count()==0)
-        {
-            Sregions.append(token);
-        }
-        if(token != Sregions.last())
-        {
-            Sregions.append(token);
-        }
+    ensureRegionsLoaded();
+    if (id < 0 || id >= Sregions.count()) {
+        qWarning() << "TimezoneManager::getRegion: index out of range:" << id;
+        return QString();
     }
-    return Sregions[id];
+    return Sregions.at(id);
 }
 
 QString TimezoneManager::getSubRegion(QString region, int id)
 {
-    if(region == SregionName)return Ssubregions[id];
-    QProcess process;
-    process.start("timedatectl list-timezones");
-    process.waitForFinished(-1); // will wait forever until finished
-
-    QString stdout = process.readAllStandardOutput();
-
-    QStringList tokens = stdout.split("\n");
-    QStringList res;
-    foreach (QString token, tokens) {
-        if(token.contains(region))
-            res.append(token);
+    ensureSubRegionsLoaded(region);
+    if (id < 0 || id >= Ssubregions.count()) {
+        qWarning() << "TimezoneManager::getSubRegion: index out of range:" << id;
+        return QString();
     }
-    Ssubregions = res;
-    SregionName = region;
-    return res[id];
+    return Ssubregions.at(id);
 }
 
 int TimezoneManager::getRegionCount()
 {
-    if(Sregions.count()!=0)return Sregions.count();
-    QProcess process;
-    process.start("timedatectl list-timezones");
-    process.waitForFinished(-1); // will wait forever until finished
-
-    QString stdout = process.readAllStandardOutput();
-
-    QStringList tokens = stdout.split("\n");
-    foreach (QString token, tokens) {
-        token = token.split("/").at(0);
-        if(token == "")continue;
-        if(Sregions.count()==0)
-        {
-            Sregions.append(token);
-        }
-        if(token != Sregions.last())
-        {
-            Sregions.append(token);
-        }
-    }
+    ensureRegionsLoaded();
     return Sregions.count();
 }
 
 int TimezoneManager::getSubRegionCount(QString region)
 {
-    if(region == SregionName)return Ssubregions.count();
-    QProcess process;
-    process.start("timedatectl list-timezones");
-    process.waitForFinished(-1); // will wait forever until finished
-
-    QString stdout = process.readAllStandardOutput();
-
-    QStringList tokens = stdout.split("\n");
-    QStringList res;
-    foreach (QString token, tokens) {
-        if(token.contains(region))
-            res.append(token);
-    }
-    Ssubregions = res;
-    SregionName = region;
-    return res.count();
+    ensureSubRegionsLoaded(region);
+    return Ssubregions.count();
 }
+
+// ─── setters ──────────────────────────────────────────────────────────────────
 
 void TimezoneManager::setTimezone(QString tzName)
 {
     VarioQSettings settings;
-    settings.setValue("TimezoneManager/TimezoneName",tzName);
+    settings.setValue("TimezoneManager/TimezoneName", tzName);
     setSystemTimezone(tzName);
 }
 
-void TimezoneManager::setTiemzone()
+// Called at startup to restore the previously saved timezone.
+void TimezoneManager::setTiemzone()   // original typo preserved for ABI compatibility
 {
 #ifdef __ARMEL__
     VarioQSettings settings;
-    QString tzName = settings.value("TimezoneManager/TimezoneName","UTC").toString();
+    const QString tzName = settings.value("TimezoneManager/TimezoneName", "UTC").toString();
     setSystemTimezone(tzName);
 #endif
 }
 
 void TimezoneManager::setSystemTimezone(QString tzName)
 {
-    QProcess process;
-    QStringList arguments;
-    arguments << "set-timezone"<<tzName;
-    process.start("timedatectl",arguments);
-    process.waitForFinished(-1); // will wait forever until finished
+    // Validate against Qt's database before touching the filesystem.
+    if (!QTimeZone(tzName.toUtf8()).isValid()) {
+        qWarning() << "TimezoneManager: unknown timezone:" << tzName;
+        return;
+    }
+
+    // 1. Persist across reboots: symlink /etc/localtime → zoneinfo file.
+    const QString zoneFile = kZoneinfoBase + tzName;
+    if (!QFile::exists(zoneFile)) {
+        qWarning() << "TimezoneManager: zoneinfo file not found:" << zoneFile;
+        return;
+    }
+    QFile::remove("/etc/localtime");
+    if (!QFile::link(zoneFile, "/etc/localtime"))
+        qWarning() << "TimezoneManager: failed to symlink /etc/localtime ->" << zoneFile;
+
+    // 2. Apply immediately to this process (no reboot / re-exec needed).
+    setenv("TZ", tzName.toUtf8().constData(), 1 /*overwrite*/);
+    tzset();
+
+    qDebug() << "TimezoneManager: timezone set to" << tzName;
 }

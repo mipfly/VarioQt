@@ -118,8 +118,6 @@ void NmeaParser::processGVARRAW(QString msg)
     //[8]magy
     //[9]magz
 
-    //qDebug()<<msg;
-
     QStringList tokens = msg.split(",");
     SensorData sensorData;
 
@@ -214,12 +212,6 @@ void NmeaParser::processGGA(QString msg)
         emit fixHdopReceived(hdop);
     }
 
-    //fixCoord.setLat(fixCoord.getLat().toDouble()+2);
-    //fixCoord.setLon(fixCoord.getLon().toDouble()-20);
-
-    //fixCoord.setLat(fixCoord.getLat().toDouble()+4);
-    //fixCoord.setLon(fixCoord.getLon().toDouble()-22);
-
     if(fixGood)emit fixCoordonateReceived(fixCoord);
     emit fixHeightReceived(height);
 }
@@ -289,8 +281,53 @@ void NmeaParser::processGSN(QString msg)
     emit varioSerialNumberReceived(tokens.at(1));
 }
 
+void NmeaParser::processGBAT(QString msg)
+{
+    // $GBAT,<voltage*100>,<level%>,<charging>*<checksum>
+    // [1] battery voltage multiplied by 100 (e.g. 381 = 3.81V)
+    // [2] battery level in percent (0-100)
+    // [3] charging status: 1 = charging, 0 = not charging
+    //     Note: checksum is appended to field [3] after '*', strip it before parsing.
+
+    // Strip optional NMEA checksum from the last field before splitting
+    QString clean = msg;
+    int starPos = clean.lastIndexOf('*');
+    if (starPos != -1)
+        clean = clean.left(starPos);
+
+    QStringList tokens = clean.split(",");
+    if (tokens.count() < 4) return;
+
+    bool ok = false;
+
+    if (tokens.at(1) != "")
+    {
+        int voltageRaw = tokens.at(1).toInt(&ok);
+        if (ok)
+        {
+            // Convert from voltage*100 to microvolts to match sysfs format
+            int32_t voltageUv = static_cast<int32_t>(voltageRaw) * 10000;
+            emit batteryVoltageReceived(voltageUv);
+        }
+    }
+
+    if (tokens.at(2) != "")
+    {
+        int16_t level = static_cast<int16_t>(tokens.at(2).toInt(&ok));
+        if (ok)
+            emit batteryLevelReceived(level);
+    }
+
+    if (tokens.at(3) != "")
+    {
+        bool charging = (tokens.at(3).toInt() == 1);
+        emit batteryChargingReceived(charging);
+    }
+}
+
 void NmeaParser::parseMessage(QString msg)
 {
+    emit gpsMessageReceivedInternal(msg);
 #ifdef GPS_PASS_ALL
     gpsMessageReceived(msg);
 #endif
@@ -308,15 +345,13 @@ void NmeaParser::parseMessage(QString msg)
 #endif
         processGGA(msg);
     }
-    if(msg.startsWith("$GVAR"))
-    {
-        processGVAR(msg);
-        //qDebug()<<msg;
-    }
     if(msg.startsWith("$GVARRAW"))
     {
         processGVARRAW(msg);
-        //qDebug()<<msg;
+    }
+    if(msg.startsWith("$GVAR"))
+    {
+        processGVAR(msg);
     }
     if(msg.startsWith("$FSCL"))
     {
@@ -325,7 +360,6 @@ void NmeaParser::parseMessage(QString msg)
     if(msg.startsWith("$SVAR"))
     {
         processSVAR(msg);
-        //qDebug()<<msg;
     }
     if(msg.startsWith("$GPRO"))
     {
@@ -337,7 +371,10 @@ void NmeaParser::parseMessage(QString msg)
     }
     if(msg.startsWith("$GSN"))
     {
-        //qDebug()<<msg;
         processGSN(msg);
+    }
+    if(msg.startsWith("$GBAT"))
+    {
+        processGBAT(msg);
     }
 }

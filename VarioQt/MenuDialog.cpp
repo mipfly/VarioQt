@@ -1,6 +1,8 @@
 #include "MenuDialog.h"
 #include "ui_MenuDialog.h"
 
+#include "GlobalDefines.h"
+
 #include <QFont>
 #include <QDebug>
 
@@ -159,8 +161,13 @@ void MenuDialog::gpioPressed(int btn)
             ui->listView->scrollToTop();
 
         ui->listView->setCurrentIndex(ui->listView->model()->index(row, 0));
-    } else if (btn == 3) {
+    } else if (btn == 4) {
         choicePressed(ui->listView->currentIndex());
+    }
+    if (btn == 1) {
+        if (crtMenu->parentMenu() != nullptr) {
+            goBack();
+        }
     }
 }
 
@@ -168,13 +175,7 @@ void MenuDialog::gpioLongPressed(int btn)
 {
     if(!ApplicationManager::instance().isActiveWidget(this))return;
 
-    if (btn == 1) {
-        if (crtMenu->parentMenu() != nullptr) {
-            goBack();
-        }
-    }
-
-    if(btn == 3)
+    if(btn == 1)
     {
         resetToRoot();
         hide();
@@ -232,7 +233,8 @@ void MenuDialog::choicePressed(const QModelIndex &index)
 void MenuDialog::setupUI()
 {
     //TODO implement font selection
-    QFont menuFont(ApplicationManager::menuFontName(),ApplicationManager::menuFontSize());
+    QFont menuFont(ApplicationManager::menuFontName());
+    menuFont.setPixelSize(ApplicationManager::menuFontSize()); // Set size in pixels
     menuFont.setStyleStrategy(QFont::NoAntialias);
     qDebug()<<"setFont:"<<menuFont;
     ui->listView->setFont(menuFont);
@@ -253,6 +255,7 @@ void MenuDialog::checkDescAtIndex(int index)
 
 void MenuDialog::updateOrientation()
 {
+    return;
     if(ApplicationManager::instance().landscapeMode())
     {
         this->setFixedSize(300, 220);
@@ -263,11 +266,11 @@ void MenuDialog::updateOrientation()
     }
     else
     {
-        this->setFixedSize(180, 300);
-        move(240/2 - width()/2,320/2 - height()/2);
+        this->setFixedSize(220, 300);
+        move(LCD_WIDTH/2 - width()/2,LCD_HEIGHT/2 - height()/2-10);
         this->ui->listView->resize(ui->listView->width(),160);
-        this->ui->descTextEdit->resize(ui->descTextEdit->width(),160);
-        this->ui->descTextEdit->move(ui->descTextEdit->x(),160);
+        this->ui->descTextEdit->resize(ui->descTextEdit->width()-4,138);
+        this->ui->descTextEdit->move(ui->descTextEdit->x()+1,160);
     }
 }
 
@@ -279,7 +282,8 @@ void MenuDialog::showEvent(QShowEvent *event)
     connect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&MenuDialog::gpioLongPressed);
     connect(&HardwareManager::instance(),&HardwareManager::gpioRepeatedPressed,this,&MenuDialog::gpioRepeatedPressed);
     ApplicationManager::instance().pushNewWidget(this);
-    ui->descTextEdit->setFixedWidth(width());
+    ui->descTextEdit->setFixedWidth(width()-2);
+    ui->descTextEdit->setCursorWidth(0);
     ui->listView->setFixedWidth(width());
     QWidget::showEvent(event);
 }

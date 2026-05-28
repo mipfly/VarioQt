@@ -13,6 +13,8 @@ void GpioEmulator::keyPressed(int key)
         emit gpioPressed(2);
     if (key == Qt::Key_E)
         emit gpioPressed(3);
+    if (key == Qt::Key_R)
+        emit gpioPressed(4);
 
     if (key == Qt::Key_A)
         emit gpioLongPressed(1);
@@ -20,4 +22,6 @@ void GpioEmulator::keyPressed(int key)
         emit gpioLongPressed(2);
     if (key == Qt::Key_D)
         emit gpioLongPressed(3);
+    if (key == Qt::Key_F)
+        emit gpioLongPressed(4);
 }

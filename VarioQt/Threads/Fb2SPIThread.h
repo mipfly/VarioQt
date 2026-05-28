@@ -19,13 +19,25 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef FB2SPITHREAD_H
 #define FB2SPITHREAD_H
 
+#include <atomic>
 #include <fstream>
-
 #include <linux/fb.h> // framebuffer structs, defines etc.
-
 
 #include "Utils/fbfmwk.h"
 #include "StoppableThread.h"
+
+//#define FB_TO_UDP
+
+#ifdef FB_TO_UDP
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#define UDP_PORT 5005
+#endif
+
+// Forward declare gpiod structures to avoid exposing gpiod in header
+struct gpiod_chip;
+struct gpiod_line;
 
 class Fb2SPIThread: public StoppableThread
 {
@@ -37,27 +49,86 @@ protected:
     void run() Q_DECL_OVERRIDE;
 
 private:
+#ifdef FB_TO_UDP
+    int udp_socket;
+    struct sockaddr_in udp_client_addr;
+    bool client_connected;
+    void initUdp();
+    void sendFramebufferUdp();
+#endif
 
     bool mDarkTheme = false;
     bool mPerformForcedUpdate = false;
+    bool mLandscapeMode = false;
+    std::atomic<bool> mNeedLutRecompute{false};
 
-    static const int HEIGHT = 320;
-    static const int WIDTH = 320;
+    // Stored framebuffer pointer for LUT recompute on mode change.
+    // Only valid while run() is executing; nullptr otherwise.
+    uint8_t *mFbp = nullptr;
 
-    int fd;
+    // ST7306 Display dimensions (physical display)
+    static const int DISPLAY_HEIGHT = 400;
+    static const int DISPLAY_WIDTH = 300;
+
+    // Framebuffer dimensions (Linux framebuffer)
+    static const int FB_HEIGHT = 400;
+    static const int FB_WIDTH = 300;
+
+    // For backward compatibility
+    static const int HEIGHT = 400;
+    static const int WIDTH = 300;
+
+    // ST7306 addressing constants
+    static const int PX_PER_COL = 4;
+    static const int PX_PER_ROW = 4;
+    static const int ADDR_COLS = ((DISPLAY_WIDTH + PX_PER_COL - 1) / PX_PER_COL);
+    static const int ADDR_ROWS = ((DISPLAY_HEIGHT + PX_PER_ROW - 1) / PX_PER_ROW);
+
+    // GPIO pin definitions
+    // For Allwinner chips: GPIO# = (port * 32) + pin
+    // PE0 = Port E (4) * 32 + 0 = 128
+    // PE4 = Port E (4) * 32 + 4 = 132
+    // Adjust these if your chip uses different port numbering
+    static const int GPIO_PORT_E_BASE = 128;  // Port E base GPIO number
+    static const int PIN_DC = GPIO_PORT_E_BASE + 0;   // PE0
+    static const int PIN_RST = GPIO_PORT_E_BASE + 4;  // PE4
+    // CS is handled by hardware SPI
+
+    int fd; // SPI file descriptor
 
     struct fb_fix_screeninfo finfo;
     struct fb_var_screeninfo vinfo;
 
+    // GPIO control using libgpiod (only DC and RST, CS is hardware controlled)
+    struct gpiod_chip *gpio_chip;
+    struct gpiod_line *line_dc;
+    struct gpiod_line *line_rst;
 
+    // Shadow buffer for framebuffer snapshot
+    uint8_t *shadow_buffer;
+
+    // Lookup table for pixel locations
+    unsigned int luTable[DISPLAY_WIDTH * DISPLAY_HEIGHT * 2];  // *2 for row pairs
+    unsigned int luTablePos;
+    unsigned int *luptr;
+
+    // Private methods
     void writeSpi(const uint8_t *data, size_t size);
-    void writeMem(uint8_t *vmem);
     void initSpi();
+    void initGpio();
+    void deinitGpio();
+    void setGpio(int pin, int value);
+
+    // ST7306 specific functions
+    void st7306_init();
+    void st7306_flush();
+    void st7306_write_cmd(uint8_t cmd);
+    void st7306_write_cmd_with_data(uint8_t cmd, const uint8_t *data, int len);
+
     pixel_t getPixel(long x, long y, uint8_t *p);
     long getPixelLocation(long x, long y, uint8_t *p);
-    void computeLuTable(uint8_t *vmem16, bool rotate);
 
-    void fillBuffer(uint8_t *buf, int startX, int endX, unsigned int *lookupPtr);
+    void computeLuTable(uint8_t *vmem16, bool rotate);
 
 public slots:
     void forceUpdate();

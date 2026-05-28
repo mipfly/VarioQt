@@ -114,7 +114,7 @@ void NumericInput::gpioPressed(int btn)
         setValue(value_);
         emit valueChanged(value_);
     }
-    if(btn == 3)
+    if(btn == 4)
     {
         close();
     }

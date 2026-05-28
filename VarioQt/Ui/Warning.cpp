@@ -97,11 +97,11 @@ void Warning::showEvent(QShowEvent *event)
     ApplicationManager::instance().pushNewWidget(this);
     if(ApplicationManager::instance().landscapeMode())
     {
-        move(320/2 - width()/2,this->y());
+        move(400/2 - width()/2,this->y());
     }
     else
     {
-        move(240/2 - width()/2,this->y());
+        move(300/2 - width()/2,this->y());
     }
 }
 

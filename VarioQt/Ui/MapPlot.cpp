@@ -1,6 +1,7 @@
 #include "MapPlot.h"
 
 #include <QPainter>
+#include <QImageReader>
 
 #include "Maps/MapUtils.h"
 #include "Avionics/AircraftManager.h"
@@ -60,10 +61,31 @@ void MapPlot::paintEvent(QPaintEvent *event)
         querySuccesfull = true;
 
         data = getTileData(xTile-1,yTile-1);
+        qDebug() << "=== Tile loading debug ===";
+        qDebug() << "data.count():" << data.count();
+
         if(data.count()>20)
         {
+            qDebug() << "✓ Data count > 20, attempting to load image";
+
             tile1 = QImage::fromData(data,"PNG");
-            drawTile(tile1,xOffset-256,yOffset-256);
+
+            qDebug() << "tile1.isNull():" << tile1.isNull();
+            qDebug() << "tile1.size():" << tile1.size();
+            qDebug() << "tile1.width():" << tile1.width();
+            qDebug() << "tile1.height():" << tile1.height();
+            qDebug() << "tile1.format():" << tile1.format();
+
+            if (!tile1.isNull()) {
+                qDebug() << "✓ Image loaded successfully, drawing...";
+                drawTile(tile1, xOffset-256, yOffset-256);
+                qDebug() << "✓ drawTile completed";
+            } else {
+                qDebug() << "✗ QImage::fromData returned NULL image!";
+                qDebug() << "Supported image formats:" << QImageReader::supportedImageFormats();
+            }
+        } else {
+            qDebug() << "✗ Data count too small:" << data.count();
         }
 
         data = getTileData(xTile,yTile-1);
@@ -177,7 +199,8 @@ void MapPlot::paintEvent(QPaintEvent *event)
 
 void MapPlot::drawTile(QImage tile, int x, int y)
 {
-    if(tile.isNull())return;
+    if(tile.isNull())
+        return;
     QPainter painter(this);
     tile = tile.convertToFormat(QImage::Format_RGB888);
     uchar *bits = tile.bits();
@@ -241,6 +264,9 @@ QByteArray MapPlot::getTileData(int x, int y)
     query.bindValue(":zoom", zoomLevel);
     query.bindValue(":column", x);
     query.bindValue(":row", y);
+
+    qDebug()<<query.lastQuery();
+    qDebug() << "Bound values:" << query.boundValues();
 
     if (query.exec()) {
         query.first();

@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<uiitems>
+	<head>
+		<pages>7</pages>
+		<version>1</version>
+	</head>
+	<page>
+		<ui type="Compass" x="10" y="15" width="120" height="120"/>
+		<ui type="Battery" x="2" y="2" />
+		<ui type="GPSBox" x="5" y="145" />
+		<ui type="BNEPBox" x="27" y="145" />
+		<ui type="Vario" x="160" y="8" width="75" height="160"/>
+		<ui type="LblDistStart" x="0" y="173" width="80" height="44" size="22" unit="m" title="D.start" border="1"/>
+		<ui type="LblDistThermal" x="80" y="173" width="80" height="44" size="22" unit="m" title="D.therm" border="1"/>	
+		<ui type="CBoxHDiff" x="160" y="173" title="H diff[m]" width="80" height="44" size="22" unit="m" border="1"/>
+		<ui type="CBoxAGL" x="160" y="216" title="AGL" width="80" height="44" size="22" unit="m" border="1"/>
+		<ui type="OlcDistance3TpBox" x="0" y="216" title="D.3Tp" width="80" height="44" size="22" border="1"/>
+		<ui type="CBoxGlide" x="80" y="216" title="Glide" width="80" height="44" size="22" border="1"/>
+		<ui type="BoxGndSpeed" x="0" y="260" width="120" height="30" size="32" border="1" unit="km/h"/>
+		<ui type="BoxAltitude" x="120" y="260" width="120" height="30" size="32" border="1" unit="m"/>
+		<ui type="BoxCrtTime" x="0" y="290" width="120" height="30" size="22" border="1" extra1="HH:mm:ss"/>
+		<ui type="BoxElapsed" x="120" y="290" width="120" height="30" size="22" border="1" extra1="HH:mm:ss"/>
+	</page>
+	<page>
+		<ui type="Battery" x="2" y="2" />
+		<ui type="BoxAltitude" x="0" y="12" width="120" height="35" size="22" border="1" unit="m"/>
+		<ui type="BoxAvgClimb" x="0" y="46" width="120" height="35" size="22" border="1" unit="m/s"/>
+		<ui type="VerticalPlotUI" x="120" y="12" width="120" height="68"/>
+		<ui type="ThermalPlot" x="0" y="80" width="240" height="240"/>
+
+	</page>
+	<page>
+		<ui type="AirSpacePlot" x="0" y="0" width="240" height="320" extra1="side"/>
+	</page>
+	<page>
+                <ui type="TrianglePlot" x="0" y="0" width="240" height="280" />
+                <ui type="dist3Tp" x="0" y="280" width="120" height="40" size="22" unit="km" title="D.3Tp" border="1"/>
+		<ui type="BoxElapsed" x="120" y="280" width="120" title="Flight time" height="40" size="22" border="1" extra1="HH:mm"/>
+        </page>
+	<page>
+		<ui type="TaskPlot" x="0" y="0" width="240" height="240" />
+		<ui type="distWp" x="0" y="240" width="80" height="40" size="22" unit="km" title="D.wp" border="1"/>
+		<ui type="glideWp" x="80" y="240" width="80" height="40" size="22" unit="" title="G.wp" border="1"/>
+		<ui type="heightWp" x="160" y="240" width="80" height="40" size="22" unit="m" title="H.wp" border="1"/>
+		<ui type="distGoal" x="0" y="280" width="80" height="40" size="22" unit="km" title="D.GOAL" border="1"/>
+		<ui type="glideGoal" x="80" y="280" width="80" height="40" size="22" unit="" title="G.GOAL" border="1"/>
+		<ui type="heightGoal" x="160" y="280" width="80" height="40" size="22" unit="m" title="H.GOAL" border="1"/>
+	</page>
+	<page>
+		<ui type="TaskPlot" x="0" y="0" width="240" height="240" />
+		<ui type="timeGate" x="0" y="240" width="80" height="40" size="18" unit="" title="Time Gate" border="1" extra1="HH:mm"/>
+		<ui type="elapsedTime" x="80" y="240" width="80" height="40" size="18" unit="" title="Time Elaps." border="1"/>
+		<ui type="distTFlown" x="160" y="240" width="80" height="40" size="18" unit="km" title="D.Flown" border="1"/>
+		<ui type="BoxCrtTime" x="0" y="280" width="80" height="40" size="18" unit="" title="Time Now" border="1" extra1="HH:mm"/>
+		<ui type="avgTSpeed" x="80" y="280" width="80" height="40" size="18" unit="km/h" title="A.T.Sp" border="1"/>
+		<ui type="CBoxGlide" x="160" y="280" title="Glide" width="80" height="40" size="22" border="1"/>
+	</page>
+	<page>
+		<ui type="MapPlot" x="0" y="0" width="240" height="320" zoom="11" />
+	</page>
+</uiitems>

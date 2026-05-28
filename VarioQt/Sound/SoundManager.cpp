@@ -10,7 +10,7 @@ SoundManager::SoundManager(QObject *parent) : QObject(parent),
 #ifndef __ARMEL__
     mSoundMixer("Master"),
 #else
-    mSoundMixer("Power Amplifier"),
+    mSoundMixer("Master"),
 #endif
     mVarioSound()
 {

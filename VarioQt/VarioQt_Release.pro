@@ -9,8 +9,10 @@ DEFINES += USE_MIPFLY_LOGGER
 
 QMAKE_CXXFLAGS_RELEASE -= -O2 -O0
 QMAKE_CXXFLAGS_RELEASE += -O3
+QMAKE_CXXFLAGS += -mfpu=neon -mfloat-abi=hard
 
 CONFIG += release
 CONFIG += force_debug_info
 CONFIG += separate_debug_info
+LIBS += -lgpiod
 #CONFIG+=debug

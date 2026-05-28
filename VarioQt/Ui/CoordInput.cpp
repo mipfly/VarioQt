@@ -399,7 +399,7 @@ void CoordInput::gpioPressed(int btn)
         }
     }
 
-    if(btn == 3)
+    if(btn == 4)
     {
         advanceVirtualPointer();
     }
@@ -407,13 +407,13 @@ void CoordInput::gpioPressed(int btn)
 
 void CoordInput::gpioLongPressed(int btn)
 {
-    if(btn == 3)
+    if(btn == 4)
     {
         close();
     }
     if(btn == 1)
         reverseVirtualPointer();
-    if(btn == 2)
+    if(btn == 2 || btn == 3)
     {
         switch(mFormat)
         {

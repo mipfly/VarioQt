@@ -31,7 +31,6 @@ protected:
     enum
     {
         FlashStandard,
-        FlashExperimental,
         CalibrateZ,
         CalibrateY,
         CalibrateX,

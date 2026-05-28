@@ -10,7 +10,7 @@
     <x>0</x>
     <y>0</y>
     <width>200</width>
-    <height>300</height>
+    <height>312</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -31,11 +31,14 @@
   <widget class="QTextEdit" name="descTextEdit">
    <property name="geometry">
     <rect>
-     <x>0</x>
-     <y>150</y>
-     <width>201</width>
+     <x>1</x>
+     <y>155</y>
+     <width>198</width>
      <height>150</height>
     </rect>
+   </property>
+   <property name="lineWidth">
+    <number>2</number>
    </property>
   </widget>
   <widget class="QListView" name="listView">

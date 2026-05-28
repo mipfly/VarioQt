@@ -1,0 +1,5 @@
+#ifndef GLOBALDEFINES_H
+#define GLOBALDEFINES_H
+#define LCD_HEIGHT 400
+#define LCD_WIDTH 300
+#endif // GLOBALDEFINES_H

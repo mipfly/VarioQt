@@ -17,6 +17,7 @@
 #include "NavigationWaypoint/TaskManager.h"
 #include "Connectivity/BtServerManager.h"
 #include <Eigen/Geometry>
+#include "Hardware/VarioPower.h"
 
 
 HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
@@ -101,6 +102,10 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &SysGpio::gpioLongPressed,
             this,
             &HardwareManager::gpioLongPressed,Qt::QueuedConnection);
+    connect(&btn3,
+            &SysGpio::gpioRepeatPressed,
+            this,
+            &HardwareManager::gpioRepeatedPressed,Qt::QueuedConnection);
 
     connect(&btnPower,
             &SysGpio::gpioPressed,
@@ -261,6 +266,19 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &AircraftManager::instance().flightTrail,
             &FlightTrail::pushVerticalSpeed
             );
+
+    //connect $GBAT battery signals to VarioPower====================================================
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::batteryVoltageReceived,
+            [](int32_t v){ VarioPower::setNmeaBatteryVoltage(v); });
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::batteryLevelReceived,
+            [](int16_t l){ VarioPower::setNmeaBatteryLevel(l); });
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::batteryChargingReceived,
+            [](bool c){ VarioPower::setNmeaBatteryCharging(c); });
 
     //connect aircraft signals to sound engine=====================================================
     connect(&AircraftManager::instance().aircraft,

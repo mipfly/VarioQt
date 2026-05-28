@@ -12,16 +12,13 @@ BootloaderMenu::BootloaderMenu(MenuListModel *parentMenu, QObject *parent) : Men
 int BootloaderMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 7;
+    return 6;
 }
 
 const QString BootloaderMenu::captionForIndex(int index) const
 {
     if (index == FlashStandard) {
         return QString(tr("Flash Std."));
-    }
-    if (index == FlashExperimental) {
-        return QString(tr("Flash Exp."));
     }
     if (index == CalibrateZ) {
         return QString(tr("Calibrate Z"));
@@ -68,9 +65,6 @@ MenuListModel::MenuType BootloaderMenu::typeForIndex(int index) const
     if (index == FlashStandard) {
         return Choice;
     }
-    if (index == FlashExperimental) {
-        return Choice;
-    }
     if (index == CalibrateZ) {
         return Choice;
     }
@@ -106,22 +100,7 @@ void BootloaderMenu::execAtIndex(int index, MenuDialog &menuDialog)
         w->setMessage("Busy");
         w->show();
         HardwareManager::instance().disableReceive();
-        bl = new Bootloader(HardwareManager::instance().RESETPINNUMBER,"VarioSTM.bin","/dev/ttyS5");
-        connect(bl,SIGNAL(progress(int)),this,SLOT(updateProgress(int)));
-        bl->init();
-        future=QtConcurrent::run(bl,&Bootloader::flash);
-        watcher->setFuture(future);
-    }
-    if(index == FlashExperimental)
-    {
-        w = new Warning();
-        w->setTimeout(0);
-        w->setIgnoreGpio(true);
-        w->setCaption("Bootloading");
-        w->setMessage("Busy");
-        w->show();
-        HardwareManager::instance().disableReceive();
-        bl = new Bootloader(HardwareManager::instance().RESETPINNUMBER,"VarioSTMExp.bin","/dev/ttyS5");
+        bl = new Bootloader(HardwareManager::instance().RESETPINNUMBER,"MipFlyOne.binenc","/dev/ttyS0");
         connect(bl,SIGNAL(progress(int)),this,SLOT(updateProgress(int)));
         bl->init();
         future=QtConcurrent::run(bl,&Bootloader::flash);
@@ -169,9 +148,7 @@ const QString BootloaderMenu::descAtIndex(int index) const
 {
     switch(index) {
     case FlashStandard:
-        return QString(tr("Load the standard firmware based only on pressure data"));
-    case FlashExperimental:
-        return QString(tr("Load the instant vario firmware based on pressure + accelerometer"));
+        return QString(tr("Load the standard firmware"));
     case CalibrateZ:
         return QString(tr("Lay the device flat on the back and calibrate"));
     case CalibrateY:

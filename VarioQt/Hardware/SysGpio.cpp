@@ -1,82 +1,170 @@
 #include "SysGpio.h"
-
 #include <QString>
 #include <QTimer>
-#include <QFile>
 #include <QDebug>
+#ifdef __ARMEL__
+#include <gpiod.h>
+#endif
 
-const QString SysGpio::mSysFsBase = "/sys/class/gpio";
-
-SysGpio::SysGpio(int gpioPin, int buttonNumber, QObject *parent) : QObject(parent)
+SysGpio::SysGpio(int gpioPin, int buttonNumber, QObject *parent)
+    : QObject(parent), mChipName("gpiochip0"), mButtonNumber(buttonNumber),
+    mGpioPin(gpioPin), mPoolInterval(25)
+#ifdef __ARMEL__
+    , mChip(nullptr), mLine(nullptr)
+#endif
 {
-    mGpioPin = gpioPin;
-    mButtonNumber = buttonNumber;
-    mPoolInterval = 25;
-    mValuePath = mSysFsBase+"/gpio"+QString::number(gpioPin)+"/value";
-    connect(&mPoolTimer,&QTimer::timeout,
-            this,&SysGpio::poolTimerTick);
-    exportPin();
+    connect(&mPoolTimer, &QTimer::timeout, this, &SysGpio::poolTimerTick);
+    initGpio();
 }
 
-SysGpio::SysGpio(SysGpio::PinPort gpioPinPort, int pinNumber, int buttonNumber, QObject *parent):SysGpio(gpioPinPort*32+pinNumber,buttonNumber,parent)
+SysGpio::SysGpio(const QString &chipName, int gpioPin, int buttonNumber, QObject *parent)
+    : QObject(parent), mChipName(chipName), mButtonNumber(buttonNumber),
+    mGpioPin(gpioPin), mPoolInterval(25)
+#ifdef __ARMEL__
+    , mChip(nullptr), mLine(nullptr)
+#endif
 {
+    connect(&mPoolTimer, &QTimer::timeout, this, &SysGpio::poolTimerTick);
+    initGpio();
+}
 
+SysGpio::SysGpio(SysGpio::PinPort gpioPinPort, int pinNumber, int buttonNumber, QObject *parent)
+    : SysGpio(gpioPinPort * 32 + pinNumber, buttonNumber, parent)
+{
+}
+
+SysGpio::~SysGpio()
+{
+    cleanup();
+}
+
+bool SysGpio::initGpio()
+{
+    qDebug() << "Initializing gpio" << mGpioPin << "as btn" << mButtonNumber;
+
+#ifdef __ARMEL__
+    // Open GPIO chip
+    mChip = gpiod_chip_open_by_name(mChipName.toUtf8().constData());
+    if (!mChip) {
+        qWarning() << "Failed to open GPIO chip:" << mChipName;
+        return false;
+    }
+
+    // Get GPIO line
+    mLine = gpiod_chip_get_line(mChip, mGpioPin);
+    if (!mLine) {
+        qWarning() << "Failed to get GPIO line:" << mGpioPin;
+        cleanup();
+        return false;
+    }
+
+    return true;
+#else
+    qDebug() << "Running on desktop - GPIO simulation mode";
+    return true;
+#endif
+}
+
+void SysGpio::cleanup()
+{
+    mPoolTimer.stop();
+
+#ifdef __ARMEL__
+    if (mLine) {
+        gpiod_line_release(mLine);
+        mLine = nullptr;
+    }
+
+    if (mChip) {
+        gpiod_chip_close(mChip);
+        mChip = nullptr;
+    }
+#endif
 }
 
 void SysGpio::writePin(int value)
 {
-    QFile f(mValuePath);
-    f.open(QIODevice::Append);
-    char ch;
-    ch = (value == 1) ? '1' : '0';
-    f.write(&ch,1);
-    f.close();
+#ifdef __ARMEL__
+    if (!mLine) {
+        qWarning() << "GPIO line not initialized";
+        return;
+    }
+
+    int ret = gpiod_line_set_value(mLine, value);
+    if (ret < 0) {
+        qWarning() << "Failed to write GPIO pin" << mGpioPin;
+    }
+#else
+    qDebug() << "Desktop mode: Would write" << value << "to GPIO" << mGpioPin;
+#endif
 }
 
 int SysGpio::readPin()
 {
-    int ret = 1;
-    QFile f(mValuePath);
-    f.open(QIODevice::ReadOnly);
-    QByteArray r = f.read(1);
-    if(r[0]=='0')ret = 0;
-    f.close();
-    return ret;
-}
+#ifdef __ARMEL__
+    if (!mLine) {
+        qWarning() << "GPIO line not initialized";
+        return 1;
+    }
 
-void SysGpio::exportPin()
-{
-    qDebug()<<"Exporting gpio"<<mGpioPin<<" as btn"<<mButtonNumber;
-    QFile f(mSysFsBase+"/export");
-    f.open(QIODevice::Append);
-    f.write(QString::number(mGpioPin).toUtf8());
-    f.close();
+    int ret = gpiod_line_get_value(mLine);
+    if (ret < 0) {
+        qWarning() << "Failed to read GPIO pin" << mGpioPin;
+        return 1;
+    }
+
+    return ret;
+#else
+    // Desktop mode: simulate unpressed button (high)
+    return 1;
+#endif
 }
 
 void SysGpio::setDirection(SysGpio::PinDirection dir)
 {
-    QString directionPath = mSysFsBase+"/gpio"+QString::number(mGpioPin)+"/direction";
-    qDebug()<<"directionPath="<<directionPath;
-    QFile f(directionPath);
-    if(dir == PinDirection::Input)
-    {
-        f.open(QIODevice::Append);
-        f.write("in");
-        f.close();
+#ifdef __ARMEL__
+    if (!mLine) {
+        qWarning() << "GPIO line not initialized";
+        return;
+    }
+
+    qDebug() << "Setting direction for GPIO" << mGpioPin;
+
+    // Release line if already requested
+    if (gpiod_line_is_requested(mLine)) {
+        gpiod_line_release(mLine);
+    }
+
+    int ret;
+    if (dir == PinDirection::Input) {
+        // Request line as input
+        ret = gpiod_line_request_input(mLine, "SysGpio");
+        if (ret < 0) {
+            qWarning() << "Failed to request GPIO line as input";
+            return;
+        }
+
         mPoolTimer.setInterval(mPoolInterval);
         mPoolTimer.start();
     }
-    else
-    {
-        QString val;
-        if(readPin()==1)
-            val = "high";
-        else
-            val = "low";
-        f.open(QIODevice::Append);
-        f.write(val.toUtf8());
-        f.close();
+    else {
+        // Request line as output with initial value
+        int initialValue = readPin();
+        ret = gpiod_line_request_output(mLine, "SysGpio", initialValue);
+        if (ret < 0) {
+            qWarning() << "Failed to request GPIO line as output";
+            return;
+        }
     }
+#else
+    qDebug() << "Desktop mode: Setting GPIO" << mGpioPin << "direction to"
+             << (dir == PinDirection::Input ? "Input" : "Output");
+
+    if (dir == PinDirection::Input) {
+        mPoolTimer.setInterval(mPoolInterval);
+        mPoolTimer.start();
+    }
+#endif
 }
 
 void SysGpio::setLongPressTimeout(int longPressTimeout, int poolInterval)
@@ -88,40 +176,38 @@ void SysGpio::setLongPressTimeout(int longPressTimeout, int poolInterval)
 
 void SysGpio::poolTimerTick()
 {
-    if(readPin() == 0)
-    {
-        if(mPressTime == 0)emit gpioDown(mButtonNumber);
-        if(mPressTime >= 0)mPressTime += mPoolInterval;
-        if(mPressTime == -1)
-        {
-            mEmitPressedCount +=25;
-            if(mEmitPressedCount < 1000)mEmitPostscaleLimit = 20;
-            if(mEmitPressedCount > 1000)mEmitPostscaleLimit = 10;
-            if(mEmitPressedCount > 2000)mEmitPostscaleLimit = 5;
-            if(mEmitPressedCount > 3000)mEmitPostscaleLimit = 3;
-            if(mEmitPostscale++ > mEmitPostscaleLimit)
-            {
+    if (readPin() == 0) {
+        if (mPressTime == 0) {
+            emit gpioDown(mButtonNumber);
+        }
+        if (mPressTime >= 0) {
+            mPressTime += mPoolInterval;
+        }
+        if (mPressTime == -1) {
+            mEmitPressedCount += 25;
+            if (mEmitPressedCount < 1000) mEmitPostscaleLimit = 20;
+            if (mEmitPressedCount > 1000) mEmitPostscaleLimit = 10;
+            if (mEmitPressedCount > 2000) mEmitPostscaleLimit = 5;
+            if (mEmitPressedCount > 3000) mEmitPostscaleLimit = 3;
+            if (mEmitPostscale++ > mEmitPostscaleLimit) {
                 mEmitPostscale = 0;
                 emit gpioRepeatPressed(mButtonNumber);
             }
         }
     }
-    else
-    {
-        if(mPressTime>0)
-        {
-            qDebug()<<"BTN pressed:"<<mButtonNumber;
+    else {
+        if (mPressTime > 0) {
+            qDebug() << "BTN pressed:" << mButtonNumber;
             emit gpioPressed(mButtonNumber);
             mPressTime = 0;
         }
-        else
-        {
+        else {
             mPressTime = 0;
         }
     }
-    if(mPressTime>mLongPressTimeout)
-    {
-        qDebug()<<"BTN long pressed:"<<mButtonNumber;
+
+    if (mPressTime > mLongPressTimeout) {
+        qDebug() << "BTN long pressed:" << mButtonNumber;
         emit gpioLongPressed(mButtonNumber);
         mPressTime = -1;
         mEmitPressedCount = 0;

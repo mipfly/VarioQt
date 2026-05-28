@@ -110,6 +110,28 @@ void VarioScaleUi::resizeEvent(QResizeEvent *event) {
     mStep = (height()/10);
     mBarWidth = width()/2.5;
 
+    /*
+     * Determine whether all text labels fit in the area to the left of the bar.
+     *
+     * Text area width  = total width - bar width - 2  (1 px gap + 1 px bar border)
+     *
+     * Widest string candidates:
+     *   - A signed value like "-1.0" at mFontSizeAverage  (centre row, largest font)
+     *   - Same value string at mFontSizeLargeText          (top / bottom rows)
+     *   - The unit string (e.g. "ft/min") at mFontSizeSmallText
+     * We add 2 px as a margin between the rightmost glyph and the bar border.
+     *
+     * If the text area is too narrow, mTextVisible is set false.  paintEvent
+     * then draws only the bar, expanded to fill the full widget width.
+     */
+    int stdBarWidth   = int(width() / 2.5);
+    int textAreaWidth = width() - stdBarWidth - 2;
+    QString sampleValue("-1.0");
+    int minTextWidth  = qMax(PixelStr::strWidth(sampleValue, mFontSizeLargeText),
+                            qMax(PixelStr::strWidth(sampleValue, mFontSizeAverage),
+                                 PixelStr::strWidth(mUiElementDescriptor.unit, mFontSizeSmallText))) + 2;
+    mTextVisible = (textAreaWidth >= minTextWidth);
+
     if ((hgt != height()) || (wdt != width())) resize(wdt, hgt);
 }
 
@@ -126,28 +148,47 @@ void VarioScaleUi::paintEvent(QPaintEvent *event) {
 
 void VarioScaleUi::drawBar(QPainter &painter) {
 
+    /*
+     * In bar-only mode the bar expands to fill the full widget width (minus
+     * 1 px on each side for the rounded-rect border pen).  The text area x
+     * position and all label drawing are skipped entirely.
+     */
+    int barWidth = mTextVisible ? mBarWidth : (width() - 2);
+    int x = width() - barWidth - 1;
+
     painter.setPen(QPen(QBrush("black"),2));
-    int x = width() - mBarWidth - 1;
-    painter.drawRoundedRect(x, 0, mBarWidth, (height() - 1) , 5, 5);
+    painter.drawRoundedRect(x, 0, barWidth, (height() - 1), 5, 5);
     painter.setPen(QPen(QBrush("black"),1));
 
-    for (int i=1; i < 10; i++) {
+    for (int i = 1; i < 10; i++) {
         int y = i * mStep;
-        painter.drawLine(i == 5 ? x : x + mBarWidth/2, y, x + mBarWidth, y);
+        painter.drawLine(i == 5 ? x : x + barWidth/2, y, x + barWidth, y);
     }
 
     if (mBarHeight != 0) {
-        painter.fillRect(x, mStart, 2 * mBarWidth / 3, mBarHeight, Qt::black);
+        painter.fillRect(x, mStart, 2 * barWidth / 3, mBarHeight, Qt::black);
     }
 
-    PixelStr::drawStr(x-1, 1, QString::number(mAverageMax.value(),'f',1), mFontSizeLargeText, painter,Qt::AlignRight);
-    PixelStr::drawStr(x-1, (mFontSizeSmallText) + 1, "Max", mFontSizeSmallText, painter,Qt::AlignRight);
+    if (!mTextVisible) {
+        // Bar-only mode: nothing more to draw
+        return;
+    }
 
-    PixelStr::drawStr(x-1, (height()/2)-mFontSizeAverage, QString::number(mAverage.value(),'f',1), mFontSizeAverage, painter,Qt::AlignRight);
-    PixelStr::drawStr(x-1, (height()/2), mUiElementDescriptor.unit, mFontSizeSmallText, painter,Qt::AlignRight);
+    // ── Text labels and triangles (standard mode only) ────────────────────
 
-    PixelStr::drawStr(x-1, height()-((mFontSizeSmallText)*2), QString::number(mAverageMin.value(),'f',1), mFontSizeLargeText, painter,Qt::AlignRight);
-    PixelStr::drawStr(x-1, height()-(mFontSizeSmallText), "Min", mFontSizeSmallText, painter,Qt::AlignRight);
+    PixelStr::drawStr(x-1, 1, QString::number(mAverageMax.value(),'f',1), mFontSizeLargeText, painter, Qt::AlignRight);
+    PixelStr::drawStr(x-1, (mFontSizeSmallText) + 1, "Max", mFontSizeSmallText, painter, Qt::AlignRight);
+
+    PixelStr::drawStr(x-1, (height()/2)-mFontSizeAverage, QString::number(mAverage.value(),'f',1), mFontSizeAverage, painter, Qt::AlignRight);
+    PixelStr::drawStr(x-1, (height()/2), mUiElementDescriptor.unit, mFontSizeSmallText, painter, Qt::AlignRight);
+
+    PixelStr::drawStr(x-1, height()-((mFontSizeSmallText)*2), QString::number(mAverageMin.value(),'f',1), mFontSizeLargeText, painter, Qt::AlignRight);
+    PixelStr::drawStr(x-1, height()-(mFontSizeSmallText), "Min", mFontSizeSmallText, painter, Qt::AlignRight);
+
+    // ── Climb / sink average triangles ───────────────────────────────────
+    // Right-pointing triangle polygon: {0,-5}, {6,0}, {0,5}
+    // Translated to (width-8, height/2), then offset vertically by
+    // value * -mStep  (positive climb → moves up, negative sink → moves down).
 
     QPolygon triangle;
     triangle.append(QPoint(0,-5));
@@ -161,24 +202,21 @@ void VarioScaleUi::drawBar(QPainter &painter) {
     QPainterPath trianglePath;
     trianglePath.addPolygon(triangle);
 
-
     float climbAvg = passAverageClimb().value();
-
-    if(!std::isnan(climbAvg) && climbAvg < 10)
+    if (!std::isnan(climbAvg) && climbAvg < 10)
     {
         QPainterPath trianglePathMax;
-        trianglePathMax = trianglePath.translated(width()-8,height()/2);
-        trianglePathMax.translate(0,climbAvg * - mStep);
-        painter.fillPath(trianglePathMax,fillbrush);
+        trianglePathMax = trianglePath.translated(width()-8, height()/2);
+        trianglePathMax.translate(0, climbAvg * -mStep);
+        painter.fillPath(trianglePathMax, fillbrush);
     }
 
     float sinkAvg = passAverageSink().value();
-
-    if(!std::isnan(sinkAvg) && sinkAvg > -10)
+    if (!std::isnan(sinkAvg) && sinkAvg > -10)
     {
         QPainterPath trianglePathMin;
-        trianglePathMin = trianglePath.translated(width()-8,height()/2);
-        trianglePathMin.translate(0,sinkAvg * - mStep);
-        painter.fillPath(trianglePathMin,fillbrush);
+        trianglePathMin = trianglePath.translated(width()-8, height()/2);
+        trianglePathMin.translate(0, sinkAvg * -mStep);
+        painter.fillPath(trianglePathMin, fillbrush);
     }
 }
