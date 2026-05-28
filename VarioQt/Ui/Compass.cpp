@@ -3,6 +3,7 @@
 #include <QPainter>
 #include <QtMath>
 
+#include "Utils/ChamferUtils.h"
 #include "Utils/PixelStr.h"
 #include "Avionics/AircraftManager.h"
 #include "Avionics/WindManager.h"
@@ -177,15 +178,26 @@ void Compass::paintEvent(QPaintEvent *event) {
     mWaypointDirection = Angle::fromRadians(TaskManager::instance().task.getCourseToWp());
     mWaypointDirectionOptimised = Angle::fromRadians(TaskManager::instance().task.getCourseToWpOptimised());
 
-    _xc = ((width() - mRight) / 2) + (mRight/2);
-    _yc = (height() - mBottom) / 2 + 2;
-    _r1 = (width() - mRight) / 2-1;
-    _r2 = _r1 - mCircleSpacing;
-
     QPainter painter(this);
 
+    const QVector<LocalChamfer> lc =
+        ChamferUtils::computeLocalChamfers(pos().x(), pos().y(), width(), height());
+    if (!lc.isEmpty())
+        ChamferUtils::applyClipPath(painter, width(), height(), lc);
+
+    // Shift the compass centre down by the TR chamfer height so the circle
+    // and wind-speed label clear the top-right cut corner.
+    int mTop = 0;
+    for (const LocalChamfer &ch : lc)
+        if (ch.corner == LocalChamfer::TR) { mTop = ch.sideY; break; }
+
+    _xc = ((width() - mRight) / 2) + (mRight / 2);
+    _yc = (height() - mBottom - mTop) / 2 + mTop + 2;
+    _r1 = (width() - mRight) / 2 - 1;
+    _r2 = _r1 - mCircleSpacing;
+
     drawCircles(painter);
-    drawLetters(painter);
+    drawLetters(painter, lc);
     drawArrow(painter);
     drawTaskArrow(painter);
 }
@@ -200,18 +212,24 @@ void Compass::drawCircles(QPainter &painter) {
     painter.setPen(QPen(QBrush("black"),1));
 }
 
-void Compass::drawLetters(QPainter &painter) {
+void Compass::drawLetters(QPainter &painter, const QVector<LocalChamfer> &lc) {
+    const int W = width(), H = height();
+    const int fL = mFontSizeLargeText;
 
-    //Label for heading, value
-    PixelStr::drawStr(0, height()-(mFontSizeLargeText*2), "H", mFontSizeLargeText, painter,Qt::AlignLeft);
-    PixelStr::drawStr(0, height()-mFontSizeLargeText, mCourseStr, mFontSizeLargeText, painter,Qt::AlignLeft);
+    // Bottom-left: nudge each line independently — BL diagonal is steeper near y=H
+    int blX_top = lc.isEmpty() ? 0 : ChamferUtils::minLeftX(lc, H - fL * 2, fL, H);
+    int blX_bot = lc.isEmpty() ? 0 : ChamferUtils::minLeftX(lc, H - fL,     fL, H);
+    PixelStr::drawStr(blX_top, H - fL * 2, "H",       fL, painter, Qt::AlignLeft);
+    PixelStr::drawStr(blX_bot, H - fL,     mCourseStr, fL, painter, Qt::AlignLeft);
 
-    //Label for windDir, value
-    PixelStr::drawStr(width(), height()-(mFontSizeLargeText*2), "W", mFontSizeLargeText, painter,Qt::AlignRight);
-    PixelStr::drawStr(width(), height()-mFontSizeLargeText, mWindDirectionStr, mFontSizeLargeText, painter,Qt::AlignRight);
+    // Bottom-right: one block for both lines
+    int brX = lc.isEmpty() ? W : qMin(W, ChamferUtils::maxRightX(lc, H - fL * 2, fL * 2, W, H));
+    PixelStr::drawStr(brX, H - fL * 2, "W",              fL, painter, Qt::AlignRight);
+    PixelStr::drawStr(brX, H - fL,     mWindDirectionStr, fL, painter, Qt::AlignRight);
 
-    //Windspeed value
-    PixelStr::drawStr(width(), 0, mWindSpeedStr, mFontSizeLargeText, painter,Qt::AlignRight);
+    // Top-right: wind speed
+    int trX = lc.isEmpty() ? W : qMin(W, ChamferUtils::maxRightX(lc, 0, fL, W, H));
+    PixelStr::drawStr(trX, 0, mWindSpeedStr, fL, painter, Qt::AlignRight);
 
     qreal r = qreal((_r1 + _r2) / 2);
 

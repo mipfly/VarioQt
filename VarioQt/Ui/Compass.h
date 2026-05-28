@@ -3,6 +3,7 @@
 
 #include "BasicUiElement.h"
 #include "Utils/UiElementDescriptor.h"
+#include "Utils/ChamferUtils.h"
 
 #include "UnitsUtils/Degree.h"
 #include "UnitsUtils/Speed.h"
@@ -51,7 +52,7 @@ private:
     QString mCourseStr;
 
     void drawCircles(QPainter &painter);
-    void drawLetters(QPainter &painter);
+    void drawLetters(QPainter &painter, const QVector<LocalChamfer> &lc);
     void drawArrow(QPainter &painter);
     void drawTaskArrow(QPainter &painter);
 protected:

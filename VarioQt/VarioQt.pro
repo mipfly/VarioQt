@@ -316,6 +316,7 @@ HEADERS += \
     UnitsUtils/Speed.h \
     UnitsUtils/BaseUnit.h \
     UnitsUtils/Degree.h \
+    Ui/Utils/ChamferUtils.h \
     Ui/Utils/PixelStr.h \
     Ui/Utils/fonttables.h \
     Ui/MagicBox.h \

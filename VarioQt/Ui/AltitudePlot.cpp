@@ -21,6 +21,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QtDebug>
 #include <qmath.h>
 
+#include "Ui/Utils/ChamferUtils.h"
 #include "Ui/Utils/PixelStr.h"
 #include "Avionics/AircraftManager.h"
 
@@ -46,7 +47,13 @@ void AltitudePlot::paintEvent(QPaintEvent *event) {
 
     numElements = mMaxPoints;
 
-    float vRez = ((float)height()/2)/100;
+    const int W = width(), H = height();
+    const QVector<LocalChamfer> lc =
+        ChamferUtils::computeLocalChamfers(pos().x(), pos().y(), W, H);
+    if (!lc.isEmpty())
+        ChamferUtils::applyClipPath(painter, W, H, lc);
+
+    float vRez = ((float)H / 2) / 100;
 
     Height lastElement = trail.last().height;
 
@@ -57,7 +64,7 @@ void AltitudePlot::paintEvent(QPaintEvent *event) {
     painter.setPen(QPen(Qt::black, 2));
 
     for(int i=qMax(trail.count()-numElements,0);i<trail.count();i++) {
-        QPoint graphicPoint(count*width()/numElements,((lastElement.toMeters()-trail.at(i).height.toMeters())*vRez + height()/2));
+        QPoint graphicPoint(count*W/numElements,((lastElement.toMeters()-trail.at(i).height.toMeters())*vRez + H/2));
         count++;
         graphPoints.append(graphicPoint);
     }
@@ -69,15 +76,18 @@ void AltitudePlot::paintEvent(QPaintEvent *event) {
 
     painter.setPen(QPen(Qt::black, 1));
 
+    int botLabelX = lc.isEmpty() ? 2 : qMax(2, ChamferUtils::minLeftX(lc, H - 16, 14, H));
+    int topLabelX = lc.isEmpty() ? 2 : qMax(2, ChamferUtils::minLeftX(lc, 2,      14, H));
+
     if(mUiDescriptor.unit == "ft")
     {
-        PixelStr::drawStr(2, height()-16, QString::number(lastElement.toFeets() - 100,'f',0)+" ft", 14, painter, Qt::AlignLeft);
-        PixelStr::drawStr(2, 2, QString::number(lastElement.toFeets() + 100,'f',0)+" ft", 14, painter, Qt::AlignLeft);
+        PixelStr::drawStr(botLabelX, H - 16, QString::number(lastElement.toFeets() - 100,'f',0)+" ft", 14, painter, Qt::AlignLeft);
+        PixelStr::drawStr(topLabelX, 2,      QString::number(lastElement.toFeets() + 100,'f',0)+" ft", 14, painter, Qt::AlignLeft);
     }
     else
     {
-        PixelStr::drawStr(2, height()-16, QString::number(lastElement.toMeters() - 100,'f',0)+" m", 14, painter, Qt::AlignLeft);
-        PixelStr::drawStr(2, 2, QString::number(lastElement.toMeters() + 100,'f',0)+" m", 14, painter, Qt::AlignLeft);
+        PixelStr::drawStr(botLabelX, H - 16, QString::number(lastElement.toMeters() - 100,'f',0)+" m", 14, painter, Qt::AlignLeft);
+        PixelStr::drawStr(topLabelX, 2,      QString::number(lastElement.toMeters() + 100,'f',0)+" m", 14, painter, Qt::AlignLeft);
     }
 }
 
