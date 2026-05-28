@@ -1,5 +1,7 @@
 #include "mainui.h"
 #include <QApplication>
+#include <QSslSocket>
+#include <QImageReader>
 #include "Application/VarioQSettings.h"
 
 #include "Threads/Fb2SPIThread.h"
@@ -53,6 +55,11 @@ int main(int argc, char *argv[])
 {
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
     MyApp a(argc, argv);
+
+    qDebug() << "SSL supported:" << QSslSocket::supportsSsl();
+    qDebug() << "SSL library:" << QSslSocket::sslLibraryVersionString();
+    qDebug() << "Image formats:" << QImageReader::supportedImageFormats();
+
     ApplicationManager::init();
 
     SoundManager::instance().playFile("bell.wav");
