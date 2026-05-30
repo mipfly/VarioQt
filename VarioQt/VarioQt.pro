@@ -148,6 +148,7 @@ SOURCES += \
     Ui/Boxes/TakeoffDistanceBox.cpp \
     NavigationUtils/Elevation.cpp \
     NavigationUtils/ElevationManager.cpp \
+    NavigationUtils/MbtilesElevation.cpp \
     Ui/Boxes/AglHeightBox.cpp \
     Ui/Boxes/MslHeightBox.cpp \
     Menu/Sound/SoundMenu.cpp \
@@ -399,6 +400,7 @@ HEADERS += \
     Ui/Boxes/TakeoffDistanceBox.h \
     NavigationUtils/Elevation.h \
     NavigationUtils/ElevationManager.h \
+    NavigationUtils/MbtilesElevation.h \
     Ui/Boxes/AglHeightBox.h \
     Ui/Boxes/MslHeightBox.h \
     Menu/Sound/SoundMenu.h \
