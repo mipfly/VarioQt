@@ -15,10 +15,12 @@ AircraftManager::AircraftManager(QObject *parent) : QObject(parent),
 
     VarioQSettings settings;
 
-    Coord c;
-    c.setLat(settings.value("AircraftManager/LastLat",0).toDouble());
-    c.setLon(settings.value("AircraftManager/LastLon",0).toDouble());
-    aircraft.setCoord(c);
+    if (settings.contains("AircraftManager/LastLat") && settings.contains("AircraftManager/LastLon")) {
+        Coord c;
+        c.setLat(settings.value("AircraftManager/LastLat").toDouble());
+        c.setLon(settings.value("AircraftManager/LastLon").toDouble());
+        aircraft.setCoord(c);
+    }
 }
 
 AircraftManager::~AircraftManager()
