@@ -6,6 +6,12 @@
 #include "Maps/MapUtils.h"
 #include "Avionics/AircraftManager.h"
 
+#ifdef __ARMEL__
+static const QString MAP_DIR = QStringLiteral("/mnt/mipfly/maps");
+#else
+static const QString MAP_DIR = QStringLiteral("/media/mipi/16D782E44921F5BE/MapWork/Romania");
+#endif
+
 MapPlot::MapPlot(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiElement(parent)
 {
     mUiElementDescriptor = uiDescriptor;
@@ -43,6 +49,9 @@ void MapPlot::paintEvent(QPaintEvent *event)
 
     QPainter painter(this);
     painter.fillRect(0, 0, width(), height(), Qt::white);
+
+    if (!mapCenter.isValid())
+        return;
 
     //get center tile x/y
     int xTile = MapUtils::long2TileX(mapCenter.getLon().toDouble(),zoomLevel);
@@ -255,57 +264,26 @@ QByteArray MapPlot::getTileData(int x, int y)
 {
     QByteArray data;
 
-    y = flipY(zoomLevel,y);
+    y = flipY(zoomLevel, y);
 
-    qDebug()<<"mapName "<<mapName;
-    QSqlDatabase databaseLoc = QSqlDatabase::database(mapName);
-    QSqlQuery query(mapName,databaseLoc);
-    query.prepare("SELECT tile_data FROM tiles WHERE zoom_level = :zoom AND tile_column = :column AND tile_row = :row");
-    query.bindValue(":zoom", zoomLevel);
-    query.bindValue(":column", x);
-    query.bindValue(":row", y);
+    qDebug() << "getTileData zoom=" << zoomLevel << "x=" << x << "tmsY=" << y;
 
-    qDebug()<<query.lastQuery();
-    qDebug() << "Bound values:" << query.boundValues();
-
-    if (query.exec()) {
-        query.first();
-        if(query.isValid())
-        {
-            data = query.value(0).toByteArray();
-            return data;
-        }
-    }
-
-    //if we are here no data was returned and we have to slect a database to be used
     foreach (QString mapNameToTry, mapNames) {
         QSqlDatabase databaseLoc = QSqlDatabase::database(mapNameToTry);
-        QSqlQuery query(mapNameToTry,databaseLoc);
-
-        if(!databaseLoc.isOpen())
-        {
+        if (!databaseLoc.isOpen())
             continue;
-        }
 
-        query.prepare("SELECT tile_data FROM tiles WHERE zoom_level = :zoom AND tile_column = :column AND tile_row = :row");
+        QSqlQuery query(databaseLoc);
+        query.prepare("SELECT tile_data FROM raster_tiles WHERE zoom_level = :zoom AND tile_column = :column AND tile_row = :row");
         query.bindValue(":zoom", zoomLevel);
         query.bindValue(":column", x);
         query.bindValue(":row", y);
-        qDebug()<<"mapName to try "<<mapNameToTry;
 
-        if (query.exec()) {
-            qDebug()<<"exec complete on "<<mapNameToTry;
-            query.first();
-            if(query.isValid())
-            {
-                data = query.value(0).toByteArray();
-                //save new map name
-                mapName = mapNameToTry;
-                qDebug()<<"mapName "<<mapName;
-                return data;
-            }
+        if (query.exec() && query.first() && query.isValid()) {
+            mapName = mapNameToTry;
+            return query.value(0).toByteArray();
         }
-        qDebug()<<"mapName invalid"<<mapNameToTry;
+        qDebug() << "no tile in" << mapNameToTry;
     }
 
     querySuccesfull = false;
@@ -319,7 +297,7 @@ int MapPlot::flipY(int zoom, int y)
 
 void MapPlot::openDatabase()
 {
-    QDir mapDir("maps");
+    QDir mapDir(MAP_DIR);
     if(mapNameSettings == "AUTO"){
         mapNames.clear();
         mapNames = mapDir.entryList(QStringList() << "*.mbtiles",QDir::Files);
@@ -331,7 +309,7 @@ void MapPlot::openDatabase()
     }
 
     foreach (mapName, mapNames) {
-        QString path = QString("maps/")+mapName;
+        QString path = MAP_DIR + "/" + mapName;
         if(!QFileInfo::exists(path))continue;
         databaseGlobal = QSqlDatabase::addDatabase("QSQLITE", mapName);
         databaseGlobal.setDatabaseName(path);
@@ -341,7 +319,6 @@ void MapPlot::openDatabase()
             qDebug() << "Using map database" << path;
         }
     }
-    mapName = "default";
 }
 
 void MapPlot::setHeading(Angle h)
