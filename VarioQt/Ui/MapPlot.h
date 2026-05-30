@@ -51,7 +51,7 @@ private:
     QImage mBackground;         // widget-sized off-screen composite (terrain + raster)
     int mDitheredXTile = INT_MAX, mDitheredYTile = INT_MAX;
 
-    void buildDithered(int xTile, int yTile);
+    void buildDithered(int xTile, int yTile, int xOffset, int yOffset);
     void drawTile(const QImage &tile, int x, int y);
 
     bool gotFocus    = false;

@@ -105,7 +105,7 @@ void MapPlot::timerEvent(QTimerEvent *event)
 // dithering.  Result stored in mDithered (768×768, Format_RGB32).
 // mDithered pixel (0,0) = top-left of tile (xTile-1, yTile-1).
 // ---------------------------------------------------------------------------
-void MapPlot::buildDithered(int xTile, int yTile)
+void MapPlot::buildDithered(int xTile, int yTile, int xOffset, int yOffset)
 {
     static constexpr int GRID = 3;       // tiles per side
     static constexpr int SZ   = GRID * MbtilesElevation::TILE_PX;  // 768
@@ -141,9 +141,25 @@ void MapPlot::buildDithered(int xTile, int yTile)
         }
     }
 
-    // --- 2. Min/max (NEON on ARM) ---
-    qint16 minE, maxE;
-    findMinMax(elev.constData(), elev.size(), minE, maxE);
+    // --- 2. Min/max over the visible viewport only ---
+    // The visible area in the 768×768 buffer starts at (256 - xOffset, 256 - yOffset).
+    // Using only the visible pixels for normalisation maximises contrast for what
+    // is actually on screen: the highest visible point → darkest black.
+    const int vx0 = qBound(0, 256 - xOffset, SZ);
+    const int vy0 = qBound(0, 256 - yOffset, SZ);
+    const int vx1 = qBound(0, vx0 + width(),  SZ);
+    const int vy1 = qBound(0, vy0 + height(), SZ);
+
+    qint16 minE = 32767, maxE = -32767;
+    for (int py = vy0; py < vy1; py++) {
+        const qint16 *row = elev.constData() + py * SZ;
+        for (int px = vx0; px < vx1; px++) {
+            if (row[px] != MbtilesElevation::NO_DATA) {
+                if (row[px] < minE) minE = row[px];
+                if (row[px] > maxE) maxE = row[px];
+            }
+        }
+    }
 
     const int irange = (maxE > minE) ? int(maxE - minE) : 1;
 
@@ -289,7 +305,7 @@ void MapPlot::paintEvent(QPaintEvent *event)
 
     // Rebuild dithered elevation background when the tile position changes
     if (xTile != mDitheredXTile || yTile != mDitheredYTile)
-        buildDithered(xTile, yTile);
+        buildDithered(xTile, yTile, xOffset, yOffset);
 
     // Reload SQL raster tiles when the tile position changes
     if (xTile != loadedXTile || yTile != loadedYtile || !querySuccesfull) {
