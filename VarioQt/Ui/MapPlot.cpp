@@ -2,6 +2,7 @@
 
 #include <QPainter>
 #include <QDir>
+#include <QElapsedTimer>
 #include <cmath>
 
 #include "Maps/MapUtils.h"
@@ -107,111 +108,121 @@ void MapPlot::timerEvent(QTimerEvent *event)
 // ---------------------------------------------------------------------------
 void MapPlot::buildDithered(int xTile, int yTile, int xOffset, int yOffset)
 {
-    static constexpr int GRID = 3;       // tiles per side
-    static constexpr int SZ   = GRID * MbtilesElevation::TILE_PX;  // 768
+    static constexpr int SZ = 3 * MbtilesElevation::TILE_PX; // 768
 
-    // --- 1. Fill elevation buffer ---
-    QVector<qint16> elev(SZ * SZ, MbtilesElevation::NO_DATA);
+    QElapsedTimer t; t.start();
 
-    for (int dy = -1; dy <= 1; dy++) {
-        for (int dx = -1; dx <= 1; dx++) {
-            int osx, osy, osub;
-            const qint16 *td = mElevation.getElevationData(
-                zoomLevel, xTile + dx, yTile + dy, osx, osy, osub);
-            if (!td) continue;
+    // --- 1. Reload the 768×768 elevation buffer only when the tile grid changes ---
+    if (xTile != mElevXTile || yTile != mElevYTile) {
+        mElevBuf.fill(MbtilesElevation::NO_DATA, SZ * SZ);
 
-            const int scale = MbtilesElevation::TILE_PX / osub; // 1 for z≤11, 2 for z=12
-            const int bx0 = (dx + 1) * MbtilesElevation::TILE_PX;
-            const int by0 = (dy + 1) * MbtilesElevation::TILE_PX;
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                int osx, osy, osub;
+                const qint16 *td = mElevation.getElevationData(
+                    zoomLevel, xTile + dx, yTile + dy, osx, osy, osub);
+                if (!td) continue;
 
-            for (int sy = 0; sy < osub; sy++) {
-                for (int sx = 0; sx < osub; sx++) {
-                    const qint16 v = td[(osy + sy) * MbtilesElevation::TILE_PX + (osx + sx)];
-                    for (int ky = 0; ky < scale; ky++) {
-                        const int by = by0 + sy * scale + ky;
-                        if (by >= SZ) continue;
-                        qint16 *row = elev.data() + by * SZ;
-                        for (int kx = 0; kx < scale; kx++) {
-                            const int bx = bx0 + sx * scale + kx;
-                            if (bx < SZ) row[bx] = v;
+                const int scale = MbtilesElevation::TILE_PX / osub;
+                const int bx0   = (dx + 1) * MbtilesElevation::TILE_PX;
+                const int by0   = (dy + 1) * MbtilesElevation::TILE_PX;
+
+                for (int sy = 0; sy < osub; sy++) {
+                    for (int sx = 0; sx < osub; sx++) {
+                        const qint16 v = td[(osy + sy) * MbtilesElevation::TILE_PX + (osx + sx)];
+                        for (int ky = 0; ky < scale; ky++) {
+                            const int by = by0 + sy * scale + ky;
+                            if (by >= SZ) continue;
+                            qint16 *row = mElevBuf.data() + by * SZ;
+                            for (int kx = 0; kx < scale; kx++) {
+                                const int bx = bx0 + sx * scale + kx;
+                                if (bx < SZ) row[bx] = v;
+                            }
                         }
                     }
                 }
             }
         }
+        mElevXTile = xTile;
+        mElevYTile = yTile;
+        qDebug() << "  elev load:" << t.elapsed() << "ms"; t.restart();
     }
 
-    // --- 2. Min/max over the visible viewport only ---
-    // The visible area in the 768×768 buffer starts at (256 - xOffset, 256 - yOffset).
-    // Using only the visible pixels for normalisation maximises contrast for what
-    // is actually on screen: the highest visible point → darkest black.
-    const int vx0 = qBound(0, 256 - xOffset, SZ);
-    const int vy0 = qBound(0, 256 - yOffset, SZ);
-    const int vx1 = qBound(0, vx0 + width(),  SZ);
-    const int vy1 = qBound(0, vy0 + height(), SZ);
+    // Viewport top-left in the 768×768 buffer:
+    // tile dx=0 column 0 sits at mElevBuf column 256; at widget pixel xOffset.
+    // Padded viewport starts DITHER_PAD pixels before the widget origin.
+    const int BW  = width()  + 2 * DITHER_PAD;
+    const int BH  = height() + 2 * DITHER_PAD;
+    const int gx0 = 256 - xOffset - DITHER_PAD;
+    const int gy0 = 256 - yOffset - DITHER_PAD;
 
+    // --- 2. Min/max over padded viewport region of the cached buffer ---
     qint16 minE = 32767, maxE = -32767;
-    for (int py = vy0; py < vy1; py++) {
-        const qint16 *row = elev.constData() + py * SZ;
-        for (int px = vx0; px < vx1; px++) {
-            if (row[px] != MbtilesElevation::NO_DATA) {
-                if (row[px] < minE) minE = row[px];
-                if (row[px] > maxE) maxE = row[px];
+    for (int by = 0; by < BH; by++) {
+        const int gy = gy0 + by;
+        if (gy < 0 || gy >= SZ) continue;
+        const qint16 *row = mElevBuf.constData() + gy * SZ;
+        for (int bx = 0; bx < BW; bx++) {
+            const int gx = gx0 + bx;
+            if (gx < 0 || gx >= SZ) continue;
+            const qint16 v = row[gx];
+            if (v != MbtilesElevation::NO_DATA) {
+                if (v < minE) minE = v;
+                if (v > maxE) maxE = v;
             }
         }
     }
+    qDebug() << "  minmax:" << t.elapsed() << "ms  range" << minE << "-" << maxE; t.restart();
 
-    const int irange = (maxE > minE) ? int(maxE - minE) : 1;
+    // --- 3. Normalise into float dithering buffer, reading from cached elevation ---
+    const float invRange = 255.0f / float(maxE > minE ? maxE - minE : 1);
+    const float minEf    = float(minE);
 
-    // --- 3. Normalise using integer arithmetic (uint8 range), inverted so
-    //        higher elevation → smaller value → more black dots (darker).
-    //        Then widen to float for the error-diffusion accumulator. ---
-    QVector<float> fbuf(SZ * SZ);
-    for (int i = 0; i < SZ * SZ; i++) {
-        if (elev[i] == MbtilesElevation::NO_DATA) {
-            fbuf[i] = 255.0f;   // no data → white (no dots)
-        } else {
-            const int v = 255 - 255 * int(elev[i] - minE) / irange;
-            fbuf[i] = float(qBound(0, v, 255));
+    QVector<float> fbuf(BW * BH);
+    for (int by = 0; by < BH; by++) {
+        const int gy = gy0 + by;
+        for (int bx = 0; bx < BW; bx++) {
+            const int gx = gx0 + bx;
+            qint16 ev = MbtilesElevation::NO_DATA;
+            if (gx >= 0 && gx < SZ && gy >= 0 && gy < SZ)
+                ev = mElevBuf[gy * SZ + gx];
+            fbuf[by * BW + bx] = (ev == MbtilesElevation::NO_DATA)
+                                  ? 255.0f
+                                  : qBound(0.0f, 255.0f - (float(ev) - minEf) * invRange, 255.0f);
         }
     }
+    qDebug() << "  normalise:" << t.elapsed() << "ms"; t.restart();
 
-    // --- 4. Sierra-3 error diffusion ---
-    // Kernel (÷32):   . . X 5 3
-    //             2 4 5 4 2
-    //               2 3 2
-    mDithered = QImage(SZ, SZ, QImage::Format_RGB32);
+    // --- 4. Floyd-Steinberg dithering ---
+    mDithered = QImage(BW, BH, QImage::Format_RGB32);
 
-    for (int py = 0; py < SZ; py++) {
-        QRgb *dstRow = reinterpret_cast<QRgb *>(mDithered.scanLine(py));
-        for (int px = 0; px < SZ; px++) {
-            const float v  = qBound(0.0f, fbuf[py * SZ + px], 255.0f);
-            const bool white = v >= 128.0f;
-            dstRow[px] = white ? 0xFFFFFFFF : 0xFF000000;
+    for (int py = 0; py < BH; py++) {
+        QRgb  *dstRow = reinterpret_cast<QRgb *>(mDithered.scanLine(py));
+        float *cur    = fbuf.data() + py * BW;
+        float *nxt    = (py + 1 < BH) ? cur + BW : nullptr;
+
+        for (int px = 0; px < BW; px++) {
+            const float v     = qBound(0.0f, cur[px], 255.0f);
+            const bool  white = v >= 128.0f;
+            dstRow[px]        = white ? 0xFFFFFFFF : 0xFF000000;
 
             const float err = v - (white ? 255.0f : 0.0f);
             if (err == 0.0f) continue;
 
-#define SPR(ex, ey, w) \
-    if ((unsigned)(ex) < (unsigned)SZ && (unsigned)(ey) < (unsigned)SZ) \
-        fbuf[(ey)*SZ+(ex)] += err * (w) / 32.0f;
-
-            SPR(px+1, py,   5.0f)
-            SPR(px+2, py,   3.0f)
-            SPR(px-2, py+1, 2.0f)
-            SPR(px-1, py+1, 4.0f)
-            SPR(px+0, py+1, 5.0f)
-            SPR(px+1, py+1, 4.0f)
-            SPR(px+2, py+1, 2.0f)
-            SPR(px-1, py+2, 2.0f)
-            SPR(px+0, py+2, 3.0f)
-            SPR(px+1, py+2, 2.0f)
-#undef SPR
+            if (px + 1 < BW)         cur[px + 1] += err * (7.0f / 16.0f);
+            if (nxt) {
+                if (px > 0)          nxt[px - 1] += err * (3.0f / 16.0f);
+                                     nxt[px    ] += err * (5.0f / 16.0f);
+                if (px + 1 < BW)     nxt[px + 1] += err * (1.0f / 16.0f);
+            }
         }
     }
+    qDebug() << "  dither:" << t.elapsed() << "ms";
 
-    mDitheredXTile = xTile;
-    mDitheredYTile = yTile;
+    mDitheredXTile   = xTile;
+    mDitheredYTile   = yTile;
+    mDitheredXOffset = xOffset;
+    mDitheredYOffset = yOffset;
 }
 
 // ---------------------------------------------------------------------------
@@ -303,9 +314,19 @@ void MapPlot::paintEvent(QPaintEvent *event)
     const int xOffset    = width()  / 2 - xTilePixel;
     const int yOffset    = height() / 2 - yTilePixel;
 
-    // Rebuild dithered elevation background when the tile position changes
-    if (xTile != mDitheredXTile || yTile != mDitheredYTile)
+    QElapsedTimer t;
+    t.start();
+
+    // Rebuild when tile changes OR when scroll has consumed the padding border.
+    // mDithered was built for (mDitheredXOffset, mDitheredYOffset); the 30-px
+    // border is exhausted once the aircraft has moved ≥ DITHER_PAD pixels.
+    const int dxOff = xOffset - mDitheredXOffset;
+    const int dyOff = yOffset - mDitheredYOffset;
+    if (xTile != mDitheredXTile || yTile != mDitheredYTile
+        || qAbs(dxOff) >= DITHER_PAD || qAbs(dyOff) >= DITHER_PAD) {
         buildDithered(xTile, yTile, xOffset, yOffset);
+        qDebug() << "buildDithered:" << t.elapsed() << "ms"; t.restart();
+    }
 
     // Reload SQL raster tiles when the tile position changes
     if (xTile != loadedXTile || yTile != loadedYtile || !querySuccesfull) {
@@ -322,19 +343,25 @@ void MapPlot::paintEvent(QPaintEvent *event)
 
         loadedXTile = xTile;
         loadedYtile = yTile;
+        qDebug() << "load 9 raster tiles:" << t.elapsed() << "ms"; t.restart();
     }
 
     // --- Build off-screen composite, then blit once ---
 
-    // 1. Start with the dithered terrain cropped to the widget viewport.
-    //    mDithered pixel 256 = tile dx=0 left edge = widget pixel xOffset
-    //    → widget pixel 0 lives at mDithered column (256 - xOffset).
+    // 1. Crop mDithered to the current widget viewport.
+    //    mDithered was built centred on (mDitheredXOffset, mDitheredYOffset);
+    //    its pixel (DITHER_PAD, DITHER_PAD) was widget pixel (0,0) at build time.
+    //    If the view has scrolled (sdx, sdy) pixels since the build, the new
+    //    widget origin is at mDithered pixel (DITHER_PAD + sdx, DITHER_PAD + sdy).
     {
-        const int cropX = qBound(0, 256 - xOffset, mDithered.width()  - width());
-        const int cropY = qBound(0, 256 - yOffset, mDithered.height() - height());
+        const int sdx   = xOffset - mDitheredXOffset;
+        const int sdy   = yOffset - mDitheredYOffset;
+        const int cropX = qBound(0, DITHER_PAD + sdx, mDithered.width()  - width());
+        const int cropY = qBound(0, DITHER_PAD + sdy, mDithered.height() - height());
         mBackground = mDithered.copy(cropX, cropY, width(), height())
                                .convertToFormat(QImage::Format_RGB32);
     }
+    qDebug() << "crop+convert:" << t.elapsed() << "ms"; t.restart();
 
     // 2. Composite each raster tile into mBackground via direct pixel writes.
     drawTile(tile1, xOffset - 256, yOffset - 256);
@@ -346,9 +373,11 @@ void MapPlot::paintEvent(QPaintEvent *event)
     drawTile(tile7, xOffset - 256, yOffset + 256);
     drawTile(tile8, xOffset,       yOffset + 256);
     drawTile(tile9, xOffset + 256, yOffset + 256);
+    qDebug() << "drawTile x9:" << t.elapsed() << "ms"; t.restart();
 
     // 3. Single GPU blit to the widget.
     painter.drawImage(0, 0, mBackground);
+    qDebug() << "blit:" << t.elapsed() << "ms";
 
     // Aircraft position arrow
     QPainter p2(this);
