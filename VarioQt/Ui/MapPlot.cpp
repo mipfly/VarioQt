@@ -191,7 +191,9 @@ void MapPlot::buildDithered(int xTile, int yTile, int xOffset, int yOffset)
             if (gx < 0 || gx >= SZ)
                 continue;
             const qint16 v = row[gx];
-            if (v != MbtilesElevation::NO_DATA)
+            // Skip NO_DATA and sea/ocean pixels (Mapbox encodes open water as
+            // rgb(0,0,0) with alpha=255, decoding to exactly -10000 m).
+            if (v != MbtilesElevation::NO_DATA && v > 0)
             {
                 if (v < minE)
                     minE = v;
@@ -217,8 +219,8 @@ void MapPlot::buildDithered(int xTile, int yTile, int xOffset, int yOffset)
             qint16 ev = MbtilesElevation::NO_DATA;
             if (gx >= 0 && gx < SZ && gy >= 0 && gy < SZ)
                 ev = mElevBuf[gy * SZ + gx];
-            fbuf[by * BW + bx] = (ev == MbtilesElevation::NO_DATA)
-                                     ? 255.0f
+            fbuf[by * BW + bx] = (ev == MbtilesElevation::NO_DATA || ev <= 0)
+                                     ? 255.0f   // no data or sea/ocean → white (no dots)
                                      : qBound(0.0f, 255.0f - (float(ev) - minEf) * invRange, 255.0f);
         }
     }
