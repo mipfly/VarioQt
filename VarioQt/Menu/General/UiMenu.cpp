@@ -1,7 +1,6 @@
 #include "UiMenu.h"
 #include "Ui/DynamicUi.h"
 #include "Ui/Warning.h"
-#include "Application/ApplicationManager.h"
 
 UiMenu::UiMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent),
     mUiFileList("ui/")
@@ -22,16 +21,15 @@ UiMenu::UiMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(paren
 int UiMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return mUiFileNames.count()+3;
+    return mUiFileNames.count()+2;
 }
 
 const QString UiMenu::captionForIndex(int index) const
 {
     if(index==GetItem)return QString(tr("Get UI"));
-    if(index==Rotate)return QString(tr("Rotate UI"));
-    if(index-2 < mUiFileNames.count())
+    if(index-1 < mUiFileNames.count())
     {
-        QString str = mUiFileNames[index-2];
+        QString str = mUiFileNames[index-1];
         DynamicUi du(nullptr);
         if(str+".xml" == du.uiFile())
         {
@@ -95,7 +93,7 @@ void UiMenu::updateTimerEvent()
 
 MenuListModel::MenuType UiMenu::typeForIndex(int index) const
 {
-    if (index == mUiFileNames.count()+2) {
+    if (index == mUiFileNames.count()+1) {
         return Back;
     }
     return Choice;
@@ -109,20 +107,16 @@ void UiMenu::before(MenuDialog &menuDialog)
 void UiMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
     Q_UNUSED ( menuDialog )
-    if(index == Rotate)
-    {
-        ApplicationManager::instance().setLandscapeMode(!ApplicationManager::instance().landscapeMode());
-    }
-    else if(index == GetItem)
+    if(index == GetItem)
     {
         mMenuAction = MenuSelectActionGet;
         mUpdater.checkConnection();
         qDebug()<<"Check internet connection...";
         Warning::showWarning(tr("INFO"),tr("Check Conn"));
     }
-    else if(index - 2 < mUiFileNames.count())
+    else if(index - 1 < mUiFileNames.count())
     {
-        QString str = mUiFileNames[index - 2];
+        QString str = mUiFileNames[index - 1];
         DynamicUi(nullptr).setUiFile(str+".xml");
         Warning::showWarning(tr("INFO"),tr("Config saved"), 1);
     }

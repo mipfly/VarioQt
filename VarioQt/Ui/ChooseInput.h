@@ -20,6 +20,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define CHOOSEINPUT_H
 
 #include <QDialog>
+#include <QWidget>
 
 namespace Ui {
 class ChooseInput;
@@ -43,6 +44,11 @@ public:
 
 private:
     Ui::ChooseInput *ui;
+
+    // Two independent opaque windows — info display and choice buttons.
+    // ChooseInput itself is the hidden event-loop controller.
+    QWidget *mInfoPanel    = nullptr;
+    QWidget *mChoicesPanel = nullptr;
 
     void showEvent(QShowEvent *e) Q_DECL_OVERRIDE;
     void hideEvent(QHideEvent *e) Q_DECL_OVERRIDE;

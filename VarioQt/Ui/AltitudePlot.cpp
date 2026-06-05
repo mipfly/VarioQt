@@ -23,6 +23,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "Ui/Utils/ChamferUtils.h"
 #include "Ui/Utils/PixelStr.h"
+#include "Application/ApplicationManager.h"
 #include "Avionics/AircraftManager.h"
 
 AltitudePlot::AltitudePlot(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiElement(parent)
@@ -49,7 +50,8 @@ void AltitudePlot::paintEvent(QPaintEvent *event) {
 
     const int W = width(), H = height();
     const QVector<LocalChamfer> lc =
-        ChamferUtils::computeLocalChamfers(pos().x(), pos().y(), W, H);
+        ChamferUtils::computeLocalChamfers(pos().x(), pos().y(), W, H,
+                                           ApplicationManager::instance().landscapeMode());
     if (!lc.isEmpty())
         ChamferUtils::applyClipPath(painter, W, H, lc);
 

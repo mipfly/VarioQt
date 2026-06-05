@@ -21,6 +21,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "Hardware/HardwareManager.h"
 #include "Application/ApplicationManager.h"
+#include "GlobalDefines.h"
 
 ChooseInput::ChooseInput(QWidget *parent) :
     QDialog(parent),
@@ -28,13 +29,28 @@ ChooseInput::ChooseInput(QWidget *parent) :
 {
     ui->setupUi(this);
 
-    connect(&HardwareManager::instance(),&HardwareManager::gpioPressed,this,&ChooseInput::gpioPressed);
-    connect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&ChooseInput::gpioLongPressed);
+    // ChooseInput itself is the invisible event-loop controller.
+    setWindowFlags(Qt::FramelessWindowHint | Qt::Dialog);
+    resize(1, 1);
+
+    // --- Info panel: shows the caption + value message ---
+    mInfoPanel = new QWidget(nullptr, Qt::FramelessWindowHint);
+    mInfoPanel->setStyleSheet("background-color:white; border:1px solid black;");
+
+    ui->valueBox->setParent(mInfoPanel);
+    ui->valueBox->setStyleSheet("background-color:white;");
+    ui->valueBox->setValueAlign(Qt::AlignCenter);
+
+    // --- Choices panel: shows the three choice buttons ---
+    mChoicesPanel = new QWidget(nullptr, Qt::FramelessWindowHint);
+
+    ui->msg1->setParent(mChoicesPanel);
+    ui->msg2->setParent(mChoicesPanel);
+    ui->msg3->setParent(mChoicesPanel);
 
     ui->msg1->setAlignment(Qt::AlignHCenter);
     ui->msg2->setAlignment(Qt::AlignHCenter);
     ui->msg3->setAlignment(Qt::AlignHCenter);
-    ui->valueBox->setValueAlign(Qt::AlignCenter);
 
     ui->msg1->setSize(14);
     ui->msg2->setSize(14);
@@ -48,13 +64,18 @@ ChooseInput::ChooseInput(QWidget *parent) :
     ui->msg2->setStyleSheet("background-color:white;");
     ui->msg3->setStyleSheet("background-color:white;");
 
-    ui->valueBox->setStyleSheet("background-color:white;");
+    connect(&HardwareManager::instance(), &HardwareManager::gpioPressed,
+            this, &ChooseInput::gpioPressed);
+    connect(&HardwareManager::instance(), &HardwareManager::gpioLongPressed,
+            this, &ChooseInput::gpioLongPressed);
 }
 
 ChooseInput::~ChooseInput()
 {
-    if(isVisible())hide();
-    delete ui;
+    if(isVisible()) hide();
+    delete mInfoPanel;     // also deletes valueBox (Qt parent-child ownership)
+    delete mChoicesPanel;  // also deletes msg1/2/3
+    delete ui;             // frees the Ui struct only; no widget pointers deleted
 }
 
 void ChooseInput::setValue(QString value)
@@ -70,70 +91,106 @@ void ChooseInput::setCaption(QString caption)
 void ChooseInput::setChouse1(QString value)
 {
     ui->msg1->setValue(value);
-    if(value != "")ui->msg1->setAllBorders();
-    else ui->msg1->setNoBorder();
+    if(value != "") ui->msg1->setAllBorders();
+    else            ui->msg1->setNoBorder();
 }
 
 void ChooseInput::setChouse2(QString value)
 {
     ui->msg2->setValue(value);
-    if(value != "")ui->msg2->setAllBorders();
-    else ui->msg2->setNoBorder();
+    if(value != "") ui->msg2->setAllBorders();
+    else            ui->msg2->setNoBorder();
 }
 
 void ChooseInput::setChouse3(QString value)
 {
     ui->msg3->setValue(value);
-    if(value != "")ui->msg3->setAllBorders();
-    else ui->msg3->setNoBorder();
+    if(value != "") ui->msg3->setAllBorders();
+    else            ui->msg3->setNoBorder();
 }
 
 void ChooseInput::showEvent(QShowEvent *e)
 {
+    // Keep the controller dialog off-screen — only the two panels are visible.
+    move(-10, -10);
+
     if(ApplicationManager::instance().landscapeMode())
     {
-        resize(300,90);
-        move(320/2 - width()/2,240/2 - height()/2);
+        // Landscape (LCD_HEIGHT × LCD_WIDTH = 400×300).
+        // Info panel: left-centre of the screen.
+        // Choices: right edge, covering only the 3 choice-button rows (y=75..300).
+        const int rowH = LCD_WIDTH / 4;             // 75 px per button slot
+        const int btnW = 80;
 
-        /*
-        this->ui->msg3->move(220,20 - 10);
-        this->ui->msg2->move(220,120 -14 - 10);
-        this->ui->msg1->move(220,220 - 20 - 14 -10);
-        this->ui->valueBox->move(0,80);
-        */
-        this->ui->msg3->move(220,0);
-        this->ui->msg2->move(220,30);
-        this->ui->msg1->move(220,60);
-        this->ui->valueBox->move(5,5);
+        const int infW = 200, infH = 50;
+        mInfoPanel->resize(infW + 2, infH + 2);     // +2 for 1 px border each side
+        mInfoPanel->move(10, (LCD_WIDTH - infH) / 2);
+        ui->valueBox->resize(infW, infH);
+        ui->valueBox->move(1, 1);
 
-        this->ui->msg3->resize(ui->msg2->width(),ui->msg2->height());
+        mChoicesPanel->resize(btnW, rowH * 3);      // 240 px tall
+        mChoicesPanel->move(LCD_HEIGHT - btnW, rowH);  // flush right, starts at button 3
+        ui->msg3->resize(btnW, rowH);
+        ui->msg2->resize(btnW, rowH);
+        ui->msg1->resize(btnW, rowH);
+        ui->msg3->move(0, rowH * 0);                // screen y = 75  → button 3
+        ui->msg2->move(0, rowH * 1);                // screen y = 150 → button 2
+        ui->msg1->move(0, rowH * 2);                // screen y = 225 → button 1
     }
     else
     {
-        move(240/2 - width()/2,320/2 - height()/2);
+        // Portrait (LCD_WIDTH × LCD_HEIGHT = 300×400).
+        // Info panel: left-aligned, vertically centred.
+        // Choices: compact horizontal strip just below the info panel.
+        const int infW    = LCD_WIDTH * 3 / 4;      // 225 px
+        const int infH    = 50;
+        const int choiceH = 30;
+        const int gap     = 4;
+        const int totalH  = infH + gap + choiceH;
+        const int topY    = (LCD_HEIGHT - totalH) / 2;
+
+        mInfoPanel->resize(infW + 2, infH + 2);
+        mInfoPanel->move(0, topY);
+        ui->valueBox->resize(infW, infH);
+        ui->valueBox->move(1, 1);
+
+        const int choiceW = infW / 3;               // 75 px each
+        mChoicesPanel->resize(infW, choiceH);
+        mChoicesPanel->move(0, topY + infH + 2 + gap);
+        ui->msg1->resize(choiceW, choiceH);
+        ui->msg2->resize(choiceW, choiceH);
+        ui->msg3->resize(choiceW, choiceH);
+        ui->msg1->move(0,             0);
+        ui->msg2->move(choiceW,       0);
+        ui->msg3->move(choiceW * 2,   0);
     }
+
+    mInfoPanel->show();
+    mChoicesPanel->show();
+
     QWidget::showEvent(e);
     ApplicationManager::instance().pushNewWidget(this);
 }
 
 void ChooseInput::hideEvent(QHideEvent *e)
 {
+    mInfoPanel->hide();
+    mChoicesPanel->hide();
     QWidget::hideEvent(e);
     ApplicationManager::instance().deleteWidget(this);
 }
 
 void ChooseInput::gpioPressed(int btn)
 {
-    if(btn == 1 && ui->msg1->getValue()!="")_choice = 1;
-    if(btn == 2 && ui->msg2->getValue()!="")_choice = 2;
-
-    if(btn == 3 && ui->msg3->getValue()!="")_choice = 3;
-    if(_choice!=-1) close();
+    if(btn == 1 && ui->msg1->getValue() != "") _choice = 1;
+    if(btn == 2 && ui->msg2->getValue() != "") _choice = 2;
+    if(btn == 3 && ui->msg3->getValue() != "") _choice = 3;
+    if(_choice != -1) close();
 }
 
 void ChooseInput::gpioLongPressed(int btn)
 {
-    if(btn == 1 || btn == 2 || btn ==3)
+    if(btn == 1 || btn == 2 || btn == 3)
     {
         _choice = -1;
         close();
