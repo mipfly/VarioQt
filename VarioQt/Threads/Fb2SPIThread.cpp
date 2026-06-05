@@ -31,6 +31,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <sys/mman.h>
+#include <pthread.h>
+#include <sched.h>
 
 #ifdef __ARMEL__
 #include <gpiod.h>
@@ -95,10 +97,10 @@ Fb2SPIThread::Fb2SPIThread()
     gpio_chip = nullptr;
     line_dc = nullptr;
     line_rst = nullptr;
+    line_te = nullptr;
+    line_te_poll = nullptr;
 
-    // Allocate shadow buffer for framebuffer snapshot
-    shadow_buffer = new uint8_t[FB_WIDTH * FB_HEIGHT * 4];
-    memset(shadow_buffer, 0xFF, FB_WIDTH * FB_HEIGHT * 4);
+    shadow_buffer = nullptr;  // allocated in run() once stride is known
 
     // Open SPI device
     fd = open("/dev/spidev0.0", O_RDWR);
@@ -188,20 +190,54 @@ void Fb2SPIThread::initGpio()
         return;
     }
 
-    // Request lines as outputs
+    // Request DC and RST as outputs
     if (gpiod_line_request_output(line_dc, "fb2spi_dc", 0) < 0 ||
         gpiod_line_request_output(line_rst, "fb2spi_rst", 1) < 0) {
         qWarning() << "Failed to request GPIO lines as outputs";
         return;
     }
 
-    qDebug() << "GPIO initialized: DC=PE0 (GPIO" << PIN_DC << "), RST=PE4 (GPIO" << PIN_RST << ")";
+    // Request TE (PE5) for frame sync.
+    // First try edge-event mode (zero CPU, needs GPIO interrupt support).
+    // Fall back to plain-input polling if that fails (some SoC/pinmux configs
+    // don't expose PE5 as an interrupt-capable line).
+    struct gpiod_line *te_line = gpiod_chip_get_line(gpio_chip, PIN_TE);
+    if (!te_line) {
+        qWarning() << "TE init: gpiod_chip_get_line(PIN_TE=" << PIN_TE << ") returned null"
+                   << "- check that PE5 is not locked to another function in the device tree";
+    } else {
+        if (gpiod_line_request_rising_edge_events(te_line, "fb2spi_te") == 0) {
+            line_te = te_line;
+            qDebug() << "TE: edge-event mode on PE5 (GPIO" << PIN_TE << ")";
+        } else {
+            qWarning() << "TE: edge-event request failed (errno" << errno << strerror(errno)
+                       << ") - trying polling fallback";
+            // Release and re-acquire as a plain input for polling
+            te_line = gpiod_chip_get_line(gpio_chip, PIN_TE);
+            if (te_line && gpiod_line_request_input(te_line, "fb2spi_te_poll") == 0) {
+                line_te_poll = te_line;
+                qDebug() << "TE: polling fallback active on PE5 (GPIO" << PIN_TE << ")";
+            } else {
+                qWarning() << "TE: polling fallback also failed - no frame sync available";
+            }
+        }
+    }
+
+    qDebug() << "GPIO initialized: DC=PE0 (GPIO" << PIN_DC << "), RST=PE4 (GPIO" << PIN_RST << "), TE=PE5 (GPIO" << PIN_TE << ")";
 #endif
 }
 
 void Fb2SPIThread::deinitGpio()
 {
 #ifdef __ARMEL__
+    if (line_te) {
+        gpiod_line_release(line_te);
+        line_te = nullptr;
+    }
+    if (line_te_poll) {
+        gpiod_line_release(line_te_poll);
+        line_te_poll = nullptr;
+    }
     if (line_dc) {
         gpiod_line_release(line_dc);
         line_dc = nullptr;
@@ -465,134 +501,138 @@ void Fb2SPIThread::computeLuTable(uint8_t *vmem16, bool rotate)
     qDebug() << "Lookup table computed:" << luTablePos << "entries, landscape=" << rotate;
 }
 
-void Fb2SPIThread::st7306_flush()
+bool Fb2SPIThread::waitForTE()
 {
-    // Start timing
-    auto start_time = std::chrono::high_resolution_clock::now();
+#ifdef __ARMEL__
+    // ── Mode 1: kernel edge events (zero CPU) ────────────────────────────────
+    if (line_te) {
+        struct gpiod_line_event event;
+        struct timespec zero = {0, 0};
+        int stale = 0;
+        while (gpiod_line_event_wait(line_te, &zero) == 1) {
+            gpiod_line_event_read(line_te, &event);
+            stale++;
+        }
+        if (stale > 0)
+            qDebug() << "waitForTE: drained" << stale << "stale events";
 
+        struct timespec timeout = {0, 200000000};
+        if (gpiod_line_event_wait(line_te, &timeout) == 1) {
+            gpiod_line_event_read(line_te, &event);
+            return true;
+        }
+        qWarning() << "waitForTE: 200 ms timeout — TE signal not seen";
+        return false;
+    }
+
+    // ── Mode 2: polling fallback (1 ms granularity) ──────────────────────────
+    if (line_te_poll) {
+        // Wait up to 200 ms for a low→high transition
+        const int timeout_ms = 200;
+        int elapsed = 0;
+
+        // Skip any existing high level (wait for it to go low first)
+        while (gpiod_line_get_value(line_te_poll) == 1 && elapsed < timeout_ms) {
+            struct timespec s = {0, 1000000};
+            nanosleep(&s, nullptr);
+            elapsed++;
+        }
+        // Now wait for the rising edge
+        while (gpiod_line_get_value(line_te_poll) == 0 && elapsed < timeout_ms) {
+            struct timespec s = {0, 1000000};
+            nanosleep(&s, nullptr);
+            elapsed++;
+        }
+        if (elapsed < timeout_ms)
+            return true;
+
+        qWarning() << "waitForTE (poll): 200 ms timeout — TE signal not seen";
+        return false;
+    }
+#endif
+    // ── No TE available ───────────────────────────────────────────────────────
+    return false;
+}
+
+void Fb2SPIThread::buildFrameBuffer()
+{
+    const int BLOCK_W = 12;
+    int buf_idx = 0;
+
+    luptr = luTable;
+
+    for (int y = 0; y < DISPLAY_HEIGHT; y += 2) {
+        for (int x = 0; x < DISPLAY_WIDTH; x += BLOCK_W) {
+            uint32_t word24 = 0;
+
+            for (int i = 0; i < BLOCK_W; ++i) {
+                // P1: row y, col x+i
+                bool pixel1_on = false;
+                if ((x + i) < DISPLAY_WIDTH) {
+                    pixel_t pixel = *((pixel_t*)((uintptr_t)*luptr + mShadowOffset));
+                    pixel1_on = !((pixel & 0xFF) >= 0x80 && (pixel & 0xFF00) >= 0x8000 && (pixel & 0xFF0000) >= 0x800000);
+                    if (mDarkTheme) pixel1_on = !pixel1_on;
+                }
+                luptr++;
+
+                // P2: row y+1, col x+i
+                bool pixel2_on = false;
+                if ((x + i) < DISPLAY_WIDTH && (y + 1) < DISPLAY_HEIGHT) {
+                    pixel_t pixel = *((pixel_t*)((uintptr_t)*luptr + mShadowOffset));
+                    pixel2_on = !((pixel & 0xFF) >= 0x80 && (pixel & 0xFF00) >= 0x8000 && (pixel & 0xFF0000) >= 0x800000);
+                    if (mDarkTheme) pixel2_on = !pixel2_on;
+                }
+                luptr++;
+
+                // Bit layout: P1[11] P2[11] P1[10] P2[10] ... P1[0] P2[0]
+                if (pixel1_on) word24 |= (1u << (23 - (2 * i + 1)));
+                if (pixel2_on) word24 |= (1u << (23 - 2 * i));
+            }
+
+            mFrameBuffer[buf_idx++] = (word24 >> 16) & 0xFF;
+            mFrameBuffer[buf_idx++] = (word24 >> 8)  & 0xFF;
+            mFrameBuffer[buf_idx++] =  word24        & 0xFF;
+        }
+    }
+}
+
+void Fb2SPIThread::sendFrameToLcd()
+{
     const uint8_t X_MEM_WIDTH = 25;
     const uint8_t X_MEM_Start = 18;
     const uint8_t Y_MEM_WIDTH = 200;
     const uint8_t Y_MEM_Start = 0;
 
-    // Set column address
     const uint8_t caset_data[] = {X_MEM_Start, (uint8_t)(X_MEM_Start + X_MEM_WIDTH - 1)};
     st7306_write_cmd_with_data(ST7306_CASET, caset_data, 2);
 
-    // Set row address
     const uint8_t raset_data[] = {Y_MEM_Start, (uint8_t)(Y_MEM_Start + Y_MEM_WIDTH - 1)};
     st7306_write_cmd_with_data(ST7306_RASET, raset_data, 2);
 
-    // Start RAM write
     st7306_write_cmd(ST7306_RAMWR);
-
-    // Constants
-    const int BLOCK_W = 12;
-    const int chunk_size = 3750;
-    const int row_pairs_per_chunk = 50;
-
-    // Static buffer to avoid repeated allocations
-    static uint8_t frame_buffer[chunk_size];
-
-    // Reset lookup table pointer
-    luptr = luTable;
 
     setGpio(PIN_DC, 1);
 
-    // Split into 4 transactions
-    for (int chunk = 0; chunk < 4; chunk++) {
-        int buffer_idx = 0;
-        int start_y = chunk * row_pairs_per_chunk * 2;
-        int end_y = start_y + (row_pairs_per_chunk * 2);
-
-        // Fill buffer for this chunk
-        for (int y = start_y; y < end_y; y += 2) {
-            for (int x = 0; x < DISPLAY_WIDTH; x += BLOCK_W) {
-                uint32_t word24 = 0;
-
-                // Interleave pixels from two rows (12 pixels per block)
-                for (int i = 0; i < BLOCK_W; ++i) {
-                    // P1: row y, col x+i
-                    bool pixel1_on = false;
-                    if ((x + i) < DISPLAY_WIDTH && y < DISPLAY_HEIGHT) {
-                        pixel_t pixel = *((pixel_t*) *luptr);
-
-                        bool match;
-                        if (mDarkTheme) {
-                            // Dark theme: bright pixels = black on display (inverted)
-                            if((pixel & 0xFF) >= 0x80 && (pixel & 0xFF00) >= 0x8000 && (pixel & 0xFF0000) >= 0x800000) {
-                                match = false;
-                            } else {
-                                match = true;
-                            }
-                        } else {
-                            // Light theme: dark pixels = black on display
-                            if((pixel & 0xFF) >= 0x80 && (pixel & 0xFF00) >= 0x8000 && (pixel & 0xFF0000) >= 0x800000) {
-                                match = false;
-                            } else {
-                                match = true;
-                            }
-                        }
-
-                        pixel1_on = match;
-                    }
-                    luptr++;
-
-                    // P2: row y+1, col x+i
-                    bool pixel2_on = false;
-                    if ((x + i) < DISPLAY_WIDTH && (y + 1) < DISPLAY_HEIGHT) {
-                        pixel_t pixel = *((pixel_t*) *luptr);
-
-                        bool match;
-                        if (mDarkTheme) {
-                            // Dark theme: bright pixels = black on display (inverted)
-                            if((pixel & 0xFF) >= 0x80 && (pixel & 0xFF00) >= 0x8000 && (pixel & 0xFF0000) >= 0x800000) {
-                                match = false;
-                            } else {
-                                match = true;
-                            }
-                        } else {
-                            // Light theme: dark pixels = black on display
-                            if((pixel & 0xFF) >= 0x80 && (pixel & 0xFF00) >= 0x8000 && (pixel & 0xFF0000) >= 0x800000) {
-                                match = false;
-                            } else {
-                                match = true;
-                            }
-                        }
-
-                        pixel2_on = match;
-                    }
-                    luptr++;
-
-                    // Pack into 24-bit word (ST7306 format)
-                    // Bit layout: P1[11] P2[11] P1[10] P2[10] ... P1[0] P2[0]
-                    if (pixel1_on) {
-                        word24 |= (1u << (23 - (2 * i + 1)));
-                    }
-                    if (pixel2_on) {
-                        word24 |= (1u << (23 - 2 * i));
-                    }
-                }
-
-                // Split into 3 bytes and store in buffer
-                frame_buffer[buffer_idx++] = (word24 >> 16) & 0xFF;
-                frame_buffer[buffer_idx++] = (word24 >> 8) & 0xFF;
-                frame_buffer[buffer_idx++] = word24 & 0xFF;
-            }
-        }
-
-        // Send this chunk via SPI
-        writeSpi(frame_buffer, chunk_size);
-    }
-
-    // End timing and print duration
-    auto end_time = std::chrono::high_resolution_clock::now();
-    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end_time - start_time);
+    // spidev has a default 4 KB transfer limit; stay under it with 3750-byte chunks
+    const int chunk_size = 3750;
+    for (int chunk = 0; chunk < 4; chunk++)
+        writeSpi(mFrameBuffer + chunk * chunk_size, chunk_size);
 }
 
 void Fb2SPIThread::run()
 {
     int fb_fd = -1;
+
+#ifdef __ARMEL__
+    // Minimise OS wakeup latency after the TE edge so the SPI send starts
+    // as close to the blanking window as possible.
+    struct sched_param sp = {};
+    sp.sched_priority = sched_get_priority_max(SCHED_FIFO);
+    if (pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp) < 0)
+        qWarning() << "Could not set SCHED_FIFO priority (needs CAP_SYS_NICE / root)";
+    else
+        qDebug() << "Realtime scheduling set (SCHED_FIFO priority" << sp.sched_priority << ")";
+#endif
 
     qDebug() << "ST7306 SPI thread started";
 
@@ -621,8 +661,16 @@ void Fb2SPIThread::run()
         return;
     }
 
+    // Allocate shadow buffer now that stride is known; must match the
+    // framebuffer layout exactly so LUT offsets (built with finfo.line_length)
+    // are valid in both fbp and shadow_buffer.
+    shadow_buffer = new uint8_t[screensize];
+
     // Store for access by setLandscapeMode() (called from another thread)
     mFbp = fbp;
+    mShadowOffset = (uintptr_t)shadow_buffer - (uintptr_t)fbp;
+
+    qDebug() << "Framebuffer stride:" << finfo.line_length << "bytes/row, screensize:" << screensize;
 
     qDebug() << "Framebuffer:" << vinfo.xres << "x" << vinfo.yres
              << "at" << vinfo.bits_per_pixel << "bpp";
@@ -631,34 +679,83 @@ void Fb2SPIThread::run()
     // Compute lookup table once (respects current landscape mode)
     computeLuTable(fbp, mLandscapeMode);
 
+    // Send the initial framebuffer contents immediately on startup
+    memcpy(shadow_buffer, fbp, screensize);
+    buildFrameBuffer();
+    bool framePending = true;
+
+    using clock = std::chrono::high_resolution_clock;
+    using us    = std::chrono::microseconds;
+
+    int  frameCount = 0;
+    int  teTimeouts = 0;
+    long sumSendUs  = 0;
+    long sumBuildUs = 0;
+    auto periodStart = clock::now();
+
     while (!done) {
-        // Recompute LUT if landscape mode changed since last flush
+        // ── LUT recompute (landscape mode change) ────────────────────────────
         if (mNeedLutRecompute.exchange(false)) {
             qDebug() << "LUT recompute triggered, landscape=" << mLandscapeMode;
             computeLuTable(fbp, mLandscapeMode);
+            memcpy(shadow_buffer, fbp, screensize);
+            buildFrameBuffer();
+            framePending = true;
         }
 
-        // Flush to display (reads directly from framebuffer via lookup table)
-        st7306_flush();
+        // ── Wait up to 100 ms (base 10 Hz) or wake early on forceUpdate() ───
+        {
+            std::unique_lock<std::mutex> lk(mUpdateMutex);
+            mUpdateCv.wait_for(lk, std::chrono::milliseconds(100),
+                               [this]{ return mUpdatePending; });
+            mUpdatePending = false;
+        }
+
+        // ── Snapshot + build (always: either forced or base-rate tick) ────────
+        auto tb = clock::now();
+        memcpy(shadow_buffer, fbp, screensize);
+        buildFrameBuffer();
+        sumBuildUs += std::chrono::duration_cast<us>(clock::now() - tb).count();
+        framePending = true;
+
+        // ── Sync to TE blanking edge, then send pre-built frame ──────────────
+        bool gotTE = waitForTE();
+        if (!gotTE) teTimeouts++;
+
+        auto ts = clock::now();
+        sendFrameToLcd();
+        sumSendUs += std::chrono::duration_cast<us>(clock::now() - ts).count();
+        framePending = false;
+        frameCount++;
+
+        // ── Stats: print once per second ─────────────────────────────────────
+        auto elapsed = std::chrono::duration_cast<us>(clock::now() - periodStart).count();
+        if (elapsed >= 1000000) {
+            qDebug() << "TE sync:"
+                     << (frameCount - teTimeouts) << "real /"
+                     << teTimeouts << "timeouts  |"
+                     << "send" << (frameCount ? sumSendUs / frameCount : 0) << "us  |"
+                     << "build" << (frameCount ? sumBuildUs / frameCount : 0) << "us  |"
+                     << frameCount << "fps";
+            frameCount  = 0;
+            teTimeouts  = 0;
+            sumSendUs   = 0;
+            sumBuildUs  = 0;
+            periodStart = clock::now();
+        }
 
 #ifdef FB_TO_UDP
         sendFramebufferUdp();
 #endif
-
-        // Refresh rate control
-        for (int i = 0; i < 10; i++) {
-            QThread::msleep(10);
-            if (mPerformForcedUpdate) {
-                mPerformForcedUpdate = false;
-                break;
-            }
-        }
     }
 
     // Cleanup
     if (close(fb_fd) < 0) {
         perror("close");
     }
+
+    delete[] shadow_buffer;
+    shadow_buffer = nullptr;
 
     mFbp = nullptr;  // Invalidate before unmap; setLandscapeMode() will noop if called now
     if (munmap(fbp, screensize) < 0) {
@@ -689,7 +786,11 @@ long Fb2SPIThread::getPixelLocation(long x, long y, uint8_t *p)
 
 void Fb2SPIThread::forceUpdate()
 {
-    mPerformForcedUpdate = true;
+    {
+        std::lock_guard<std::mutex> lk(mUpdateMutex);
+        mUpdatePending = true;
+    }
+    mUpdateCv.notify_one();
 }
 
 void Fb2SPIThread::setDarkTheme(bool dark)

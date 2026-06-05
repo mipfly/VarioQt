@@ -20,7 +20,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define FB2SPITHREAD_H
 
 #include <atomic>
+#include <condition_variable>
 #include <fstream>
+#include <mutex>
 #include <linux/fb.h> // framebuffer structs, defines etc.
 
 #include "Utils/fbfmwk.h"
@@ -58,8 +60,10 @@ private:
 #endif
 
     bool mDarkTheme = false;
-    bool mPerformForcedUpdate = false;
     bool mLandscapeMode = false;
+    std::mutex              mUpdateMutex;
+    std::condition_variable mUpdateCv;
+    bool                    mUpdatePending{false};
     std::atomic<bool> mNeedLutRecompute{false};
 
     // Stored framebuffer pointer for LUT recompute on mode change.
@@ -90,8 +94,9 @@ private:
     // PE4 = Port E (4) * 32 + 4 = 132
     // Adjust these if your chip uses different port numbering
     static const int GPIO_PORT_E_BASE = 128;  // Port E base GPIO number
-    static const int PIN_DC = GPIO_PORT_E_BASE + 0;   // PE0
+    static const int PIN_DC  = GPIO_PORT_E_BASE + 0;   // PE0
     static const int PIN_RST = GPIO_PORT_E_BASE + 4;  // PE4
+    static const int PIN_TE  = GPIO_PORT_E_BASE + 5;  // PE5 — LCD frame sync input
     // CS is handled by hardware SPI
 
     int fd; // SPI file descriptor
@@ -103,14 +108,22 @@ private:
     struct gpiod_chip *gpio_chip;
     struct gpiod_line *line_dc;
     struct gpiod_line *line_rst;
+    struct gpiod_line *line_te;       // PE5: edge-event mode (preferred)
+    struct gpiod_line *line_te_poll;  // PE5: plain-input mode (polling fallback)
 
-    // Shadow buffer for framebuffer snapshot
+    // Shadow buffer — snapshot of the framebuffer taken at each TE edge.
+    // Flushing from the snapshot prevents tearing caused by Qt writing to
+    // /dev/fb0 concurrently with the SPI transfer.
     uint8_t *shadow_buffer;
+    uintptr_t mShadowOffset{0};  // shadow_buffer - fbp; set once mmap is known
 
     // Lookup table for pixel locations
     unsigned int luTable[DISPLAY_WIDTH * DISPLAY_HEIGHT * 2];  // *2 for row pairs
     unsigned int luTablePos;
     unsigned int *luptr;
+
+    // Pre-built packed monochrome frame ready to send: 1 bit/pixel = 15000 bytes
+    uint8_t mFrameBuffer[DISPLAY_WIDTH * DISPLAY_HEIGHT / 8];
 
     // Private methods
     void writeSpi(const uint8_t *data, size_t size);
@@ -121,9 +134,11 @@ private:
 
     // ST7306 specific functions
     void st7306_init();
-    void st7306_flush();
+    void buildFrameBuffer();
+    void sendFrameToLcd();
     void st7306_write_cmd(uint8_t cmd);
     void st7306_write_cmd_with_data(uint8_t cmd, const uint8_t *data, int len);
+    bool waitForTE();  // returns true if a real TE edge was received, false if timed out
 
     pixel_t getPixel(long x, long y, uint8_t *p);
     long getPixelLocation(long x, long y, uint8_t *p);
