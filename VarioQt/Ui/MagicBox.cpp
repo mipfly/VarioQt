@@ -4,6 +4,7 @@
 #include "Ui/Utils/ChamferUtils.h"
 #include "Ui/Utils/PixelStr.h"
 #include "Ui/Utils/UiElementDescriptor.h"
+#include "Application/ApplicationManager.h"
 
 MagicBox::MagicBox(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiElement(parent)
 {
@@ -92,7 +93,8 @@ void MagicBox::paintEvent(QPaintEvent *event)
 
     const int W = width(), H = height();
     const QVector<LocalChamfer> lc =
-        ChamferUtils::computeLocalChamfers(pos().x(), pos().y(), W, H);
+        ChamferUtils::computeLocalChamfers(pos().x(), pos().y(), W, H,
+                                           ApplicationManager::instance().landscapeMode());
     if (!lc.isEmpty())
         ChamferUtils::applyClipPath(painter, W, H, lc);
 

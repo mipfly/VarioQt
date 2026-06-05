@@ -19,45 +19,43 @@ namespace ChamferUtils {
 
 // Convert device screen chamfers to widget-local pixel coordinates.
 // wx, wy = widget position on screen; W, H = widget size.
+// In portrait the chamfers are at TL+TR (top edge); in landscape they are at TL+BL (left edge).
 // Returns only the chamfers whose cut zone overlaps this widget.
-inline QVector<LocalChamfer> computeLocalChamfers(int wx, int wy, int W, int H)
+inline QVector<LocalChamfer> computeLocalChamfers(int wx, int wy, int W, int H,
+                                                   bool landscapeMode = false)
 {
-    const int sw    = LCD_WIDTH;
-    const int sh    = LCD_HEIGHT;
+    // In landscape the framebuffer is 400 wide × 300 tall (axes swapped vs portrait).
+    const int sw    = landscapeMode ? LCD_HEIGHT : LCD_WIDTH;
+    const int sh    = landscapeMode ? LCD_WIDTH  : LCD_HEIGHT;
     const int CSIZE = LCD_CHAMFER_SIZE;
     const int OFF   = 2;   // 2 px inward safety clearance
 
     QVector<LocalChamfer> result;
     auto clamp = [](int v, int lo, int hi) { return qMax(lo, qMin(hi, v)); };
 
-    // TL: screen line x+y = CSIZE
+    // TL corner — present in both orientations.
+    // Portrait:  diagonal on top edge.  Landscape: diagonal on left edge.
     if (wx < CSIZE && wy < CSIZE) {
         int cut = (CSIZE - wx - wy) + OFF;
         LocalChamfer lc; lc.corner = LocalChamfer::TL;
         lc.topX = clamp(cut, 0, W); lc.sideY = clamp(cut, 0, H);
         result.push_back(lc);
     }
-    // TR: screen line x-y = sw-CSIZE
-    if (wx + W > sw - CSIZE && wy < CSIZE) {
+    // TR corner — portrait only (top-right of 300×400 screen).
+    if (!landscapeMode && wx + W > sw - CSIZE && wy < CSIZE) {
         int topX = clamp((sw - CSIZE - wx + wy) - OFF, 0, W);
         LocalChamfer lc; lc.corner = LocalChamfer::TR;
         lc.topX = topX; lc.sideY = clamp(W - topX, 0, H);
         result.push_back(lc);
     }
-    // BL: screen line y-x = sh-CSIZE
-    if (wx < CSIZE && wy + H > sh - CSIZE) {
+    // BL corner — landscape only (bottom-left of 400×300 screen = physical top-left).
+    if (landscapeMode && wx < CSIZE && wy + H > sh - CSIZE) {
         int botX = clamp((wy + H - sh + CSIZE - wx) + OFF, 0, W);
         LocalChamfer lc; lc.corner = LocalChamfer::BL;
         lc.botX = botX; lc.sideY = clamp(H - botX, 0, H);
         result.push_back(lc);
     }
-    // BR: screen line x+y = sw+sh-CSIZE
-    if (wx + W > sw - CSIZE && wy + H > sh - CSIZE) {
-        int cut = (sw + sh - CSIZE - wx - wy) - OFF;
-        LocalChamfer lc; lc.corner = LocalChamfer::BR;
-        lc.botX = clamp(cut - H, 0, W); lc.sideY = clamp(cut - W, 0, H);
-        result.push_back(lc);
-    }
+    // BR corner — not physically present in either orientation; omitted.
     return result;
 }
 

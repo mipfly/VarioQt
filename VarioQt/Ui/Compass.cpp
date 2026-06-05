@@ -6,6 +6,7 @@
 #include "Utils/ChamferUtils.h"
 #include "Utils/PixelStr.h"
 #include "Avionics/AircraftManager.h"
+#include "Application/ApplicationManager.h"
 #include "Avionics/WindManager.h"
 #include "NavigationWaypoint/TaskManager.h"
 
@@ -181,7 +182,8 @@ void Compass::paintEvent(QPaintEvent *event) {
     QPainter painter(this);
 
     const QVector<LocalChamfer> lc =
-        ChamferUtils::computeLocalChamfers(pos().x(), pos().y(), width(), height());
+        ChamferUtils::computeLocalChamfers(pos().x(), pos().y(), width(), height(),
+                                           ApplicationManager::instance().landscapeMode());
     if (!lc.isEmpty())
         ChamferUtils::applyClipPath(painter, width(), height(), lc);
 

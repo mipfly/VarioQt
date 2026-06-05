@@ -7,6 +7,7 @@
 #include <QPainterPath>
 
 #include "Ui/Utils/PixelStr.h"
+#include "Application/ApplicationManager.h"
 
 inline int fractionOf(int value, int numerator, int denominator) {
     return int(double(value) * (double(numerator) / denominator));
@@ -88,7 +89,8 @@ void VarioScaleUi::recomputeChamfers()
     const int W    = width();
     const int H    = height();
 
-    mLocalChamfers = ChamferUtils::computeLocalChamfers(wx, wy, W, H);
+    mLocalChamfers = ChamferUtils::computeLocalChamfers(wx, wy, W, H,
+                                                        ApplicationManager::instance().landscapeMode());
 
     // Bar rect in widget-local coords
     const int bw = mTextVisible ? mBarWidth : (W - 2);

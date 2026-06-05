@@ -255,22 +255,28 @@ void MenuDialog::checkDescAtIndex(int index)
 
 void MenuDialog::updateOrientation()
 {
-    return;
     if(ApplicationManager::instance().landscapeMode())
     {
-        this->setFixedSize(300, 220);
-        move(320/2 - width()/2,240/2 - height()/2);
-        this->ui->listView->resize(ui->listView->width(),80);
-        this->ui->descTextEdit->resize(ui->descTextEdit->width(),140);
-        this->ui->descTextEdit->move(ui->descTextEdit->x(),80);
+        // Landscape: screen is LCD_HEIGHT wide × LCD_WIDTH tall (400×300).
+        // Wider dialog gives more room for description text; fewer list rows visible.
+        const int dlgW = 360, dlgH = 220;
+        const int listH = 96;
+        this->setFixedSize(dlgW, dlgH);
+        move((LCD_HEIGHT - dlgW) / 2, (LCD_WIDTH - dlgH) / 2);
+        this->ui->listView->resize(dlgW, listH);
+        this->ui->descTextEdit->resize(dlgW - 2, dlgH - listH - 2);
+        this->ui->descTextEdit->move(1, listH);
     }
     else
     {
-        this->setFixedSize(220, 300);
-        move(LCD_WIDTH/2 - width()/2,LCD_HEIGHT/2 - height()/2-10);
-        this->ui->listView->resize(ui->listView->width(),160);
-        this->ui->descTextEdit->resize(ui->descTextEdit->width()-4,138);
-        this->ui->descTextEdit->move(ui->descTextEdit->x()+1,160);
+        // Portrait: screen is LCD_WIDTH wide × LCD_HEIGHT tall (300×400).
+        const int dlgW = 220, dlgH = 300;
+        const int listH = 160;
+        this->setFixedSize(dlgW, dlgH);
+        move((LCD_WIDTH - dlgW) / 2, (LCD_HEIGHT - dlgH) / 2 - 10);
+        this->ui->listView->resize(dlgW, listH);
+        this->ui->descTextEdit->resize(dlgW - 2, dlgH - listH - 2);
+        this->ui->descTextEdit->move(1, listH);
     }
 }
 

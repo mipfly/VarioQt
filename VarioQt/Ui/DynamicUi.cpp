@@ -82,6 +82,8 @@ void DynamicUi::scanHead()
     }
     QXmlStreamReader* xmlReader = new QXmlStreamReader(xmlFile);
 
+    bool deviceTagFound = false;
+
     //Parse the XML until we reach end of it
     while(!xmlReader->atEnd() && !xmlReader->hasError()) {
         // Read next element
@@ -106,8 +108,21 @@ void DynamicUi::scanHead()
                 mPages = xmlReader->readElementText().toInt();
                 continue;
             }
+
+            if(xmlReader->name() == "device") {
+                deviceTagFound = true;
+                QString device = xmlReader->readElementText();
+                bool landscape = (device == "400x300");
+                if (ApplicationManager::instance().landscapeMode() != landscape)
+                    ApplicationManager::instance().setLandscapeMode(landscape);
+                continue;
+            }
         }
     }
+
+    // No <device> tag → default to portrait (vertical layout).
+    if (!deviceTagFound && ApplicationManager::instance().landscapeMode())
+        ApplicationManager::instance().setLandscapeMode(false);
 
     //close reader and flush file
     xmlReader->clear();
