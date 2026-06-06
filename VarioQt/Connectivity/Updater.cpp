@@ -27,11 +27,11 @@ void Updater::grabUpdateFiles()
     system("rm -r /mnt/mipfly/temp/update/*");
     if(updateToBeta == false)
     {
-        grabUpdateFuture = QtConcurrent::run(NetUtils::wget,NetUtils::host + QString("downloads/directUpdates2/update.zip"),QString("/mnt/mipfly/temp/update"));
+        grabUpdateFuture = QtConcurrent::run(NetUtils::wget,NetUtils::host + QString("downloads/directUpdatesOneX/update.zip"),QString("/mnt/mipfly/temp/update"));
     }
     else
     {
-        grabUpdateFuture = QtConcurrent::run(NetUtils::wget,NetUtils::host + QString("downloads/directUpdatesBeta2/update.zip"),QString("/mnt/mipfly/temp/update"));
+        grabUpdateFuture = QtConcurrent::run(NetUtils::wget,NetUtils::host + QString("downloads/directUpdatesBetaOneX/update.zip"),QString("/mnt/mipfly/temp/update"));
     }
     grabUpdateWatcher.setFuture(grabUpdateFuture);
 }
@@ -66,6 +66,7 @@ void Updater::deploy()
     system("rm -r /mnt/mipfly/temp/update/update.zip");
     system("mv /mnt/mipfly/temp/update/VarioQt /mnt/mipfly/temp/update/VarioQt.upg");
     system("mv /mnt/mipfly/temp/update/xinitrc /etc/X11/xinit/");
+    system("[ -f /mnt/mipfly/temp/update/S90varioqt ] && cp /mnt/mipfly/temp/update/S90varioqt /etc/init.d/S90varioqt && chmod +x /etc/init.d/S90varioqt");
 
     system("cp -r /mnt/mipfly/temp/update/* .");
     system("rm -r /mnt/mipfly/temp/update/*");

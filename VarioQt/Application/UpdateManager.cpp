@@ -53,7 +53,7 @@ void UpdateManager::setLatestInstalled()
 
 void UpdateManager::checkForUpdate()
 {
-    QString url = NetUtils::host+"downloads/directUpdates2/version.php";
+    QString url = NetUtils::host+"downloads/directUpdatesOneX/version.php";
     mRequest.setUrl(QUrl(url));
     mManager->get(mRequest);
 }
