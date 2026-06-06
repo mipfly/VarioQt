@@ -17,1006 +17,791 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "OpenAirParser.h"
-#include "QString"
 #include <QRegExp>
-#include "xcsoar/Math/Angle.hpp"
 #include <QDebug>
-#include "UnitsUtils/UnitConverter.h"
+#include "xcsoar/Math/Angle.hpp"
+#include "UnitsUtils/Distance.h"
+#include <cmath>
+
+// ──────────────────────────────────────────────────────────────────────────────
+// AirSpacePrimitive / AirSpace boilerplate
+// ──────────────────────────────────────────────────────────────────────────────
+
+AirSpacePrimitive::AirSpacePrimitive() : type(POLY), radiusMeters(0) {}
+
+AirSpace::AirSpace() : aClass(AirSpaceClass::UNK) {}
+
+AirSpaceDistanceType AirSpace::getDistance() const { return distance; }
+void AirSpace::setDistance(const AirSpaceDistanceType &v) { distance = v; }
+
+void AirSpace::setDrawable(bool draw) { drawable = draw; }
+bool AirSpace::isDrawable() const     { return drawable; }
+
+double AirSpace::getALowMeters() const  { return aLowMeters; }
+void   AirSpace::setALowMeters(double v){ aLowMeters = v; }
+double AirSpace::getAHiMeters() const   { return aHiMeters; }
+void   AirSpace::setAHiMeters(double v) { aHiMeters = v; }
+double AirSpace::getALowUnits() const   { return aLowUnits; }
+void   AirSpace::setALowUnits(double v) { aLowUnits = v; }
+double AirSpace::getAHiUnits() const    { return aHiUnits; }
+void   AirSpace::setAHiUnits(double v)  { aHiUnits = v; }
+AirSpaceHeightType AirSpace::getALowType() const              { return aLowType; }
+void               AirSpace::setALowType(const AirSpaceHeightType &v) { aLowType = v; }
+AirSpaceHeightType AirSpace::getAHiType() const               { return aHiType; }
+void               AirSpace::setAHiType(const AirSpaceHeightType &v)  { aHiType = v; }
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Path computation
+// ──────────────────────────────────────────────────────────────────────────────
+
+void AirSpace::computePath(Coord center, float px)
+{
+    path  = QPainterPath();
+    inset = QPainterPath();
+
+    for (const AirSpacePrimitive &prim : aPrimitives) {
+        if (prim.type == CIRCLE) {
+            double dm  = center.distanceSphere(prim.x).toMeters();
+            double ang = center.bearingTo(prim.x);
+            double dp  = dm * px;
+            double rp  = prim.radiusMeters * px;
+            path.addEllipse(dp*sin(ang) - rp, dp*cos(ang)*-1 - rp, rp*2, rp*2);
+        } else if (prim.type == POLY) {
+            QPolygonF poly;
+            for (const Coord &c : prim.point) {
+                double dm  = center.distanceSphere(c).toMeters();
+                double ang = center.bearingTo(c);
+                double dp  = dm * px;
+                poly.append(QPointF(dp*sin(ang), dp*cos(ang)*-1));
+            }
+            path.addPolygon(poly);
+            path.closeSubpath();
+        }
+    }
+}
+
+void AirSpace::computeInset()
+{
+    inset = QPainterPath();
+    const qreal kInsetPx = 4.0;  // band width in screen pixels
+
+    // Compute a shrunk version of each polygon subpath by pulling every vertex
+    // toward the polygon centroid by kInsetPx pixels.  This avoids
+    // QPainterPathStroker::createStroke() and intersected(), both of which use
+    // QPathClipper and crash on this Qt 5.15 / ARM build for complex paths.
+    int n = path.elementCount();
+    int i = 0;
+    while (i < n) {
+        const QPainterPath::Element &e0 = path.elementAt(i);
+        if (e0.type != QPainterPath::MoveToElement) { i++; continue; }
+
+        QPolygonF poly;
+        poly.append(QPointF(e0.x, e0.y));
+        i++;
+
+        bool hasEllipse = false;
+        while (i < n && path.elementAt(i).type != QPainterPath::MoveToElement) {
+            const QPainterPath::Element &e = path.elementAt(i);
+            if (e.type == QPainterPath::CurveToElement) {
+                hasEllipse = true;
+                while (i < n && path.elementAt(i).type != QPainterPath::MoveToElement) i++;
+                break;
+            }
+            poly.append(QPointF(e.x, e.y));
+            i++;
+        }
+        if (hasEllipse) continue;
+
+        // closeSubpath() may have appended a duplicate of the first vertex
+        while (poly.size() > 1 && poly.last() == poly.first()) poly.removeLast();
+        if (poly.size() < 3) continue;
+
+        // Centroid
+        qreal cx = 0, cy = 0;
+        for (const QPointF &p : poly) { cx += p.x(); cy += p.y(); }
+        cx /= poly.size();
+        cy /= poly.size();
+
+        // Pull each vertex toward the centroid by kInsetPx
+        QPolygonF shrunk;
+        for (const QPointF &p : poly) {
+            qreal dx = p.x() - cx, dy = p.y() - cy;
+            qreal dist = sqrt(dx*dx + dy*dy);
+            if (dist <= kInsetPx) {
+                shrunk.append(QPointF(cx, cy));
+            } else {
+                qreal s = (dist - kInsetPx) / dist;
+                shrunk.append(QPointF(cx + dx*s, cy + dy*s));
+            }
+        }
+        if (shrunk.size() < 3) continue;
+        inset.addPolygon(shrunk);
+        inset.closeSubpath();
+    }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// OpenAirParser constructor / repath helpers
+// ──────────────────────────────────────────────────────────────────────────────
 
 OpenAirParser::OpenAirParser(QStringList filenames)
+    : airspaces(filenames)
 {
-    airspaces = filenames;
-}
-
-
-AirSpaceDistanceType AirSpace::getDistance() const
-{
-    return distance;
-}
-
-void AirSpace::setDistance(const AirSpaceDistanceType &value)
-{
-    distance = value;
 }
 
 bool OpenAirParser::repathRequired(Coord center, float metersToPixels)
 {
-    if(metersToPixels != pathMetersToPixel)
-    {
+    if (metersToPixels != pathMetersToPixel)
         return true;
-    }
-    if(center.distanceSphere(pathCenter).toKiloMeters()>100)
-    {
+    if (center.distanceSphere(pathCenter).toKiloMeters() > 100)
         return true;
-    }
     return false;
 }
 
 void OpenAirParser::repathPath(Coord center, float metersToPixels)
 {
     pathMetersToPixel = metersToPixels;
-    pathCenter = center;
-
-    for(int i=0;i<airSpaceUnits.count();i++)
-    {
-        if(airSpaceUnits[i].isDrawable())
-        {
-            airSpaceUnits[i].computePath(pathCenter,pathMetersToPixel);
-        }
-    }
+    pathCenter        = center;
+    for (AirSpace &as : airSpaceUnits)
+        if (as.isDrawable())
+            as.computePath(pathCenter, pathMetersToPixel);
 }
 
 void OpenAirParser::repathInset()
 {
-    if(repathInsetIsBuisy)
-    {
-        repathInsetStop = true;
-        while(repathInsetIsBuisy);
-    }
-    repathInsetStop = false;
-    repathInsetIsBuisy = true;
-    for(int i=0;i<airSpaceUnits.count();i++)
-    {
-        if(repathInsetStop)
-        {
-            repathInsetIsBuisy = false;
-            return;
-        }
-        airSpaceUnits[i].computeInset();
-    }
-    repathInsetIsBuisy = false;
-}
-
-AirSpace::AirSpace()
-{
-
-}
-
-void AirSpace::computePath(Coord center, float _metersToPixels)
-{
-    //clear prev path and inset
-    inset = QPainterPath();
-    path = QPainterPath();
-    foreach (AirSpacePrimitive primitive, aPrimitives) {
-        if(primitive.type == AirSpacePrimitivesType::CIRCLE)
-        {
-            //determine distance to circle center
-            double distanceMeters = center.distanceSphere(primitive.x).toMeters();
-
-            double angleToCenter = center.bearingTo(primitive.x);
-
-            double distancePixels = distanceMeters * _metersToPixels;
-            //qDebug()<<distancePixels;
-
-            path.addEllipse(distancePixels*sin(angleToCenter) - primitive.radiusMeters * _metersToPixels,
-                            distancePixels*cos(angleToCenter) *-1 - primitive.radiusMeters * _metersToPixels,
-                            primitive.radiusMeters * _metersToPixels * 2,
-                            primitive.radiusMeters * _metersToPixels * 2);
-        }
-        if(primitive.type == AirSpacePrimitivesType::POLY)
-        {
-            //QList<QPointF> poly;
-            QPolygonF poly;
-            foreach (Coord c, primitive.point) {
-                double distanceMeters = center.distanceSphere(c).toMeters();
-                double angleToCenter = center.bearingTo(c);
-                double distancePixels = distanceMeters * _metersToPixels;
-
-                poly.append(QPointF(
-                                distancePixels*sin(angleToCenter),
-                                distancePixels*cos(angleToCenter) *-1
-                                ));
-            }
-            path.addPolygon(poly);
-        }
-    }
-    path = path.simplified();
-    if(path.isEmpty())
-    {
-        qDebug()<<"cacat";
-    }
-}
-
-void AirSpace::computePathAndInset(Coord center, int _metersToPixels)
-{
-    //clear prev path and inset
-    path = QPainterPath();
-    inset = QPainterPath();
-    foreach (AirSpacePrimitive primitive, aPrimitives) {
-        if(primitive.type == AirSpacePrimitivesType::CIRCLE)
-        {
-            //determine distance to circle center
-            double distanceMeters = center.distanceSphere(primitive.x).toMeters();
-
-            double angleToCenter = center.bearingTo(primitive.x);
-
-            double distancePixels = distanceMeters * _metersToPixels;
-            //qDebug()<<distancePixels;
-
-
-            path.addEllipse(distancePixels*sin(angleToCenter) - primitive.radiusMeters * _metersToPixels,
-                            distancePixels*cos(angleToCenter) *-1 - primitive.radiusMeters * _metersToPixels,
-                            primitive.radiusMeters * _metersToPixels * 2,
-                            primitive.radiusMeters * _metersToPixels * 2);
-
-            QPainterPath strokePath;
-            QPainterPathStroker pathStroke;
-            pathStroke.setWidth(4);
-            strokePath = pathStroke.createStroke(path);
-
-            inset = strokePath.intersected(path);
-        }
-        if(primitive.type == AirSpacePrimitivesType::POLY)
-        {
-            //QList<QPointF> poly;
-            QPolygonF poly;
-            foreach (Coord c, primitive.point) {
-                double distanceMeters = center.distanceSphere(c).toMeters();
-                double angleToCenter = center.bearingTo(c);
-                double distancePixels = distanceMeters * _metersToPixels;
-
-                poly.append(QPointF(
-                                distancePixels*sin(angleToCenter),
-                                distancePixels*cos(angleToCenter) *-1
-                                ));
-            }
-            path.addPolygon(poly);
-
-
-
-            QPainterPath strokePath;
-            QPainterPathStroker pathStroke;
-            pathStroke.setWidth(4);
-            strokePath = pathStroke.createStroke(path);
-
-            inset = strokePath.intersected(path);
-        }
-    }
-    path = path.simplified();
-    inset = inset.simplified();
-}
-
-void AirSpace::computeInset()
-{
-    //clear prev inset
-    inset = QPainterPath();
-
-    QPainterPath strokePath;
-    QPainterPathStroker pathStroke;
-    pathStroke.setWidth(4);
-    strokePath = pathStroke.createStroke(path);
-
-    inset = strokePath.intersected(path);
-
-    inset = inset.simplified();
-}
-
-void AirSpace::setDrawable(bool draw)
-{
-    drawable = draw;
-}
-
-bool AirSpace::isDrawable()
-{
-    return drawable;
-}
-
-AirSpacePrimitive::AirSpacePrimitive()
-{
-
-}
-
-
-QString OpenAirParser::airSpaceClassToString(AirSpaceClass aclass)
-{
-    switch (aclass) {
-    case AirSpaceClass::R:
-        return QString("R");
-    case AirSpaceClass::Q:
-        return QString("Q");
-    case AirSpaceClass::P:
-        return QString("P");
-    case AirSpaceClass::A:
-        return QString("A");
-    case AirSpaceClass::B:
-        return QString("B");
-    case AirSpaceClass::C:
-        return QString("C");
-    case AirSpaceClass::D:
-        return QString("D");
-    case AirSpaceClass::G:
-        return QString("G");
-    case AirSpaceClass::GP:
-        return QString("GP");
-    case AirSpaceClass::CTR:
-        return QString("CTR");
-    case AirSpaceClass::W:
-        return QString("W");
-    case AirSpaceClass::TMZ:
-        return QString("TMZ");
-    case AirSpaceClass::RMZ:
-        return QString("RMZ");
-    default:
-        return QString("UNK");
-        break;
-    }
-}
-
-void OpenAirParser::parseAltitude(QString& line, AirSpaceHeightType &type, uint& alt)
-{
-    bool convertFromMeters = false;
-    bool altitudeIsFeet = false;
-    QString input = line;
-    QStringList elements;
-    int len = 0, pos = 0;
-    QString part;
-    bool ok;
-    uint num = 0;
-
-    type = AirSpaceHeightType::NotSet;
-    alt = 0;
-
-    // qDebug("line %d: parsing altitude '%s'", _lineNumber, line.toLatin1().data());
-    // Fist, split the string in parsable elements. We start with the text parts.
-    QRegExp reg("[A-Za-z]+");
-
-    while (line.length()>0)
-    {
-        pos = reg.indexIn(line, pos+len);
-        len = reg.matchedLength();
-        if (pos<0)
-        {
+    repathInsetBusy.store(true);
+    repathInsetStop.store(false);
+    for (AirSpace &as : airSpaceUnits) {
+        if (repathInsetStop.load())
             break;
-        }
-        elements.append(line.mid(pos, len));
+        as.computeInset();
     }
-
-    // now, get our number parts
-
-    reg.setPattern("[0-9]+");
-    pos=0;
-    len=0;
-
-    while (line.length() > 0)
-    {
-        pos = reg.indexIn(line, pos+len);
-        len = reg.matchedLength();
-
-        if (pos < 0)
-        {
-            break;
-        }
-
-        elements.append(line.mid(pos, len));
-        line = line.mid(len);
-    }
-
-    // now, try parsing piece by piece
-    for ( QStringList::Iterator it = elements.begin(); it != elements.end(); ++it )
-    {
-        part = (*it).toUpper();
-        AirSpaceHeightType newType = AirSpaceHeightType::NotSet;
-
-        // first, try to interpret as elevation type
-        if ( part == "AMSL" || part == "MSL" || part == "ALT" )
-        {
-            newType=AirSpaceHeightType::MSL;
-        }
-        else if ( part == "GND" || part == "SFC" || part == "ASFC" || part == "AGL" || part == "GROUND" )
-        {
-            newType=AirSpaceHeightType::GND;
-        }
-        else if (part.startsWith("UNL"))
-        {
-            newType=AirSpaceHeightType::UNLTD;
-        }
-        else if (part=="FL")
-        {
-            newType=AirSpaceHeightType::FL;
-        }
-        else if (part=="STD")
-        {
-            newType=AirSpaceHeightType::STD;
-        }
-
-        if ( type == AirSpaceHeightType::NotSet && newType != AirSpaceHeightType::NotSet )
-        {
-            type = newType;
-            continue;
-        }
-
-        if ( type != AirSpaceHeightType::NotSet && newType != AirSpaceHeightType::NotSet )
-        {
-            // @AP: Here we stepped into a problem. We found a second
-            // elevation type. That can be only a mistake in the data
-            // and will be ignored.
-            continue;
-        }
-
-        // see if it is a way of setting units to feet
-        if (part == "FT")
-        {
-            altitudeIsFeet = true;
-            continue;
-        }
-
-        // see if it is a way of setting units to meters
-        if (part == "M")
-        {
-            convertFromMeters = true;
-            continue;
-        }
-
-        // try to interpret as a number
-        num = part.toUInt(&ok);
-
-        if (ok)
-        {
-            alt = num;
-        }
-
-        // ignore other parts
-    }
-
-    if ( altitudeIsFeet && type == AirSpaceHeightType::NotSet )
-    {
-        type = AirSpaceHeightType::MSL;
-    }
-
-    if (convertFromMeters)
-    {
-        alt = (int) rint( alt/Distance::mFromFeet);
-    }
-
-    if( alt == 0 && type == AirSpaceHeightType::NotSet )
-    {
-        // @AP: Altitude is zero but no type is assigned. In this case GND
-        // is assumed. Found that in a polish airspace file.
-        type = AirSpaceHeightType::GND;
-    }
-
-    // qDebug("Line %d: Returned altitude %d, type %d", _lineNumber, alt, int(type));
+    repathInsetBusy.store(false);
 }
 
+Coord OpenAirParser::getPathCenter() const { return pathCenter; }
 
-int OpenAirParser::heightMeters(AirSpaceHeightType type, uint units)
+void OpenAirParser::stopRepathInset()
 {
-    if(type == AirSpaceHeightType::GND)
-    {
-        return -10000;
+    if (repathInsetBusy.load()) {
+        repathInsetStop.store(true);
+        while (repathInsetBusy.load())
+            ;
+        repathInsetStop.store(false);
     }
-    if(type == AirSpaceHeightType::MSL)
-    {
-        return units*Distance::mFromFeet;
-    }
-    if(type == AirSpaceHeightType::FL)
-    {
-        return (units * 100)*Distance::mFromFeet;
-    }
-    return -10000;
 }
 
-bool OpenAirParser::parseCoordinatePart(QString& line, double& lat, double& lon)
-{
-    bool ok, ok1, ok2 = false;
-    double value = 0;
+// ──────────────────────────────────────────────────────────────────────────────
+// Class string conversion
+// ──────────────────────────────────────────────────────────────────────────────
 
-    if( line.isEmpty() )
-    {
-        qWarning("OAP: Tried to parse empty coordinate part! Line %d", linenumber);
+QString OpenAirParser::airSpaceClassToString(AirSpaceClass c)
+{
+    switch (c) {
+    case R:   return "R";
+    case Q:   return "Q";
+    case P:   return "P";
+    case A:   return "A";
+    case B:   return "B";
+    case C:   return "C";
+    case D:   return "D";
+    case G:   return "G";
+    case GP:  return "GP";
+    case CTR: return "CTR";
+    case W:   return "W";
+    case TMZ: return "TMZ";
+    case RMZ: return "RMZ";
+    default:  return "?";
+    }
+}
+
+AirSpaceClass OpenAirParser::classFromString(const QString &raw)
+{
+    // Take only the first whitespace-delimited token and normalise.
+    QString s = raw.trimmed().split(' ').first().toUpper();
+    if (s == "R")   return R;
+    if (s == "Q")   return Q;
+    if (s == "P")   return P;
+    if (s == "A")   return A;
+    if (s == "B")   return B;
+    if (s == "C")   return C;
+    if (s == "D")   return D;
+    if (s == "G")   return G;
+    if (s == "GP")  return GP;
+    if (s == "CTR") return CTR;
+    if (s == "W")   return W;
+    if (s == "TMZ") return TMZ;
+    if (s == "RMZ") return RMZ;
+    // E is a valid ICAO class in some countries
+    if (s == "E")   return G;   // treat as uncontrolled
+    return UNK;
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Altitude parsing
+// ──────────────────────────────────────────────────────────────────────────────
+
+double OpenAirParser::heightMeters(AirSpaceHeightType type, double units)
+{
+    switch (type) {
+    case GND:   return -10000.0;           // always treated as ground (0m MSL effective)
+    case UNLTD: return  100000.0;          // effectively unlimited ceiling
+    case MSL:   return  units * Distance::mFromFeet;
+    case FL:    return  units * 100.0 * Distance::mFromFeet;
+    case STD:   return  units * 100.0 * Distance::mFromFeet;  // pressure altitude, same formula
+    default:    return -10000.0;
+    }
+}
+
+void OpenAirParser::parseAltitude(const QString &inputStr,
+                                  AirSpaceHeightType &type,
+                                  double &altMeters)
+{
+    type      = AirSpaceHeightType::NotSet;
+    altMeters = 0.0;
+
+    // Normalise: upper-case, collapse whitespace, replace combined-format
+    // separators (slash, dash between keywords) with spaces so they tokenise.
+    QString line = inputStr.simplified().toUpper();
+
+    // Strip inline comments that survived the main strip
+    int commentPos = line.indexOf('*');
+    if (commentPos >= 0) line = line.left(commentPos).trimmed();
+    commentPos = line.indexOf('#');
+    if (commentPos >= 0) line = line.left(commentPos).trimmed();
+
+    // Replace slash and dash with space so "AGL/AMSL" and "AGL-AMSL" both tokenise.
+    line.replace('/', ' ');
+    line.replace('-', ' ');
+
+    // Tokenise on whitespace
+    const QStringList tokens = line.split(' ', Qt::SkipEmptyParts);
+
+    bool inMeters    = false;
+    bool numFound    = false;
+    double numValue  = 0.0;
+
+    for (const QString &tok : tokens) {
+        // ── Unlimited ──
+        if (tok.startsWith("UNL") || tok == "UNLIMITED") {
+            type = AirSpaceHeightType::UNLTD;
+            continue;
+        }
+        // ── GND variants ──
+        if (tok == "GND" || tok == "SFC" || tok == "ASFC" ||
+            tok == "AGL" || tok == "GROUND") {
+            if (type == AirSpaceHeightType::NotSet)
+                type = AirSpaceHeightType::GND;
+            continue;
+        }
+        // ── FL ──
+        if (tok == "FL") {
+            if (type == AirSpaceHeightType::NotSet)
+                type = AirSpaceHeightType::FL;
+            continue;
+        }
+        // ── STD ──
+        if (tok == "STD") {
+            if (type == AirSpaceHeightType::NotSet)
+                type = AirSpaceHeightType::STD;
+            continue;
+        }
+        // ── MSL variants ──
+        if (tok == "MSL" || tok == "AMSL" || tok == "ALT") {
+            if (type == AirSpaceHeightType::NotSet)
+                type = AirSpaceHeightType::MSL;
+            continue;
+        }
+        // ── metres ──
+        if (tok == "M" || tok == "METER" || tok == "METERS" ||
+            tok == "METRE" || tok == "METRES") {
+            inMeters = true;
+            continue;
+        }
+        // ── feet (explicit; also the default for numeric-only entries) ──
+        if (tok == "FT" || tok == "F" || tok == "FEET" || tok == "FOOT") {
+            inMeters = false;   // explicit feet
+            continue;
+        }
+
+        // ── Numeric token (may have embedded unit suffix like "1000FT" or "FL095") ──
+        // First check for a "FL" prefix attached to a number, e.g. "FL095"
+        if (tok.startsWith("FL") && tok.length() > 2) {
+            bool ok;
+            double v = tok.mid(2).toDouble(&ok);
+            if (ok) {
+                if (type == AirSpaceHeightType::NotSet)
+                    type = AirSpaceHeightType::FL;
+                if (!numFound) { numValue = v; numFound = true; }
+                continue;
+            }
+        }
+
+        // Strip trailing unit suffix from numbers like "1000FT", "500M", "1000F"
+        QString numStr = tok;
+        if (numStr.endsWith("FT") || numStr.endsWith("FEET")) {
+            numStr.chop(numStr.endsWith("FT") ? 2 : 4);
+            inMeters = false;
+        } else if (numStr.endsWith("F") && numStr.length() > 1) {
+            numStr.chop(1);
+            inMeters = false;
+        } else if (numStr.endsWith("M") && numStr.length() > 1) {
+            numStr.chop(1);
+            inMeters = true;
+        }
+
+        bool ok;
+        double v = numStr.toDouble(&ok);
+        if (ok && !numFound) {
+            numValue = v;
+            numFound = true;
+        }
+    }
+
+    // ── Post-process ──
+    if (numFound) {
+        double valueInFeet = inMeters ? (numValue / Distance::mFromFeet) : numValue;
+
+        if (type == AirSpaceHeightType::NotSet) {
+            // No type keyword found; if we have a value, assume feet MSL.
+            type = (valueInFeet == 0.0) ? AirSpaceHeightType::GND
+                                        : AirSpaceHeightType::MSL;
+        }
+        altMeters = heightMeters(type, valueInFeet);
+    } else {
+        // No numeric value found
+        if (type == AirSpaceHeightType::NotSet)
+            type = AirSpaceHeightType::GND;
+        altMeters = heightMeters(type, 0.0);
+    }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Coordinate parsing
+// ──────────────────────────────────────────────────────────────────────────────
+
+bool OpenAirParser::parseCoordinatePart(const QString &rawPart, double &lat, double &lon)
+{
+    if (rawPart.trimmed().isEmpty()) {
+        qWarning("OAP: empty coordinate part at line %d", linenumber);
         return false;
     }
 
-    // A input line can contain elements like:
-    // P1= "50:11:31.1504N" P2= " 17:42:38.5171E"
+    QString part = rawPart.trimmed();
+    QStringList sl = part.split(':');
+    QString skyDir;
+    double value = 0.0;
 
-    QStringList sl = line.split(QChar(':'));
-    QString skyDirection;
+    auto extractDir = [](QString &s) -> QString {
+        // Remove and return the trailing direction letter (N/S/E/W),
+        // tolerating trailing whitespace.
+        s = s.trimmed();
+        if (s.isEmpty()) return QString();
+        QChar last = s.at(s.length() - 1).toUpper();
+        if (last == 'N' || last == 'S' || last == 'E' || last == 'W') {
+            s.chop(1);
+            s = s.trimmed();
+            return QString(last);
+        }
+        return QString();
+    };
 
-    if( sl.size() == 1 )
-    {
-        // One element is contained, that means decimal degrees
+    if (sl.size() == 1) {
         QString deg = sl.at(0).trimmed();
-        skyDirection = deg.right(1);
-
-        if( skyDirection != "N" && skyDirection != "S" && skyDirection != "W" && skyDirection != "E" )
-        {
-            qWarning() << "OAP::parseCoordinatePart: wrong sky direction at line" << linenumber;
+        skyDir = extractDir(deg);
+        if (skyDir.isEmpty()) {
+            qWarning() << "OAP: bad sky direction at line" << linenumber << part;
             return false;
         }
-
-        deg = deg.left( deg.size() - 1 );
-
-        double ddeg = deg.toDouble(&ok);
-
-        if( ! ok )
-        {
-            qWarning() << "OAP::parseCoordinatePart: wrong coordinate value"
-                       << line << "at line" << linenumber;
+        bool ok;
+        value = deg.toDouble(&ok);
+        if (!ok) {
+            qWarning() << "OAP: bad coordinate value at line" << linenumber << part;
             return false;
         }
-
-        value = ddeg;
-    }
-    else if( sl.size() == 2 )
-    {
-        // Two elements are contained
+    } else if (sl.size() == 2) {
         QString deg = sl.at(0).trimmed();
         QString min = sl.at(1).trimmed();
-
-        skyDirection = min.right(1);
-
-        if( skyDirection != "N" && skyDirection != "S" && skyDirection != "W" && skyDirection != "E" )
-        {
-            qWarning() << "OAP::parseCoordinatePart: wrong sky direction at line" << linenumber;
+        skyDir = extractDir(min);
+        if (skyDir.isEmpty()) {
+            qWarning() << "OAP: bad sky direction at line" << linenumber << part;
             return false;
         }
-
-        min = min.left( min.size() - 1 );
-
-        double ddeg = deg.toDouble(&ok);
-        double dmin = min.toDouble(&ok1);
-
-        if( ! ok || ! ok1 )
-        {
-            qWarning() << "OAP::parseCoordinatePart: wrong coordinate value"
-                       << line << "at line" << linenumber;
+        bool ok1, ok2;
+        double d = deg.toDouble(&ok1);
+        double m = min.toDouble(&ok2);
+        if (!ok1 || !ok2) {
+            qWarning() << "OAP: bad coordinate value at line" << linenumber << part;
             return false;
         }
-
-        value = (ddeg) + (dmin / 60);
-    }
-    else if( sl.size() == 3 )
-    {
-        // Three elements are contained
+        value = d + m / 60.0;
+    } else if (sl.size() == 3) {
         QString deg = sl.at(0).trimmed();
         QString min = sl.at(1).trimmed();
         QString sec = sl.at(2).trimmed();
-
-        skyDirection = sec.right(1);
-
-        if( skyDirection != "N" && skyDirection != "S" && skyDirection != "W" && skyDirection != "E" )
-        {
-            qWarning() << "OAP::parseCoordinatePart: wrong sky direction" << skyDirection << "at line" << linenumber;
+        skyDir = extractDir(sec);
+        if (skyDir.isEmpty()) {
+            qWarning() << "OAP: bad sky direction at line" << linenumber << part;
             return false;
         }
-
-        sec = sec.left( sec.size() - 1 );
-
-        double ddeg = deg.toDouble(&ok);
-        double dmin = min.toDouble(&ok1);
-        double dsec = sec.toDouble(&ok2);
-
-        if( ! ok || ! ok1 || ! ok2 )
-        {
-            qWarning() << "OAP::parseCoordinatePart: wrong coordinate value"
-                       << line << "at line" << linenumber;
+        bool ok1, ok2, ok3;
+        double d = deg.toDouble(&ok1);
+        double m = min.toDouble(&ok2);
+        double s = sec.toDouble(&ok3);
+        if (!ok1 || !ok2 || !ok3) {
+            qWarning() << "OAP: bad coordinate value at line" << linenumber << part;
             return false;
         }
-
-        value = (ddeg) + (dmin/60) + (dsec/3600);
-    }
-    else
-    {
-        qWarning("OAP::parseCoordinatePart: unknown format! Line %d", linenumber);
+        value = d + m / 60.0 + s / 3600.0;
+    } else {
+        qWarning("OAP: unexpected coordinate format at line %d", linenumber);
         return false;
     }
 
-    if( skyDirection == "N" )
-    {
-        lat = value;
-        return true;
-    }
-
-    if( skyDirection == "S" )
-    {
-        lat = -value;
-        return true;
-    }
-
-    if( skyDirection == "E" )
-    {
-        lon = value;
-        return true;
-    }
-
-    if( skyDirection == "W" )
-    {
-        lon = -value;
-        return true;
-    }
+    if      (skyDir == "N") { lat =  value; return true; }
+    else if (skyDir == "S") { lat = -value; return true; }
+    else if (skyDir == "E") { lon =  value; return true; }
+    else if (skyDir == "W") { lon = -value; return true; }
 
     return false;
 }
 
-Coord OpenAirParser::getPathCenter() const
+bool OpenAirParser::parseCoordinate(const QString &rawLine, double &lat, double &lon)
 {
-    return pathCenter;
-}
+    lat = 0.0;
+    lon = 0.0;
 
+    QString line = rawLine.simplified().toUpper();
 
-bool OpenAirParser::parseCoordinate(QString& line, double &lat, double &lon)
-{
-    bool result=true;
-    line=line.toUpper();
-
-    int pos=0;
-    lat=0;
-    lon=0;
-
+    // Find the first N/S/E/W that acts as the boundary between lat and lon.
     QRegExp reg("[NSEW]");
-    pos = reg.indexIn(line, 0);
-
-    if( pos == -1 )
-    {
-        qWarning() << "OAP::parseCoordinate: line"
-                   << linenumber
-                   << "missing sky directions!";
-
+    int pos = reg.indexIn(line, 0);
+    if (pos < 0) {
+        qWarning() << "OAP: missing sky directions at line" << linenumber;
         return false;
     }
 
-    QString part1 = line.left(pos+1);
-    QString part2 = line.mid(pos+1);
+    QString part1 = line.left(pos + 1);
+    QString part2 = line.mid(pos + 1);
 
-    result &= parseCoordinatePart(part1, lat, lon);
-    result &= parseCoordinatePart(part2, lat, lon);
-
-    return result;
+    bool r1 = parseCoordinatePart(part1, lat, lon);
+    bool r2 = parseCoordinatePart(part2, lat, lon);
+    return r1 && r2;
 }
 
+// ──────────────────────────────────────────────────────────────────────────────
+// Arc tessellation (shared by DA and DB)
+// ──────────────────────────────────────────────────────────────────────────────
+
+QList<Coord> OpenAirParser::tessellateArc(const Coord &center, double radius_m,
+                                           double startRad, double endRad,
+                                           int direction)
+{
+    QList<Coord> pts;
+
+    Angle start = Angle::Radians(startRad);
+    Angle end   = Angle::Radians(endRad);
+
+    // Normalise so we always sweep in the correct direction.
+    if (direction >= 0) {
+        while (end < start) end += Angle::FullCircle();
+    } else {
+        while (end > start) end -= Angle::FullCircle();
+    }
+
+    // Choose step size based on radius to keep polygon smooth but not huge.
+    double stepDeg = 1.0;
+    if      (radius_m < 1000)  stepDeg = 15.0;
+    else if (radius_m < 5000)  stepDeg =  5.0;
+
+    double thresholdDeg = stepDeg * 1.5;
+    double stepDir      = (direction >= 0) ? stepDeg : -stepDeg;
+
+    Angle cur = start;
+    pts.append([&]{
+        Coord c(center);
+        c.translateTo(radius_m, cur.Radians());
+        return c;
+    }());
+
+    while ((end - cur).AbsoluteDegrees() > thresholdDeg) {
+        cur += Angle::Degrees(stepDir);
+        Coord c(center);
+        c.translateTo(radius_m, cur.Radians());
+        pts.append(c);
+    }
+
+    // Append exact end point.
+    Coord endPt(center);
+    endPt.translateTo(radius_m, end.Radians());
+    pts.append(endPt);
+
+    return pts;
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Main parse
+// ──────────────────────────────────────────────────────────────────────────────
 
 int OpenAirParser::parse()
 {
-    AirSpace* aSpace = nullptr;
-    AirSpacePrimitive* aSpacePrimitive = nullptr;
-    Coord lastVCoord;
-    int lastVDir = 1;
     linenumber = 0;
-    QString airspaceName = "";
 
-    for(int i=0;i<airspaces.count();i++)
-    {
-        QFile airSpaceF("airspace/"+airspaces.at(i));
-        airSpaceF.open(QIODevice::ReadOnly|QIODevice::Text);
+    for (int fi = 0; fi < airspaces.count(); fi++) {
+        QFile f("airspace/" + airspaces.at(fi));
+        if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            qWarning() << "OAP: cannot open" << f.fileName();
+            continue;
+        }
 
-        while(!airSpaceF.atEnd())
-        {
-            QString line(airSpaceF.readLine().simplified());
-            line = line.trimmed();
+        bool        inAirspace      = false;
+        AirSpace    current;
+        bool        hasPrimitive    = false;
+        AirSpacePrimitive prim;
+        Coord       lastVCoord;
+        int         lastVDir        = 1;
 
-            linenumber ++;
-            //qDebug()<<"Line:"<<linenumber;
+        auto commitPrimitive = [&]() {
+            if (!hasPrimitive) return;
+            if (prim.type == POLY && prim.point.size() < 2) {
+                // degenerate polygon – discard silently
+            } else {
+                current.aPrimitives.append(prim);
+            }
+            prim         = AirSpacePrimitive();
+            hasPrimitive = false;
+        };
 
+        auto commitAirspace = [&]() {
+            if (!inAirspace) return;
+            commitPrimitive();
+            if (!current.aPrimitives.isEmpty())
+                airSpaceUnits.append(current);
+            current     = AirSpace();
+            inAirspace  = false;
+        };
 
-            //ignore comments
-            if( line.startsWith( "*" ) || line.startsWith( "#" ) || line.isEmpty() )
-            {
+        while (!f.atEnd()) {
+            QString raw = f.readLine();
+            linenumber++;
+
+            // Remove trailing newline/CR, collapse internal whitespace.
+            QString line = raw.simplified();
+
+            // Skip comments and blank lines.
+            if (line.isEmpty() || line.startsWith('*') || line.startsWith('#'))
+                continue;
+
+            // Strip inline comments.
+            int cp = line.indexOf('*');
+            if (cp > 0) line = line.left(cp).trimmed();
+            cp = line.indexOf('#');
+            if (cp > 0) line = line.left(cp).trimmed();
+            if (line.isEmpty()) continue;
+
+            // Split into command and data.
+            int sp      = line.indexOf(' ');
+            QString cmd  = (sp < 0) ? line.toUpper() : line.left(sp).toUpper();
+            QString data = (sp < 0) ? QString()       : line.mid(sp + 1).trimmed();
+
+            // ── AC – Airspace Class ──────────────────────────────────────────
+            if (cmd == "AC") {
+                commitAirspace();
+                current.aClass = classFromString(data);
+                inAirspace     = true;
+                lastVDir       = 1;
                 continue;
             }
 
-            //strip whitespaces near = sign
-            line = line.replace(" =","+");
-            line = line.replace("= ","=");
-
-            line = line.split( '*' )[0];
-            line = line.split( '#' )[0];
-
-            QString command = line.mid(0,line.indexOf(" "));
-            QString data = line.mid(line.indexOf(" ")+1);
-
-            if(command == "AC")
-            {
-                if(aSpace != nullptr)
-                {
-                    //we have an airspace and we have to add it to the list
-                    //TODO add to airspace list
-                    if(aSpacePrimitive != nullptr)
-                    {
-                        aSpace->aPrimitives.append(*aSpacePrimitive);
-                        aSpacePrimitive = nullptr;
-                    }
-
-                    airSpaceUnits.append(*aSpace);
-
-                    //create a new object to hold the newly discovered airspace
-                    //TODO save the last airspace when EOF is encountered
-                    aSpace = new AirSpace;
-                }
-                else
-                {
-                    //this is the first airspace
-                    aSpace = new AirSpace;
-                }
-
-                aSpace->aClass = AirSpaceClass::UNK;
-
-                if((QString)(data).trimmed().toLower() == "r")
-                    aSpace->aClass = AirSpaceClass::R;
-                if((QString)(data).trimmed().toLower() == "g")
-                    aSpace->aClass = AirSpaceClass::G;
-                if((QString)(data).trimmed().toLower() == "q")
-                    aSpace->aClass = AirSpaceClass::Q;
-                if((QString)(data).trimmed().toLower() == "p")
-                    aSpace->aClass = AirSpaceClass::P;
-                if((QString)(data).trimmed().toLower() == "a")
-                    aSpace->aClass = AirSpaceClass::A;
-                if((QString)(data).trimmed().toLower() == "b")
-                    aSpace->aClass = AirSpaceClass::B;
-                if((QString)(data).trimmed().toLower() == "c")
-                    aSpace->aClass = AirSpaceClass::C;
-                if((QString)(data).trimmed().toLower() == "d")
-                    aSpace->aClass = AirSpaceClass::D;
-                if((QString)(data).trimmed().toLower() == "gp")
-                    aSpace->aClass = AirSpaceClass::GP;
-                if((QString)(data).trimmed().toLower() == "ctr")
-                    aSpace->aClass = AirSpaceClass::CTR;
-                if((QString)(data).trimmed().toLower() == "w")
-                    aSpace->aClass = AirSpaceClass::W;
-                if((QString)(data).trimmed().toLower() == "tmz")
-                    aSpace->aClass = AirSpaceClass::TMZ;
-                if((QString)(data).trimmed().toLower() == "rmz")
-                    aSpace->aClass = AirSpaceClass::RMZ;
-
-                if(airspaceName != "")
-                {
-                    aSpace->aName = airspaceName;
-                    airspaceName="";
-                }
-            }
-            if(command == "AN")
-            {
-                if(aSpace == nullptr)
-                {
-                    airspaceName = data;
-                }
-                else
-                {
-                    aSpace->aName = data;
-                }
+            // ── AN – Airspace Name ───────────────────────────────────────────
+            if (cmd == "AN") {
+                if (inAirspace)
+                    current.aName = data;
+                continue;
             }
 
-            if(command == "AH")
-            {
-                aSpace->aHiStr = data;
-                AirSpaceHeightType heightType;
-                uint units;
-                parseAltitude(data,heightType,units);
-                //qDebug()<<"Altitude:"<<heightType<<" "<<units;
-                aSpace->setAHiType(heightType);
-                aSpace->setAHiUnits(units);
-                aSpace->setAHiMeters(heightMeters(heightType,units));
-                //check if altitude H is not compared to ground level and set it to 10 KM if required (if referenced to GND)
-                if(aSpace->getAHiMeters()<0)aSpace->setAHiMeters(10000);
+            // ── AH – upper altitude ──────────────────────────────────────────
+            if (cmd == "AH") {
+                if (!inAirspace) continue;
+                current.aHiStr = data;
+                AirSpaceHeightType ht;
+                double hm;
+                parseAltitude(data, ht, hm);
+                current.setAHiType(ht);
+                current.setAHiMeters((hm < 0) ? 10000.0 : hm);
+                continue;
             }
 
-            if(command == "AL")
-            {
-                aSpace->aLowStr = data;
-                AirSpaceHeightType heightType;
-                uint units;
-                parseAltitude(data,heightType,units);
-                //qDebug()<<"Altitude:"<<heightType<<" "<<units;
-                aSpace->setALowType(heightType);
-                aSpace->setALowUnits(units);
-                aSpace->setALowMeters(heightMeters(heightType,units));
-
+            // ── AL – lower altitude ──────────────────────────────────────────
+            if (cmd == "AL") {
+                if (!inAirspace) continue;
+                current.aLowStr = data;
+                AirSpaceHeightType lt;
+                double lm;
+                parseAltitude(data, lt, lm);
+                current.setALowType(lt);
+                current.setALowMeters(lm);
+                continue;
             }
 
+            // ── V – Variable ─────────────────────────────────────────────────
+            if (cmd == "V") {
+                // normalise: "V X = ..." or "V D = ..."
+                QString vdata = data;
+                vdata.replace(" =", "=");
+                vdata.replace("= ", "=");
+                int eq = vdata.indexOf('=');
+                if (eq < 0) continue;
+                QString var = vdata.left(eq).trimmed().toUpper();
+                QString val = vdata.mid(eq + 1).trimmed();
 
-            if(command == "V")
-            {
-                QStringList arguments=data.split('=');
-                if (arguments.count()<2)
-                    return linenumber;
-
-                QString variable=arguments[0].simplified().toUpper();
-                QString value=arguments[1].simplified();
-                if(variable=="X")
-                {
-                    //we expect a coodonate
+                if (var == "X" || var == "AT") {
                     double lat, lon;
-                    parseCoordinate(value,lat,lon);
+                    if (parseCoordinate(val, lat, lon)) {
+                        lastVCoord.setLat(lat);
+                        lastVCoord.setLon(lon);
+                    }
+                } else if (var == "D") {
+                    lastVDir = (val.trimmed() == "-") ? -1 : 1;
+                }
+                // Ignore V W= (width) and others
+                continue;
+            }
+
+            // ── AT – alternative center point (some files) ───────────────────
+            if (cmd == "AT") {
+                double lat, lon;
+                if (parseCoordinate(data, lat, lon)) {
                     lastVCoord.setLat(lat);
                     lastVCoord.setLon(lon);
                 }
-                if(variable=="D")
-                {
-                    if(value=="-")
-                    {
-                        lastVDir = -1;
-                    }
-                    else
-                    {
-                        lastVDir = 1;
-                    }
-                }
+                continue;
             }
 
-            if(command == "DP")
-            {
+            // ── DP – Polygon point ───────────────────────────────────────────
+            if (cmd == "DP") {
+                if (!inAirspace) continue;
                 double lat, lon;
-                parseCoordinate(data,lat,lon);
-                lastVCoord.setLat(lat);
-                lastVCoord.setLon(lon);
+                if (!parseCoordinate(data, lat, lon)) {
+                    qWarning() << "OAP: bad DP at line" << linenumber;
+                    continue;
+                }
+                if (!hasPrimitive || prim.type != POLY) {
+                    commitPrimitive();
+                    prim.type    = POLY;
+                    hasPrimitive = true;
+                }
                 Coord c;
                 c.setLat(lat);
-
                 c.setLon(lon);
-
-                if(aSpacePrimitive == nullptr)
-                {
-                    aSpacePrimitive = new AirSpacePrimitive();
-                    aSpacePrimitive->type = AirSpacePrimitivesType::POLY;
-                    aSpacePrimitive->point.append(c);
-
-                }
-                else
-                {
-                    aSpacePrimitive->point.append(c);
-                }
-            }
-            else
-            {
-                if(aSpacePrimitive != nullptr && command == "AC")
-                {
-                    aSpace->aPrimitives.append(*aSpacePrimitive);
-                    aSpacePrimitive = nullptr;
-                }
-                else
-                {
-                    if(command == "DB")
-                    {
-                        QStringList arguments = data.split(',');
-                        if (arguments.count()<2)
-                        return linenumber;
-                        double lat,lon;
-                        parseCoordinate(arguments[0],lat,lon);
-                        Coord start;
-                        start.setLat(lat);
-                        start.setLon(lon);
-
-                        parseCoordinate(arguments[1],lat,lon);
-                        Coord stop;
-                        stop.setLat(lat);
-                        stop.setLon(lon);
-
-
-                        Angle start_bearing = Angle::Radians(lastVCoord.bearingTo(start));
-                        //Angle start_bearing = Angle::Radians(M_PI/2);
-
-                        double radius_m = lastVCoord.distanceSphere(start).toMeters();
-
-                        qDebug()<<radius_m;
-
-                        double rotation = lastVDir;
-                        double step = Angle::Degrees(rotation).Degrees();
-                        auto threshold = 1.5;
-
-                        if(radius_m < 1000)
-                        {
-                            step*=15;
-                            threshold*=15;
-                        }else if(radius_m < 5000)
-                        {
-                            step*=5;
-                            threshold*=5;
-                        }
-
-
-                        Angle end_bearing = Angle::Radians(lastVCoord.bearingTo(stop));
-                        //Angle end_bearing = Angle::Radians(-M_PI/2);
-
-                        if (rotation > 0) {
-                            while (end_bearing < start_bearing)
-                                end_bearing += Angle::FullCircle();
-                        } else if (rotation < 0) {
-                            while (end_bearing > start_bearing)
-                                end_bearing -= Angle::FullCircle();
-                        }
-
-                        if(aSpacePrimitive == nullptr)
-                        {
-                            aSpacePrimitive = new AirSpacePrimitive();
-                            aSpacePrimitive->type = AirSpacePrimitivesType::POLY;
-                        }
-
-                        aSpacePrimitive->point.append(start);
-
-
-                        while ((end_bearing - start_bearing).AbsoluteDegrees() > threshold) {
-                            start_bearing += Angle::Degrees(step);
-
-                            //qDebug()<<"(end_bearing - start_bearing).AbsoluteDegrees()"<<(end_bearing - start_bearing).AbsoluteDegrees();
-
-                            //points.push_back(FindLatitudeLongitude(center, start_bearing, radius));
-                            Coord intermediate(lastVCoord);
-                            intermediate.translateTo(radius_m , start_bearing.Radians());
-                            aSpacePrimitive->point.append(intermediate);
-
-                            //qDebug()<<start_bearing.Degrees();
-                        }
-
-                        //aSpacePrimitive->point.append(lastVCoord);
-                        lastVDir = 1;
-
-                        aSpacePrimitive->point.append(stop);
-                    }
-                    if(command == "DA")
-                    {
-                        QStringList arguments = data.split(',');
-                        double radiusNm = arguments[0].toDouble();
-                        double angleStart = arguments[1].toDouble();
-                        double angleEnd = arguments[2].toDouble();
-
-                        Angle start_bearing = Angle::Degrees(angleStart);
-                        //Angle start_bearing = Angle::Radians(M_PI/2);
-
-                        double radius_m = UnitConverter::MilesToKilometers(radiusNm)*1000;
-
-                        qDebug()<<radius_m;
-
-                        double rotation = lastVDir;
-                        double step = Angle::Degrees(rotation).Degrees();
-                        auto threshold = 1.5;
-
-                        if(radius_m < 1000)
-                        {
-                            step*=15;
-                            threshold*=15;
-                        }else if(radius_m < 5000)
-                        {
-                            step*=5;
-                            threshold*=5;
-                        }
-
-
-                        Angle end_bearing = Angle::Degrees(angleEnd);
-                        //Angle end_bearing = Angle::Radians(-M_PI/2);
-
-                        if (rotation > 0) {
-                            while (end_bearing < start_bearing)
-                                end_bearing += Angle::FullCircle();
-                        } else if (rotation < 0) {
-                            while (end_bearing > start_bearing)
-                                end_bearing -= Angle::FullCircle();
-                        }
-
-                        if(aSpacePrimitive == nullptr)
-                        {
-                            aSpacePrimitive = new AirSpacePrimitive();
-                            aSpacePrimitive->type = AirSpacePrimitivesType::POLY;
-                        }
-
-                        Coord intermediate(lastVCoord);
-                        intermediate.translateTo(radius_m , start_bearing.Radians());
-                        aSpacePrimitive->point.append(intermediate);
-
-                        while ((end_bearing - start_bearing).AbsoluteDegrees() > threshold) {
-                            start_bearing += Angle::Degrees(step);
-
-                            //qDebug()<<"(end_bearing - start_bearing).AbsoluteDegrees()"<<(end_bearing - start_bearing).AbsoluteDegrees();
-
-                            //points.push_back(FindLatitudeLongitude(center, start_bearing, radius));
-                            Coord intermediate(lastVCoord);
-                            intermediate.translateTo(radius_m , start_bearing.Radians());
-                            aSpacePrimitive->point.append(intermediate);
-
-                            //qDebug()<<start_bearing.Degrees();
-                        }
-
-                        Coord intermediateLast(lastVCoord);
-                        intermediateLast.translateTo(radius_m , end_bearing.Radians());
-                        aSpacePrimitive->point.append(intermediateLast);
-
-                        //aSpacePrimitive->point.append(lastVCoord);
-                        lastVDir = 1;
-                    }
-                }
+                prim.point.append(c);
+                lastVCoord = c;
+                continue;
             }
 
-            if(command == "DC")
-            {
-                aSpacePrimitive = new AirSpacePrimitive();
-                aSpacePrimitive->type = AirSpacePrimitivesType::CIRCLE;
-                aSpacePrimitive->radiusMeters = ((QString)data).toDouble() * 1852;
-                aSpacePrimitive->x = lastVCoord;
-                aSpace->aPrimitives.append(*aSpacePrimitive);
-                aSpacePrimitive = nullptr;
+            // ── DC – Circle ──────────────────────────────────────────────────
+            if (cmd == "DC") {
+                if (!inAirspace) continue;
+                commitPrimitive();
+                // Some files use a comma as decimal separator (e.g. "1,5").
+                QString radiusStr = data.trimmed();
+                radiusStr.replace(',', '.');
+                bool ok;
+                double r = radiusStr.toDouble(&ok);
+                if (!ok || r <= 0) {
+                    qWarning() << "OAP: bad DC radius at line" << linenumber;
+                    continue;
+                }
+                prim.type         = CIRCLE;
+                prim.radiusMeters = r * Distance::mFromNMile;
+                prim.x            = lastVCoord;
+                hasPrimitive      = true;
+                commitPrimitive();   // circles are self-contained; commit immediately
+                continue;
             }
 
+            // ── DB – Arc defined by two boundary coordinates ─────────────────
+            if (cmd == "DB") {
+                if (!inAirspace) continue;
+                QStringList args = data.split(',');
+                if (args.count() < 2) {
+                    qWarning() << "OAP: bad DB (need 2 coords) at line" << linenumber;
+                    continue;
+                }
+                double lat, lon;
+                if (!parseCoordinate(args.at(0), lat, lon)) continue;
+                Coord startC; startC.setLat(lat); startC.setLon(lon);
+
+                if (!parseCoordinate(args.at(1), lat, lon)) continue;
+                Coord endC;   endC.setLat(lat);   endC.setLon(lon);
+
+                double radius_m    = lastVCoord.distanceSphere(startC).toMeters();
+                double startBearing = lastVCoord.bearingTo(startC);
+                double endBearing   = lastVCoord.bearingTo(endC);
+
+                if (!hasPrimitive || prim.type != POLY) {
+                    commitPrimitive();
+                    prim.type    = POLY;
+                    hasPrimitive = true;
+                }
+
+                QList<Coord> arc = tessellateArc(lastVCoord, radius_m,
+                                                 startBearing, endBearing, lastVDir);
+                for (const Coord &c : arc)
+                    prim.point.append(c);
+
+                lastVDir = 1;  // reset after use
+                continue;
+            }
+
+            // ── DA – Arc defined by radius and angles ────────────────────────
+            if (cmd == "DA") {
+                if (!inAirspace) continue;
+                QStringList args = data.split(',');
+                if (args.count() < 3) {
+                    qWarning() << "OAP: bad DA (need radius,start,end) at line" << linenumber;
+                    continue;
+                }
+                bool ok1, ok2, ok3;
+                double radiusNm   = args.at(0).trimmed().toDouble(&ok1);
+                double angleStart = args.at(1).trimmed().toDouble(&ok2);
+                double angleEnd   = args.at(2).trimmed().toDouble(&ok3);
+                if (!ok1 || !ok2 || !ok3) {
+                    qWarning() << "OAP: non-numeric DA values at line" << linenumber;
+                    continue;
+                }
+
+                double radius_m = radiusNm * Distance::mFromNMile;
+
+                if (!hasPrimitive || prim.type != POLY) {
+                    commitPrimitive();
+                    prim.type    = POLY;
+                    hasPrimitive = true;
+                }
+
+                // Convert degrees to radians (DA angles are magnetic/true bearing in degrees).
+                double startRad = Angle::Degrees(angleStart).Radians();
+                double endRad   = Angle::Degrees(angleEnd).Radians();
+
+                QList<Coord> arc = tessellateArc(lastVCoord, radius_m,
+                                                 startRad, endRad, lastVDir);
+                for (const Coord &c : arc)
+                    prim.point.append(c);
+
+                lastVDir = 1;
+                continue;
+            }
+
+            // ── Silently ignored commands ────────────────────────────────────
+            // SP (stroke/pen), SB (fill/brush), AR (radio freq), TO/TC (text)
+            // are styling/metadata – we don't use them.
         }
-        //add the lastt primitive to the airspace
-        if(aSpacePrimitive != nullptr)
-        {
-            aSpace->aPrimitives.append(*aSpacePrimitive);
-            aSpacePrimitive = nullptr;
-        }
-        //add the last airspace to the list
-        if(aSpace != nullptr) airSpaceUnits.append(*aSpace);
-        aSpace = nullptr;
-        airSpaceF.close();
+
+        // Commit the final airspace in the file.
+        commitAirspace();
+        f.close();
     }
-    pathMetersToPixel = 0;
+
+    pathMetersToPixel = 0;  // force repath on first draw
     return 0;
-}
-
-double AirSpace::getALowMeters() const
-{
-    return aLowMeters;
-}
-
-void AirSpace::setALowMeters(double value)
-{
-    aLowMeters = value;
-}
-
-double AirSpace::getAHiMeters() const
-{
-    return aHiMeters;
-}
-
-void AirSpace::setAHiMeters(double value)
-{
-    aHiMeters = value;
-}
-
-double AirSpace::getALowUnits() const
-{
-    return aLowUnits;
-}
-
-void AirSpace::setALowUnits(double value)
-{
-    aLowUnits = value;
-}
-
-double AirSpace::getAHiUnits() const
-{
-    return aHiUnits;
-}
-
-void AirSpace::setAHiUnits(double value)
-{
-    aHiUnits = value;
-}
-
-AirSpaceHeightType AirSpace::getALowType() const
-{
-    return aLowType;
-}
-
-void AirSpace::setALowType(const AirSpaceHeightType &value)
-{
-    aLowType = value;
-}
-
-AirSpaceHeightType AirSpace::getAHiType() const
-{
-    return aHiType;
-}
-
-void AirSpace::setAHiType(const AirSpaceHeightType &value)
-{
-    aHiType = value;
 }

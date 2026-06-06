@@ -38,7 +38,6 @@ public:
     Coord drawableAssert;
     int altitudeMeters;
     OpenAirParser *_p = nullptr;
-    QString oldAirspaceFile;
     AirSpaceDistanceType violationLevel = AirSpaceDistanceType::OK;
 
     float getNear() const;
@@ -74,9 +73,15 @@ private:
     float drawHLimit = 5000;
     float near;
     float veryNear;
-    int drawDistance = 100000;
+    int   drawDistance = 100000;
     float verticalWarningMeters;
-    void assesConflicts(int airspaceIndex, const QPainterPath &local, bool drawAssert);
+
+    // How many process() cycles have elapsed since the last sound was played
+    // per violation level.  Sounds replay after kSoundCooldownCycles cycles.
+    static const int kSoundCooldownCycles = 12; // 12×10s = 120s
+    int soundCooldown = 0;
+
+    void assessConflicts(int idx, const QPainterPath &local, bool drawAssert);
 };
 
 #endif // AIRSPACETHREAD_H
