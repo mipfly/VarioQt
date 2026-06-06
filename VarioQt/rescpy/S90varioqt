@@ -1,0 +1,317 @@
+#!/bin/sh
+#
+# VarioQt startup and management script
+#
+
+DAEMON="VarioQt"
+PIDFILE="/var/run/varioqt.pid"
+MIPFLY_DEV="/dev/mmcblk0p3"
+MIPFLY_MNT="/mnt/mipfly"
+VARIOQT_BIN="$MIPFLY_MNT/VarioQt"
+LOGGER_BIN="$MIPFLY_MNT/MipFlyLogger"
+
+# Mass-storage exit button (PG12 = global 204), libgpiod chardev
+MS_GPIO_CHIP="gpiochip0"
+MS_GPIO_LINE="204"
+
+# Read the mass-storage button line; echoes 0/1, or nothing on failure.
+gpio_get() {
+    # libgpiod v2 first, then v1 fallback
+    gpioget --numeric --chip "$MS_GPIO_CHIP" "$MS_GPIO_LINE" 2>/dev/null \
+        || gpioget "$MS_GPIO_CHIP" "$MS_GPIO_LINE" 2>/dev/null
+}
+
+# Configuration
+setup_hardware() {
+    # Mount varioqt partition. Remove this after proper fstab
+    mount -t ntfs3 -o rw,noatime,force /dev/mmcblk0p3 /mnt/mipfly
+
+    # Serial port configuration
+    stty -F /dev/ttyS1 -echo
+
+    # Load virtual KMS driver
+    modprobe vkms
+
+    # Set framebuffer resolution
+    fbset -fb /dev/fb0 -xres 400 -yres 400 -depth 32
+
+    # Export Qt platform
+    export QT_QPA_PLATFORM=linuxfb
+
+    # Set core dump location
+    echo "$MIPFLY_MNT/core" > /proc/sys/kernel/core_pattern
+}
+
+# Mount MipFly partition
+mount_mipfly() {
+    if ! mountpoint -q "$MIPFLY_MNT"; then
+        mkdir -p "$MIPFLY_MNT"
+        mount -t ntfs3 -o rw,noatime,force "$MIPFLY_DEV" "$MIPFLY_MNT" || {
+            echo "ERROR: Failed to mount $MIPFLY_DEV"
+            return 1
+        }
+    fi
+}
+
+# Handle VarioQt upgrade
+handle_upgrade() {
+    if [ -f "$MIPFLY_MNT/VarioQt.upg" ]; then
+        echo "Upgrade found, processing..."
+
+        # Find highest numeric version number (filter non-numeric suffixes like .r, .upg)
+        MAX=$(ls "$MIPFLY_MNT"/VarioQt.* 2>/dev/null | cut -d\. -f2 | grep -E '^[0-9]+$' | sort -V | tail -1)
+        NEXT=$(expr ${MAX:-0} + 1)
+
+        echo "Backing up current version as VarioQt.$NEXT"
+        mv "$MIPFLY_MNT/VarioQt" "$MIPFLY_MNT/VarioQt.$NEXT"
+        cp "$MIPFLY_MNT/VarioQt.upg" "$MIPFLY_MNT/VarioQt"
+        rm "$MIPFLY_MNT/VarioQt.upg"
+        sync
+    fi
+}
+
+# Cleanup old versions (keep only 5 most recent)
+cleanup_old_versions() {
+    LISTA=$(ls "$MIPFLY_MNT"/VarioQt.* 2>/dev/null | cut -d\. -f2 | grep -E '^[0-9]+$' | sort -Vr | tail -n +6 | tr '\n' ' ')
+    for x in $LISTA; do
+        echo "Deleting old version: VarioQt.$x"
+        rm -f "$MIPFLY_MNT/VarioQt.$x"
+    done
+    sync
+}
+
+# Start MipFlyLogger
+start_logger() {
+    if [ -f "$LOGGER_BIN" ]; then
+        echo "Starting MipFlyLogger..."
+        (cd "$MIPFLY_MNT" ; "$LOGGER_BIN" > /dev/null 2>&1 &)
+        sleep 2
+    fi
+}
+
+# Stop MipFlyLogger, wait for it to actually exit before returning
+stop_logger() {
+    killall MipFlyLogger 2>/dev/null || true
+    local i=0
+    while killall -0 MipFlyLogger 2>/dev/null && [ $i -lt 5 ]; do
+        sleep 1
+        i=$((i+1))
+    done
+    # Force-kill if still alive after 5 s
+    killall -KILL MipFlyLogger 2>/dev/null || true
+}
+
+# Run VarioQt and handle exit codes
+run_varioqt() {
+    local BEFORE=$(date +%s)
+
+    echo "Running VarioQt..."
+    (ulimit -c unlimited ; cd "$MIPFLY_MNT" ; "$VARIOQT_BIN" confirmTurnOn > /dev/null 2>&1)
+    local exitcode=$?
+
+    local AFTER=$(date +%s)
+    local DIFFERE=$(expr $AFTER - $BEFORE)
+
+    echo "VarioQt exited with code: $exitcode (ran for ${DIFFERE}s)"
+
+    # Handle exit codes
+    case $exitcode in
+        10)
+            # Shutdown requested
+            echo "Exit code 10: Shutdown requested"
+            cleanup_old_versions
+            sync
+            poweroff
+            ;;
+        11)
+            # Reboot requested
+            echo "Exit code 11: Reboot requested"
+            cleanup_old_versions
+            sync
+            reboot
+            ;;
+        139|140)
+            # Crash or mass storage mode
+            echo "Exit code $exitcode: Crash detected"
+            handle_crash $exitcode
+            ;;
+        *)
+            # Check if crashed within 15 seconds
+            if [ "$DIFFERE" -lt 15 ]; then
+                echo "Crashed within 15 seconds, trying fallback versions..."
+                run_fallback_versions
+            else
+                echo "Normal exit or killed by user"
+            fi
+            ;;
+    esac
+
+    return $exitcode
+}
+
+# Handle crash and mass storage mode
+handle_crash() {
+    local exitcode=$1
+
+    while [ $exitcode -eq 139 ] || [ $exitcode -eq 140 ]; do
+        if [ $exitcode -eq 140 ]; then
+            echo "Entering mass storage mode..."
+
+            # Stop services and flush all pending writes before unmounting
+            stop_logger
+            killall adb 2>/dev/null || true
+            sync
+
+            # Unmount partition
+            local BUBU=-1
+            while [ "$BUBU" -ne 0 ]; do
+                umount "$MIPFLY_MNT"
+                BUBU=$?
+                echo "Attempting to unmount..."
+                sleep 1
+            done
+            echo "Unmounted successfully"
+
+            # Enable mass storage mode
+            modprobe g_mass_storage file="$MIPFLY_DEV" removable=y
+
+            # Wait for button release on PG12 via libgpiod
+            if gpio_get >/dev/null 2>&1; then
+                while [ "$(gpio_get)" = "1" ]; do
+                    echo "Waiting for button release..."
+                    sleep 1
+                done
+            else
+                echo "WARN: GPIO $MS_GPIO_LINE unreadable via libgpiod, using timeout"
+                sleep 5
+            fi
+
+            # Disable mass storage and remount
+            rmmod g_mass_storage
+            mount -t ntfs3 -o rw,noatime,force "$MIPFLY_DEV" "$MIPFLY_MNT"
+
+            # Restart services
+            start_logger
+        fi
+
+        # Try running again
+        (ulimit -c unlimited ; cd "$MIPFLY_MNT" ; "$VARIOQT_BIN" > /dev/null 2>&1)
+        exitcode=$?
+        echo "VarioQt retry exited with: $exitcode"
+    done
+
+    # Check final exit code after crash recovery
+    case $exitcode in
+        10)
+            cleanup_old_versions
+            sync
+            poweroff
+            ;;
+        11)
+            cleanup_old_versions
+            sync
+            poweroff --reboot
+            ;;
+    esac
+}
+
+# Run fallback versions if main version crashes quickly
+run_fallback_versions() {
+    echo "Running fallback versions..."
+
+    # Mark current version as broken
+    if [ -f "$VARIOQT_BIN" ]; then
+        cp "$VARIOQT_BIN" "$MIPFLY_MNT/VarioQt.r"
+        sync
+    fi
+
+    # Try older numeric versions in reverse order (exclude .r and .upg)
+    LISTA=$(ls "$MIPFLY_MNT"/VarioQt.* 2>/dev/null | cut -d\. -f2 | grep -E '^[0-9]+$' | sort -Vr | tr '\n' ' ')
+    for x in $LISTA; do
+        echo "Trying fallback version: VarioQt.$x"
+        (ulimit -c unlimited ; cd "$MIPFLY_MNT" ; "$MIPFLY_MNT/VarioQt.$x" > /dev/null 2>&1)
+        retcode=$?
+
+        if [ "$retcode" -eq 10 ]; then
+            sync
+            poweroff
+        elif [ "$retcode" -eq 11 ]; then
+            sync
+            poweroff --reboot
+        elif [ "$retcode" -ne 139 ] && [ "$retcode" -ne 140 ]; then
+            # Version worked, use it
+            echo "Fallback version $x worked!"
+            break
+        fi
+    done
+}
+
+start() {
+    printf "Starting $DAEMON: "
+
+    # Setup hardware
+    setup_hardware
+
+    # Mount partition
+    mount_mipfly || {
+        echo "FAIL"
+        return 1
+    }
+
+    # Handle any pending upgrade
+    handle_upgrade
+
+    # Start logger
+    start_logger
+
+    # Wait a moment for everything to settle
+    sleep 3
+
+    # Run VarioQt (this will handle its own loop and exit codes)
+    run_varioqt &
+    echo $! > "$PIDFILE"
+
+    echo "OK"
+}
+
+stop() {
+    printf "Stopping $DAEMON: "
+
+    # Kill VarioQt
+    if [ -f "$PIDFILE" ]; then
+        kill $(cat "$PIDFILE") 2>/dev/null || true
+        rm -f "$PIDFILE"
+    fi
+    killall VarioQt 2>/dev/null || true
+
+    # Stop logger
+    stop_logger
+
+    # Sync before unmounting
+    sync
+
+    echo "OK"
+}
+
+restart() {
+    stop
+    sleep 2
+    start
+}
+
+case "$1" in
+    start)
+        start
+        ;;
+    stop)
+        stop
+        ;;
+    restart|reload)
+        restart
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart}"
+        exit 1
+esac
+
+exit $?

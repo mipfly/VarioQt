@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<uiitems>
+	<head>
+		<pages>5</pages>
+		<version>1</version>
+	</head>
+	<page>
+		<ui type="Compass" x="10" y="15" width="120" height="120"/>
+		<ui type="Battery" x="2" y="2" />
+		<ui type="GPSBox" x="5" y="145" />
+		<ui type="BNEPBox" x="27" y="145" />
+		<ui type="Vario" x="140" y="8" width="95" height="160"/>
+		<ui type="LblDistStart" x="0" y="173" width="80" height="44" size="22" unit="m" title="Dist.start"/>
+		<ui type="LblDistThermal" x="80" y="173" width="80" height="44" size="22" unit="m" title="Dist.therm" border="1"/>	
+		<!--
+		<ui type="LblPilot" x="10" y="190" width="80" height="26" size="19"/>		
+		<ui type="LblFix" x="80" y="190" width="80" height="26" size="19"/>
+		-->
+		<ui type="CBoxTemp" x="0" y="216" title="Temp" width="80" height="44" size="22" unit="*C"/>
+		<ui type="CBoxHDiff" x="160" y="173" title="H diff[m]" width="80" height="44" size="22" unit="m"/>
+		<ui type="CBoxAGL" x="160" y="216" title="AGL" width="80" height="44" size="22" unit="m"/>
+		<ui type="CBoxGlide" x="80" y="216" title="Glide" width="80" height="44" size="22"/>
+		<ui type="BoxGndSpeed" x="0" y="260" width="120" height="30" size="32" border="1" unit="km/h"/>
+		<ui type="BoxAltitude" x="120" y="260" width="120" height="30" size="32" border="1" unit="m"/>
+		<ui type="BoxCrtTime" x="0" y="290" width="120" height="30" size="22" border="1"/>
+		<ui type="BoxElapsed" x="120" y="290" width="120" height="30" size="22" border="1"/>
+	</page>
+	<page>
+		<ui type="Battery" x="2" y="2" />
+		<ui type="BoxAltitude" x="0" y="12" width="121" height="35" size="22" border="1" unit="m"/>
+		<ui type="BoxAvgClimb" x="0" y="46" width="121" height="35" size="22" border="1" unit="m/s"/>
+		<ui type="VerticalPlotUI" x="120" y="12" width="120" height="68"/>
+		<ui type="ThermalPlot" x="0" y="80" width="240" height="240"/>
+	</page>
+	<page>
+		<ui type="AirSpacePlot" x="0" y="0" width="240" height="320"/>
+	</page>
+	<page>
+		<ui type="MapPlot" x="0" y="0" width="240" height="320" extraInt="12" />
+	</page>
+	<page>
+		<ui type="MapPlot" x="0" y="0" width="240" height="320" extraInt="11" />
+	</page>
+</uiitems>
+
+
