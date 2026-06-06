@@ -18,20 +18,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "AirspaceThread.h"
 #include "Airspace/OpenAirParser.h"
-#include <QWidget>
-#include <QPainter>
 #include <QDebug>
-#include <QList>
-#include <QPointF>
 #include "Application/VarioQSettings.h"
 #include "Sound/SoundManager.h"
 #include <cmath>
-
-#include "Ui/Warning.h"
-
-#include <chrono>
-
-typedef std::chrono::high_resolution_clock Clock;
 
 AirSpaceThread::AirSpaceThread()
 {
@@ -39,38 +29,33 @@ AirSpaceThread::AirSpaceThread()
 
     double lat = settings.value("AircraftManager/LastLat", 42.21).toDouble();
     double lon = settings.value("AircraftManager/LastLon", 21.42).toDouble();
-
     mapCenter.setLat(lat);
     mapCenter.setLon(lon);
-
-    //mapCenter.setLat(45.05);
-    //mapCenter.setLon(9.884);
 
     pathNear.setFillRule(Qt::WindingFill);
     pathVeryNear.setFillRule(Qt::WindingFill);
     pathDrawDistance.setFillRule(Qt::WindingFill);
 
-    near = settings.value("horisontalNear",500).toFloat();
-    veryNear = settings.value("horisontalVeryNear",250).toFloat();
-    verticalWarningMeters = settings.value("verticalNear",100).toFloat();
-    drawHLimit = settings.value("ignoreAirspaceOver",5000).toFloat();
-    airspaceFrontUp = settings.value("navigation/airspaceFrontUp",false).toBool();
+    near                = settings.value("horisontalNear",       500).toFloat();
+    veryNear            = settings.value("horisontalVeryNear",   250).toFloat();
+    verticalWarningMeters = settings.value("verticalNear",       100).toFloat();
+    drawHLimit          = settings.value("ignoreAirspaceOver",  5000).toFloat();
+    airspaceFrontUp     = settings.value("navigation/airspaceFrontUp", false).toBool();
 }
 
 AirSpaceThread::~AirSpaceThread()
 {
     VarioQSettings settings;
-    settings.setValue("horisontalNear",near);
-    settings.setValue("horisontalVeryNear",veryNear);
-    settings.setValue("verticalNear",verticalWarningMeters);
-    settings.setValue("ignoreAirspaceOver",drawHLimit);
+    settings.setValue("horisontalNear",           near);
+    settings.setValue("horisontalVeryNear",        veryNear);
+    settings.setValue("verticalNear",              verticalWarningMeters);
+    settings.setValue("ignoreAirspaceOver",        drawHLimit);
     settings.setValue("navigation/airspaceFrontUp",airspaceFrontUp);
 }
 
 void AirSpaceThread::setCenter(Coord coord)
 {
-    if(accessible.tryLock())
-    {
+    if (accessible.tryLock()) {
         mapCenter = coord;
         accessible.unlock();
     }
@@ -78,8 +63,7 @@ void AirSpaceThread::setCenter(Coord coord)
 
 void AirSpaceThread::setAltitude(Height h)
 {
-    if(accessible.tryLock())
-    {
+    if (accessible.tryLock()) {
         altitudeMeters = h.toMeters();
         accessible.unlock();
     }
@@ -88,8 +72,7 @@ void AirSpaceThread::setAltitude(Height h)
 void AirSpaceThread::run()
 {
     QThread::sleep(10);
-    while(!done)
-    {
+    while (!done) {
         accessible.lock();
         process();
         accessible.unlock();
@@ -97,64 +80,30 @@ void AirSpaceThread::run()
     }
 }
 
-bool AirSpaceThread::getAirspaceFrontUp() const
-{
-    return airspaceFrontUp;
-}
+bool AirSpaceThread::getAirspaceFrontUp() const  { return airspaceFrontUp; }
+void AirSpaceThread::setAirspaceFrontUp(bool v)   { airspaceFrontUp = v; }
 
-void AirSpaceThread::setAirspaceFrontUp(bool value)
-{
-    airspaceFrontUp = value;
-}
+float AirSpaceThread::getDrawHLimit() const        { return drawHLimit; }
+void  AirSpaceThread::setDrawHLimit(float v)        { drawHLimit = v; }
+
+float AirSpaceThread::getVerticalWarningMeters() const { return verticalWarningMeters; }
+void  AirSpaceThread::setVerticalWarningMeters(float v) { verticalWarningMeters = v; }
+
+float AirSpaceThread::getVeryNear() const          { return veryNear; }
+void  AirSpaceThread::setVeryNear(float v)          { veryNear = v; }
+
+float AirSpaceThread::getNear() const              { return near; }
+void  AirSpaceThread::setNear(float v)              { near = v; }
 
 void AirSpaceThread::reset()
 {
-    if(_p != nullptr)
-    {
-        delete(_p);
-        _p = nullptr;
-    }
+    delete _p;
+    _p = nullptr;
 }
 
-float AirSpaceThread::getDrawHLimit() const
-{
-    return drawHLimit;
-}
-
-void AirSpaceThread::setDrawHLimit(float value)
-{
-    drawHLimit = value;
-}
-
-float AirSpaceThread::getVerticalWarningMeters() const
-{
-    return verticalWarningMeters;
-}
-
-void AirSpaceThread::setVerticalWarningMeters(float value)
-{
-    verticalWarningMeters = value;
-}
-
-float AirSpaceThread::getVeryNear() const
-{
-    return veryNear;
-}
-
-void AirSpaceThread::setVeryNear(float value)
-{
-    veryNear = value;
-}
-
-float AirSpaceThread::getNear() const
-{
-    return near;
-}
-
-void AirSpaceThread::setNear(float value)
-{
-    near = value;
-}
+// ──────────────────────────────────────────────────────────────────────────────
+// process() — called every 10 s while holding accessible
+// ──────────────────────────────────────────────────────────────────────────────
 
 void AirSpaceThread::process()
 {
@@ -162,185 +111,167 @@ void AirSpaceThread::process()
 
     bool drawAssert = false;
 
-    if(_p == nullptr)
-    {
-        QStringList selectedAirspaces = settings.value("navigation/Airspaces").toStringList();
-        _p = new OpenAirParser(selectedAirspaces);
+    if (_p == nullptr) {
+        QStringList selected = settings.value("navigation/Airspaces").toStringList();
+        if (selected.isEmpty()) return;
+
+        _p = new OpenAirParser(selected);
         drawAssert = true;
 
-        int errorAtLine = _p->parse();
-        if(errorAtLine != 0)
-        {
-            qDebug()<<"Airspace parse error at line "<<errorAtLine;
-            delete(_p);
-            _p=nullptr;
+        int err = _p->parse();
+        if (err != 0) {
+            qWarning() << "OAP: parse error at line" << err;
+            delete _p;
+            _p = nullptr;
             return;
         }
-
+        qDebug() << "OAP: loaded" << _p->airSpaceUnits.count() << "airspaces";
     }
-    int i;
 
     drawDistance = 150000;
 
+    // Rebuild the proximity circles in metre-space (1 pixel = 1 metre here).
+    pathNear         = QPainterPath();
+    pathVeryNear     = QPainterPath();
+    pathDrawDistance = QPainterPath();
+    pathNear.setFillRule(Qt::WindingFill);
+    pathVeryNear.setFillRule(Qt::WindingFill);
+    pathDrawDistance.setFillRule(Qt::WindingFill);
+    pathNear.addEllipse(-near/2,         -near/2,         near,         near);
+    pathVeryNear.addEllipse(-veryNear/2, -veryNear/2,     veryNear,     veryNear);
+    pathDrawDistance.addEllipse(-drawDistance/2.0, -drawDistance/2.0,
+                                drawDistance, drawDistance);
 
-    //full drawable determination at every 5 km
-    if(mapCenter.distanceSphere(drawableAssert).toKiloMeters()>5)
-    {
+    // Trigger full drawable re-evaluation if moved more than 5 km.
+    if (mapCenter.distanceSphere(drawableAssert).toKiloMeters() > 5) {
         drawableAssert = mapCenter;
-        drawAssert = true;
+        drawAssert     = true;
     }
 
-
-    pathNear = QPainterPath();
-    pathVeryNear = QPainterPath();
-    pathDrawDistance = QPainterPath();
-    pathNear.addEllipse(0-near/2,0-near/2,near,near);
-    pathVeryNear.addEllipse(0-veryNear/2,0-veryNear/2,veryNear,veryNear);
-    pathDrawDistance.addEllipse(0-drawDistance/2,0-drawDistance/2,drawDistance,drawDistance);
     violationLevel = AirSpaceDistanceType::OK;
 
-    for(i=0;i<_p->airSpaceUnits.count();i++)
-    {
-        if(_p->airSpaceUnits[i].isDrawable() || drawAssert)
-        {
-            foreach (AirSpacePrimitive primitive, _p->airSpaceUnits[i].aPrimitives) {
-                if(primitive.type == AirSpacePrimitivesType::CIRCLE)
-                {
-                    //determine distance to circle center
-                    double distanceMeters = mapCenter.distanceSphere(primitive.x).toMeters();
+    for (int i = 0; i < _p->airSpaceUnits.count(); i++) {
+        if (!_p->airSpaceUnits[i].isDrawable() && !drawAssert)
+            continue;
 
-                    double angleToCenter = mapCenter.bearingTo(primitive.x);
+        for (const AirSpacePrimitive &prim : _p->airSpaceUnits[i].aPrimitives) {
+            QPainterPath local;
+            local.setFillRule(Qt::WindingFill);
 
-                    double distancePixels = distanceMeters;
-                    //qDebug()<<distancePixels;
-
-                    QPainterPath local;
-
-                    local.setFillRule(Qt::WindingFill);
-
-                    local.addEllipse(distancePixels*sin(angleToCenter) - primitive.radiusMeters,
-                                     distancePixels*cos(angleToCenter) *-1 - primitive.radiusMeters,
-                                     primitive.radiusMeters * 2,
-                                     primitive.radiusMeters * 2);
-                    assesConflicts(i,local,drawAssert);
+            if (prim.type == CIRCLE) {
+                double dm  = mapCenter.distanceSphere(prim.x).toMeters();
+                double ang = mapCenter.bearingTo(prim.x);
+                double r   = prim.radiusMeters;
+                local.addEllipse(dm*sin(ang) - r, dm*cos(ang)*-1 - r, r*2, r*2);
+            } else if (prim.type == POLY) {
+                QPolygonF poly;
+                for (const Coord &c : prim.point) {
+                    double dm  = mapCenter.distanceSphere(c).toMeters();
+                    double ang = mapCenter.bearingTo(c);
+                    poly.append(QPointF(dm*sin(ang), dm*cos(ang)*-1));
                 }
-                if(primitive.type == AirSpacePrimitivesType::POLY)
-                {
-                    //QList<QPointF> poly;
-                    QPolygonF poly;
-                    foreach (Coord c, primitive.point) {
-                        double distanceMeters = mapCenter.distanceSphere(c).toMeters();
-                        double angleToCenter = mapCenter.bearingTo(c);
-                        double distancePixels = distanceMeters;
-
-                        poly.append(QPointF(
-                                        distancePixels*sin(angleToCenter),
-                                        distancePixels*cos(angleToCenter) *-1
-                                        ));
-                    }
-
-                    QPainterPath local;
-                    local.setFillRule(Qt::WindingFill);
-                    local.addPolygon(poly);
-                    assesConflicts(i,local,drawAssert);
-                }
+                local.addPolygon(poly);
+            } else {
+                continue;
             }
-        }
-        else
-        {
-            //qDebug()<<"Ignore airspace "<< _p->airSpaceUnits[i].aName;
+
+            assessConflicts(i, local, drawAssert);
         }
     }
-    if(violationLevel == AirSpaceDistanceType::NEAR)
-    {
-        qDebug()<<"WARNING! Airspace NEAR!";
-        SoundManager::instance().playFile("airspaceNear.wav");
-        //Warning::showWarningSound(tr("WARNING"),tr("A.S. near!"),5,"airspaceNear.wav");
-    }
-    if(violationLevel == AirSpaceDistanceType::VERYNEAR)
-    {
-        qDebug()<<"WARNING! Airspace VERYNEAR!";
-        SoundManager::instance().playFile("airspaceVeryNear.wav");
-        //Warning::showWarningSound(tr("WARNING"),tr("A.S. very near!"),5,"airspaceVeryNear.wav");
-    }
-    if(violationLevel == AirSpaceDistanceType::VIOLATED)
-    {
-        qDebug()<<"WARNING! Airspace VIOLATED!";
-        SoundManager::instance().playFile("airspaceViolated.wav");
-        //Warning::showWarningSound(tr("WARNING"),tr("A.S. violated!"),5,"airspaceViolated.wav");
+
+    // ── Play warning sounds ──────────────────────────────────────────────────
+    // Sounds replay after kSoundCooldownCycles quiet cycles to avoid
+    // drowning the pilot if they linger near / inside airspace.
+    bool shouldAlert = (soundCooldown <= 0);
+
+    if (violationLevel != AirSpaceDistanceType::OK) {
+        if (shouldAlert) {
+            switch (violationLevel) {
+            case AirSpaceDistanceType::NEAR:
+                SoundManager::instance().playFile("airspaceNear.wav");
+                break;
+            case AirSpaceDistanceType::VERYNEAR:
+                SoundManager::instance().playFile("airspaceVeryNear.wav");
+                break;
+            case AirSpaceDistanceType::VIOLATED:
+                SoundManager::instance().playFile("airspaceViolated.wav");
+                break;
+            default: break;
+            }
+            soundCooldown = kSoundCooldownCycles;
+        } else {
+            soundCooldown--;
+        }
+    } else {
+        soundCooldown = 0;
     }
 }
 
-void AirSpaceThread::assesConflicts(int airspaceIndex, const QPainterPath& local, bool drawAssert)
+// ──────────────────────────────────────────────────────────────────────────────
+// assessConflicts — horizontal + vertical proximity check
+// ──────────────────────────────────────────────────────────────────────────────
+
+void AirSpaceThread::assessConflicts(int idx, const QPainterPath &local, bool drawAssert)
 {
-    Q_UNUSED ( drawAssert )
-    //TODO asses drawAssert in order to reduce some of the intersections
-    AirSpaceDistanceType distance = AirSpaceDistanceType::OK;
-    if(pathDrawDistance.intersects(local))
-    {
-        _p->airSpaceUnits[airspaceIndex].setDrawable();
-        //qDebug()<<"Draw airspace "<< _p->airSpaceUnits[airspaceIndex].aName;
-        if(pathNear.intersects(local))
-        {
-            distance = AirSpaceDistanceType::NEAR;
-            //qDebug()<<"Near airspace "<< _p->airSpaceUnits[airspaceIndex].aName;
-            if(pathVeryNear.intersects(local))
-            {
-                distance = AirSpaceDistanceType::VERYNEAR;
-                //qDebug()<<"Very near airspace "<< _p->airSpaceUnits[airspaceIndex].aName;
-                if(local.contains(QPoint(0,0)))
-                {
-                    distance = AirSpaceDistanceType::VIOLATED;
-                    //qDebug()<<"In airspace "<< _p->airSpaceUnits[airspaceIndex].aName;
-                }
+    Q_UNUSED(drawAssert)
+
+    AirSpace &as = _p->airSpaceUnits[idx];
+
+    // ── Horizontal proximity ─────────────────────────────────────────────────
+    AirSpaceDistanceType hDist = AirSpaceDistanceType::OK;
+
+    if (pathDrawDistance.intersects(local)) {
+        as.setDrawable(true);
+
+        if (pathNear.intersects(local)) {
+            hDist = AirSpaceDistanceType::NEAR;
+
+            if (pathVeryNear.intersects(local)) {
+                hDist = AirSpaceDistanceType::VERYNEAR;
+
+                if (local.contains(QPoint(0, 0)))
+                    hDist = AirSpaceDistanceType::VIOLATED;
             }
         }
-    }
-    else
-        _p->airSpaceUnits[airspaceIndex].setDrawable(false);
-    //determine vertical distance for airspace if necessarly
-    AirSpaceDistanceType verticalDistance = AirSpaceDistanceType::OK;
-    if(distance != AirSpaceDistanceType::OK)
-    {
-        //we are getting close to an airspace. Determine vertical spacing
-        if(altitudeMeters - verticalWarningMeters < _p->airSpaceUnits[airspaceIndex].getAHiMeters()  &&
-                altitudeMeters + verticalWarningMeters > _p->airSpaceUnits[airspaceIndex].getALowMeters())
-        {
-            verticalDistance = AirSpaceDistanceType::VERYNEAR;
-        }
-        if(altitudeMeters < _p->airSpaceUnits[airspaceIndex].getAHiMeters()  &&
-                altitudeMeters > _p->airSpaceUnits[airspaceIndex].getALowMeters())
-        {
-            verticalDistance = AirSpaceDistanceType::VIOLATED;
-        }
+    } else {
+        as.setDrawable(false);
     }
 
+    // ── Vertical proximity (only matters when horizontally close) ────────────
+    AirSpaceDistanceType vDist = AirSpaceDistanceType::OK;
+
+    if (hDist != AirSpaceDistanceType::OK) {
+        double hi  = as.getAHiMeters();
+        double lo  = as.getALowMeters();
+        double alt = static_cast<double>(altitudeMeters);
+
+        // Within vertical warning band
+        if (alt - verticalWarningMeters < hi && alt + verticalWarningMeters > lo)
+            vDist = AirSpaceDistanceType::VERYNEAR;
+
+        // Actually inside the vertical band
+        if (alt < hi && alt > lo)
+            vDist = AirSpaceDistanceType::VIOLATED;
+    }
+
+    // ── Combine horizontal + vertical into final violation level ─────────────
     AirSpaceDistanceType violation = AirSpaceDistanceType::OK;
 
-    if(verticalDistance == AirSpaceDistanceType::VIOLATED && distance == AirSpaceDistanceType::VIOLATED)
-    {
-        //airspace has been violated
+    if (hDist == AirSpaceDistanceType::VIOLATED && vDist == AirSpaceDistanceType::VIOLATED) {
         violation = AirSpaceDistanceType::VIOLATED;
-    }
-    else if(distance == AirSpaceDistanceType::VIOLATED && verticalDistance == AirSpaceDistanceType::VERYNEAR)
-    {
-        //airspace very near
+    } else if (hDist == AirSpaceDistanceType::VIOLATED && vDist == AirSpaceDistanceType::VERYNEAR) {
         violation = AirSpaceDistanceType::VERYNEAR;
-    }
-    else if(distance == AirSpaceDistanceType::VERYNEAR && verticalDistance != AirSpaceDistanceType::OK)
-    {
-        //airspace very near
+    } else if (hDist == AirSpaceDistanceType::VERYNEAR && vDist != AirSpaceDistanceType::OK) {
         violation = AirSpaceDistanceType::VERYNEAR;
-    }
-    else if(distance == AirSpaceDistanceType::NEAR && verticalDistance != AirSpaceDistanceType::OK)
-    {
-        //airspace near
+    } else if (hDist == AirSpaceDistanceType::NEAR && vDist != AirSpaceDistanceType::OK) {
         violation = AirSpaceDistanceType::NEAR;
     }
 
-    if(_p->airSpaceUnits[airspaceIndex].getDistance() != violation)
-    {
-        _p->airSpaceUnits[airspaceIndex].setDistance(violation);
-        if(violation>violationLevel)violationLevel = violation;
-    }
+    // Update the stored distance for this airspace (used by the plot widget).
+    as.setDistance(violation);
+
+    // Always propagate to the global violation level — even if the distance
+    // hasn't changed since last cycle, so sustained incursions keep alerting.
+    if (violation > violationLevel)
+        violationLevel = violation;
 }

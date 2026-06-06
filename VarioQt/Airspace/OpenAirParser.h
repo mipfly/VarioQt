@@ -22,6 +22,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QString>
 #include <QList>
 #include <QFile>
+#include <atomic>
 #include "NavigationUtils/Coord.h"
 #include <QPainterPath>
 
@@ -73,11 +74,7 @@ enum AirSpaceDistanceType
 
 class AirSpacePrimitive
 {
-private:
-
-
 public:
-
     AirSpacePrimitivesType type;
     Coord x;
     double radiusMeters;
@@ -107,11 +104,10 @@ public:
     QString aHiStr;
     QList<AirSpacePrimitive> aPrimitives;
     void computePath(Coord center, float _metersToPixels);
-    void computePathAndInset(Coord center,int _metersToPixels);
     void computeInset();
 
     void setDrawable(bool draw = true);
-    bool isDrawable();
+    bool isDrawable() const;
 
     double getALowMeters() const;
     void setALowMeters(double value);
@@ -140,16 +136,21 @@ class OpenAirParser
 {
 private:
     QStringList airspaces;
-    void parseAltitude(QString &line, AirSpaceHeightType &type, uint &alt);
-    int heightMeters(AirSpaceHeightType type, uint units);
+    void parseAltitude(const QString &str, AirSpaceHeightType &type, double &altMeters);
+    static double heightMeters(AirSpaceHeightType type, double units);
     float pathMetersToPixel = 0;
     Coord pathCenter;
-    bool repathInsetIsBuisy = false;
-    bool repathInsetStop = false;
+    std::atomic<bool> repathInsetBusy{false};
+    std::atomic<bool> repathInsetStop{false};
 
-    bool parseCoordinatePart(QString &line, double &lat, double &lon);
-    bool parseCoordinate(QString &line, double &lat, double &lon);
+    bool parseCoordinatePart(const QString &part, double &lat, double &lon);
+    bool parseCoordinate(const QString &line, double &lat, double &lon);
     int linenumber;
+
+    static AirSpaceClass classFromString(const QString &s);
+    QList<Coord> tessellateArc(const Coord &center, double radius_m,
+                               double startBearingRad, double endBearingRad,
+                               int direction);
 public:
     static QString airSpaceClassToString(AirSpaceClass aclass);
     QList<AirSpace> airSpaceUnits;
@@ -159,8 +160,8 @@ public:
 
     void repathPath(Coord center, float metersToPixels);
     void repathInset();
-
-
+    void stopRepathInset();
+    bool isRepathInsetRunning() const { return repathInsetBusy.load(); }
 
     Coord getPathCenter() const;
 };

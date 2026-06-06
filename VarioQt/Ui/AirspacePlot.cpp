@@ -125,10 +125,12 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
 
     painter.setPen(QPen(QColor("black")));
     int i;
+    const int W = width();
+    const int H = height();
 
-    QImage image(240, 320, QImage::Format_RGB32);
-    QImage imageBlack(240, 320, QImage::Format_RGB32);
-    QImage imageResult(240, 320, QImage::Format_RGB32);
+    QImage image(W, H, QImage::Format_RGB32);
+    QImage imageBlack(W, H, QImage::Format_RGB32);
+    QImage imageResult(W, H, QImage::Format_RGB32);
 
     imageResult.fill(QColor(Qt::white).rgb());
 
@@ -137,7 +139,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     paint.begin(&image);
     paintBlack.begin(&imageBlack);
     image.fill(QColor(Qt::white).rgb());
-    paintBlack.fillRect(0,0,240,320,Qt::white);
+    paintBlack.fillRect(0,0,W,H,Qt::white);
 
     if(_p->repathRequired(mapCenter,_metersToPixels))
     {
@@ -249,11 +251,11 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     const uchar* rgbBlack = imageBlack.constBits();
     uint32_t* rgbResult = (uint32_t*)imageResult.constBits();
 
-    for(int i=0;i<240;i++)
+    for(int x=0;x<W;x++)
     {
-        for(int j=0;j<320;j++)
+        for(int y=0;y<H;y++)
         {
-            int pixelOffset = (j*240+i)*4;
+            int pixelOffset = (y*W+x)*4;
             //qDebug()<<rgb[pixelOffset]<<" "<<rgb[pixelOffset+1]<<" "<<rgb[pixelOffset+2]<<" "<<rgb[pixelOffset+3];
 
             //check for red color value to move on faster
@@ -268,7 +270,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
             }
             else
             {
-                if((i+j)%2)
+                if((x+y)%2)
                 {
                     //painter.drawPoint(i,j);
                     rgbResult[pixelOffset/4]=0;
@@ -390,7 +392,9 @@ void AirSpacePlot::paintSideView(QPainter &paint,QPainter &paintBlack)
 {
     //painter.drawImage(0,0,image);
     int i;
-    paint.fillRect(0,240,240,80,Qt::white);
+    const int W = width();
+    const int H = height();
+    paint.fillRect(0,H-80,W,80,Qt::white);
 
     float maxDrawCeiling = airSpaceThreadP->getDrawHLimit();
 
@@ -398,7 +402,7 @@ void AirSpacePlot::paintSideView(QPainter &paint,QPainter &paintBlack)
     for(int i=1;i<=maxDrawCeiling;i+=1000)
     {
         int diffY = (i / maxDrawCeiling) * 80;
-        paintBlack.drawLine(0,height()-diffY,240,height()-diffY);
+        paintBlack.drawLine(0,H-diffY,W,H-diffY);
     }
 
     for(i=0;i<_p->airSpaceUnits.count();i++)
@@ -448,6 +452,8 @@ void AirSpacePlot::setDisplay(const QString &value)
 
 void AirSpacePlot::paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainter &painter, QPainter &painterBlack)
 {
+    const int W = width();
+    const int H = height();
     int offsetX = 10;
     float div = airSpaceThreadP->getDrawHLimit()/80;
     int top = _p->airSpaceUnits[airspaceId].getAHiMeters()/div;
@@ -457,19 +463,19 @@ void AirSpacePlot::paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainte
     if(_p->airSpaceUnits[airspaceId].getDistance()==VIOLATED)
     {
         painter.setPen(QPen(QBrush(Qt::black),4));
-        painter.drawRect(xMin+offsetX+2,320-top+2,xMax-xMin-4,top-bottom-4);
+        painter.drawRect(xMin+offsetX+2,H-top+2,xMax-xMin-4,top-bottom-4);
     }
     else
     {
         painter.setPen(QPen(QBrush(Qt::blue),4));
-        painter.drawRect(xMin+offsetX+2,320-top+2,xMax-xMin-4,top-bottom-4);
+        painter.drawRect(xMin+offsetX+2,H-top+2,xMax-xMin-4,top-bottom-4);
     }
 
     painterBlack.setPen(QPen(QBrush(Qt::black),2));
-    painterBlack.drawRect(xMin+offsetX,320-top,xMax-xMin,top-bottom);
+    painterBlack.drawRect(xMin+offsetX,H-top,xMax-xMin,top-bottom);
 
     painterBlack.setPen(QPen(QBrush(Qt::black),1));
-    PixelStr::drawStr((xMin+min(xMax,240))/2,320-top+2,_p->airSpaceUnits[airspaceId].aName.left(7),14,painterBlack,Qt::AlignHCenter);
+    PixelStr::drawStr((xMin+min(xMax,W))/2,H-top+2,_p->airSpaceUnits[airspaceId].aName.left(7),14,painterBlack,Qt::AlignHCenter);
     //painter.drawRect(xMin,320-top,xMax-xMin,top-bottom);
 }
 
