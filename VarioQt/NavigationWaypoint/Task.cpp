@@ -96,20 +96,23 @@ void Task::loatMTKFile(QString filename)
 {
     QFile file(filename);
     if(!file.open(QIODevice::ReadOnly))
-    {
         return;
-    }
+
+    loadingFromFile = true;
     QDataStream in(&file);
     in>>*this;
+    loadingFromFile = false;
 }
 
 void Task::saveMTKFile(QString filename)
 {
+    if(loadingFromFile)
+        return;
+
     QFile file(filename);
     if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
-    {
         return;
-    }
+
     QDataStream out(&file);
     out<<*this;
 }
@@ -872,14 +875,50 @@ QDataStream &operator>>(QDataStream &in, Task &task)
     int detectedTaskFileVersion = 0;
     in>>detectedTaskFileVersion;
 
-    if(detectedTaskFileVersion != task.getTaskFileVersion())return in;
+    if(detectedTaskFileVersion == task.getTaskFileVersion())
+    {
+        in>>taskType>>SSSTime>>DeadlineTime>>task.timeGates>>turnPoints>>SSSIndex>>ESSIndex;
+        task.setTaskType((Task::TaskType)taskType);
+    }
+    else if(detectedTaskFileVersion == 0)
+    {
+        // Pre-git format: no taskType field; Waypoint had no description;
+        // height and radius were stored as int instead of float.
+        in >> SSSTime >> DeadlineTime >> task.timeGates;
 
-    in>>taskType>>SSSTime>>DeadlineTime>>task.timeGates>>turnPoints>>SSSIndex>>ESSIndex;
-    task.setTaskType((Task::TaskType)taskType);
+        int tpCount = 0;
+        in >> tpCount;
+        for (int i = 0; i < tpCount; i++) {
+            double lat, lon;
+            in >> lat >> lon;
+            int heightInt, goal, radiusInt;
+            QString name;
+            in >> heightInt >> name >> goal >> radiusInt;
+
+            Coord coord;
+            coord.setLat(lat);
+            coord.setLon(lon);
+            Waypoint wp;
+            wp.setCoordonate(coord);
+            wp.setHeight((float)heightInt);
+            wp.setName(name);
+            TurnPoint tp;
+            tp.setWaypoint(wp);
+            tp.setGoal((TurnPoint::GoalType)goal);
+            tp.setRadiusLengthMeters((float)radiusInt);
+            turnPoints.append(tp);
+        }
+
+        in >> SSSIndex >> ESSIndex;
+        task.setTaskType(Task::Race);
+    }
+    else return in;
     task.setSSSTime(SSSTime);
     task.setTaskDeadline(DeadlineTime);
-    task.setTurnPoints(turnPoints);
+    // Set SSSIndex/ESSIndex before TurnPoints so prepareFlight() in setTurnPoints
+    // sees valid indices (otherwise SSSIndex=-1 causes runSweeps to loop from i=-1).
     task.setSSSIndex(SSSIndex);
     task.setESSIndex(ESSIndex);
+    task.setTurnPoints(turnPoints);
     return in;
 }

@@ -45,6 +45,8 @@ public:
 
     bool isClose();
 
+    void resetGoalState();
+
 private:
 
     GoalPos lastPos = GoalPos::Invalid;

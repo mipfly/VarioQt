@@ -206,6 +206,7 @@ SOURCES += \
     LK8000OLC/Trace.cpp \
     LK8000OLC/Utils.cpp \
     NavigationWaypoint/BoundaryFoundry.cpp \
+    NavigationWaypoint/ContinuousOptimiser.cpp \
     NavigationWaypoint/Task.cpp \
     NavigationWaypoint/TaskOptimiser.cpp \
     NavigationWaypoint/Turnpoint.cpp \
@@ -465,6 +466,7 @@ HEADERS += \
     LK8000OLC/Trace.h \
     LK8000OLC/Utils.h \
     NavigationWaypoint/BoundaryFoundry.h \
+    NavigationWaypoint/ContinuousOptimiser.h \
     NavigationWaypoint/Task.h \
     NavigationWaypoint/TaskOptimiser.h \
     NavigationWaypoint/Turnpoint.h \

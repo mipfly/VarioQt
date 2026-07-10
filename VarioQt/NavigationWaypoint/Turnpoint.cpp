@@ -187,6 +187,11 @@ bool TurnPoint::isClose()
     return tpClose;
 }
 
+void TurnPoint::resetGoalState()
+{
+    lastPos = GoalPos::Invalid;
+}
+
 QDataStream &operator<<(QDataStream &out, const TurnPoint &turnpoint)
 {
     out<<turnpoint.getWaypoint()<<(int)turnpoint.getGoal()<<turnpoint.getRadiusLengthMeters();

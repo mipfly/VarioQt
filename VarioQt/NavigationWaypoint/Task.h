@@ -192,6 +192,7 @@ private:
     bool _zoom;
 
     const int taskFileVersion = 100;
+    bool loadingFromFile = false; // suppresses mid-load saves triggered by setters
 
     bool alarm5MinSSSActivated = false;
     bool alarmSSSActivated = false;
