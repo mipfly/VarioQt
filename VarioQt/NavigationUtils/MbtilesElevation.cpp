@@ -10,6 +10,11 @@
 
 #include "Maps/MapUtils.h"
 
+// Out-of-class definitions required by C++11/14 when the constants are ODR-used
+// (passed to functions, used in NEON intrinsics, etc.).  C++17 makes these implicit.
+constexpr int    MbtilesElevation::TILE_PX;
+constexpr qint16 MbtilesElevation::NO_DATA;
+
 #ifdef __ARMEL__
 static const QString MAP_DIR = QStringLiteral("/mnt/mipfly/maps");
 #else

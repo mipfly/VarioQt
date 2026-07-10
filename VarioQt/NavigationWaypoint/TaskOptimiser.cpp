@@ -23,7 +23,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 TaskOptimiser::TaskOptimiser()
 {
-
 }
 
 void TaskOptimiser::setPTurnPoints(QList<TurnPoint> *value)
@@ -33,99 +32,30 @@ void TaskOptimiser::setPTurnPoints(QList<TurnPoint> *value)
 
 void TaskOptimiser::computeTree()
 {
-    if(pTurnPoints != nullptr)
-    {
-        //clear previous data
-        turnPointBoundryes.clear();
-        optimisedPointsID.clear();
+    if (pTurnPoints == nullptr) return;
 
-        //start from the first turnpoint and forge boundary
-        for(int i = 0;i < pTurnPoints->count();i++)
-        {
-            optimisedPointsID.append(0);
-            if(i<SSSId)
-            {
-                //only add one tp in the boundry for coherence
-                QList<TurnPointBoundary> tpbs;
+    continuousOpt.setTurnPoints(pTurnPoints, SSSId);
+    continuousOpt.compute();
 
-                TurnPointBoundary tpb;
-                tpb.center = pTurnPoints->at(i).getWaypoint().coordonate();
-                tpbs.append(tpb);
-
-                turnPointBoundryes.append(tpbs);
-            }
-            else
-            {
-                BoundaryFoundry bf(pTurnPoints->at(i));
-                bf.compute();
-                turnPointBoundryes.append(bf.getBoundaryPoints());
-            }
-        }
-
-        //start from the last TP and compute costs
-
-        for(int i = turnPointBoundryes.count() - 2;i>=0;i--)
-        {
-
-            //maximise costs before computing best option
-            maximiseCosts(i);
-
-            for(int j=0;j<turnPointBoundryes[i].count();j++)
-            {
-                for( int k=0;k<turnPointBoundryes[i+1].count();k++)
-                {
-                    float distance = turnPointBoundryes[i][j].center.distanceAuto(turnPointBoundryes[i+1][k].center).toKiloMeters();
-
-                    if(distance + turnPointBoundryes[i+1][k].costKm < turnPointBoundryes[i][j].costKm)
-                    {
-                        turnPointBoundryes[i][j].costKm = distance + turnPointBoundryes[i+1][k].costKm;
-                        //qDebug()<<"New distance:"<<i<<" "<<j<<" "<<distance + turnPointBoundryes[i+1][k].costKm;
-                    }
-                }
-            }
-        }
-
-        //compute optimised task length
-        //get smallest cost for SSSIndex
-        optimisedTaskLength = 10000;
-
-        if(SSSId >= turnPointBoundryes.count() || SSSId < 0)return;
-        for( int i=0;i<turnPointBoundryes[SSSId].count();i++)
-        {
-            if(turnPointBoundryes[SSSId][i].costKm < optimisedTaskLength)optimisedTaskLength = turnPointBoundryes[SSSId][i].costKm;
-        }
-
-    }
+    optimisedTaskLength = continuousOpt.getTaskLengthKm();
 }
 
-float TaskOptimiser::optimiseRoute(Coord location, int targetId, Coord &target, float &distanceTarget)
+// Returns total remaining distance from location through the optimised route.
+// When optimumStart is set and targetId == SSSId the distance from the pilot to
+// the SSS entry is deliberately excluded so the cheapest start point is chosen
+// independent of current position.
+float TaskOptimiser::optimiseRoute(Coord location, int targetId,
+                                   Coord &target, float &distanceTarget)
 {
-    if(targetId < turnPointBoundryes.count())
-    {
-        float distanceMin = 10000;
-        int minId = 0;
+    if (continuousOpt.count() == 0) { distanceTarget = 0; return 0; }
 
-        for(int i=0; i<turnPointBoundryes[targetId].count();i++)
-        {
-            float distanceToWp = 0;
-            distanceToWp = turnPointBoundryes[targetId][i].center.distanceAuto(location).toKiloMeters();
-            float distance = 0;
-
-            if(targetId == SSSId and optimumStart)distance = turnPointBoundryes[targetId][i].costKm;
-            else distance = distanceToWp + turnPointBoundryes[targetId][i].costKm;
-
-            if(distance < distanceMin)
-            {
-                minId = i;
-                distanceMin = distance;
-                distanceTarget = distanceToWp;
-                target = turnPointBoundryes[targetId][i].center;
-            }
-        }
-        optimisedPointsID[targetId]=minId;
-        return distanceMin;
+    if (targetId == SSSId && optimumStart) {
+        target        = continuousOpt.getOptimalPoint(SSSId);
+        distanceTarget = location.distanceAuto(target).toKiloMeters();
+        return optimisedTaskLength;
     }
-    return 0;
+
+    return continuousOpt.queryFromLocation(location, targetId, target, distanceTarget);
 }
 
 void TaskOptimiser::setSSSId(int value)
@@ -143,105 +73,77 @@ float TaskOptimiser::getOptimisedTaskLength() const
     return optimisedTaskLength;
 }
 
-Coord TaskOptimiser::getTargetCoord(Coord location,int targetId)
+Coord TaskOptimiser::getTargetCoord(Coord location, int targetId)
 {
-    int currentTimestamp = QDateTime::currentMSecsSinceEpoch()/1000;
-    if(currentTimestamp == cacheTimestamp)
-    {
-        return cachedTargetCoord;
-    }
-    else
-    {
-        cacheTimestamp = currentTimestamp;
-        cacheValues(location,targetId);
-        return cachedTargetCoord;
-    }
+    qint64 currentTimestamp = QDateTime::currentMSecsSinceEpoch() / 100;
+    if (currentTimestamp == cacheTimestamp) return cachedTargetCoord;
+    cacheTimestamp = currentTimestamp;
+    cacheValues(location, targetId);
+    return cachedTargetCoord;
 }
 
 Coord TaskOptimiser::getOptimisedLocation(int id)
 {
-    if(id<turnPointBoundryes.count())
-        return turnPointBoundryes[id][optimisedPointsID[id]].center;
-    return Coord();
+    return continuousOpt.getOptimalPoint(id);
 }
 
-float TaskOptimiser::getDistanceGoal(Coord location,int targetId)
+float TaskOptimiser::getDistanceGoal(Coord location, int targetId)
 {
-    int currentTimestamp = QDateTime::currentMSecsSinceEpoch()/1000;
-    if(currentTimestamp == cacheTimestamp)
-    {
-        return cachedDistanceGoal;
-    }
-    else
-    {
-        cacheTimestamp = currentTimestamp;
-        cacheValues(location,targetId);
-        return cachedDistanceGoal;
-    }
+    qint64 currentTimestamp = QDateTime::currentMSecsSinceEpoch() / 100;
+    if (currentTimestamp == cacheTimestamp) return cachedDistanceGoal;
+    cacheTimestamp = currentTimestamp;
+    cacheValues(location, targetId);
+    return cachedDistanceGoal;
 }
 
-float TaskOptimiser::getDistanceTarget(Coord location,int targetId)
+float TaskOptimiser::getDistanceTarget(Coord location, int targetId)
 {
-    int currentTimestamp = QDateTime::currentMSecsSinceEpoch()/1000;
-    if(currentTimestamp == cacheTimestamp)
-    {
-        return cachedDistanceTarget;
-    }
-    else
-    {
-        cacheTimestamp = currentTimestamp;
-        cacheValues(location,targetId);
-        return cachedDistanceTarget;
-    }
+    qint64 currentTimestamp = QDateTime::currentMSecsSinceEpoch() / 100;
+    if (currentTimestamp == cacheTimestamp) return cachedDistanceTarget;
+    cacheTimestamp = currentTimestamp;
+    cacheValues(location, targetId);
+    return cachedDistanceTarget;
 }
 
-//this function returns a total distance in km that has to be flown in respect to air mass
-float TaskOptimiser::getHeightCost(Coord location, int currentId, int windSpeed, int windDirDegrees, int trimSpeed, int targetId)
+// Returns the wind-adjusted total air distance (km) from location to targetId,
+// summing all remaining legs through the precomputed optimal route.
+float TaskOptimiser::getHeightCost(Coord location, int currentId,
+                                   int windSpeed, int windDirDegrees, int trimSpeed,
+                                   int targetId)
 {
-    Coord targetLocation;
-    float targetDistance = 0;
-    optimiseRoute(location,currentId,targetLocation,targetDistance);
-    double course = location.bearingTo(targetLocation);
-    E6B e6b(course*57.2957795,trimSpeed,windDirDegrees,windSpeed);
+    if (pTurnPoints == nullptr) return 0.f;
+    if (currentId >= continuousOpt.count()) return 0.f;
+
+    Coord targetLocation = continuousOpt.getOptimalPoint(currentId);
+    double course        = location.bearingTo(targetLocation);
+    E6B e6b((int)(course * 57.2957795), trimSpeed, windDirDegrees, windSpeed);
     int groundSpeed = e6b.getGroundSpeed();
-    //qDebug()<<"groundSpeed="<<groundSpeed;
-    if(groundSpeed == E6B::invalid || groundSpeed == 0)
-    {
-        return 100000;
-    }
 
+    if (groundSpeed == E6B::invalid || groundSpeed == 0) return 100000.f;
 
-    if (pTurnPoints == nullptr) {
-        qDebug() << "No pointer to waypoints";
-        return 0.0;
-    }
+    float targetDistance = location.distanceAuto(targetLocation).toKiloMeters();
+    float delta          = (float)trimSpeed / (float)groundSpeed;
 
-    if(currentId > pTurnPoints->count() || currentId >= targetId)
-    {
-        float delta = (float)trimSpeed / (float)groundSpeed;
+    if (currentId >= targetId) {
         return delta * targetDistance;
     }
-    else
-    {
-        float delta = (float)trimSpeed / (float)groundSpeed;
-        return delta * targetDistance + getHeightCost(targetLocation,currentId+1,windSpeed,windDirDegrees,trimSpeed,targetId);
-    }
+    return delta * targetDistance
+         + getHeightCost(targetLocation, currentId + 1,
+                         windSpeed, windDirDegrees, trimSpeed, targetId);
 }
 
-//this function returns a total distance in km that has to be flown in respect to air mass
-float TaskOptimiser::getHeightCost(Coord location, Coord target, int windSpeed, int windDirDegrees, int trimSpeed)
+// Wind-adjusted air distance for a single direct leg from location to target.
+float TaskOptimiser::getHeightCost(Coord location, Coord target,
+                                   int windSpeed, int windDirDegrees, int trimSpeed)
 {
-    float targetDistance;
-    double course = location.bearingTo(target);
-    targetDistance = location.distanceAuto(target).toKiloMeters();
-    E6B e6b(course*57.2957795,trimSpeed,windDirDegrees,windSpeed);
+    float targetDistance = location.distanceAuto(target).toKiloMeters();
+    double course        = location.bearingTo(target);
+    E6B e6b((int)(course * 57.2957795), trimSpeed, windDirDegrees, windSpeed);
     int groundSpeed = e6b.getGroundSpeed();
-    if(groundSpeed == E6B::invalid || groundSpeed == 0)
-    {
-        return 100000;
-    }
 
-    float delta = trimSpeed / groundSpeed;
+    if (groundSpeed == E6B::invalid || groundSpeed == 0) return 100000.f;
+
+    float delta = (float)trimSpeed / (float)groundSpeed;
     return delta * targetDistance;
 }
 
@@ -255,24 +157,8 @@ void TaskOptimiser::setOptimumStart(bool value)
     optimumStart = value;
 }
 
-void TaskOptimiser::cacheValues(Coord location,int targetId)
+void TaskOptimiser::cacheValues(Coord location, int targetId)
 {
-    cachedDistanceGoal = optimiseRoute(location,targetId,cachedTargetCoord,cachedDistanceTarget);
-}
-
-void TaskOptimiser::resetCosts(int id)
-{
-    for(int i=0; i < turnPointBoundryes[id].count();i++)
-    {
-        turnPointBoundryes[id][i].costKm = 0;
-    }
-}
-
-void TaskOptimiser::maximiseCosts(int id)
-{
-    //put a distance that is big enough to be ov rw
-    for(int i=0; i < turnPointBoundryes[id].count();i++)
-    {
-        turnPointBoundryes[id][i].costKm = 10000;
-    }
+    cachedDistanceGoal = optimiseRoute(location, targetId,
+                                       cachedTargetCoord, cachedDistanceTarget);
 }
