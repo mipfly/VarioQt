@@ -372,10 +372,11 @@ void BTServer::telemetryVarioTimeout()
 {
     if(hasTelemetryClient())
     {
-        if(varioHz != 0 && ++varioPostscaleCounter>=varioHz)
+        // The timer already fires at varioHz; send on every tick so the actual
+        // telemetry rate matches the VarioHz setting (the old postscaler divided
+        // it back down to 1 Hz regardless of the setting).
+        if(varioHz != 0)
         {
-            varioPostscaleCounter = 0;
-
             //$POV,E,2.15
             QString msg;
 
