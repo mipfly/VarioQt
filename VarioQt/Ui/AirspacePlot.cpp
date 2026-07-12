@@ -143,10 +143,9 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
 
     if(_p->repathRequired(mapCenter,_metersToPixels))
     {
+        //the band is now stroked+clipped at paint time, so no precomputed inset
+        //is needed -- only the airspace paths have to be recomputed here
         _p->repathPath(mapCenter,_metersToPixels);
-
-        computeFuture = QtConcurrent::run(_p,&OpenAirParser::repathInset);
-        computeWtcher.setFuture(computeFuture);
     }
 
     QPen pen(Qt::blue, 3);
@@ -167,14 +166,28 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     translateX += distancePixels*sin(angleToCenter);
     translateY += distancePixels*cos(angleToCenter) *-1;
 
-    //first paint all airspaces
+    //first paint all airspaces: draw a hatched band hugging the inside of the
+    //airspace line.  Stroke the outline with a thick pen -- Qt's stroker builds
+    //a fully correct offset (all joins, concavities and self-touching handled,
+    //no spikes with a round join) -- and clip to the polygon interior so only
+    //the inside half of the stroke survives.  This replaces the hand-rolled
+    //polygon inset, which left holes where its inner contour self-intersected.
+    const int kBandPx = 10;   //stroke width; half (5px) lands inside the outline
     for(i=0;i<_p->airSpaceUnits.count();i++)
     {
         if(!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit())continue;
-        QPainterPath pp = _p->airSpaceUnits[i].inset.translated(translateX,translateY);
+        QPainterPath pp = _p->airSpaceUnits[i].path.translated(translateX,translateY);
         QTransform t;
         if(airspaceFrontUp)t.rotate(-course);
-        paint.drawPath(t.map(pp).translated(width()/2,height()/2));
+        QPainterPath mapped = t.map(pp).translated(width()/2,height()/2);
+        QPen bandPen(Qt::blue, kBandPx);
+        bandPen.setJoinStyle(Qt::RoundJoin);
+        paint.save();
+        paint.setClipPath(mapped);
+        paint.setPen(bandPen);
+        paint.setBrush(Qt::NoBrush);
+        paint.drawPath(mapped);
+        paint.restore();
     }
     //if warning period print first near airspaces followed by violated airspaces
     if(blinkPostscale%5==0)

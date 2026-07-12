@@ -80,15 +80,36 @@ void AirSpace::computePath(Coord center, float px)
     }
 }
 
+// Intersect two infinite lines, each given as a point plus a direction vector.
+// Returns false when the lines are (near) parallel.
+static bool insetLineIntersect(const QPointF &a, const QPointF &da,
+                               const QPointF &b, const QPointF &db, QPointF &out)
+{
+    qreal cross = da.x() * db.y() - da.y() * db.x();
+    if (qAbs(cross) < 1e-9) return false;
+    qreal t = ((b.x() - a.x()) * db.y() - (b.y() - a.y()) * db.x()) / cross;
+    out = QPointF(a.x() + da.x() * t, a.y() + da.y() * t);
+    return true;
+}
+
 void AirSpace::computeInset()
 {
     inset = QPainterPath();
-    const qreal kInsetPx = 4.0;  // band width in screen pixels
+    const qreal kInsetPx = 5.0;  // hatched band width in screen pixels
 
-    // Compute a shrunk version of each polygon subpath by pulling every vertex
-    // toward the polygon centroid by kInsetPx pixels.  This avoids
-    // QPainterPathStroker::createStroke() and intersected(), both of which use
-    // QPathClipper and crash on this Qt 5.15 / ARM build for complex paths.
+    // Build the hatched band as a RING for every subpath: the outer contour is
+    // the airspace boundary itself and the inner contour is that boundary offset
+    // inward by kInsetPx.  Filled with the (default) odd-even rule this paints a
+    // band whose outer edge sits flush on the airspace line and that extends
+    // inward -- no gap between the line and the shading.
+    //
+    // The inward offset shifts each edge perpendicularly inward by kInsetPx and
+    // re-intersects consecutive offset edges to yield the new vertices.  This
+    // replaces the old "pull every vertex toward the centroid" approximation,
+    // which slid vertices along the boundary and left the band visibly offset
+    // from the outline for anything but a regular convex polygon.  It uses only
+    // polygon math -- no QPainterPathStroker / QPathClipper, which crash on this
+    // Qt 5.15 / ARM build for complex paths.
     int n = path.elementCount();
     int i = 0;
     while (i < n) {
@@ -102,40 +123,95 @@ void AirSpace::computeInset()
         bool hasEllipse = false;
         while (i < n && path.elementAt(i).type != QPainterPath::MoveToElement) {
             const QPainterPath::Element &e = path.elementAt(i);
-            if (e.type == QPainterPath::CurveToElement) {
-                hasEllipse = true;
-                while (i < n && path.elementAt(i).type != QPainterPath::MoveToElement) i++;
-                break;
-            }
+            if (e.type == QPainterPath::CurveToElement) hasEllipse = true;
             poly.append(QPointF(e.x, e.y));
             i++;
         }
-        if (hasEllipse) continue;
+
+        if (hasEllipse) {
+            // Circle/ellipse subpath: the band is an annulus between the outline
+            // ellipse and a concentric one shrunk by kInsetPx on every side
+            // (bounding box of the bezier points is a faithful proxy for the
+            // ellipse bounds).
+            qreal minX = poly.first().x(), maxX = minX;
+            qreal minY = poly.first().y(), maxY = minY;
+            for (const QPointF &p : poly) {
+                minX = qMin(minX, p.x()); maxX = qMax(maxX, p.x());
+                minY = qMin(minY, p.y()); maxY = qMax(maxY, p.y());
+            }
+            QRectF outer(minX, minY, maxX - minX, maxY - minY);
+            QRectF inner(minX + kInsetPx, minY + kInsetPx,
+                         (maxX - minX) - 2 * kInsetPx, (maxY - minY) - 2 * kInsetPx);
+            inset.addEllipse(outer);
+            if (inner.width() > 0 && inner.height() > 0)
+                inset.addEllipse(inner);   // odd-even rule leaves this a hole
+            continue;
+        }
 
         // closeSubpath() may have appended a duplicate of the first vertex
         while (poly.size() > 1 && poly.last() == poly.first()) poly.removeLast();
-        if (poly.size() < 3) continue;
+        const int m = poly.size();
+        if (m < 3) continue;
 
-        // Centroid
+        // Pick the global inward orientation: the inward edge normal is a fixed
+        // 90 degree rotation of the edge direction; a majority vote against the
+        // centroid decides which of the two rotations points inward.  This is
+        // robust for convex and mildly concave polygons alike.
         qreal cx = 0, cy = 0;
         for (const QPointF &p : poly) { cx += p.x(); cy += p.y(); }
-        cx /= poly.size();
-        cy /= poly.size();
+        cx /= m; cy /= m;
 
-        // Pull each vertex toward the centroid by kInsetPx
+        int vote = 0;
+        for (int k = 0; k < m; k++) {
+            const QPointF a = poly[k], b = poly[(k + 1) % m];
+            const QPointF ev = b - a;
+            const qreal len = std::sqrt(ev.x() * ev.x() + ev.y() * ev.y());
+            if (len < 1e-6) continue;
+            const QPointF nrm(ev.y() / len, -ev.x() / len);   // candidate for sign +1
+            const QPointF mid((a.x() + b.x()) / 2, (a.y() + b.y()) / 2);
+            vote += (nrm.x() * (cx - mid.x()) + nrm.y() * (cy - mid.y()) > 0) ? 1 : -1;
+        }
+        const qreal sgn = (vote >= 0) ? 1.0 : -1.0;
+
+        // Offset line (point + direction) and inward normal for every edge.
+        QVector<QPointF> off(m), dir(m), nrmv(m);
+        for (int k = 0; k < m; k++) {
+            const QPointF a = poly[k], b = poly[(k + 1) % m];
+            const QPointF ev = b - a;
+            const qreal len = std::sqrt(ev.x() * ev.x() + ev.y() * ev.y());
+            if (len < 1e-6) { off[k] = a; dir[k] = QPointF(1, 0); nrmv[k] = QPointF(0, 0); continue; }
+            QPointF nrm(ev.y() / len, -ev.x() / len);
+            if (sgn < 0) nrm = QPointF(-nrm.x(), -nrm.y());
+            nrmv[k] = nrm;
+            off[k] = a + nrm * kInsetPx;
+            dir[k] = ev / len;
+        }
+
+        // Each new vertex is the intersection of the two offset edges meeting
+        // there (a miter).  At a sharp angle the offset edges are nearly parallel
+        // and the miter shoots far from the corner, producing a long spike; when
+        // it exceeds the miter limit we bevel instead -- emitting the two offset
+        // edge ends directly rather than their far-away intersection.
+        const qreal kMiterLimit = 2.0;   // max miter length in units of kInsetPx
         QPolygonF shrunk;
-        for (const QPointF &p : poly) {
-            qreal dx = p.x() - cx, dy = p.y() - cy;
-            qreal dist = sqrt(dx*dx + dy*dy);
-            if (dist <= kInsetPx) {
-                shrunk.append(QPointF(cx, cy));
-            } else {
-                qreal s = (dist - kInsetPx) / dist;
-                shrunk.append(QPointF(cx + dx*s, cy + dy*s));
+        for (int k = 0; k < m; k++) {
+            const int prev = (k + m - 1) % m;
+            QPointF v;
+            if (insetLineIntersect(off[prev], dir[prev], off[k], dir[k], v)) {
+                const qreal dx = v.x() - poly[k].x(), dy = v.y() - poly[k].y();
+                if (std::sqrt(dx * dx + dy * dy) <= kMiterLimit * kInsetPx) {
+                    shrunk.append(v);
+                    continue;
+                }
             }
+            // Parallel or over-long miter: bevel the corner.
+            shrunk.append(poly[k] + nrmv[prev] * kInsetPx);
+            shrunk.append(poly[k] + nrmv[k] * kInsetPx);
         }
         if (shrunk.size() < 3) continue;
-        inset.addPolygon(shrunk);
+        inset.addPolygon(poly);      // outer contour: the boundary itself
+        inset.closeSubpath();
+        inset.addPolygon(shrunk);    // inner contour: odd-even rule leaves it a hole
         inset.closeSubpath();
     }
 }
