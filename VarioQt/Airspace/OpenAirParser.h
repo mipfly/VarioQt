@@ -22,7 +22,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QString>
 #include <QList>
 #include <QFile>
-#include <atomic>
 #include "NavigationUtils/Coord.h"
 #include <QPainterPath>
 
@@ -104,7 +103,6 @@ public:
     QString aHiStr;
     QList<AirSpacePrimitive> aPrimitives;
     void computePath(Coord center, float _metersToPixels);
-    void computeInset();
 
     void setDrawable(bool draw = true);
     bool isDrawable() const;
@@ -125,7 +123,6 @@ public:
     void setDistance(const AirSpaceDistanceType &value);
 
     QPainterPath path;
-    QPainterPath inset;
     QPainterPath sideView;
 };
 
@@ -140,8 +137,6 @@ private:
     static double heightMeters(AirSpaceHeightType type, double units);
     float pathMetersToPixel = 0;
     Coord pathCenter;
-    std::atomic<bool> repathInsetBusy{false};
-    std::atomic<bool> repathInsetStop{false};
 
     bool parseCoordinatePart(const QString &part, double &lat, double &lon);
     bool parseCoordinate(const QString &line, double &lat, double &lon);
@@ -159,9 +154,6 @@ public:
     bool repathRequired(Coord center, float metersToPixels);
 
     void repathPath(Coord center, float metersToPixels);
-    void repathInset();
-    void stopRepathInset();
-    bool isRepathInsetRunning() const { return repathInsetBusy.load(); }
 
     Coord getPathCenter() const;
 };

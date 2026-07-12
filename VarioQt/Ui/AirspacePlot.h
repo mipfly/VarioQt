@@ -23,8 +23,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "NavigationUtils/Coord.h"
 #include "Airspace/OpenAirParser.h"
 #include "Threads/AirspaceThread.h"
-#include <QFuture>
-#include <QFutureWatcher>
 #include "BasicUiElement.h"
 #include "Utils/UiElementDescriptor.h"
 
@@ -40,8 +38,6 @@ private:
     OpenAirParser *_p = nullptr;
     QString oldAirspaceFile;
     bool gotFocus = false;
-    QFuture<void> computeFuture;
-    QFutureWatcher<void> computeWtcher;
     int course;
     QString unit;
     QString display = "none";
@@ -62,9 +58,6 @@ public:
 
     QString getDisplay() const;
     void setDisplay(const QString &value);
-
-private slots:
-    void computeFinished();
 
 public slots:
     void focus();
