@@ -31,6 +31,7 @@ public:
     static bool performBTConnect(QString address);
     static void connectBnep();
     static void removeBTEntry(QString address);
+    static void setDeviceName(QString name);
 };
 
 #endif // BTUTIL_H

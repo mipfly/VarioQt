@@ -23,6 +23,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <qbluetoothaddress.h>
 #include <qbluetoothdevicediscoveryagent.h>
 #include <qbluetoothlocaldevice.h>
+#include <QDBusConnection>
+#include <QDBusInterface>
+#include <QDBusReply>
+#include <QDBusVariant>
 
 BTUtil::BTUtil()
 {
@@ -83,6 +87,24 @@ void BTUtil::removeBTEntry(QString address)
     command += "\nquit\" | bluetoothctl";
     qDebug()<<command;
     system(command.toStdString().c_str());
+}
+
+void BTUtil::setDeviceName(QString name)
+{
+    // Qt's QBluetoothLocalDevice has no local-name setter, so set the BlueZ
+    // adapter alias directly over its D-Bus interface. The alias is the name a
+    // scanning phone lists; without it BlueZ falls back to the default
+    // "BlueZ <version>" name. (bluetoothctl is not installed on the device, so
+    // we talk to org.bluez straight through QtDBus.)
+    QDBusInterface adapter("org.bluez", "/org/bluez/hci0",
+                           "org.freedesktop.DBus.Properties",
+                           QDBusConnection::systemBus());
+    QDBusReply<void> reply = adapter.call("Set",
+                                          "org.bluez.Adapter1",
+                                          "Alias",
+                                          QVariant::fromValue(QDBusVariant(name)));
+    if(!reply.isValid())
+        qWarning()<<"BTUtil::setDeviceName failed:"<<reply.error().message();
 }
 
 bool BTUtil::bnep0Exists()
