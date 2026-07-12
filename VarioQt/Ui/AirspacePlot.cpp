@@ -26,7 +26,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Application/VarioQSettings.h"
 #include <QDebug>
 #include <QElapsedTimer>
-#include <QtConcurrent/QtConcurrent>
+#include <QtMath>
+#include <cmath>
 #include "MapScaleIndicator.h"
 #include "Avionics/AircraftManager.h"
 #include "Avionics/GlideManager.h"
@@ -46,8 +47,6 @@ AirSpacePlot::AirSpacePlot(UiElementDescriptor uiDescriptor, QWidget *parent):Ba
     move(mUiElementDescriptor.possition);
     resize(uiDescriptor.with,mUiElementDescriptor.height);
     display = mUiElementDescriptor.extra1;
-
-    connect(&computeWtcher,SIGNAL(finished()),this,SLOT(computeFinished()));
 
     double lat = settings.value("AircraftManager/LastLat", 42.21).toDouble();
     double lon = settings.value("AircraftManager/LastLon", 21.42).toDouble();
@@ -91,11 +90,6 @@ void AirSpacePlot::shortPress(int btn)
         }
         update();
     }
-}
-
-void AirSpacePlot::computeFinished()
-{
-    update();
 }
 
 void AirSpacePlot::timerEvent(QTimerEvent *event)
