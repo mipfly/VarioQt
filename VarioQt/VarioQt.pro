@@ -121,7 +121,6 @@ SOURCES += \
     IGC/IgcHeader.cpp \
     Application/ApplicationManager.cpp \
     Application/UserData.cpp \
-    DataSources/BluetoothPrometeusInterface.cpp \
     Avionics/Ppg.cpp \
     Ui/PpgDial.cpp \
     Avionics/PpgManager.cpp \
@@ -259,6 +258,7 @@ SOURCES += \
     Ui/Boxes/TaskActiveWpBox.cpp \
     Connectivity/BtServer.cpp \
     Connectivity/Ble/BleGattServer.cpp \
+    Connectivity/Ble/BleCentralHub.cpp \
     Nmea/NmeaUtil.cpp \
     Connectivity/BtServerManager.cpp \
     Menu/General/TelemetryMenu.cpp \
@@ -282,7 +282,6 @@ SOURCES += \
     Connectivity/ConnectivityManager.cpp \
     Avionics/AirSpeed.cpp \
     Menu/Avionics/AirSpeedMenu.cpp \
-    DataSources/BluetoothSpeedInterface.cpp \
     Ui/Boxes/TrueAirSpeedBox.cpp \
     Application/ObexProcessor.cpp \
     Ui/Boxes/HeadWindBox.cpp \
@@ -375,7 +374,6 @@ HEADERS += \
     IGC/IgcHeader.h \
     Application/ApplicationManager.h \
     Application/UserData.h \
-    DataSources/BluetoothPrometeusInterface.h \
     Avionics/Ppg.h \
     Ui/PpgDial.h \
     Avionics/PpgManager.h \
@@ -520,6 +518,8 @@ HEADERS += \
     Ui/Boxes/TaskActiveWpBox.h \
     Connectivity/BtServer.h \
     Connectivity/Ble/BleGattServer.h \
+    Connectivity/Ble/BleCentralHub.h \
+    Connectivity/Ble/BleSerialProfile.h \
     Connectivity/Ble/BleUuids.h \
     Nmea/NmeaUtil.h \
     Connectivity/BtServerManager.h \
@@ -544,7 +544,6 @@ HEADERS += \
     Connectivity/ConnectivityManager.h \
     Avionics/AirSpeed.h \
     Menu/Avionics/AirSpeedMenu.h \
-    DataSources/BluetoothSpeedInterface.h \
     Ui/Boxes/TrueAirSpeedBox.h \
     Application/ObexProcessor.h \
     Ui/Boxes/HeadWindBox.h \

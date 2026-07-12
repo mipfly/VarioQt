@@ -16,6 +16,7 @@
 #include "LK8000OLC/OlcManager.h"
 #include "NavigationWaypoint/TaskManager.h"
 #include "Connectivity/BtServerManager.h"
+#include "Connectivity/Ble/BleUuids.h"
 #include <Eigen/Geometry>
 #include "Hardware/VarioPower.h"
 
@@ -43,8 +44,17 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     fbThread.start();
 #endif
 
-    //mPrometeusInterface = BluetoothPrometeusInterface::fab(parent);
-    //mSpeedInterface = BluetoothSpeedInterface::fab(parent);
+    // External BLE serial sensors. Adding a peripheral is one addProfile() call
+    // (id, advertised name, service UUID, notify characteristic). Scanning is
+    // left off by default - call mBleCentral->start() to enable once validated
+    // on the target hardware.
+    mBleCentral = BleCentralHub::fab(parent);
+    if(mBleCentral != nullptr)
+    {
+        mBleCentral->addProfile({"speed",     "MFSpeed",   QBluetoothUuid(QString(BleUuids::HM_SERVICE)), QBluetoothUuid()});
+        mBleCentral->addProfile({"prometeus", "Prometeus", QBluetoothUuid(QString(BleUuids::HM_SERVICE)), QBluetoothUuid()});
+        //mBleCentral->start();
+    }
 
 
     //connect InputThread signals to HM signals===================================================
@@ -141,18 +151,13 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             this,
             &HardwareManager::varioDataReceived);
 
-    //connect BluetoothPrometeusInterface signals to parser========================================
-    if(mPrometeusInterface != nullptr)
-        connect(mPrometeusInterface,
-                &BluetoothPrometeusInterface::dataReady,
-                &NmeaParserManager::instance().parser,
-                &NmeaParser::parseMessage);
-
-    if(mSpeedInterface != nullptr)
-        connect(mSpeedInterface,
-                &BluetoothSpeedInterface::dataReady,
-                &NmeaParserManager::instance().parser,
-                &NmeaParser::parseMessage);
+    //route external BLE serial lines into the NMEA parser========================================
+    if(mBleCentral != nullptr)
+    {
+        NmeaParser *parser = &NmeaParserManager::instance().parser;
+        connect(mBleCentral, &BleCentralHub::lineReceived, parser,
+                [parser](const QString &, const QString &line){ parser->parseMessage(line); });
+    }
 
     //connect parser signals=======================================================================
     connect(&NmeaParserManager::instance().parser,
@@ -355,11 +360,14 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &LocalServerConnection::dataReady,
             &mRawLogger,
             &RawLogger::doMessageLog);
-    if(mPrometeusInterface != nullptr)
-        connect(mPrometeusInterface,
-                &BluetoothPrometeusInterface::dataReady,
-                &mRawLogger,
-                &RawLogger::doMessageLog);
+    if(mBleCentral != nullptr)
+    {
+        RawLogger *logger = &mRawLogger;
+        connect(mBleCentral, &BleCentralHub::lineReceived, logger,
+                [logger](const QString &id, const QString &line){
+                    if(id == "prometeus") logger->doMessageLog(line);
+                });
+    }
 
 
     if(BtServerManager::instance().btServer!=nullptr)
