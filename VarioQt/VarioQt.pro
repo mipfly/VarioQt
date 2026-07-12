@@ -3,7 +3,7 @@
 # Project created by QtCreator 2020-11-10T13:29:52
 #
 #-------------------------------------------------
-QT       += core gui bluetooth network serialport sql
+QT       += core gui bluetooth network serialport sql dbus
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
@@ -258,6 +258,7 @@ SOURCES += \
     Ui/Boxes/TaskSSSSpeedBox.cpp \
     Ui/Boxes/TaskActiveWpBox.cpp \
     Connectivity/BtServer.cpp \
+    Connectivity/Ble/BleGattServer.cpp \
     Nmea/NmeaUtil.cpp \
     Connectivity/BtServerManager.cpp \
     Menu/General/TelemetryMenu.cpp \
@@ -518,6 +519,8 @@ HEADERS += \
     Ui/Boxes/TaskSSSSpeedBox.h \
     Ui/Boxes/TaskActiveWpBox.h \
     Connectivity/BtServer.h \
+    Connectivity/Ble/BleGattServer.h \
+    Connectivity/Ble/BleUuids.h \
     Nmea/NmeaUtil.h \
     Connectivity/BtServerManager.h \
     Menu/General/TelemetryMenu.h \

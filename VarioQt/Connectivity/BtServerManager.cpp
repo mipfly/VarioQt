@@ -23,12 +23,26 @@ BtServerManager::BtServerManager()
         }
 #endif
     }
+
+    // Mirror telemetry over BLE so iOS clients (which cannot use classic
+    // RFCOMM/SPP) can receive it too.
+    if(btServer != nullptr)
+    {
+        bleServer = BleGattServer::fab();
+        if(bleServer != nullptr)
+        {
+            bleServer->start();
+            btServer->setBleServer(bleServer);
+        }
+    }
 }
 
 BtServerManager::~BtServerManager()
 {
     if(btServer!=nullptr)
         delete btServer;
+    if(bleServer!=nullptr)
+        delete bleServer;
 }
 
 void BtServerManager::myMessageHandler(QtMsgType type, const QMessageLogContext &context, const QString & msg)

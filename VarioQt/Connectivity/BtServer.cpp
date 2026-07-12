@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "BtServer.h"
+#include "Ble/BleGattServer.h"
 #include "Hardware/BTUtil.h"
 
 #include <qbluetoothserver.h>
@@ -72,6 +73,8 @@ void BTServer::startServer(const QBluetoothAddress& localAdapter)
 {
     if (rfcommServer)
         return;
+
+    BTUtil::setDeviceName("OneX");
 
     rfcommServer = new QBluetoothServer(QBluetoothServiceInfo::RfcommProtocol, this);
     connect(rfcommServer, SIGNAL(newConnection()), this, SLOT(clientConnected()));
@@ -138,12 +141,25 @@ void BTServer::sendMessage(const QString &message)
 
         foreach (QBluetoothSocket *socket, clientSockets)
             socket->write(text);
+
+        if(mBleServer)
+            mBleServer->broadcast(message);
     }
+}
+
+void BTServer::setBleServer(BleGattServer *bleServer)
+{
+    mBleServer = bleServer;
+}
+
+bool BTServer::hasTelemetryClient() const
+{
+    return clientSockets.count() > 0 || (mBleServer && mBleServer->hasSubscribers());
 }
 
 void BTServer::fanetMessageReceived(QString message)
 {
-    if(clientSockets.count()>0)
+    if(hasTelemetryClient())
     {
         if(mFanetPlusEnabled)
         {
@@ -165,7 +181,7 @@ void BTServer::sendDebugMessage(const QString &message)
 
 void BTServer::GPSNMEAReceived(QString msg)
 {
-    if(clientSockets.count()>0)
+    if(hasTelemetryClient())
     {
 #ifdef GPS_PASS_ALL
         sendMessage(msg);
@@ -345,7 +361,7 @@ void BTServer::readSocket()
 
 void BTServer::telemetryGPSTimeout()
 {
-    if(clientSockets.count()>0)
+    if(hasTelemetryClient())
     {
         sendMessage(GNGGABuffer);
         sendMessage(GNRMCBuffer);
@@ -354,7 +370,7 @@ void BTServer::telemetryGPSTimeout()
 
 void BTServer::telemetryVarioTimeout()
 {
-    if(clientSockets.count()>0)
+    if(hasTelemetryClient())
     {
         if(varioHz != 0 && ++varioPostscaleCounter>=varioHz)
         {

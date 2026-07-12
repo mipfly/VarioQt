@@ -2,6 +2,7 @@
 #define BTSERVERMANAGER_H
 
 #include "BtServer.h"
+#include "Ble/BleGattServer.h"
 
 static const QtMessageHandler QT_DEFAULT_MESSAGE_HANDLER = qInstallMessageHandler(0);
 
@@ -16,6 +17,7 @@ public:
         return instance;
     }
     BTServer *btServer;
+    BleGattServer *bleServer = nullptr;
 
 private:
     static void myMessageHandler(QtMsgType type, const QMessageLogContext &context, const QString &msg);

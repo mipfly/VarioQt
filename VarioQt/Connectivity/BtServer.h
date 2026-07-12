@@ -32,6 +32,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 QT_FORWARD_DECLARE_CLASS(QBluetoothServer)
 QT_FORWARD_DECLARE_CLASS(QBluetoothSocket)
 
+class BleGattServer;
+
 QT_USE_NAMESPACE
 
 class BTServer : public QObject
@@ -44,6 +46,10 @@ public:
 
     void startServer(const QBluetoothAddress &localAdapter = QBluetoothAddress());
     void stopServer();
+
+    // Optional BLE peripheral that mirrors telemetry for iOS clients. When set,
+    // every sentence sent over RFCOMM is also broadcast over BLE.
+    void setBleServer(BleGattServer *bleServer);
 
     void setVarioHz(int value);
 
@@ -93,10 +99,14 @@ private slots:
 private:
     QBluetoothServer *rfcommServer;
     QBluetoothServiceInfo serviceInfo;
+    BleGattServer *mBleServer = nullptr;
     QList<QBluetoothSocket *> clientSockets;
     Height baroHeight;
     Speed iaskmh = 0;
     double getSeaLevel(double pressure, double altitude);
+    // True when a telemetry consumer is connected on either transport: a
+    // classic RFCOMM socket or a subscribed BLE central.
+    bool hasTelemetryClient() const;
     QString GNRMCBuffer = "";
     QString GNGGABuffer = "";
     QTimer telemetryGPSTimer;
