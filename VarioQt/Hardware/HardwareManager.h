@@ -7,8 +7,7 @@
 #include "GpioEmulator.h"
 #include "DataSources/LocalServer.h"
 #include "DataSources/RawWebReplay.h"
-#include "DataSources/BluetoothPrometeusInterface.h"
-#include "DataSources/BluetoothSpeedInterface.h"
+#include "Connectivity/Ble/BleCentralHub.h"
 #include "DataSources/RawLogger.h"
 #include "Hardware/FanetPlusInterface.h"
 #include "Threads/InputThread.h"
@@ -26,8 +25,7 @@ private:
     SysGpio btn2;
     SysGpio btn3;
     SysGpio btnPower;
-    BluetoothPrometeusInterface *mPrometeusInterface;
-    BluetoothSpeedInterface *mSpeedInterface;
+    BleCentralHub *mBleCentral = nullptr;
 
     void connectTakeoffSignals();
     void connectAirspaceThreadSignals();
