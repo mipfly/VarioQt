@@ -28,6 +28,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QDBusConnection>
 #include <QDBusObjectPath>
 #include <QDBusAbstractAdaptor>
+#include <QDBusUnixFileDescriptor>
 
 // org.freedesktop.DBus.ObjectManager payload types:
 //   a{sa{sv}}   -> interface name -> properties
@@ -49,27 +50,40 @@ public:
     BleCharacteristic(const QString &path, const QString &uuid,
                       const QString &servicePath, const QStringList &flags,
                       QObject *parent = nullptr);
+    ~BleCharacteristic();
 
     QString path() const { return mPath; }
     QString uuid() const { return mUuid; }
     QString servicePath() const { return mServicePath; }
     QStringList flags() const { return mFlags; }
-    bool notifying() const { return mNotifying; }
     QByteArray value() const { return mValue; }
 
-    // Push one value as a notification, but only while a central is subscribed.
-    void sendNotification(const QByteArray &value);
+    // A central is receiving notifications via either mechanism.
+    bool isSubscribed() const { return mNotifyFd >= 0 || mNotifying; }
+
+    // Deliver one sentence to the subscribed central. Uses the AcquireNotify
+    // pipe (one MTU-sized notification per sentence) when bluetoothd acquired
+    // it, otherwise the StartNotify/PropertiesChanged fallback (20-byte chunks).
+    void notify(const QByteArray &data);
+
+    // Adopt the notify pipe bluetoothd handed us in AcquireNotify.
+    void setNotifyPipe(int fd, quint16 mtu);
 
 signals:
     void dataWritten(const QByteArray &value); // phone -> device (RX)
 
 private:
     friend class BleCharacteristicAdaptor;
+    void emitValueChanged(const QByteArray &chunk);
+    void closeNotifyPipe();
+
     QString mPath;
     QString mUuid;
     QString mServicePath;
     QStringList mFlags;
-    bool mNotifying = false;
+    bool mNotifying = false;   // StartNotify/PropertiesChanged fallback path
+    int mNotifyFd = -1;        // AcquireNotify pipe (preferred, MTU-aware)
+    quint16 mNotifyMtu = 23;
     QByteArray mValue;
 };
 
@@ -97,6 +111,9 @@ public slots:
     void WriteValue(const QByteArray &value, const QVariantMap &options);
     void StartNotify();
     void StopNotify();
+    // Preferred, MTU-aware notify path: bluetoothd hands us a pipe and the
+    // negotiated MTU, so each sentence goes as one notification.
+    QDBusUnixFileDescriptor AcquireNotify(const QVariantMap &options, quint16 &mtu);
 
 private:
     BleCharacteristic *mChar;
