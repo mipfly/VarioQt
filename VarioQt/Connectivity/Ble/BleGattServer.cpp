@@ -27,6 +27,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QDBusPendingCall>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDBusUnixFileDescriptor>
+
+#include <sys/socket.h>
+#include <unistd.h>
+#include <cerrno>
 
 static const char BLUEZ_SERVICE[]  = "org.bluez";
 static const char ADAPTER_PATH[]   = "/org/bluez/hci0";
@@ -52,19 +57,66 @@ BleCharacteristic::BleCharacteristic(const QString &path, const QString &uuid,
     new BleCharacteristicAdaptor(this);
 }
 
-void BleCharacteristic::sendNotification(const QByteArray &value)
+BleCharacteristic::~BleCharacteristic()
 {
-    if(!mNotifying)
-        return;
+    closeNotifyPipe();
+}
 
-    mValue = value;
+void BleCharacteristic::setNotifyPipe(int fd, quint16 mtu)
+{
+    closeNotifyPipe();
+    mNotifyFd = fd;
+    mNotifyMtu = mtu;
+}
+
+void BleCharacteristic::closeNotifyPipe()
+{
+    if(mNotifyFd >= 0)
+    {
+        ::close(mNotifyFd);
+        mNotifyFd = -1;
+    }
+}
+
+void BleCharacteristic::notify(const QByteArray &data)
+{
+    if(mNotifyFd >= 0)
+    {
+        // AcquireNotify pipe: each datagram bluetoothd reads becomes one
+        // notification, so a whole sentence goes in a single packet (cap at the
+        // negotiated MTU). Far fewer packets than the 20-byte fallback.
+        const int maxLen = (mNotifyMtu > 3) ? (mNotifyMtu - 3) : BLE_CHUNK;
+        for(int i = 0; i < data.size(); i += maxLen)
+        {
+            const QByteArray chunk = data.mid(i, maxLen);
+            if(::send(mNotifyFd, chunk.constData(), chunk.size(), MSG_NOSIGNAL) < 0)
+            {
+                if(errno == EAGAIN || errno == EWOULDBLOCK)
+                    return;         // buffer full: drop this update, keep the pipe
+                closeNotifyPipe();  // real error: central unsubscribed/disconnected
+                return;
+            }
+        }
+    }
+    else if(mNotifying)
+    {
+        // Fallback: StartNotify + PropertiesChanged, chunked to the minimum
+        // ATT MTU since this path gives us no negotiated MTU.
+        for(int i = 0; i < data.size(); i += BLE_CHUNK)
+            emitValueChanged(data.mid(i, BLE_CHUNK));
+    }
+}
+
+void BleCharacteristic::emitValueChanged(const QByteArray &chunk)
+{
+    mValue = chunk;
 
     // Tell bluetoothd the Value changed; it forwards a notification to every
     // subscribed central.
     QDBusMessage sig = QDBusMessage::createSignal(
         mPath, "org.freedesktop.DBus.Properties", "PropertiesChanged");
     QVariantMap changed;
-    changed.insert("Value", value);
+    changed.insert("Value", chunk);
     sig << QString("org.bluez.GattCharacteristic1") << changed << QStringList();
     QDBusConnection::systemBus().send(sig);
 }
@@ -101,6 +153,27 @@ void BleCharacteristicAdaptor::StartNotify()
 void BleCharacteristicAdaptor::StopNotify()
 {
     mChar->mNotifying = false;
+}
+
+QDBusUnixFileDescriptor BleCharacteristicAdaptor::AcquireNotify(const QVariantMap &options,
+                                                               quint16 &mtu)
+{
+    const quint16 negotiated = options.value("mtu", options.value("MTU", 23)).toUInt();
+
+    // A connected socket pair: bluetoothd reads notifications from the end we
+    // return; we write sentences to the end we keep.
+    int sv[2];
+    if(::socketpair(AF_LOCAL, SOCK_SEQPACKET | SOCK_CLOEXEC | SOCK_NONBLOCK, 0, sv) != 0)
+    {
+        qWarning() << "BleGattServer: socketpair failed for AcquireNotify";
+        return QDBusUnixFileDescriptor(); // bluetoothd falls back to StartNotify
+    }
+
+    QDBusUnixFileDescriptor theirEnd(sv[0]); // duplicates sv[0]
+    ::close(sv[0]);
+    mChar->setNotifyPipe(sv[1], negotiated);
+    mtu = negotiated;
+    return theirEnd;
 }
 
 // ============================== BleService =================================
@@ -300,14 +373,13 @@ void BleGattServer::broadcast(const QString &nmea)
 {
     const QByteArray data = nmea.toUtf8();
     foreach(BleCharacteristic *c, mNotifyChars)
-        for(int i = 0; i < data.size(); i += BLE_CHUNK)
-            c->sendNotification(data.mid(i, BLE_CHUNK));
+        c->notify(data);
 }
 
 bool BleGattServer::hasSubscribers() const
 {
     foreach(BleCharacteristic *c, mNotifyChars)
-        if(c->notifying())
+        if(c->isSubscribed())
             return true;
     return false;
 }
