@@ -16,48 +16,58 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include "Ui/TextInput.h"
-
 #include "WiFiMenu.h"
+
+#include <QApplication>
 #include <QDebug>
-#include "Application/VarioQSettings.h"
+
+#include "MenuDialog.h"
+#include "Ui/ChooseInput.h"
+#include "Ui/TextInput.h"
 #include "Ui/Warning.h"
-#include <cstdio>
-#include <iostream>
-#include <memory>
-#include <stdexcept>
-#include <string>
-#include <array>
-
-/*
-nmcli d
-nmcli radio wifi
-nmcli radio wifi <on|off>
-nmcli device wifi list
-nmcli device wifi rescan
-nmcli device wifi connect <SSID|BSSID>
-nmcli device wifi connect <SSID|BSSID> password <password>
-*/
-
-char *listInterfaces    =   (char *)"nmcli d";
-char *listAccessPoints  =   (char *)"nmcli -t -f SSID,ACTIVE,CHAN,SECURITY  device wifi list";
-char disconnectAP[]     =   "nmcli con down id ";
-char connectAP[]        =   "nmcli device wifi connect ";
 
 enum
 {
     WiFiDeviceMenuUpdate,
-    WiFiDeviceMenuBack
+    WiFiDeviceMenuBack,
+    WiFiDeviceMenuFirstNetwork
 };
+
+namespace {
+
+/* Scanning and connecting block for seconds at a time. This puts a message on
+   screen for as long as it is in scope, so the device does not look wedged.
+   GPIO is ignored: a button press must not dismiss it mid-operation. */
+class BusyMessage
+{
+public:
+    BusyMessage(const QString &caption, const QString &message)
+    {
+        mWarning = new Warning();
+        mWarning->setCaption(caption);
+        mWarning->setMessage(message);
+        mWarning->setTimeout(0);        // no auto-close: the scope owns it
+        mWarning->setIgnoreGpio(true);
+        mWarning->show();
+        QApplication::processEvents();  // paint it before we block
+    }
+
+    ~BusyMessage()
+    {
+        mWarning->close();
+        delete mWarning;
+    }
+
+private:
+    Warning *mWarning;
+};
+
+} // namespace
 
 WiFiDeviceMenu::WiFiDeviceMenu(MenuListModel *parentMenu, QObject *parent)
     : MenuListModel(parentMenu, parent)
 {
-    qDebug() << "WiFiDeviceMenu instance";
-
-    wifiAdapterAvailable = isAdapterAvailable();
-    if (wifiAdapterAvailable) ssidScan();
-
+    mAdapterAvailable = mWiFi.adapterAvailable();
 }
 
 WiFiDeviceMenu::~WiFiDeviceMenu()
@@ -68,39 +78,58 @@ WiFiDeviceMenu::~WiFiDeviceMenu()
 int WiFiDeviceMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 2+ssidList.size(); // + devices.count();
+    return WiFiDeviceMenuFirstNetwork + mNetworks.size();
+}
+
+const Ssid *WiFiDeviceMenu::networkAt(int index) const
+{
+    const int network = index - WiFiDeviceMenuFirstNetwork;
+    if (network < 0 || network >= mNetworks.size())
+        return nullptr;
+
+    return &mNetworks[network];
 }
 
 const QString WiFiDeviceMenu::captionForIndex(int index) const
 {
-    switch(index) {
-
+    switch (index) {
     case WiFiDeviceMenuUpdate:
         return QString(tr("WiFi search"));
     case WiFiDeviceMenuBack:
         return QString(tr("Back"));
     }
 
-    if (ssidList.size() > 0) {
-            return (ssidList[index-2]->getName());
-    }
-    return QString();
-}
+    const Ssid *network = networkAt(index);
+    if (network == nullptr)
+        return QString();
 
+    // Mark the active network so it is visible without scrolling onto its row.
+    if (network->isConnected())
+        return network->getName() + QString(" *");
+
+    return network->getName();
+}
 
 void WiFiDeviceMenu::before(MenuDialog &menuDialog)
 {
     Q_UNUSED ( menuDialog )
-     qDebug() << "WiFiDeviceMenu before";
-     ssidScan();
 
+    // Entering the menu reads NetworkManager's cached list, which is instant.
+    // "WiFi search" is there for when the user wants the adapter to sweep again.
+    refresh(false);
+
+    /* Nothing cached — normally only right after boot, before the adapter has
+       swept once. Sweeping here is the difference between the menu being usable
+       and looking broken, so it is worth the wait as long as it is visible. */
+    if (mNetworks.isEmpty() && mAdapterAvailable) {
+        BusyMessage busy(tr("WiFi"), tr("Scanning..."));
+        refresh(true);
+    }
 }
 
 MenuListModel::MenuType WiFiDeviceMenu::typeForIndex(int index) const
 {
     switch (index) {
-        case WiFiDeviceMenuUpdate:
-            return Choice;
         case WiFiDeviceMenuBack:
             return Back;
         default:
@@ -108,30 +137,72 @@ MenuListModel::MenuType WiFiDeviceMenu::typeForIndex(int index) const
     }
 }
 
+const QString WiFiDeviceMenu::descAtIndex(int index) const
+{
+    switch (index) {
+    case WiFiDeviceMenuUpdate:
+        if (!mAdapterAvailable)
+            return QString(tr("No WiFi adapter available"));
+        return QString(tr("Rescan WiFi networks"));
+    case WiFiDeviceMenuBack:
+        return QString(tr("Back"));
+    }
+
+    const Ssid *network = networkAt(index);
+    if (network == nullptr)
+        return QString();
+
+    QString desc = tr("%1  ch%2  %3%")
+                   .arg(network->getSecurity())
+                   .arg(network->getChannel())
+                   .arg(network->getSignal());
+
+    QString status;
+    if (network->isConnected())
+        status = tr("Connected");
+    else if (network->isSaved())
+        status = tr("Password saved");
+    else if (network->isProtected())
+        status = tr("Needs password");
+
+    if (!status.isEmpty())
+        desc += "\n" + status;
+
+    return desc;
+}
+
 void WiFiDeviceMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
-    Q_UNUSED ( menuDialog )
-
     switch (index) {
-        case WiFiDeviceMenuUpdate:
-            if (wifiAdapterAvailable == true) ssidScan();
-            break;
-    }
-
-    if (index > 1) {
-
-        int selectedWLan = index - 2;
-
-        if (ssidList[selectedWLan]->isConnected() == true) {
-            disconnectFromWiFi(selectedWLan);
-        } else {
-            connectToWiFi(selectedWLan);
+    case WiFiDeviceMenuUpdate:
+    {
+        if (!mAdapterAvailable) {
+            Warning::showWarning(tr("WiFi"), tr("No adapter"));
+            return;
         }
 
-        /* Do a scan to refresh the list and properties of the sssid's*/
-        ssidScan();
+        BusyMessage busy(tr("WiFi"), tr("Scanning..."));
+        refresh(true);
+        break;
     }
-    emit dataChanged(QModelIndex(),QModelIndex());
+    case WiFiDeviceMenuBack:
+        return;
+    default:
+    {
+        const Ssid *network = networkAt(index);
+        if (network == nullptr)
+            return;
+
+        // Every action below rescans, which rebuilds mNetworks — so work off a
+        // copy rather than a pointer into the list we are about to replace.
+        chooseAction(Ssid(*network));
+        break;
+    }
+    }
+
+    // refresh() reset the model, which drops the view's selection; put the
+    // cursor back where the user left it.
+    menuDialog.selectIndex(qMin(index, rowCount(QModelIndex()) - 1));
 }
 
 MenuListModel* WiFiDeviceMenu::modelForIndex(int index)
@@ -140,142 +211,132 @@ MenuListModel* WiFiDeviceMenu::modelForIndex(int index)
     return nullptr;
 }
 
-const QString WiFiDeviceMenu::descAtIndex(int index) const
+void WiFiDeviceMenu::refresh(bool rescan)
 {
-    QString retStr;
-
-    switch(index) {
-    case WiFiDeviceMenuUpdate:
-        if (wifiAdapterAvailable) {
-        return QString(tr("Rescan WiFi networks"));
-        } else {
-            return QString(tr("No WiFiAdapter available\n"));
-        }
-    case WiFiDeviceMenuBack:
-        return QString(tr("Back"));
-    }
-
-    if (ssidList.size() > 0) {
-            retStr = ssidList[index-2]->getSecurity();
-            if (ssidList[index-2]->isConnected()) retStr += "\nConnected";
-            return retStr;
-    }
-
-    return QString("");
+    beginResetModel();
+    mNetworks = mAdapterAvailable ? mWiFi.scan(rescan) : QList<Ssid>();
+    endResetModel();
 }
 
-void WiFiDeviceMenu::connectToWiFi(int selectedWLan) {
+/* What a network offers depends on how much we already know about it: an open
+   one just connects, a remembered one connects without asking, and only a new
+   protected one has to go to the keyboard. */
+void WiFiDeviceMenu::chooseAction(const Ssid &network)
+{
+    if (!network.isConnected() && !network.isProtected()) {
+        connectTo(network, false);
+        return;
+    }
 
-    char pConnectStr[1024];
+    if (!network.isConnected() && !network.isSaved()) {
+        connectTo(network, true);
+        return;
+    }
+
+    ChooseInput *ci = new ChooseInput;
+    ci->setCaption(network.getName());
+
+    if (network.isConnected()) {
+        ci->setValue(tr("Connected"));
+        ci->setChouse1(tr("Discon."));
+        ci->setChouse2(network.isSaved() ? tr("Forget") : QString());
+        ci->setChouse3(QString());
+    } else {
+        ci->setValue(tr("Saved"));
+        ci->setChouse1(tr("Connect"));
+        ci->setChouse2(tr("New pass"));
+        ci->setChouse3(tr("Forget"));
+    }
+
+    ci->exec();
+
+    const int selected = ci->choice();
+    delete ci;
+
+    if (network.isConnected()) {
+        if (selected == 1)
+            disconnectFrom(network);
+        else if (selected == 2 && network.isSaved())
+            forget(network);
+        return;
+    }
+
+    switch (selected) {
+    case 1:
+        connectTo(network, false);
+        break;
+    case 2:
+        connectTo(network, true);
+        break;
+    case 3:
+        forget(network);
+        break;
+    default:
+        break;      // long press cancels
+    }
+}
+
+void WiFiDeviceMenu::connectTo(const Ssid &network, bool askForNewPassword)
+{
     QString password;
-    QString retStr;
 
-    qDebug() << "*******************************************************";
-    qDebug() << "Connect to SSID:" + ssidList[selectedWLan]->getName();
-    qDebug() << "*******************************************************";
+    const bool needPassword = network.isProtected()
+                              && (askForNewPassword || !network.isSaved());
 
-    QByteArray ba = ssidList[selectedWLan]->getName().toLocal8Bit();
+    if (needPassword && !askForPassword(network, password))
+        return;
 
-    strcpy(pConnectStr, connectAP);
-    strcat(pConnectStr, ba.data());
+    WiFiManager::Result result;
+    {
+        BusyMessage busy(tr("WiFi"), tr("Connecting..."));
 
-    if (ssidList[selectedWLan]->isProtected()) {
-
-        TextInput *ti = new TextInput;
-        ti->setAllPrintAscii();
-        ti->exec();
-        password = ti->value();
-        delete ti;
-
-        strcat(pConnectStr, " password ");
-
-        QByteArray ba2 = password.toLocal8Bit();
-        strcat(pConnectStr, ba2.data());
-
+        // A remembered network connects on its stored secret; anything else — a
+        // password just typed, or an open network — connects explicitly.
+        result = (!needPassword && network.isSaved())
+                 ? mWiFi.connectSaved(network.getName())
+                 : mWiFi.connectWithPassword(network.getName(), password);
     }
 
-    qDebug() << QString::fromStdString(pConnectStr);
-    retStr = exec(pConnectStr);
-    qDebug() << retStr;
-
+    refresh(false);
+    report(result);
 }
 
-
-void WiFiDeviceMenu::disconnectFromWiFi(int selectedWLan) {
-
-    char pDiscConnectStr[1024];
-    QString retStr;
-
-    qDebug() << "*******************************************************";
-    qDebug() << "Disconnect from SSID:" + ssidList[selectedWLan]->getName();
-    qDebug() << "*******************************************************";
-
-    QByteArray ba = ssidList[selectedWLan]->getName().toLocal8Bit();
-
-    strcpy(pDiscConnectStr, disconnectAP);
-    strcat(pDiscConnectStr, ba.data());
-
-    qDebug() << QString::fromStdString(pDiscConnectStr);
-
-    retStr = exec(pDiscConnectStr);
-
-    qDebug() << retStr;
-
-}
-
-
-bool WiFiDeviceMenu::isAdapterAvailable() {
-
-    QString retStr;
-
-    retStr = exec(listInterfaces);
-
-    if (retStr.contains("wifi", Qt::CaseInsensitive)) return true;
-
-    return false;
-}
-
-void WiFiDeviceMenu::ssidScan() {
-
-    QString retStr;
-    QStringList ssidStrList;
-
-    /* Do I need to delete the ssid objs that might be in the list before
-    clearing ? */
-
-    ssidList.clear();
-
-    retStr = exec(listAccessPoints);
-
-    qDebug() << "Return:"+ retStr;
-
-    ssidStrList = retStr.split(QRegExp("[\r\n]"));
-
-    for (QString str : ssidStrList) {
-        str = str.remove(QRegExp("[\\n\\t\\r]"));
-        qDebug() << "Row:" + str;
-        qDebug() << str.trimmed();
-        QStringList row = str.trimmed().split(":");
-
-        if (row.size() > 0)
-        if (row[0].size() > 0) {
-            ssidList.append(new Ssid(row[0], row[1], row[2], row[3]) );
-        }
-    }
-}
-
-QString WiFiDeviceMenu::exec(char* cmd) const {
-    std::array<char, 128> buffer;
-    std::string result;
-    std::unique_ptr<FILE, decltype(&pclose)> pipe(popen(cmd, "r"), pclose);
-    if (!pipe) {
-        throw std::runtime_error("popen() failed!");
-    }
-    while (fgets(buffer.data(), buffer.size(), pipe.get()) != nullptr) {
-        result += buffer.data();
+void WiFiDeviceMenu::disconnectFrom(const Ssid &network)
+{
+    WiFiManager::Result result;
+    {
+        BusyMessage busy(tr("WiFi"), tr("Disconnecting..."));
+        result = mWiFi.disconnect(network.getName());
     }
 
-        return QString::fromStdString(result);
+    refresh(false);
+    report(result);
 }
 
+void WiFiDeviceMenu::forget(const Ssid &network)
+{
+    const WiFiManager::Result result = mWiFi.forget(network.getName());
 
+    refresh(false);
+    report(result);
+}
+
+/* Returns false when the user backed out. An empty password is treated as a
+   cancel: it is never a valid secret for a protected network anyway. */
+bool WiFiDeviceMenu::askForPassword(const Ssid &network, QString &password) const
+{
+    TextInput *ti = new TextInput;
+    ti->setCaption(network.getName());
+    ti->setAllPrintAscii();
+    ti->exec();
+
+    password = ti->value();
+    delete ti;
+
+    return !password.isEmpty();
+}
+
+void WiFiDeviceMenu::report(const WiFiManager::Result &result)
+{
+    Warning::showWarning(tr("WiFi"), result.message);
+}

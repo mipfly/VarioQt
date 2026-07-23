@@ -1,0 +1,78 @@
+/*
+VarioQt
+Copyright (C) 2019  SC TechSwarm SRL
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#ifndef WIFIMANAGER_H
+#define WIFIMANAGER_H
+
+#include <QCoreApplication>
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+#include "Connectivity/Ssid.h"
+
+/* Synchronous wrapper over nmcli.
+
+   Commands are handed to QProcess as an argument list, never as one string, so
+   no shell ever re-parses them: SSIDs and passwords containing spaces, quotes
+   or $ are passed through verbatim.
+
+   Every call blocks until nmcli exits or the timeout expires. Connecting can
+   take tens of seconds, so callers are expected to show a busy indicator. */
+class WiFiManager
+{
+    Q_DECLARE_TR_FUNCTIONS(WiFiManager)
+
+public:
+    struct Result
+    {
+        bool    ok = false;
+        QString message;   // short and already translated — ready to show as-is
+    };
+
+    bool adapterAvailable() const;
+
+    /* With rescan the adapter sweeps the band again, which takes a few seconds;
+       without it nmcli returns the list it already has cached. */
+    QList<Ssid> scan(bool rescan = false) const;
+
+    bool hasSavedProfile(const QString &ssid) const;
+
+    /* Connect using the password NetworkManager already stores for the network. */
+    Result connectSaved(const QString &ssid) const;
+
+    /* Connect using this password, replacing any stored one. An empty password
+       means an open network. */
+    Result connectWithPassword(const QString &ssid, const QString &password) const;
+
+    Result disconnect(const QString &ssid) const;
+
+    /* Drop the stored profile, so the network asks for a password again. */
+    Result forget(const QString &ssid) const;
+
+private:
+    static bool        run(const QStringList &args, QString &output, int timeoutMs);
+    static QStringList splitTerse(const QString &line);
+    static QStringList terseLines(const QString &output);
+    static Result      success(const QString &message);
+    static Result      failure(const QString &output);
+
+    QStringList savedProfiles() const;
+};
+
+#endif // WIFIMANAGER_H

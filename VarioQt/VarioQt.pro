@@ -264,6 +264,7 @@ SOURCES += \
     Menu/General/TelemetryMenu.cpp \
     Menu/General/WiFiMenu.cpp \
     Connectivity/Ssid.cpp \
+    Connectivity/WiFiManager.cpp \
     DataSources/RawWebReplay.cpp \
     DataSources/RawLogger.cpp \
     Hardware/FanetPlusInterface.cpp \
@@ -526,6 +527,7 @@ HEADERS += \
     Menu/General/TelemetryMenu.h \
     Menu/General/WiFiMenu.h \
     Connectivity/Ssid.h \
+    Connectivity/WiFiManager.h \
     DataSources/RawWebReplay.h \
     DataSources/RawLogger.h \
     Hardware/FanetPlusInterface.h \
