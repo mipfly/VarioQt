@@ -35,6 +35,7 @@ public:
 
     QString value() const;
     void setValue(const QString &value);
+    void setCaption(const QString &caption);
 
     void setLetters();
     void setNumbers();

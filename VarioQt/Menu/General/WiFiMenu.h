@@ -21,13 +21,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "MenuListModel.h"
 #include <QList>
 #include <QString>
-#include <QNetworkConfiguration>
-#include <QNetworkConfigurationManager>
-#include <QNetworkSession>
 
 #include "Connectivity/Ssid.h"
-
-class NameManager;
+#include "Connectivity/WiFiManager.h"
 
 class WiFiDeviceMenu : public MenuListModel
 {
@@ -44,23 +40,23 @@ public:
     const QString descAtIndex(int index)const Q_DECL_OVERRIDE;
 
 private:
-    bool                            wifiAdapterAvailable;
-    bool                            wifiEnabled = false;
-    int                             wifiNetworkCount;
-    QNetworkConfiguration           qNetworkConfiguration;
-    QList<QNetworkConfiguration>    networkConfigurationList;
-    QNetworkSession                 *qNetworkSession;
-    void                            ssidScan();
-    bool                            isAdapterAvailable();
-    void                            disconnectFromWiFi(int selectedWLan);
-    void                            connectToWiFi(int selectedWLan);
-    QString                         exec(char* cmd) const;
-    QList<Ssid*>                    ssidList;
+    /* Rows 0 and 1 are fixed; the networks follow. Returns nullptr for the fixed
+       rows and for any index the current list no longer covers. */
+    const Ssid *networkAt(int index) const;
 
-private slots:
+    void refresh(bool rescan);
 
-public slots:
+    void chooseAction(const Ssid &network);
+    void connectTo(const Ssid &network, bool askForNewPassword);
+    void disconnectFrom(const Ssid &network);
+    void forget(const Ssid &network);
 
+    bool askForPassword(const Ssid &network, QString &password) const;
+    static void report(const WiFiManager::Result &result);
+
+    WiFiManager mWiFi;
+    QList<Ssid> mNetworks;
+    bool        mAdapterAvailable = false;
 };
 
 #endif // WIFIDEVICE_H

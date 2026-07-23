@@ -73,6 +73,11 @@ void TextInput::setValue(const QString &value)
     ui->textBox->setValue(value);
 }
 
+void TextInput::setCaption(const QString &caption)
+{
+    ui->textBox->setCaption(caption);
+}
+
 void TextInput::setLetters()
 {
     ui->letterChooser->setLetters();

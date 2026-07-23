@@ -18,54 +18,54 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "Ssid.h"
 
-#include <QDebug>
-
-Ssid::Ssid(QString name, QString active, QString channel, QString security)
+Ssid::Ssid(const QString &name, bool connected, const QString &channel,
+           const QString &security, int signalStrength)
+    : mName(name),
+      mChannel(channel),
+      mSignal(signalStrength),
+      mConnected(connected)
 {
-    this->name = name;
-    this->active = active;
-    this->channel = channel;
-
+    // nmcli leaves the security field empty for an unencrypted network.
     if (!security.isEmpty())
-        this->security = security;
-    else
-        this->security = "Open";
-
+        mSecurity = security;
 }
 
-Ssid::~Ssid()
+QString Ssid::getName() const
 {
-
+    return mName;
 }
 
-QString Ssid::getName()
+QString Ssid::getChannel() const
 {
-    return name;
+    return mChannel;
 }
 
-QString Ssid::getChannel()
+QString Ssid::getSecurity() const
 {
-    return channel;
+    return mSecurity;
 }
 
-QString Ssid::getSecurity()
+int Ssid::getSignal() const
 {
-    return security;
+    return mSignal;
 }
 
-bool Ssid::isConnected()
+bool Ssid::isConnected() const
 {
-    if (active.contains("yes", Qt::CaseInsensitive)) return true;
-    return false;
+    return mConnected;
 }
 
-QString Ssid::getActive() {
-    return active;
+bool Ssid::isProtected() const
+{
+    return mSecurity.compare("Open", Qt::CaseInsensitive) != 0;
 }
 
-bool Ssid::isProtected() {
-    if (active.contains("Open", Qt::CaseInsensitive)) return false;
-    return true;
+bool Ssid::isSaved() const
+{
+    return mSaved;
 }
 
-
+void Ssid::setSaved(bool saved)
+{
+    mSaved = saved;
+}

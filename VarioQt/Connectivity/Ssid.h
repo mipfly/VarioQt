@@ -21,25 +21,35 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QString>
 
+/* One WiFi network as reported by a scan. */
 class Ssid
 {
 
 public:
-    Ssid(QString name, QString active, QString channel, QString security);
-    ~Ssid();
+    Ssid() = default;
+    Ssid(const QString &name, bool connected, const QString &channel,
+         const QString &security, int signalStrength);
 
-    QString getName();
-    QString getChannel();
-    QString getSecurity();
-    QString getActive();
-    bool    isConnected();
-    bool    isProtected();
+    QString getName() const;
+    QString getChannel() const;
+    QString getSecurity() const;   // "Open" when the network is unencrypted
+    int     getSignal() const;     // percent, 0..100
+
+    bool    isConnected() const;
+    bool    isProtected() const;
+
+    /* True when NetworkManager already stores a password for this network, so
+       connecting needs no keyboard. Filled in by WiFiManager::scan(). */
+    bool    isSaved() const;
+    void    setSaved(bool saved);
 
 private:
-    QString name;
-    QString active;
-    QString channel;
-    QString security;
+    QString mName;
+    QString mChannel;
+    QString mSecurity = QStringLiteral("Open");
+    int     mSignal = 0;
+    bool    mConnected = false;
+    bool    mSaved = false;
 };
 
 #endif // SSID_H
