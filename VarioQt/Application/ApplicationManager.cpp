@@ -117,17 +117,73 @@ void ApplicationManager::init()
     {
         qDebug()<<"Error loading font PixelOperator8.ttf!";
     }
+    /* The menu faces: the same Arial bitmaps PixelStr draws the instrument boxes
+       with, converted to one font per size so Qt can use them. Each size is its
+       own family — Qt binds a bitmap font to a single strike, so one file cannot
+       serve several sizes. */
+    for(int size : menuFontSizes())
+    {
+        const QString face = QString("resources/fonts/MipFlyArial%1.otb").arg(size);
+
+        if(QFontDatabase::addApplicationFont(face) == -1)
+            qDebug()<<"Error loading font"<<face;
+    }
     TimezoneManager().setTiemzone();
+}
+
+/* The ST7306 panel is 1 bpp — Fb2SPIThread thresholds every pixel at 0x80, so
+   there are no greys to absorb rounding. A font whose stems do not land on whole
+   pixels comes out with some letters light and some heavy: rendered mono at
+   22 px, Liberation Sans Narrow put 17% of its stems at 1 px and 65% at 2 px,
+   which read as ragged. Scalable pixel faces avoid that only at whole multiples
+   of the grid they were drawn on, which makes for a very coarse size ladder.
+
+   So the menu uses the Arial bitmaps the instrument boxes already use, the ones
+   in fonts/Arial*h.c that PixelStr draws. They are hand-sized at 14/15/16/18/19/
+   22/24/29/32/34/37 px, so every size is exact by construction and the menu
+   matches the rest of the UI. The .otb files are those same bitmaps converted
+   glyph for glyph — text drawn through QFont is pixel-identical to PixelStr.
+
+   Each size is a separate family ("MipFly Arial 16"), because Qt binds a bitmap
+   font to one strike and ignores setPixelSize beyond it.
+
+   Only the sizes actually shipped are listed here; the generator can emit the
+   rest of the ladder (22/24/29/32/34/37) if a larger size is ever wanted. There
+   is no bold face: these bitmaps already read heavy on the panel.
+
+   The menu must still be drawn with QFont::NoAntialias (see
+   MenuDialog::applyMenuFont) — on a 1 bpp panel antialiasing only turns clean
+   edges into noise. */
+QList<int> ApplicationManager::menuFontSizes()
+{
+    return QList<int>() << 14 << 15 << 16 << 18 << 19;
 }
 
 QString ApplicationManager::menuFontName()
 {
-    return QString("Pixel Operator");
+    return QString("MipFly Arial %1").arg(menuFontSize());
 }
 
 int ApplicationManager::menuFontSize()
 {
-    return 16;
+    VarioQSettings settings;
+    const int size = settings.value("ApplicationManager/menuFontSize", 16).toInt();
+
+    // A settings file written by hand (or by an older build) must not be able to
+    // put the menu on a size that renders badly.
+    if(!menuFontSizes().contains(size))
+        return 16;
+
+    return size;
+}
+
+void ApplicationManager::setMenuFontSize(int size)
+{
+    if(!menuFontSizes().contains(size))
+        return;
+
+    VarioQSettings settings;
+    settings.setValue("ApplicationManager/menuFontSize", size);
 }
 
 void ApplicationManager::setLanguage(QString language)

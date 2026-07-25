@@ -28,6 +28,10 @@ public:
     void goToNav(BasicUiElement* taskPlot);
     void goToFAI(BasicUiElement* trianglePlot);
 
+    /* Re-read the menu font from settings and apply it, so a size change shows
+       up straight away instead of at the next restart. */
+    void applyMenuFont();
+
     void updateOrientation() override;
 public slots:
 

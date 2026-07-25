@@ -26,6 +26,7 @@ protected:
         Connectivity,
         Localization,
         UserInterface,
+        MenuSize,
         Bootloader,
         Update,
         FanetPlus,
