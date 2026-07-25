@@ -7,6 +7,7 @@
 #include "Application/UpdateManager.h"
 #include "Connectivity/NetStatsManager.h"
 #include "FanetPlusMenu.h"
+#include "MenuSizeMenu.h"
 
 GeneralMenu::GeneralMenu(MenuListModel *parentMenu,
                          QObject *parent)
@@ -21,7 +22,7 @@ void GeneralMenu::before(MenuDialog &menuDialog)
 int GeneralMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 7;
+    return 8;
 }
 
 const QString GeneralMenu::captionForIndex(int index) const
@@ -33,6 +34,8 @@ const QString GeneralMenu::captionForIndex(int index) const
         return QString(tr("Localization"));
     case UserInterface:
         return QString(tr("User Interface"));
+    case MenuSize:
+        return QString(tr("Menu Size"));
     case Bootloader:
         return QString(tr("Bootloader"));
     case Update:
@@ -51,6 +54,7 @@ MenuListModel::MenuType GeneralMenu::typeForIndex(int index) const
     switch (index) {
     case Connectivity:
     case UserInterface:
+    case MenuSize:
     case Bootloader:
     case Localization:
     case FanetPlus:
@@ -91,6 +95,8 @@ MenuListModel *GeneralMenu::modelForIndex(int index)
         return new LocalizationMenu(this);
     case UserInterface:
         return new UiMenu(this);
+    case MenuSize:
+        return new MenuSizeMenu(this);
     case Bootloader:
         return new BootloaderMenu(this);
     case FanetPlus:
@@ -109,6 +115,8 @@ const QString GeneralMenu::descAtIndex(int index) const
         return QString(tr("Set timezone, input units format and language"));
     case UserInterface:
         return QString(tr("Grab or set user interface file. New user interface files can be created in the MipFly account"));
+    case MenuSize:
+        return QString(tr("Set the text size used by the menus"));
     case Bootloader:
         return QString(tr("Bootload new or different firmware"));
     case FanetPlus:

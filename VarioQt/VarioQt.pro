@@ -263,6 +263,7 @@ SOURCES += \
     Connectivity/BtServerManager.cpp \
     Menu/General/TelemetryMenu.cpp \
     Menu/General/WiFiMenu.cpp \
+    Menu/General/MenuSizeMenu.cpp \
     Connectivity/Ssid.cpp \
     Connectivity/WiFiManager.cpp \
     DataSources/RawWebReplay.cpp \
@@ -526,6 +527,7 @@ HEADERS += \
     Connectivity/BtServerManager.h \
     Menu/General/TelemetryMenu.h \
     Menu/General/WiFiMenu.h \
+    Menu/General/MenuSizeMenu.h \
     Connectivity/Ssid.h \
     Connectivity/WiFiManager.h \
     DataSources/RawWebReplay.h \

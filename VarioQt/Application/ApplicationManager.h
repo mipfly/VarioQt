@@ -25,6 +25,8 @@ public:
     static void init();
     static QString menuFontName();
     static int menuFontSize();
+    static void setMenuFontSize(int size);
+    static QList<int> menuFontSizes();
 
     QTranslator translator;
 

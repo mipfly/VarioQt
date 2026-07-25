@@ -232,9 +232,15 @@ void MenuDialog::choicePressed(const QModelIndex &index)
 
 void MenuDialog::setupUI()
 {
-    //TODO implement font selection
+    applyMenuFont();
+}
+
+void MenuDialog::applyMenuFont()
+{
     QFont menuFont(ApplicationManager::menuFontName());
     menuFont.setPixelSize(ApplicationManager::menuFontSize()); // Set size in pixels
+    // NoAntialias is not optional here: the panel is 1 bpp, so antialiasing has
+    // no greys to render into and only breaks up the glyphs.
     menuFont.setStyleStrategy(QFont::NoAntialias);
     qDebug()<<"setFont:"<<menuFont;
     ui->listView->setFont(menuFont);
