@@ -12,7 +12,9 @@ AglHeightBox::AglHeightBox(UiElementDescriptor uiDescriptor, QWidget *parent) : 
 
 void AglHeightBox::refreshTimerTick()
 {
-    int gndHeightAmsl = ElevationManager::instance().elevation.getElevation(AircraftManager::instance().aircraft.coord());
+    // Ground elevation comes from the map's terrain-RGB height layer (the
+    // mbtiles), not the SRTM .hgt set — that data is not shipped on the device.
+    int gndHeightAmsl = ElevationManager::instance().mbtiles.getElevation(AircraftManager::instance().aircraft.coord());
     if(gndHeightAmsl==-1000)
     {
         setValue("---");

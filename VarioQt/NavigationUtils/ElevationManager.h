@@ -2,6 +2,7 @@
 #define ELEVATIONMANAGER_H
 
 #include "Elevation.h"
+#include "MbtilesElevation.h"
 
 class ElevationManager
 {
@@ -13,7 +14,8 @@ public:
         static ElevationManager instance;
         return instance;
     }
-    Elevation elevation;
+    Elevation elevation;          // SRTM .hgt reader (legacy)
+    MbtilesElevation mbtiles;     // ground elevation from the map's terrain-RGB layer
 };
 
 #endif // ELEVATIONMANAGER_H

@@ -1,5 +1,6 @@
 #include "MbtilesElevation.h"
 
+#include <QAtomicInt>
 #include <QDir>
 #include <QImage>
 #include <QSqlDatabase>
@@ -34,11 +35,18 @@ MbtilesElevation::~MbtilesElevation()
 
 void MbtilesElevation::openDatabases()
 {
+    // Each instance gets a distinct connection-name prefix. There are now two
+    // live instances — MapPlot's (terrain shading) and ElevationManager's (AGL)
+    // — and a shared name would make the second one collide with the first's
+    // connections and open nothing.
+    static QAtomicInt instanceCounter(0);
+    const int instanceId = instanceCounter.fetchAndAddOrdered(1);
+
     QDir dir(MAP_DIR);
     const QStringList files = dir.entryList(QStringList() << "*.mbtiles", QDir::Files);
 
     for (const QString &file : files) {
-        const QString connName = QStringLiteral("elev_") + file;
+        const QString connName = QStringLiteral("elev_%1_").arg(instanceId) + file;
         if (QSqlDatabase::contains(connName)) continue;
 
         QSqlDatabase db = QSqlDatabase::addDatabase("QSQLITE", connName);
