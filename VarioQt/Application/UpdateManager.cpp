@@ -92,6 +92,27 @@ void UpdateManager::managerFinished(QNetworkReply *reply)
             emit newVersionAvailable();
         }
     }
+    else
+    {
+        // The version check itself failed — no connection, a timed-out request,
+        // or the server refusing the connection (e.g. rate-limiting / fail2ban).
+        // Without this the update just stopped here with nothing on screen.
+        qDebug() << "Update check failed:" << reply->errorString();
+
+        if(mForceUpdate)
+        {
+            // Only surface it for a user-initiated update; the periodic
+            // background check must not toast every time the server is briefly
+            // unreachable. Reset the flag so a later successful check does not
+            // start an update the user did not ask for.
+            mForceUpdate = false;
+
+            const QString msg = reply->error() == QNetworkReply::ConnectionRefusedError
+                                    ? tr("Server busy")
+                                    : tr("No connection");
+            emit newMessage(tr("Update failed"), msg);
+        }
+    }
     reply->abort();
 }
 
