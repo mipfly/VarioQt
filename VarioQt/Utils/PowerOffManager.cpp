@@ -19,6 +19,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "PowerOffManager.h"
 #include <QApplication>
 #include <QTimer>
+#ifdef __ARMEL__
+#include <cstdlib>
+#include <unistd.h>
+#endif
 
 PowerOffManager::PowerOffManager()
 {
@@ -62,5 +66,17 @@ void PowerOffManager::doReboot()
 
 void PowerOffManager::doMassStorageActivate()
 {
+    /* The data partition is NTFS, and the PC is about to read it over USB mass
+       storage. ntfs3 maps the Unix "other" permission bits onto the Windows
+       "Everyone" ACE, so any file created without them shows up locked on the
+       PC — the default umask makes app and logger output 0600, and core dumps
+       are always 0600. Grant Everyone access across the partition now, while it
+       is still mounted here, so nothing is inaccessible once Windows takes over.
+       (-R sets the descriptor per entry; it is O(file count), not O(size), so
+       the large map files cost nothing.) */
+#ifdef __ARMEL__
+    system("chmod -R a+rwX /mnt/mipfly");
+    sync();
+#endif
     QApplication::exit(140);
 }
