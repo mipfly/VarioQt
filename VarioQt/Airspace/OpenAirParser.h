@@ -35,6 +35,8 @@ enum AirSpaceClass
     B,
     C,
     D,
+    E,
+    F,
     GP,
     G,
     CTR,
@@ -99,6 +101,7 @@ public:
     AirSpace();
     AirSpaceClass aClass;
     QString aName;
+    QString aFile;   // source OpenAir file this airspace was parsed from
     QString aLowStr;
     QString aHiStr;
     QList<AirSpacePrimitive> aPrimitives;

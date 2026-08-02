@@ -27,6 +27,7 @@ public:
     void selectIndex(int index);
     void goToNav(BasicUiElement* taskPlot);
     void goToFAI(BasicUiElement* trianglePlot);
+    void goToAirspace();
 
     /* Re-read the menu font from settings and apply it, so a size change shows
        up straight away instead of at the next restart. */

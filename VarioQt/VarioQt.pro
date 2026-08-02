@@ -264,6 +264,8 @@ SOURCES += \
     Menu/General/TelemetryMenu.cpp \
     Menu/General/WiFiMenu.cpp \
     Menu/General/MenuSizeMenu.cpp \
+    Menu/Map/AirspaceViolationMenu.cpp \
+    Menu/Map/AirspaceListMenu.cpp \
     Connectivity/Ssid.cpp \
     Connectivity/WiFiManager.cpp \
     DataSources/RawWebReplay.cpp \
@@ -528,6 +530,8 @@ HEADERS += \
     Menu/General/TelemetryMenu.h \
     Menu/General/WiFiMenu.h \
     Menu/General/MenuSizeMenu.h \
+    Menu/Map/AirspaceViolationMenu.h \
+    Menu/Map/AirspaceListMenu.h \
     Connectivity/Ssid.h \
     Connectivity/WiFiManager.h \
     DataSources/RawWebReplay.h \

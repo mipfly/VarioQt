@@ -31,6 +31,7 @@ public slots:
     void updateSuccessfullProcess();
     void showNavMenu(BasicUiElement* taskPlot);
     void showFAIMenu(BasicUiElement* trianglePlot);
+    void showAirspaceMenu();
     void displayInfo(QString file);
 private:
     MenuDialog menuDialog;

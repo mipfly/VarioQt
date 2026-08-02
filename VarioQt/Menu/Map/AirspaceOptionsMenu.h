@@ -28,6 +28,10 @@ protected:
         HVeryNear,
         IgnoreOver,
         FrontUp,
+        IgnoreClassE,
+        IgnoreClassF,
+        IgnoreClassG,
+        ClearIgnored,
         MenuBack
     };
 };

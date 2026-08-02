@@ -37,6 +37,7 @@ void DynamicUi::hideElements()
         el->deleteLater();
     }
     mFocusable = false;
+    mAirspaceFocusable = false;
     taskPlot = nullptr;
     trianglePlot = nullptr;
     mUiElements.clear();
@@ -187,11 +188,36 @@ void DynamicUi::keyPrew()
 
 void DynamicUi::keyEnter()
 {
+    // On an airspace page, Enter (btn 4) toggles focus/zoom mode — the role the
+    // F key plays for the other focusable elements. This frees the F key (btn 1)
+    // to open the airspace menu, per the airspace button design.
+    if(mAirspaceFocusable)
+    {
+        if(mFunctionSet)
+        {
+            mFunctionSet = false;
+            removeFocusFromElements();
+        }
+        else
+        {
+            focusElement();
+        }
+        return;
+    }
+
     showPage(mActualPage);
 }
 
 void DynamicUi::keyF()
 {
+    // On an airspace page, the F key (btn 1) opens the airspace menu directly.
+    // Entering/leaving zoom mode is on Enter (btn 4) — see keyEnter().
+    if(mAirspaceFocusable)
+    {
+        emit showAirspaceMenu();
+        return;
+    }
+
     if(mFunctionSet)
     {
         mFunctionSet = false;
@@ -516,6 +542,7 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
         connect(this,&DynamicUi::unFocus,static_cast<AirSpacePlot*>(el),&AirSpacePlot::unfocus);
         connect(this,&DynamicUi::shortPressed,static_cast<AirSpacePlot*>(el),&AirSpacePlot::shortPress);
         mFocusable = true;
+        mAirspaceFocusable = true;
     }
 
     if(type == "TrianglePlot")

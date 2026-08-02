@@ -11,6 +11,7 @@
 
 #include "Menu/Task/TaskNavigationMenu.h"
 #include "Menu/Task/FaiNavigationMenu.h"
+#include "Menu/Map/AirspaceViolationMenu.h"
 
 MenuDialog::MenuDialog(QWidget *parent) :
     QDialog(parent),
@@ -120,6 +121,27 @@ void MenuDialog::goToFAI(BasicUiElement *trianglePlot)
         rowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, crtMenu, &MenuListModel::rowChanged);
         dlgRowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &MenuDialog::rowChanged);
     }
+}
+
+void MenuDialog::goToAirspace()
+{
+    MenuListModel *model = new AirspaceViolationMenu(crtMenu);
+
+    crtMenu = model;
+    crtMenu->before(*this);
+
+    disconnect(rowChangeConn);
+    disconnect(dlgRowChangeConn);
+
+    ui->listView->setModel(crtMenu);
+
+    int row = 0;
+    while(row != ui->listView->model()->rowCount() && crtMenu->typeForIndex(row) == MenuListModel::MenuType::Caption)row++;
+    ui->listView->setCurrentIndex(crtMenu->index(row));
+    checkDescAtIndex(row);
+
+    rowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, crtMenu, &MenuListModel::rowChanged);
+    dlgRowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &MenuDialog::rowChanged);
 }
 
 void MenuDialog::gpioPressed(int btn)
