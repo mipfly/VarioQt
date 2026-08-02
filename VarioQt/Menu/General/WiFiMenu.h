@@ -57,6 +57,7 @@ private:
     WiFiManager mWiFi;
     QList<Ssid> mNetworks;
     bool        mAdapterAvailable = false;
+    bool        mRadioEnabled = true;
 };
 
 #endif // WIFIDEVICE_H

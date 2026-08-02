@@ -29,6 +29,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 enum
 {
     WiFiDeviceMenuUpdate,
+    WiFiDeviceMenuRadio,
     WiFiDeviceMenuBack,
     WiFiDeviceMenuFirstNetwork
 };
@@ -68,6 +69,7 @@ WiFiDeviceMenu::WiFiDeviceMenu(MenuListModel *parentMenu, QObject *parent)
     : MenuListModel(parentMenu, parent)
 {
     mAdapterAvailable = mWiFi.adapterAvailable();
+    mRadioEnabled     = mWiFi.radioEnabled();
 }
 
 WiFiDeviceMenu::~WiFiDeviceMenu()
@@ -95,6 +97,8 @@ const QString WiFiDeviceMenu::captionForIndex(int index) const
     switch (index) {
     case WiFiDeviceMenuUpdate:
         return QString(tr("WiFi search"));
+    case WiFiDeviceMenuRadio:
+        return mRadioEnabled ? QString(tr("Radio - On")) : QString(tr("Radio - Off"));
     case WiFiDeviceMenuBack:
         return QString(tr("Back"));
     }
@@ -120,8 +124,9 @@ void WiFiDeviceMenu::before(MenuDialog &menuDialog)
 
     /* Nothing cached — normally only right after boot, before the adapter has
        swept once. Sweeping here is the difference between the menu being usable
-       and looking broken, so it is worth the wait as long as it is visible. */
-    if (mNetworks.isEmpty() && mAdapterAvailable) {
+       and looking broken, so it is worth the wait as long as it is visible.
+       Skip it when the radio is off: it would just block on an empty sweep. */
+    if (mNetworks.isEmpty() && mAdapterAvailable && mRadioEnabled) {
         BusyMessage busy(tr("WiFi"), tr("Scanning..."));
         refresh(true);
     }
@@ -143,7 +148,13 @@ const QString WiFiDeviceMenu::descAtIndex(int index) const
     case WiFiDeviceMenuUpdate:
         if (!mAdapterAvailable)
             return QString(tr("No WiFi adapter available"));
+        if (!mRadioEnabled)
+            return QString(tr("WiFi radio is off"));
         return QString(tr("Rescan WiFi networks"));
+    case WiFiDeviceMenuRadio:
+        return mRadioEnabled
+               ? QString(tr("Turn the WiFi radio off to save power"))
+               : QString(tr("Turn the WiFi radio back on"));
     case WiFiDeviceMenuBack:
         return QString(tr("Back"));
     }
@@ -180,9 +191,40 @@ void WiFiDeviceMenu::execAtIndex(int index, MenuDialog &menuDialog)
             Warning::showWarning(tr("WiFi"), tr("No adapter"));
             return;
         }
+        if (!mRadioEnabled) {
+            Warning::showWarning(tr("WiFi"), tr("Radio off"));
+            return;
+        }
 
         BusyMessage busy(tr("WiFi"), tr("Scanning..."));
         refresh(true);
+        break;
+    }
+    case WiFiDeviceMenuRadio:
+    {
+        if (!mAdapterAvailable) {
+            Warning::showWarning(tr("WiFi"), tr("No adapter"));
+            return;
+        }
+
+        const bool turnOn = !mRadioEnabled;
+        WiFiManager::Result result;
+        {
+            BusyMessage busy(tr("WiFi"),
+                             turnOn ? tr("Turning on...") : tr("Turning off..."));
+            result = mWiFi.setRadioEnabled(turnOn);
+            mRadioEnabled = mWiFi.radioEnabled();
+        }
+
+        // Coming back on, sweep so networks appear; going off, drop the stale list.
+        if (mRadioEnabled) {
+            BusyMessage busy(tr("WiFi"), tr("Scanning..."));
+            refresh(true);
+        } else {
+            refresh(false);
+        }
+
+        report(result);
         break;
     }
     case WiFiDeviceMenuBack:

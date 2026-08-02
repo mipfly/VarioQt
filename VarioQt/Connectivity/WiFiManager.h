@@ -47,6 +47,16 @@ public:
 
     bool adapterAvailable() const;
 
+    /* Master WiFi radio switch (rfkill, via NetworkManager). Turning it off
+       stops the background scanning that otherwise runs forever whenever no
+       known network is in range. The combo WiFi/BT module stays powered for
+       Bluetooth — only the WiFi radio goes down. */
+    bool   radioEnabled() const;
+    Result setRadioEnabled(bool on) const;
+
+    /* True while the WiFi device holds an active connection. */
+    bool connected() const;
+
     /* With rescan the adapter sweeps the band again, which takes a few seconds;
        without it nmcli returns the list it already has cached. */
     QList<Ssid> scan(bool rescan = false) const;

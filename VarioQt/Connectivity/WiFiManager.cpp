@@ -33,6 +33,7 @@ const int ConnectTimeoutMs = 45000;
 const int RescanWaitSec    = 15;
 const int RescanTimeoutMs  = 25000;
 const int QueryTimeoutMs   = 5000;
+const int RadioTimeoutMs   = 10000;
 
 } // namespace
 
@@ -144,6 +145,43 @@ bool WiFiManager::adapterAvailable() const
         return false;
 
     return terseLines(output).contains("wifi", Qt::CaseInsensitive);
+}
+
+bool WiFiManager::radioEnabled() const
+{
+    QString output;
+    if (!run(QStringList() << "radio" << "wifi", output, QueryTimeoutMs))
+        return false;
+
+    return output.trimmed().compare("enabled", Qt::CaseInsensitive) == 0;
+}
+
+WiFiManager::Result WiFiManager::setRadioEnabled(bool on) const
+{
+    QString output;
+    const bool ok = run(QStringList() << "radio" << "wifi" << (on ? "on" : "off"),
+                        output, RadioTimeoutMs);
+
+    return ok ? success(on ? tr("WiFi on") : tr("WiFi off")) : failure(output);
+}
+
+bool WiFiManager::connected() const
+{
+    QString output;
+    if (!run(QStringList() << "-t" << "-f" << "TYPE,STATE" << "device" << "status",
+             output, QueryTimeoutMs))
+        return false;
+
+    for (const QString &line : terseLines(output)) {
+        const QStringList fields = splitTerse(line);
+        // STATE can carry a suffix, e.g. "connected (site only)".
+        if (fields.size() >= 2 &&
+            fields[0].compare("wifi", Qt::CaseInsensitive) == 0 &&
+            fields[1].startsWith("connected", Qt::CaseInsensitive))
+            return true;
+    }
+
+    return false;
 }
 
 QStringList WiFiManager::savedProfiles() const
