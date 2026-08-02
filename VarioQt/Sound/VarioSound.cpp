@@ -6,6 +6,8 @@
 #include <cstring>
 
 #include <QDebug>
+#include <QDir>
+#include <QFile>
 
 #include "UnitsUtils/Speed.h"
 #include "Hardware/SysGpio.h"
@@ -17,6 +19,105 @@ VarioSound::VarioSound(QString varioMixerFile)
     mSquare = true;
     mCmps = 0;
     varioSoundInit();
+    loadWavCache();
+}
+
+// Decode a 16-bit PCM WAV, downmix to mono and resample to our stream rate
+// (BUFFER_LEN Hz). Returns false on anything we can't handle.
+bool VarioSound::loadWav(const QString &path, QVector<qint16> &out)
+{
+    QFile f(path);
+    if(!f.open(QIODevice::ReadOnly)) return false;
+    const QByteArray d = f.readAll();
+    if(d.size() < 44) return false;
+    const uchar *p = (const uchar*)d.constData();
+    if(memcmp(p, "RIFF", 4) || memcmp(p+8, "WAVE", 4)) return false;
+
+    int channels = 1, sampleRate = BUFFER_LEN, bits = 16;
+    const uchar *data = nullptr; int dataLen = 0;
+    // Walk the chunk list ('fmt ' and 'data' can be in any order / have extras).
+    int pos = 12;
+    while(pos + 8 <= d.size()) {
+        const uchar *c = p + pos;
+        quint32 clen = c[4] | (c[5]<<8) | (c[6]<<16) | ((quint32)c[7]<<24);
+        const uchar *body = c + 8;
+        if(!memcmp(c, "fmt ", 4) && clen >= 16) {
+            channels   = body[2] | (body[3]<<8);
+            sampleRate = body[4] | (body[5]<<8) | (body[6]<<16) | ((quint32)body[7]<<24);
+            bits       = body[14] | (body[15]<<8);
+        } else if(!memcmp(c, "data", 4)) {
+            data = body;
+            dataLen = (pos + 8 + (int)clen <= d.size()) ? (int)clen : d.size() - pos - 8;
+        }
+        pos += 8 + clen + (clen & 1); // chunks are word-aligned
+    }
+    if(!data || bits != 16 || channels < 1 || sampleRate < 1 || dataLen < 2) return false;
+
+    // Downmix to mono at the source rate.
+    const qint16 *s = (const qint16*)data;
+    const int srcFrames = dataLen / (2 * channels);
+    QVector<qint16> mono(srcFrames);
+    for(int i = 0; i < srcFrames; i++) {
+        int acc = 0;
+        for(int c = 0; c < channels; c++) acc += s[i*channels + c];
+        mono[i] = (qint16)(acc / channels);
+    }
+
+    if(sampleRate == BUFFER_LEN) { out = mono; return true; }
+
+    // Linear resample to BUFFER_LEN Hz.
+    const long long dstFrames = (long long)srcFrames * BUFFER_LEN / sampleRate;
+    out.resize((int)dstFrames);
+    for(long long j = 0; j < dstFrames; j++) {
+        double srcPos = (double)j * sampleRate / BUFFER_LEN;
+        int i0 = (int)srcPos;
+        int i1 = (i0 + 1 < srcFrames) ? i0 + 1 : i0;
+        double frac = srcPos - i0;
+        out[(int)j] = (qint16)(mono[i0] * (1.0 - frac) + mono[i1] * frac);
+    }
+    return true;
+}
+
+// Pre-load every alert into RAM once (mono, our stream rate) so playback needs
+// no disk I/O, no external aplay process, and no ALSA volume control.
+void VarioSound::loadWavCache()
+{
+    const QString dir = "resources/sounds";
+    const QStringList files = QDir(dir).entryList(QStringList() << "*.wav", QDir::Files);
+    for(const QString &fn : files) {
+        QVector<qint16> buf;
+        const QString path = dir + "/" + fn;
+        if(loadWav(path, buf) && !buf.isEmpty())
+            mWavCache.insert(path, buf);
+    }
+}
+
+// Mix the currently-playing alert (scaled by the same software volume as the
+// vario tone) on top of buf, advancing the playback position.
+void VarioSound::mixActiveWav(int16_t *buf, int n)
+{
+    if(!mWavData || mWavPos >= mWavLen) return;
+    for(int i = 0; i < n && mWavPos < mWavLen; i++) {
+        int v = (int)buf[i] + (int)(mWavData[mWavPos++] * mVolumeScale);
+        if(v > INT16_MAX) v = INT16_MAX;
+        if(v < INT16_MIN) v = INT16_MIN;
+        buf[i] = (int16_t)v;
+    }
+    if(mWavPos >= mWavLen) { mWavData = nullptr; mWavLen = 0; mWavPos = 0; }
+}
+
+void VarioSound::setVolumePercent(int percent)
+{
+    // Apply the level as a gain on our own generated samples rather than via the
+    // ALSA "Master" softvol control: while this thread holds the softvol PCM open
+    // that control is locked and rejects writes from every mixer handle (ours and
+    // amixer alike), so setting it "took" only intermittently. Scaling the buffer
+    // here is deterministic and lands on the next beep cycle. Written from the
+    // main thread, read from the audio thread — a plain float write is atomic
+    // enough for a volume knob.
+    if(percent < 0) percent = 0;
+    if(percent > 100) percent = 100;
+    mVolumeScale = (float)percent / 100.0f;
 }
 
 VarioSound::~VarioSound()
@@ -127,6 +228,10 @@ void VarioSound::generateCompleteBeep(int frequency, int toneMs, int totalMs)
         normFactor += HARMONIC_AMPS[h];
     }
 
+    // Duck the beep while an alert is mixed in, so the two summed at full volume
+    // don't saturate (and the alert stays clearly audible over the tone).
+    const float beepScale = alertPlaying() ? mVolumeScale * BEEP_DUCK : mVolumeScale;
+
     for(int i = 0; i < totalSamples; i++) {
         float sample = 0.0f;
 
@@ -165,11 +270,17 @@ void VarioSound::generateCompleteBeep(int frequency, int toneMs, int totalMs)
         float envelope = getEnvelopeAmplitude(i, toneEndSample, totalSamples);
         sample *= envelope;
 
+        // Output level (volume knob), plus alert ducking — see beepScale above.
+        sample *= beepScale;
+
         // Clamp and store
         if (sample > INT16_MAX) sample = INT16_MAX;
         if (sample < INT16_MIN) sample = INT16_MIN;
         buffer[i] = (int16_t)sample;
     }
+
+    // Mix any playing alert (also volume-scaled) on top of the beep.
+    mixActiveWav(buffer, totalSamples);
 
     // Write the complete beep cycle to ALSA
     frames = snd_pcm_writei(handle, buffer, totalSamples);
@@ -234,12 +345,27 @@ void VarioSound::varioSoundTask()
 
     if(mPlayFile)
     {
-        qDebug()<<"PLAY:"<<mFileToPlay;
-        system(qPrintable(QString("aplay ")+ QString(mFileToPlay) + QString(" &")));
         mPlayFile = 0;
+        // Start the pre-loaded alert; it is mixed into the stream from here on.
+        auto it = mWavCache.find(mFileToPlay);
+        if(it != mWavCache.end() && !it.value().isEmpty()) {
+            mWavData = it.value().constData();
+            mWavLen  = it.value().size();
+            mWavPos  = 0;
+        }
     }
 
     if(mSilent) {
+        // Alerts must still sound on the ground: if one is playing, keep feeding
+        // the stream (silence + the mixed-in alert) instead of idling.
+        if(mWavData && mWavPos < mWavLen) {
+            const int chunk = BUFFER_LEN / 10; // 100 ms
+            memset(buffer, 0, chunk * sizeof(int16_t));
+            mixActiveWav(buffer, chunk);
+            frames = snd_pcm_writei(handle, buffer, chunk);
+            if(frames < 0) snd_pcm_recover(handle, frames, 0);
+            return;
+        }
         //without snd_pcm_prepare the sound stream closes and needs to be reopened
         sleep(1);
         snd_pcm_prepare(handle);
