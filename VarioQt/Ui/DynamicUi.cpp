@@ -15,6 +15,8 @@
 #include "Ui/GpsStatus.h"
 #include "Ui/BnepStatus.h"
 #include "Ui/TermalCentering.h"
+#include "Ui/ThermalFft.h"
+#include "Ui/ThermalCenterFft.h"
 #include "Ui/MapPlot.h"
 #include "Ui/AirspacePlot.h"
 #include "Ui/TaskPlot.h"
@@ -450,6 +452,14 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     if(type == "TermalCentering" || type == "ThermalPlot")
     {
         el = new TermalCentering(descriptor,mParent);
+    }
+    if(type == "ThermalFft" || type == "ThermalFFT")
+    {
+        el = new ThermalFft(descriptor,mParent);
+    }
+    if(type == "ThermalCenterFft" || type == "ThermalCenterFFT")
+    {
+        el = new ThermalCenterFft(descriptor,mParent);
     }
     if(type == "OlcDistance3TpBox" || type == "dist3Tp")
     {

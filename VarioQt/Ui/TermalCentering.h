@@ -19,6 +19,11 @@ private:
     static double mMetersToPixels;
     int mDrawPostscaleOffset=0;
 
+    // Smoothed wind, kept as a flow vector (north,east m/s) so a new estimate
+    // eases the advected path over instead of snapping it.
+    double mWindFx = 0.0, mWindFy = 0.0;
+    bool   mWindInit = false;
+
     QPixmap mWindSockImg;
 
     void paintEvent(QPaintEvent *event)override;

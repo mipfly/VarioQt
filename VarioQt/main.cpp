@@ -9,6 +9,7 @@
 #include "Application/ApplicationManager.h"
 #include "Connectivity/NetStatsManager.h"
 #include "Connectivity/ConnectivityManager.h"
+#include "Avionics/ThermalMap.h"
 #include "Sound/SoundManager.h"
 #include "NavigationWaypoint/TaskManager.h"
 #include "Avionics/FlightLogManager.h"
@@ -67,6 +68,7 @@ int main(int argc, char *argv[])
     TaskManager::instance();
     ConnectivityManager::instance();
     FlightLogManager::instance();
+    ThermalMap::instance();   // start accumulating the thermal memory at boot
 
 #ifdef LOCAL_REPLAY
     LocalReplay lr("localraw.log");

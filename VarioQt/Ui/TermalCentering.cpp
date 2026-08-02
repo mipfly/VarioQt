@@ -141,14 +141,35 @@ void TermalCentering::paintEvent(QPaintEvent *event)
     int drawStep = 0;
     if(startPoint == 0)mDrawPostscaleOffset = 0;
     int pathMarkerSize = ApplicationManager::instance().termalCenteringUiSettings.pathMarkerSize();
+    // Optionally advect each point downwind by its own age (trail is ~5 Hz) so a
+    // wind-drifting thermal is shown in the air-mass frame — steady around you
+    // instead of a drifting spiral. Toggled from Algorithms / Thermaling.
+    const bool windComp = ApplicationManager::instance().termalCenteringUiSettings.windCompensation();
+
+    // Ease the wind used for advection toward the latest estimate (as a vector,
+    // so speed and direction change together) instead of snapping the path.
+    {
+        const double ws = WindManager::instance().windSpeed().value();
+        const double fb = WindManager::instance().windDir().toRadians() + M_PI;
+        const double fx = ws * cos(fb), fy = ws * sin(fb);
+        if(!mWindInit) { mWindFx = fx; mWindFy = fy; mWindInit = true; }
+        else { const double a = 0.12; mWindFx += a*(fx-mWindFx); mWindFy += a*(fy-mWindFy); }
+    }
+    const double driftSpeed  = sqrt(mWindFx*mWindFx + mWindFy*mWindFy);
+    const double flowBearing = atan2(mWindFy, mWindFx);
+
     for(i=startPoint;i<trail.count();i++)
     {
+        Coord pt = trail.at(i).possition;
+        if(windComp && driftSpeed > 0.0)
+            pt.translateTo(driftSpeed * (trail.count()-1 - i) / 5.0, flowBearing);
+
         if(trail.at(i).verticalSpeed>=0.1)
         {
             if((drawStep++ + mDrawPostscaleOffset)%drawPostscale!=0)continue;
             //determine the distance and heading from center to point
-            double distance = trail.last().possition.distanceSphere(trail.at(i).possition).toMeters();
-            double aob = trail.last().possition.bearingTo(trail.at(i).possition);
+            double distance = trail.last().possition.distanceSphere(pt).toMeters();
+            double aob = trail.last().possition.bearingTo(pt);
             aob -= mCourse.toRadians();
             distance *= mMetersToPixels;
             if(distance>distanceMax && (trail.count()-i)<(30*5))distanceMax = distance;
@@ -161,8 +182,8 @@ void TermalCentering::paintEvent(QPaintEvent *event)
         else
         {
             //determine the distance and heading from center to point
-            double distance = trail.last().possition.distanceSphere(trail.at(i).possition).toMeters();
-            double aob = trail.last().possition.bearingTo(trail.at(i).possition);
+            double distance = trail.last().possition.distanceSphere(pt).toMeters();
+            double aob = trail.last().possition.bearingTo(pt);
             aob -= mCourse.toRadians();
             distance *= mMetersToPixels;
             painter.setBrush(Qt::black);
