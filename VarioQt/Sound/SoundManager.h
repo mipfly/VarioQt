@@ -1,11 +1,11 @@
 #ifndef SOUNDMANAGER_H
 #define SOUNDMANAGER_H
 
+#include <QTimer>
 #include <QObject>
 #include <QString>
 
 #include "VarioSound.h"
-#include "SoundMixer.h"
 
 
 class SoundManager : public QObject
@@ -46,7 +46,6 @@ public:
 
 private:
     explicit SoundManager(QObject *parent = nullptr);
-    SoundMixer mSoundMixer;
     VarioSound mVarioSound;
 
 

@@ -1,3 +1,5 @@
+#include <QDebug>
+#include <QTimer>
 #include "SoundManager.h"
 
 #include "Application/VarioQSettings.h"
@@ -7,11 +9,6 @@
 #include "Hardware/SysGpio.h"
 
 SoundManager::SoundManager(QObject *parent) : QObject(parent),
-#ifndef __ARMEL__
-    mSoundMixer("Master"),
-#else
-    mSoundMixer("Master"),
-#endif
     mVarioSound()
 {
     VarioQSettings settings;
@@ -27,7 +24,10 @@ SoundManager::SoundManager(QObject *parent) : QObject(parent),
     mVarioSound.setConfigFilename(SoundManagerFiles::fileToFullPath(mConfigFile));
     mVarioSound.setSquare(mSquare);
     mVarioSound.start();
-    mSoundMixer.setVolume(mVolumePercentage);
+    // Volume is applied as a software gain inside VarioSound (the ALSA softvol
+    // control is locked while the PCM is open — see VarioSound::setVolumePercent).
+    mVarioSound.setVolumePercent(mVolumePercentage);
+
     doSilentOrFlyingChanged();
 
     mVarioSound.setClimbCmpsOverride(mClimbCmpsOverride);
@@ -82,7 +82,7 @@ void SoundManager::setTas(float tasKmh)
 {
     float kmhDiff = tasKmh - 40;
     if(kmhDiff<0)kmhDiff = 0;
-    mSoundMixer.setVolume(mVolumePercentage + kmhDiff * mTasCompensation);
+    mVarioSound.setVolumePercent(mVolumePercentage + (int)(kmhDiff * mTasCompensation));
 }
 
 void SoundManager::setCmps(int cmps)
@@ -162,7 +162,7 @@ void SoundManager::setVolumePercentage(int volumePercentage)
     mVolumePercentage = volumePercentage;
     VarioQSettings settings;
     settings.setValue("SoundManager/volume",volumePercentage);
-    mSoundMixer.setVolume(volumePercentage);
+    mVarioSound.setVolumePercent(volumePercentage);
 
     if(volumePercentage == 0)
     {

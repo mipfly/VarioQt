@@ -6,6 +6,9 @@
 #include <alsa/asoundlib.h>
 #include <alsa/pcm.h>
 
+#include <QHash>
+#include <QVector>
+
 #include "VarioMixerFile.h"
 #include "UnitsUtils/Speed.h"
 
@@ -17,6 +20,11 @@ public:
     ~VarioSound();
     void playFile(const QString filenameToPlay);
     void setSilent(bool silent);
+
+    // Output level 0..100, applied as a software gain on the generated samples.
+    // The ALSA "Master" softvol control is locked while we hold the PCM open and
+    // silently rejects writes, so scaling here is the only reliable path.
+    void setVolumePercent(int percent);
 
     void setSinkCmpsOverride(int newSinkCmpsOverride);
     void setClimbCmpsOverride(int newClimbCmpsOverride);
@@ -60,6 +68,14 @@ private:
     snd_pcm_t* handle;
     snd_pcm_sframes_t frames;
 
+    // Output level as a gain (0..1) applied to generated samples. Written from
+    // the main thread (setVolumePercent), read from the audio thread.
+    float mVolumeScale = 1.0f;
+
+    // Beep gain while an alert is mixed on top, to leave the alert headroom.
+    static constexpr float BEEP_DUCK = 0.5f;
+    bool alertPlaying() const { return mWavData && mWavPos < mWavLen; }
+
     int sinePos = 0;
 
     bool mSquare;
@@ -73,6 +89,17 @@ private:
 
     QString mFileToPlay;
     int mPlayFile = 0;
+
+    // Alerts are pre-decoded to mono at the stream rate and cached, then mixed
+    // into the output (scaled by mVolumeScale) — no aplay, no ALSA volume.
+    QHash<QString, QVector<qint16>> mWavCache;
+    const qint16 *mWavData = nullptr; // -> data of a cached vector, or null
+    int mWavLen = 0;
+    int mWavPos = 0;
+
+    bool loadWav(const QString &path, QVector<qint16> &out);
+    void loadWavCache();
+    void mixActiveWav(int16_t *buf, int n);
 
     void computeSineWave1Hz(bool square);
     float getEnvelopeAmplitude(int sampleIndex, int toneEndSample, int totalSamples);

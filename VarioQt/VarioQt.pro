@@ -77,7 +77,6 @@ SOURCES += \
     Sound/VarioMixerFile.cpp \
     Sound/VarioSound.cpp \
     Sound/SoundManager.cpp \
-    Sound/SoundMixer.cpp \
     Utils/FileList.cpp \
     Sound/SoundManagerFiles.cpp \
     Avionics/Aircraft.cpp \
@@ -333,7 +332,6 @@ HEADERS += \
     Sound/VarioMixerFile.h \
     Sound/VarioSound.h \
     Sound/SoundManager.h \
-    Sound/SoundMixer.h \
     Utils/FileList.h \
     Sound/SoundManagerFiles.h \
     Avionics/Aircraft.h \
