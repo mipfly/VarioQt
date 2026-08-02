@@ -24,6 +24,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Airspace/OpenAirParser.h"
 #include "UnitsUtils/Height.h"
 #include <QMutex>
+#include <QStringList>
+
+// One currently-violated airspace, published for the airspace menu to read
+// without touching the live parse under the heavy `accessible` lock.
+struct AirspaceViolation
+{
+    QString name;
+    QString file;          // source OpenAir file
+    QString description;   // e.g. "A  GND -> FL95"
+};
 
 class AirSpaceThread : public StoppableThread
 {
@@ -55,6 +65,27 @@ public:
     bool getAirspaceFrontUp() const;
     void setAirspaceFrontUp(bool value);
 
+    // Ignore whole airspace classes (E / F / G). Ignored classes raise no
+    // warning and are not drawn. Persisted immediately.
+    bool getIgnoreClass(AirSpaceClass c) const;
+    void setIgnoreClass(AirSpaceClass c, bool ignore);
+
+    // Ignore one specific airspace entity — e.g. a country-wide class A that
+    // would otherwise report a permanent violation. Keyed by (file, name), since
+    // names are not unique across files.
+    void ignoreAirspace(const QString &file, const QString &name);
+    void unignoreAirspace(const QString &file, const QString &name);
+    bool isIgnored(const QString &file, const QString &name) const;
+    QList<AirspaceViolation> ignoredAirspaces() const;
+    void clearIgnoredAirspaces();
+
+    // Every airspace entity in the active files (name + description), for the
+    // airspace menu's "All airspaces" list.
+    QList<AirspaceViolation> allAirspaces();
+
+    // Snapshot of the airspaces currently in violation, for the airspace menu.
+    QList<AirspaceViolation> violatedAirspaces();
+
     void reset();
 
 public slots:
@@ -80,6 +111,22 @@ private:
     // per violation level.  Sounds replay after kSoundCooldownCycles cycles.
     static const int kSoundCooldownCycles = 12; // 12×10s = 120s
     int soundCooldown = 0;
+
+    // Ignore settings and the published violation snapshot. Guarded by their own
+    // light mutex so the menu (main thread) never blocks on the ~10 s `process()`
+    // holding `accessible`.
+    mutable QMutex mIgnoreMutex;
+    bool        mIgnoreClassE = false;
+    bool        mIgnoreClassF = false;
+    bool        mIgnoreClassG = false;
+    // Ignored entities, each encoded as "file\x1fname" (see igKey()).
+    QStringList mIgnoredKeys;
+    QList<AirspaceViolation> mViolations;
+    // Set whenever the ignore settings change, to force a full drawable
+    // re-evaluation on the next cycle so restored airspaces reappear.
+    bool        mForceDrawAssert = false;
+
+    bool isIgnored(const AirSpace &as) const;
 
     void assessConflicts(int idx, const QPainterPath &local, bool drawAssert);
 };

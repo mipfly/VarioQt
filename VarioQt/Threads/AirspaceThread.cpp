@@ -41,6 +41,17 @@ AirSpaceThread::AirSpaceThread()
     verticalWarningMeters = settings.value("verticalNear",       100).toFloat();
     drawHLimit          = settings.value("ignoreAirspaceOver",  5000).toFloat();
     airspaceFrontUp     = settings.value("navigation/airspaceFrontUp", false).toBool();
+
+    mIgnoreClassE = settings.value("navigation/ignoreClassE", false).toBool();
+    mIgnoreClassF = settings.value("navigation/ignoreClassF", false).toBool();
+    mIgnoreClassG = settings.value("navigation/ignoreClassG", false).toBool();
+    mIgnoredKeys  = settings.value("navigation/ignoredAirspaces").toStringList();
+}
+
+// Ignore entries are keyed by file + name (names are not unique across files).
+static QString igKey(const QString &file, const QString &name)
+{
+    return file + QChar(0x1f) + name;
 }
 
 AirSpaceThread::~AirSpaceThread()
@@ -95,6 +106,128 @@ void  AirSpaceThread::setVeryNear(float v)          { veryNear = v; }
 float AirSpaceThread::getNear() const              { return near; }
 void  AirSpaceThread::setNear(float v)              { near = v; }
 
+bool AirSpaceThread::getIgnoreClass(AirSpaceClass c) const
+{
+    QMutexLocker lock(&mIgnoreMutex);
+    switch (c) {
+    case E: return mIgnoreClassE;
+    case F: return mIgnoreClassF;
+    case G: return mIgnoreClassG;
+    default: return false;
+    }
+}
+
+void AirSpaceThread::setIgnoreClass(AirSpaceClass c, bool ignore)
+{
+    {
+        QMutexLocker lock(&mIgnoreMutex);
+        switch (c) {
+        case E: mIgnoreClassE = ignore; break;
+        case F: mIgnoreClassF = ignore; break;
+        case G: mIgnoreClassG = ignore; break;
+        default: return;
+        }
+        mForceDrawAssert = true;
+    }
+    VarioQSettings settings;
+    settings.setValue("navigation/ignoreClassE", mIgnoreClassE);
+    settings.setValue("navigation/ignoreClassF", mIgnoreClassF);
+    settings.setValue("navigation/ignoreClassG", mIgnoreClassG);
+}
+
+void AirSpaceThread::ignoreAirspace(const QString &file, const QString &name)
+{
+    if (name.isEmpty())
+        return;
+    {
+        QMutexLocker lock(&mIgnoreMutex);
+        const QString k = igKey(file, name);
+        if (mIgnoredKeys.contains(k))
+            return;
+        mIgnoredKeys.append(k);
+        mForceDrawAssert = true;
+    }
+    VarioQSettings settings;
+    settings.setValue("navigation/ignoredAirspaces", mIgnoredKeys);
+}
+
+void AirSpaceThread::unignoreAirspace(const QString &file, const QString &name)
+{
+    {
+        QMutexLocker lock(&mIgnoreMutex);
+        if (!mIgnoredKeys.removeOne(igKey(file, name)))
+            return;
+        // Force a full re-evaluation so the restored airspace is drawn and
+        // assessed again on the next cycle.
+        mForceDrawAssert = true;
+    }
+    VarioQSettings settings;
+    settings.setValue("navigation/ignoredAirspaces", mIgnoredKeys);
+}
+
+bool AirSpaceThread::isIgnored(const QString &file, const QString &name) const
+{
+    QMutexLocker lock(&mIgnoreMutex);
+    return mIgnoredKeys.contains(igKey(file, name));
+}
+
+QList<AirspaceViolation> AirSpaceThread::ignoredAirspaces() const
+{
+    QMutexLocker lock(&mIgnoreMutex);
+    QList<AirspaceViolation> out;
+    for (const QString &k : mIgnoredKeys) {
+        const int sep = k.indexOf(QChar(0x1f));
+        AirspaceViolation v;
+        v.file = sep >= 0 ? k.left(sep)      : QString();
+        v.name = sep >= 0 ? k.mid(sep + 1)   : k;
+        out.append(v);
+    }
+    return out;
+}
+
+QList<AirspaceViolation> AirSpaceThread::allAirspaces()
+{
+    QList<AirspaceViolation> out;
+    QMutexLocker lock(&accessible);   // held only briefly during process()
+    if (!_p)
+        return out;
+    for (const AirSpace &as : _p->airSpaceUnits) {
+        AirspaceViolation v;
+        v.name = as.aName;
+        v.file = as.aFile;
+        v.description = OpenAirParser::airSpaceClassToString(as.aClass)
+                      + "  " + as.aLowStr + " -> " + as.aHiStr;
+        out.append(v);
+    }
+    return out;
+}
+
+void AirSpaceThread::clearIgnoredAirspaces()
+{
+    {
+        QMutexLocker lock(&mIgnoreMutex);
+        mIgnoredKeys.clear();
+        mForceDrawAssert = true;
+    }
+    VarioQSettings settings;
+    settings.setValue("navigation/ignoredAirspaces", QStringList());
+}
+
+QList<AirspaceViolation> AirSpaceThread::violatedAirspaces()
+{
+    QMutexLocker lock(&mIgnoreMutex);
+    return mViolations;
+}
+
+bool AirSpaceThread::isIgnored(const AirSpace &as) const
+{
+    QMutexLocker lock(&mIgnoreMutex);
+    if (mIgnoreClassE && as.aClass == E) return true;
+    if (mIgnoreClassF && as.aClass == F) return true;
+    if (mIgnoreClassG && as.aClass == G) return true;
+    return mIgnoredKeys.contains(igKey(as.aFile, as.aName));
+}
+
 void AirSpaceThread::reset()
 {
     delete _p;
@@ -148,9 +281,28 @@ void AirSpaceThread::process()
         drawAssert     = true;
     }
 
+    // ...or if the ignore settings just changed, so an un-ignored airspace is
+    // re-evaluated (and drawn/warned) again rather than staying hidden until the
+    // aircraft moves 5 km.
+    {
+        QMutexLocker lock(&mIgnoreMutex);
+        if (mForceDrawAssert) {
+            drawAssert       = true;
+            mForceDrawAssert = false;
+        }
+    }
+
     violationLevel = AirSpaceDistanceType::OK;
 
     for (int i = 0; i < _p->airSpaceUnits.count(); i++) {
+        // Ignored airspaces (by class E/F/G or by name) raise no warning and are
+        // not drawn.
+        if (isIgnored(_p->airSpaceUnits[i])) {
+            _p->airSpaceUnits[i].setDistance(AirSpaceDistanceType::OK);
+            _p->airSpaceUnits[i].setDrawable(false);
+            continue;
+        }
+
         if (!_p->airSpaceUnits[i].isDrawable() && !drawAssert)
             continue;
 
@@ -177,6 +329,23 @@ void AirSpaceThread::process()
 
             assessConflicts(i, local, drawAssert);
         }
+    }
+
+    // ── Publish the list of violated airspaces for the airspace menu ─────────
+    {
+        QList<AirspaceViolation> violations;
+        for (const AirSpace &as : _p->airSpaceUnits) {
+            if (as.getDistance() != AirSpaceDistanceType::VIOLATED)
+                continue;
+            AirspaceViolation v;
+            v.name = as.aName;
+            v.file = as.aFile;
+            v.description = OpenAirParser::airSpaceClassToString(as.aClass)
+                          + "  " + as.aLowStr + " -> " + as.aHiStr;
+            violations.append(v);
+        }
+        QMutexLocker lock(&mIgnoreMutex);
+        mViolations = violations;
     }
 
     // ── Play warning sounds ──────────────────────────────────────────────────

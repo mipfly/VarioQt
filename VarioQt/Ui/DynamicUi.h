@@ -39,6 +39,10 @@ private:
 
     QString mOldUi = "";
     bool mFocusable = false;
+    // True when the focusable element on the current page is an airspace plot.
+    // For it, Enter (btn 4) toggles focus/zoom mode and the F key (btn 1) opens
+    // the airspace menu — see keyEnter()/keyF().
+    bool mAirspaceFocusable = false;
 
     void hideElements();
     void scanHead();
@@ -53,6 +57,7 @@ signals:
     void longPressed(int button);
     void showNavMenu(BasicUiElement* taskPlot);
     void showFAIMenu(BasicUiElement* trianglePlot);
+    void showAirspaceMenu();
 
 public slots:
     void activateTermal();

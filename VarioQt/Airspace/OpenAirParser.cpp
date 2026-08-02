@@ -122,6 +122,8 @@ QString OpenAirParser::airSpaceClassToString(AirSpaceClass c)
     case B:   return "B";
     case C:   return "C";
     case D:   return "D";
+    case E:   return "E";
+    case F:   return "F";
     case G:   return "G";
     case GP:  return "GP";
     case CTR: return "CTR";
@@ -149,8 +151,10 @@ AirSpaceClass OpenAirParser::classFromString(const QString &raw)
     if (s == "W")   return W;
     if (s == "TMZ") return TMZ;
     if (s == "RMZ") return RMZ;
-    // E is a valid ICAO class in some countries
-    if (s == "E")   return G;   // treat as uncontrolled
+    // E and F are valid ICAO classes; keep them distinct so they can be
+    // ignored independently (see AirSpaceThread ignore-class filtering).
+    if (s == "E")   return E;
+    if (s == "F")   return F;
     return UNK;
 }
 
@@ -492,8 +496,10 @@ int OpenAirParser::parse()
         auto commitAirspace = [&]() {
             if (!inAirspace) return;
             commitPrimitive();
-            if (!current.aPrimitives.isEmpty())
+            if (!current.aPrimitives.isEmpty()) {
+                current.aFile = airspaces.at(fi);   // tag with its source file
                 airSpaceUnits.append(current);
+            }
             current     = AirSpace();
             inAirspace  = false;
         };

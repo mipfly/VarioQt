@@ -39,6 +39,7 @@ mainui::mainui(QWidget *parent) :
 
     connect(&mDynamicUi,SIGNAL(showNavMenu(BasicUiElement*)),this,SLOT(showNavMenu(BasicUiElement*)));
     connect(&mDynamicUi,SIGNAL(showFAIMenu(BasicUiElement*)),this,SLOT(showFAIMenu(BasicUiElement*)));
+    connect(&mDynamicUi,SIGNAL(showAirspaceMenu()),this,SLOT(showAirspaceMenu()));
 
     connect(&ApplicationManager::instance().obexProcessor,&ObexProcessor::fileReceivedMsg,this,&mainui::displayInfo);
 }
@@ -186,6 +187,13 @@ void mainui::showFAIMenu(BasicUiElement *trianglePlot)
     menuDialog.move(this->frameGeometry().x() + (this->width() - menuDialog.width()) / 2, this->frameGeometry().y() + (this->height() - menuDialog.height()) / 2);
     menuDialog.goToFAI(trianglePlot);
     menuDialog.checkDescAtLastIndex();
+    menuDialog.show();
+}
+
+void mainui::showAirspaceMenu()
+{
+    menuDialog.move(this->frameGeometry().x() + (this->width() - menuDialog.width()) / 2, this->frameGeometry().y() + (this->height() - menuDialog.height()) / 2);
+    menuDialog.goToAirspace();
     menuDialog.show();
 }
 

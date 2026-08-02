@@ -2,6 +2,7 @@
 #include "UnitsUtils/UnitManager.h"
 #include "Airspace/AirspaceManager.h"
 #include "Ui/NumericInput.h"
+#include "Ui/Warning.h"
 
 AirspaceOptionsMenu::AirspaceOptionsMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent)
 {
@@ -11,7 +12,7 @@ AirspaceOptionsMenu::AirspaceOptionsMenu(MenuListModel *parentMenu, QObject *par
 int AirspaceOptionsMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 6;
+    return 10;
 }
 
 const QString AirspaceOptionsMenu::captionForIndex(int index) const
@@ -54,6 +55,18 @@ const QString AirspaceOptionsMenu::captionForIndex(int index) const
         else
             return QString(tr("Airspace Front-Up - Off"));
     }
+    case IgnoreClassE:
+        return QString(tr("Ignore class E - %1"))
+                .arg(AirspaceManager::instance().airspaceThread.getIgnoreClass(E) ? tr("On") : tr("Off"));
+    case IgnoreClassF:
+        return QString(tr("Ignore class F - %1"))
+                .arg(AirspaceManager::instance().airspaceThread.getIgnoreClass(F) ? tr("On") : tr("Off"));
+    case IgnoreClassG:
+        return QString(tr("Ignore class G - %1"))
+                .arg(AirspaceManager::instance().airspaceThread.getIgnoreClass(G) ? tr("On") : tr("Off"));
+    case ClearIgnored:
+        return QString(tr("Clear ignored (%1)"))
+                .arg(AirspaceManager::instance().airspaceThread.ignoredAirspaces().count());
     case MenuBack:
         return QString(tr("Back"));
 
@@ -176,6 +189,34 @@ void AirspaceOptionsMenu::execAtIndex(int index, MenuDialog &menuDialog)
         emit dataChanged(QModelIndex(), QModelIndex());
         break;
     }
+    case IgnoreClassE:
+    {
+        AirSpaceThread &t = AirspaceManager::instance().airspaceThread;
+        t.setIgnoreClass(E, !t.getIgnoreClass(E));
+        emit dataChanged(QModelIndex(), QModelIndex());
+        break;
+    }
+    case IgnoreClassF:
+    {
+        AirSpaceThread &t = AirspaceManager::instance().airspaceThread;
+        t.setIgnoreClass(F, !t.getIgnoreClass(F));
+        emit dataChanged(QModelIndex(), QModelIndex());
+        break;
+    }
+    case IgnoreClassG:
+    {
+        AirSpaceThread &t = AirspaceManager::instance().airspaceThread;
+        t.setIgnoreClass(G, !t.getIgnoreClass(G));
+        emit dataChanged(QModelIndex(), QModelIndex());
+        break;
+    }
+    case ClearIgnored:
+    {
+        AirspaceManager::instance().airspaceThread.clearIgnoredAirspaces();
+        Warning::showWarning(tr("Airspace"), tr("Cleared"), 1);
+        emit dataChanged(QModelIndex(), QModelIndex());
+        break;
+    }
 
     default:
         break;
@@ -201,6 +242,12 @@ const QString AirspaceOptionsMenu::descAtIndex(int index) const
         return QString(tr("Set superior limmit for airspace display. Note that the automatic airspace infrigement algorithm will still consider the hidden airspaces"));
     case FrontUp:
         return QString(tr("Toggle airspace plotting. If disables the map will always display with the N to the top. If enabled the map will rotate to display the pront position on the top of the map"));
+    case IgnoreClassE:
+    case IgnoreClassF:
+    case IgnoreClassG:
+        return QString(tr("Do not warn about or draw airspaces of this class"));
+    case ClearIgnored:
+        return QString(tr("Stop ignoring the individual airspaces picked from the airspace menu"));
     default:
         return QString();
     }
