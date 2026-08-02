@@ -8,6 +8,7 @@ TermalCenteringUiSettings::TermalCenteringUiSettings()
     mApperance = settings.value("TermalCenteringUiSettings/Apperance",0).toInt();
     mPointDrawPostscale = settings.value("TermalCenteringUiSettings/PointDrawPostscale",1).toInt();
     mPathLengthSeconds = settings.value("TermalCenteringUiSettings/PathLengthSeconds",60).toInt();;
+    mWindCompensation = settings.value("TermalCenteringUiSettings/WindCompensation",false).toBool();
 }
 
 int TermalCenteringUiSettings::pathMarkerSize() const
@@ -52,4 +53,15 @@ void TermalCenteringUiSettings::setPathLengthSeconds(int pathLengthSeconds)
 {
     mPathLengthSeconds = pathLengthSeconds;
     VarioQSettings().setValue("TermalCenteringUiSettings/PathLengthSeconds",pathLengthSeconds);
+}
+
+bool TermalCenteringUiSettings::windCompensation() const
+{
+    return mWindCompensation;
+}
+
+void TermalCenteringUiSettings::setWindCompensation(bool windCompensation)
+{
+    mWindCompensation = windCompensation;
+    VarioQSettings().setValue("TermalCenteringUiSettings/WindCompensation",windCompensation);
 }

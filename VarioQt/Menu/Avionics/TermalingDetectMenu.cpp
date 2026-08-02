@@ -1,6 +1,7 @@
 #include "TermalingDetectMenu.h"
 
 #include "Avionics/TermalingDetectorManager.h"
+#include "Application/ApplicationManager.h"
 #include "Ui/NumericInput.h"
 
 TermalingDetectMenu::TermalingDetectMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent)
@@ -11,7 +12,7 @@ TermalingDetectMenu::TermalingDetectMenu(MenuListModel *parentMenu, QObject *par
 int TermalingDetectMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 10;
+    return 11;
 }
 
 const QString TermalingDetectMenu::captionForIndex(int index) const
@@ -48,6 +49,10 @@ const QString TermalingDetectMenu::captionForIndex(int index) const
     }
     case DeactivateTreshold:
         return QString::number(TermalingDetectorManager::instance().deactivateTreshold());
+    case WindCompensation:
+        return ApplicationManager::instance().termalCenteringUiSettings.windCompensation()
+               ? QString(tr("Wind comp. On"))
+               : QString(tr("Wind comp. Off"));
     case MenuBack:
         return QString(tr("Back"));
     default:
@@ -155,6 +160,12 @@ void TermalingDetectMenu::execAtIndex(int index, MenuDialog &menuDialog)
         delete ni;
         break;
     }
+    case WindCompensation:
+    {
+        TermalCenteringUiSettings &s = ApplicationManager::instance().termalCenteringUiSettings;
+        s.setWindCompensation(!s.windCompensation());
+        break;
+    }
     default:
         break;
     }
@@ -180,6 +191,8 @@ const QString TermalingDetectMenu::descAtIndex(int index) const
         return QString(tr("Threshold that will trigger an activate event. Recommended 80"));
     case DeactivateTreshold:
         return QString(tr("Threshold that will trigger an deactivate event. Recommended 60"));
+    case WindCompensation:
+        return QString(tr("Compensate the thermal-centering views for wind drift, showing lift in the air-mass frame"));
     default:
         return QString();
     }

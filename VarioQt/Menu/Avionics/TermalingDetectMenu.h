@@ -32,6 +32,7 @@ protected:
         ActivateTreshold,
         DeactivateTresholdCaption,
         DeactivateTreshold,
+        WindCompensation,
         MenuBack
     };
 };

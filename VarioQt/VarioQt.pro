@@ -182,6 +182,9 @@ SOURCES += \
     Menu/Avionics/TermalingDetectMenu.cpp \
     Avionics/FlightTrail.cpp \
     Ui/TermalCentering.cpp \
+    Ui/ThermalFft.cpp \
+    Ui/ThermalCenterFft.cpp \
+    Avionics/ThermalMap.cpp \
     Application/TermalCenteringUiSettings.cpp \
     Application/MapPlotUiSettings.cpp \
     Ui/MapPlot.cpp \
@@ -438,6 +441,9 @@ HEADERS += \
     Menu/Avionics/TermalingDetectMenu.h \
     Avionics/FlightTrail.h \
     Ui/TermalCentering.h \
+    Ui/ThermalFft.h \
+    Ui/ThermalCenterFft.h \
+    Avionics/ThermalMap.h \
     Application/TermalCenteringUiSettings.h \
     Application/MapPlotUiSettings.h \
     Ui/MapPlot.h \
