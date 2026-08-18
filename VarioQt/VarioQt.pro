@@ -186,6 +186,7 @@ SOURCES += \
     Ui/ThermalCenterFft.cpp \
     Avionics/ThermalMap.cpp \
     Application/TermalCenteringUiSettings.cpp \
+    Application/LoggingSettings.cpp \
     Application/MapPlotUiSettings.cpp \
     Ui/MapPlot.cpp \
     Maps/MapUtils.cpp \
@@ -445,6 +446,7 @@ HEADERS += \
     Ui/ThermalCenterFft.h \
     Avionics/ThermalMap.h \
     Application/TermalCenteringUiSettings.h \
+    Application/LoggingSettings.h \
     Application/MapPlotUiSettings.h \
     Ui/MapPlot.h \
     Maps/MapUtils.h \

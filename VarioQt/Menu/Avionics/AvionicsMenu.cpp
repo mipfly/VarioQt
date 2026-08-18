@@ -3,6 +3,8 @@
 #include "AirSpeedMenu.h"
 #include "PpgMenu.h"
 
+#include "Application/ApplicationManager.h"
+
 AvionicsMenu::AvionicsMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent)
 {
 
@@ -11,7 +13,7 @@ AvionicsMenu::AvionicsMenu(MenuListModel *parentMenu, QObject *parent) : MenuLis
 int AvionicsMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 4;
+    return 6;
 }
 
 const QString AvionicsMenu::captionForIndex(int index) const
@@ -23,6 +25,14 @@ const QString AvionicsMenu::captionForIndex(int index) const
         return QString(tr("Algorithms"));
     case Ppg:
         return QString(tr("Ppg"));
+    case RawNmeaLog:
+        return ApplicationManager::instance().loggingSettings.rawNmeaLog()
+               ? QString(tr("NMEA log On"))
+               : QString(tr("NMEA log Off"));
+    case BatteryLog:
+        return ApplicationManager::instance().loggingSettings.batteryLog()
+               ? QString(tr("Batt log On"))
+               : QString(tr("Batt log Off"));
     case MenuBack:
         return QString(tr("Back"));
         break;
@@ -35,6 +45,7 @@ const QString AvionicsMenu::captionForIndex(int index) const
 MenuListModel::MenuType AvionicsMenu::typeForIndex(int index) const
 {
     if(index == MenuBack)return Back;
+    if(index == RawNmeaLog || index == BatteryLog)return Choice;
     return List;
 }
 
@@ -45,8 +56,18 @@ void AvionicsMenu::before(MenuDialog &menuDialog)
 
 void AvionicsMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
-    Q_UNUSED ( index )
     Q_UNUSED ( menuDialog )
+    LoggingSettings &s = ApplicationManager::instance().loggingSettings;
+    switch (index) {
+    case RawNmeaLog:
+        s.setRawNmeaLog(!s.rawNmeaLog());
+        break;
+    case BatteryLog:
+        s.setBatteryLog(!s.batteryLog());
+        break;
+    default:
+        break;
+    }
 }
 
 MenuListModel *AvionicsMenu::modelForIndex(int index)
@@ -68,11 +89,14 @@ MenuListModel *AvionicsMenu::modelForIndex(int index)
 
 const QString AvionicsMenu::descAtIndex(int index) const
 {
-    Q_UNUSED ( index )
     switch (index) {
-    case Algorithms:
-        return QString();
-        break;
+    // Kept short on purpose: the description box is 198x150 px, and at menu font
+    // 19 anything much longer than this scrolls instead of fitting — before the
+    // translations, which run longer still.
+    case RawNmeaLog:
+        return QString(tr("Log all NMEA to raw.log. WARNING: heavy SD card writes. Debug only."));
+    case BatteryLog:
+        return QString(tr("Log battery voltage to raw.bat. WARNING: heavy SD card writes. Grows until deleted."));
     default:
         return QString();
         break;

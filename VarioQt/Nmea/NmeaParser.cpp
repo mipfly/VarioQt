@@ -3,6 +3,11 @@
 #include <QStringList>
 #include <QTime>
 #include <QDebug>
+#include <QDateTime>
+#include <QElapsedTimer>
+#include <QFile>
+
+#include "Application/ApplicationManager.h"
 
 #include "NavigationUtils/Coord.h"
 
@@ -281,6 +286,66 @@ void NmeaParser::processGSN(QString msg)
     emit varioSerialNumberReceived(tokens.at(1));
 }
 
+namespace
+{
+/* Battery capacity-curve logging, off by default and switched on from
+   Avionics -> Batt log. Appends one line per $GBAT to raw.bat (next to
+   raw.log, i.e. /mnt/mipfly on the device).
+
+   Append, not truncate: a discharge curve spans reboots, so the file keeps
+   growing until it is deleted. Flushed per line so the tail — the part that
+   matters, right before the battery dies — is handed to the kernel instead of
+   sitting in Qt's buffer.
+
+   uptime_ms is monotonic from the first sample: the wall clock can jump when
+   NTP or GPS sets it, which would otherwise scramble the time axis. */
+void logBatteryToRawBat(int rawVoltage, int level, int charging)
+{
+    static QFile         file;
+    static QElapsedTimer since;
+    static bool          failed = false;
+
+    if(!ApplicationManager::instance().loggingSettings.batteryLog())
+    {
+        // Switched off from the menu: close now, and allow a later switch-on to
+        // retry even if a previous open had failed.
+        if(file.isOpen())file.close();
+        failed = false;
+        return;
+    }
+
+    if(failed)
+        return;
+
+    if(!file.isOpen())
+    {
+        file.setFileName("raw.bat");
+        if(!file.open(QFile::WriteOnly | QFile::Append))
+        {
+            qDebug()<<"raw.bat: cannot open for append:"<<file.errorString();
+            failed = true;      // don't retry on every sentence
+            return;
+        }
+        since.start();
+        if(file.size() == 0)
+            file.write("# iso_time,uptime_ms,raw,volts,percent,charging\n");
+    }
+
+    // raw is volts*100 (see the field description above), kept in the log as
+    // received so the scaling can still be corrected when processing.
+    const QString line = QString("%1,%2,%3,%4,%5,%6\n")
+            .arg(QDateTime::currentDateTime().toString(Qt::ISODate))
+            .arg(since.elapsed())
+            .arg(rawVoltage)
+            .arg(rawVoltage < 0 ? QString() : QString::number(rawVoltage / 100.0,'f',2))
+            .arg(level)
+            .arg(charging);
+
+    file.write(line.toUtf8());
+    file.flush();
+}
+}
+
 void NmeaParser::processGBAT(QString msg)
 {
     // $GBAT,<voltage*100>,<level%>,<charging>*<checksum>
@@ -300,11 +365,17 @@ void NmeaParser::processGBAT(QString msg)
 
     bool ok = false;
 
+    // -1 marks "not present in this sentence" for the temporary raw.bat log.
+    int loggedVoltage  = -1;
+    int loggedLevel    = -1;
+    int loggedCharging = -1;
+
     if (tokens.at(1) != "")
     {
         int voltageRaw = tokens.at(1).toInt(&ok);
         if (ok)
         {
+            loggedVoltage = voltageRaw;
             // Convert from voltage*100 to microvolts to match sysfs format
             int32_t voltageUv = static_cast<int32_t>(voltageRaw) * 10000;
             emit batteryVoltageReceived(voltageUv);
@@ -315,14 +386,20 @@ void NmeaParser::processGBAT(QString msg)
     {
         int16_t level = static_cast<int16_t>(tokens.at(2).toInt(&ok));
         if (ok)
+        {
+            loggedLevel = level;
             emit batteryLevelReceived(level);
+        }
     }
 
     if (tokens.at(3) != "")
     {
         bool charging = (tokens.at(3).toInt() == 1);
+        loggedCharging = charging ? 1 : 0;
         emit batteryChargingReceived(charging);
     }
+
+    logBatteryToRawBat(loggedVoltage,loggedLevel,loggedCharging);   // TEMPORARY
 }
 
 void NmeaParser::parseMessage(QString msg)
