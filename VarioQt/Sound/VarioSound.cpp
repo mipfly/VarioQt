@@ -123,9 +123,10 @@ void VarioSound::setVolumePercent(int percent)
 VarioSound::~VarioSound()
 {
     qDebug()<<"VarioSound destructed";
-    //disable sound to prevent popping sound
-    SysGpio soundPower(130,-1);
-    soundPower.writePin(0);
+    // No amplifier enable to drive: the MAX98357A's SD_MODE is strapped to VBAT
+    // through R38 (1M), which also selects its (L+R)/2 mono mode. The only way to
+    // idle the part is to stop BCLK/LRCLK, which idleStream() does.
+    idleStream();
 }
 
 void VarioSound::computeSineWave1Hz(bool square)
@@ -219,8 +220,9 @@ void VarioSound::generateCompleteBeep(int frequency, int toneMs, int totalMs)
     // Do NOT reset phase - maintain phase continuity across cycles to prevent clicks
     // sinePos continues from previous cycle
 
-    // Zero out buffer to prevent artifacts from previous data
-    memset(buffer, 0, BUFFER_LEN * sizeof(int16_t));
+    // Zero only the part we are about to write. This used to clear all 96 KB of
+    // the buffer on every tick to fill 9.6 KB of it.
+    memset(buffer, 0, totalSamples * sizeof(int16_t));
 
     // Precompute normalization factor for harmonics
     float normFactor = 0.0f;
@@ -230,7 +232,8 @@ void VarioSound::generateCompleteBeep(int frequency, int toneMs, int totalMs)
 
     // Duck the beep while an alert is mixed in, so the two summed at full volume
     // don't saturate (and the alert stays clearly audible over the tone).
-    const float beepScale = alertPlaying() ? mVolumeScale * BEEP_DUCK : mVolumeScale;
+    const float beepScale = (alertPlaying() ? mVolumeScale * BEEP_DUCK : mVolumeScale)
+                            * TONE_HEADROOM;
 
     for(int i = 0; i < totalSamples; i++) {
         float sample = 0.0f;
@@ -283,6 +286,7 @@ void VarioSound::generateCompleteBeep(int frequency, int toneMs, int totalMs)
     mixActiveWav(buffer, totalSamples);
 
     // Write the complete beep cycle to ALSA
+    resumeStream();
     frames = snd_pcm_writei(handle, buffer, totalSamples);
 
     // Handle ALSA errors
@@ -295,6 +299,24 @@ void VarioSound::generateCompleteBeep(int frequency, int toneMs, int totalMs)
     else if (frames > 0 && frames < totalSamples) {
         qDebug() << "Short write (expected" << totalSamples << ", wrote" << frames << ")";
     }
+}
+
+/* Stop the PCM when there is nothing to play. Dropping the stream stops BCLK and
+   LRCLK, and the MAX98357A powers its output stage down when it sees no clocks —
+   the only idle control this board has. Writing silence forever, as this used to
+   do, keeps the amplifier, the codec and the I2S DMA awake around the clock. */
+void VarioSound::idleStream()
+{
+    if(mStreamIdle)return;
+    snd_pcm_drop(handle);
+    mStreamIdle = true;
+}
+
+void VarioSound::resumeStream()
+{
+    if(!mStreamIdle)return;
+    snd_pcm_prepare(handle);
+    mStreamIdle = false;
 }
 
 void VarioSound::varioSoundInit()
@@ -340,7 +362,7 @@ void VarioSound::varioSoundTask()
     if(++mReinitPostscale>18000)
     {
         mReinitPostscale = 0;
-        snd_pcm_prepare(handle);
+        if(!mStreamIdle)snd_pcm_prepare(handle);
     }
 
     if(mPlayFile)
@@ -362,13 +384,13 @@ void VarioSound::varioSoundTask()
             const int chunk = BUFFER_LEN / 10; // 100 ms
             memset(buffer, 0, chunk * sizeof(int16_t));
             mixActiveWav(buffer, chunk);
+            resumeStream();
             frames = snd_pcm_writei(handle, buffer, chunk);
             if(frames < 0) snd_pcm_recover(handle, frames, 0);
             return;
         }
-        //without snd_pcm_prepare the sound stream closes and needs to be reopened
-        sleep(1);
-        snd_pcm_prepare(handle);
+        idleStream();
+        usleep(200000);
         return;
     }
 
@@ -391,10 +413,17 @@ void VarioSound::varioSoundTask()
         // Generate and play complete beep cycle
         generateCompleteBeep(mConfigFileComputedFreq, toneDurationMs, beepCycleMs);
     }
+    else if(mWavData && mWavPos < mWavLen)
+    {
+        // Silent zone, but an alert is playing: feed silence so it mixes through.
+        generateCompleteBeep(0, 0, 100);
+    }
     else
     {
-        // Silent zone - just play silence for 100ms
-        generateCompleteBeep(0, 0, 100);
+        // Nothing to play: stop the clocks and let the amplifier power down,
+        // instead of writing 4800 zero samples every 100 ms for ever.
+        idleStream();
+        usleep(100000);
     }
 }
 

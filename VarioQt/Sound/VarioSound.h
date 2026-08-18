@@ -72,8 +72,19 @@ private:
     // the main thread (setVolumePercent), read from the audio thread.
     float mVolumeScale = 1.0f;
 
-    // Beep gain while an alert is mixed on top, to leave the alert headroom.
-    static constexpr float BEEP_DUCK = 0.5f;
+    /* Beep gain while an alert is mixed on top. The alerts all peak at 0 dBFS, and
+       the beep is a constant-amplitude waveform, so at 0.5 the sum saturated on
+       alert peaks — 13570 hard-clipped samples across the alert set. 0.25 leaves
+       the 3.5 dB that measurement showed was missing. */
+    static constexpr float BEEP_DUCK = 0.25f;
+
+    /* Headroom on the generated tone, before the volume setting. The MAX98357A's
+       gain is fixed in hardware (GAIN_SLOT strap) and there is no analog
+       attenuator, so this and the volume percentage are the only things keeping
+       the tone off the amplifier's rail. Lower it to cut beep power: the amp runs
+       at its ceiling on every beep at high volume, and power tracks level^2 once
+       out of clipping. 1.0 preserves the current output level. */
+    static constexpr float TONE_HEADROOM = 1.0f;
     bool alertPlaying() const { return mWavData && mWavPos < mWavLen; }
 
     int sinePos = 0;
@@ -86,6 +97,9 @@ private:
     int mClimbCmpsOverride;
 
     int mReinitPostscale = 0;
+
+    // True while the PCM is stopped so the amplifier can idle. See idleStream().
+    bool mStreamIdle = false;
 
     QString mFileToPlay;
     int mPlayFile = 0;
@@ -104,6 +118,8 @@ private:
     void computeSineWave1Hz(bool square);
     float getEnvelopeAmplitude(int sampleIndex, int toneEndSample, int totalSamples);
     void generateCompleteBeep(int frequency, int toneMs, int totalMs);
+    void idleStream();
+    void resumeStream();
     void varioSoundInit();
     void varioSoundTask();
 };
