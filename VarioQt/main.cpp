@@ -7,6 +7,8 @@
 #include "Threads/Fb2SPIThread.h"
 #include "DataSources/LocalServer.h"
 #include "Application/ApplicationManager.h"
+#include "Utils/CrashReporter.h"
+#include "Application/Version.h"
 #include "Connectivity/NetStatsManager.h"
 #include "Connectivity/ConnectivityManager.h"
 #include "Avionics/ThermalMap.h"
@@ -60,6 +62,10 @@ int main(int argc, char *argv[])
     qDebug() << "SSL supported:" << QSslSocket::supportsSsl();
     qDebug() << "SSL library:" << QSslSocket::sslLibraryVersionString();
     qDebug() << "Image formats:" << QImageReader::supportedImageFormats();
+
+    // Install before anything else can fault: reports land next to the flight
+    // data (the rootfs has ~28 MB free, the data partition has gigabytes).
+    CrashReporter::install("crash", Version::VarioQTVersion());
 
     ApplicationManager::init();
 

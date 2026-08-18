@@ -66,7 +66,34 @@ void Updater::deploy()
     system("rm -r /mnt/mipfly/temp/update/update.zip");
     system("mv /mnt/mipfly/temp/update/VarioQt /mnt/mipfly/temp/update/VarioQt.upg");
     system("mv /mnt/mipfly/temp/update/xinitrc /etc/X11/xinit/");
-    system("[ -f /mnt/mipfly/temp/update/S90varioqt ] && cp /mnt/mipfly/temp/update/S90varioqt /etc/init.d/S90varioqt && chmod +x /etc/init.d/S90varioqt");
+    // Stage an init-script update on the data partition instead of writing the
+    // rootfs from here. S90varioqt installs it at the next boot, after checking
+    // that it parses and is not truncated, and only if it actually differs — and
+    // it does so by rename, which is the only safe way to replace a script that
+    // is running. Copying over the live file from here risked leaving the
+    // running shell reading half of the old text and half of the new.
+    system("[ -f /mnt/mipfly/temp/update/S90varioqt ] && mv /mnt/mipfly/temp/update/S90varioqt /mnt/mipfly/S90varioqt.upg");
+
+    /* Compatibility: an instrument may still be running a script from before the
+       staging mechanism existed, which would ignore S90varioqt.upg for ever and
+       silently never update itself again. Detect that here and install it from
+       the application instead — using the same rules the new script applies:
+       validate, skip when identical, and replace by rename so the running
+       script's shell keeps reading the old inode rather than a half-written one. */
+    system("S=/mnt/mipfly/S90varioqt.upg; T=/etc/init.d/S90varioqt;"
+           "if [ -f \"$S\" ] && ! grep -q install_script_upgrade \"$T\" 2>/dev/null; then"
+           "  if sh -n \"$S\" 2>/dev/null && tail -n 1 \"$S\" | grep -q 'END OF S90varioqt'; then"
+           "    if cmp -s \"$S\" \"$T\"; then"
+           "      rm -f \"$S\";"
+           "    else"
+           "      cp \"$T\" /etc/S90varioqt.prev;"
+           "      cp \"$S\" /etc/.S90varioqt.new && chmod 755 /etc/.S90varioqt.new && sync &&"
+           "        mv -f /etc/.S90varioqt.new \"$T\" && sync && rm -f \"$S\";"
+           "    fi;"
+           "  else"
+           "    mv -f \"$S\" /mnt/mipfly/S90varioqt.rejected;"
+           "  fi;"
+           "fi; sync");
 
     system("cp -r /mnt/mipfly/temp/update/* .");
     system("rm -r /mnt/mipfly/temp/update/*");

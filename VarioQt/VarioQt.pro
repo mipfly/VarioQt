@@ -187,6 +187,7 @@ SOURCES += \
     Avionics/ThermalMap.cpp \
     Application/TermalCenteringUiSettings.cpp \
     Application/LoggingSettings.cpp \
+    Utils/CrashReporter.cpp \
     Application/MapPlotUiSettings.cpp \
     Ui/MapPlot.cpp \
     Maps/MapUtils.cpp \
@@ -447,6 +448,7 @@ HEADERS += \
     Avionics/ThermalMap.h \
     Application/TermalCenteringUiSettings.h \
     Application/LoggingSettings.h \
+    Utils/CrashReporter.h \
     Application/MapPlotUiSettings.h \
     Ui/MapPlot.h \
     Maps/MapUtils.h \
@@ -589,3 +591,9 @@ unix:!macx: LIBS += -lasound -lcrypto -lrt
 TRANSLATIONS = french.ts swedish.ts italian.ts german.ts turkish.ts
 
 CONFIG+=sanitizer
+
+# Crash reports must be readable without keeping the binary from every deploy:
+# -rdynamic puts the application's symbols in .dynsym so backtrace_symbols_fd()
+# can name the functions at crash time, and --build-id stamps the binary so a
+# report can still be tied to a build when file:line is wanted.
+QMAKE_LFLAGS += -rdynamic -Wl,--build-id=sha1
