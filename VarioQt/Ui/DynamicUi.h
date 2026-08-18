@@ -28,6 +28,10 @@ private:
     QWidget *mParent;
     int mVersion;
     int mPages;
+    // First page carrying the thermal assistant, found by scanHead(); -1 means
+    // this layout has none, so thermaling detection must not change page.
+    int mTermalPage = -1;
+    bool mHeadScanned = false;
     int mActualPage = 1;
     bool mFunctionSet = false;
 
