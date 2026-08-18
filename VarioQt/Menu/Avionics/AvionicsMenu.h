@@ -26,6 +26,8 @@ protected:
         AirSpeed,
         Algorithms,
         Ppg,
+        RawNmeaLog,
+        BatteryLog,
         MenuBack
     };
 };

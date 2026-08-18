@@ -20,10 +20,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QFile>
 #include <QString>
 
+#include "Application/ApplicationManager.h"
+
 RawLogger::RawLogger()
 {
     logFile.setFileName("raw.log");
-    open();
+    // Deliberately not opened here: raw logging is off by default and switched
+    // on from Avionics -> NMEA log, so an instrument nobody has configured
+    // never writes raw.log at all.
 }
 
 RawLogger::~RawLogger()
@@ -44,5 +48,15 @@ void RawLogger::open()
 
 void RawLogger::doMessageLog(QString message)
 {
+    if(!ApplicationManager::instance().loggingSettings.rawNmeaLog())
+    {
+        // Switched off from the menu: stop writing straight away rather than
+        // waiting for a restart.
+        if(logFile.isOpen())logFile.close();
+        return;
+    }
+
+    // Switched on: opens truncated, so each logging session starts clean.
+    open();
     if(logFile.isOpen())logFile.write(message.toUtf8());
 }

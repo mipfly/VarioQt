@@ -5,6 +5,7 @@
 #include <QTranslator>
 
 #include "TermalCenteringUiSettings.h"
+#include "LoggingSettings.h"
 #include "ObexProcessor.h"
 
 class ApplicationManager : public QObject
@@ -40,6 +41,7 @@ public:
     void setTtyMode(bool ttyMode);
 
     TermalCenteringUiSettings termalCenteringUiSettings;
+    LoggingSettings loggingSettings;
     ObexProcessor obexProcessor;
 
     int getUpButton();
