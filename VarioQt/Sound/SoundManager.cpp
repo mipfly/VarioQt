@@ -164,14 +164,8 @@ void SoundManager::setVolumePercentage(int volumePercentage)
     settings.setValue("SoundManager/volume",volumePercentage);
     mVarioSound.setVolumePercent(volumePercentage);
 
-    if(volumePercentage == 0)
-    {
-        SysGpio soundPower(130,-1);
-        soundPower.writePin(0);
-    }
-    else
-    {
-        SysGpio soundPower(130,-1);
-        soundPower.writePin(1);
-    }
+    // There is no amplifier enable to toggle here: the MAX98357A's SD_MODE is
+    // strapped to VBAT through R38, so the part is powered whenever the battery
+    // is. Volume 0 simply produces silence, and VarioSound then stops the PCM,
+    // which is what actually lets the amplifier idle.
 }
