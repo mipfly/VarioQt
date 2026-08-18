@@ -31,8 +31,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QDateTime>
 #include <sys/time.h>
 
-#include "Utils/Exec.h"
-
 #ifdef __ARMEL__
 const QString NetUtils::host = "https://mipfly.com/";
 #else
@@ -47,17 +45,14 @@ NetUtils::NetUtils()
 
 bool NetUtils::internetExists()
 {
-    QString cmd = "ping -c1 -s1 "+ hostNoHttp + " > /dev/null";
+    QString cmd = "ping -c1 -s1 -w4 "+ hostNoHttp + " > /dev/null 2>&1";
     if (system(qPrintable(cmd)))
     {
-        //qDebug()<<"There is no internet connection";
-        //QThread::sleep(1);
+        qDebug()<<"Net: ping to"<<hostNoHttp<<"failed, assuming no internet";
         return false;
     }
     else
     {
-        //qDebug()<<"Internet connection available";
-        //QThread::sleep(1);
         return true;
     }
 }
@@ -149,25 +144,4 @@ void NetUtils::wget(QString url, QString path)
     if (filename.isEmpty())
         filename = "download";
     downloadToFile(url, path + "/" + filename);
-}
-
-int NetUtils::uploadFile(QString url, QString path, QString usrId, QString usrKey, bool fwToXcContest)
-{
-    //curl -F "file=@localfile;filename=nameinpost" url.com
-    QString cmd = "curl -F 'igc=@";
-    cmd+=path+"' ";
-
-    cmd+="-F id='"+usrId+"' ";
-    cmd+="-F key='"+usrKey+"' ";
-
-    if(fwToXcContest)cmd+="-F uploadXcontest='1' ";
-
-    cmd+=url;
-    qDebug()<<cmd;
-    QString res = QString::fromStdString(exec(qPrintable(cmd)));
-    qDebug()<<"res="<<res;
-    bool ok;
-    int resultCode = res.toInt(&ok);
-    if(!ok)resultCode = -1;
-    return resultCode;
 }

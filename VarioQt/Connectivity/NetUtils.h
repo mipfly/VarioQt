@@ -21,6 +21,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QObject>
 #include <QDebug>
+#include <QString>
 
 class NetUtils
 {
@@ -28,7 +29,6 @@ public:
     NetUtils();
     static bool internetExists();
     static void wget(QString url, QString path);
-    static int uploadFile(QString url, QString path, QString usrId, QString usrKey, bool fwToXcContest);
     static void wgetNamed(QString url, QString path);
     static void forceNtpUpdate();
 
