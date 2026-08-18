@@ -91,6 +91,7 @@ void NumericInputDecimal::setCaption(QString caption)
 
 void NumericInputDecimal::gpioPressed(int btn)
 {
+    if(!ApplicationManager::instance().isActiveWidget(this))return;
     if(btn == ApplicationManager::instance().getUpButton())
     {
         if(value_%10 != 9)
@@ -127,6 +128,7 @@ void NumericInputDecimal::gpioPressed(int btn)
 
 void NumericInputDecimal::gpioLongPressed(int btn)
 {
+    if(!ApplicationManager::instance().isActiveWidget(this))return;
     if(btn == 4)
     {
         value_ /= 10;

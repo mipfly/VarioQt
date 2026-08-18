@@ -363,8 +363,11 @@ void WiFiDeviceMenu::forget(const Ssid &network)
     report(result);
 }
 
-/* Returns false when the user backed out. An empty password is treated as a
-   cancel: it is never a valid secret for a protected network anyway. */
+/* Returns false when the user backed out — now an explicit signal from the
+   editor (ESC, or back on an empty field) rather than being inferred from an
+   empty string, which used to make an accidental erase look like a cancel. An
+   empty password is still refused: it is never a valid secret for a protected
+   network anyway. */
 bool WiFiDeviceMenu::askForPassword(const Ssid &network, QString &password) const
 {
     TextInput *ti = new TextInput;
@@ -372,10 +375,11 @@ bool WiFiDeviceMenu::askForPassword(const Ssid &network, QString &password) cons
     ti->setAllPrintAscii();
     ti->exec();
 
+    const bool accepted = ti->accepted();
     password = ti->value();
     delete ti;
 
-    return !password.isEmpty();
+    return accepted && !password.isEmpty();
 }
 
 void WiFiDeviceMenu::report(const WiFiManager::Result &result)

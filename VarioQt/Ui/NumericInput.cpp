@@ -100,6 +100,7 @@ void NumericInput::setCaption(QString caption)
 
 void NumericInput::gpioPressed(int btn)
 {
+    if(!ApplicationManager::instance().isActiveWidget(this))return;
     if(btn == ApplicationManager::instance().getUpButton())
     {
         value_+=step_;
@@ -122,11 +123,13 @@ void NumericInput::gpioPressed(int btn)
 
 void NumericInput::gpioLongPressed(int btn)
 {
+    if(!ApplicationManager::instance().isActiveWidget(this))return;
     Q_UNUSED (btn)
 }
 
 void NumericInput::gpioRepeatedPressed(int btn)
 {
+    if(!ApplicationManager::instance().isActiveWidget(this))return;
     gpioPressed(btn);
 }
 

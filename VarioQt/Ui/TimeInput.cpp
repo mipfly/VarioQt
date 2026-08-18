@@ -110,6 +110,7 @@ void TimeInput::setTime(const QTime &time)
 
 void TimeInput::gpioPressed(int btn)
 {
+    if(!ApplicationManager::instance().isActiveWidget(this))return;
     if(btn == 4)
     {
         advanceVirtualPointer();
@@ -174,6 +175,7 @@ void TimeInput::gpioPressed(int btn)
 
 void TimeInput::gpioLongPressed(int btn)
 {
+    if(!ApplicationManager::instance().isActiveWidget(this))return;
     if(btn == 4)
     {
         close();
