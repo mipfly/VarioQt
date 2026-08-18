@@ -57,6 +57,12 @@ public:
     bool isNmeaDataAvailable() const { return mNmeaAvailable; }
 
 private:
+    // Voltage low-passed before the state-of-charge lookup, so the gauge does not
+    // step several percent every time a beep sags the rail. See the curve comment
+    // in VarioPower.cpp.
+    static void updateSmoothedVoltage(int32_t uv);
+    static int32_t mSmoothedUv;
+
     // Shadow values populated from $GBAT NMEA sentences.
     // Static so that any VarioPower instance shares the same data —
     // no singleton needed; just connect NmeaParser signals to any instance.
