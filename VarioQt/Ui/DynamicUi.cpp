@@ -57,12 +57,27 @@ void DynamicUi::setActualPage(int actualPage) {
 
 void DynamicUi::activateTermal()
 {
+    // The assistant page used to be hard-coded to 2, which silently did the wrong
+    // thing for any layout that puts the thermal plot elsewhere. Ask the layout.
+    if(!mHeadScanned)
+        scanHead();
+
+    if(mTermalPage < 1)
+        return;                     // no thermal plot in this layout: stay put
+
+    if(mTermalPage == mActualPage)
+    {
+        // Already looking at it — and nothing to come back to afterwards.
+        mReturnToPageBefore = false;
+        return;
+    }
+
     if(!mFunctionSet && ApplicationManager::instance().isActiveWidget(mParent))
     {
         mPageBeforeAutoChange = mActualPage;
         mReturnToPageBefore = true;
-        mActualPage = 2;
-        showPage(2);
+        mActualPage = mTermalPage;
+        showPage(mTermalPage);
     }
 }
 
@@ -70,6 +85,7 @@ void DynamicUi::deactivateTermal()
 {
     if(mReturnToPageBefore && !mFunctionSet)
     {
+        mReturnToPageBefore = false;
         mActualPage = mPageBeforeAutoChange;
         showPage(mPageBeforeAutoChange);
     }
@@ -87,6 +103,12 @@ void DynamicUi::scanHead()
 
     bool deviceTagFound = false;
 
+    // Locate the thermal assistant while we are already walking the file, so
+    // activateTermal() can switch to wherever this layout actually puts it.
+    // "ThermalPlot" and "TermalCentering" are two names for the same widget.
+    int pageIndex = 0;
+    mTermalPage = -1;
+
     //Parse the XML until we reach end of it
     while(!xmlReader->atEnd() && !xmlReader->hasError()) {
         // Read next element
@@ -99,6 +121,21 @@ void DynamicUi::scanHead()
         if(token == QXmlStreamReader::StartElement) {
 
             if(xmlReader->name() == "head") {
+                continue;
+            }
+
+            if(xmlReader->name() == "page") {
+                pageIndex++;
+                continue;
+            }
+
+            if(xmlReader->name() == "ui") {
+                if(mTermalPage < 0)
+                {
+                    const QString uiType = xmlReader->attributes().value("type").toString();
+                    if(uiType == "ThermalPlot" || uiType == "TermalCentering")
+                        mTermalPage = pageIndex;
+                }
                 continue;
             }
 
@@ -126,6 +163,9 @@ void DynamicUi::scanHead()
     // No <device> tag → default to portrait (vertical layout).
     if (!deviceTagFound && ApplicationManager::instance().landscapeMode())
         ApplicationManager::instance().setLandscapeMode(false);
+
+    mHeadScanned = true;
+    qDebug()<<"DynamicUi: layout"<<savedUi<<"has"<<mPages<<"pages, thermal assistant on page"<<mTermalPage;
 
     //close reader and flush file
     xmlReader->clear();
