@@ -248,6 +248,7 @@ void CoordInput::setType(const CoordInput::CoordType &type)
 
 void CoordInput::gpioPressed(int btn)
 {
+    if(!ApplicationManager::instance().isActiveWidget(this))return;
     if(btn == ApplicationManager::instance().getUpButton())
     {
         if(mFormat == SystemCoord::CoordInputFormat::Decimal)
@@ -407,6 +408,7 @@ void CoordInput::gpioPressed(int btn)
 
 void CoordInput::gpioLongPressed(int btn)
 {
+    if(!ApplicationManager::instance().isActiveWidget(this))return;
     if(btn == 4)
     {
         close();

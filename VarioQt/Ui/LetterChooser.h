@@ -20,11 +20,18 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define LETTERCHOOSER_H
 
 #include <QWidget>
+#include <QVector>
 
 namespace Ui {
 class LetterChooser;
 }
 
+/* The ribbon the text editor scrolls through. Besides the characters it carries
+   two action items, ESC and OK, so finishing or abandoning the edit is reachable
+   with the same two navigation buttons and a select — never a button-hold.
+   Holds only ever repeat their own tap on this device (a repeat is always
+   preceded by a long press on the same button), and the remote and the desktop
+   emulator produce no repeats at all, so no function may live on a hold alone. */
 class LetterChooser : public QWidget
 {
     Q_OBJECT
@@ -39,6 +46,10 @@ public:
     void setAllPrintAscii();
     void reset();
 
+    // Start the ribbon on a given character, so editing existing text carries on
+    // from where it left off instead of jumping back to "A".
+    void setStartChar(QChar c);
+
 public slots:
     void next();
     void previous();
@@ -48,22 +59,29 @@ public slots:
 signals:
     void select(QChar letter);
     void escape();
+    void okChosen();
+    void cancelChosen();
 
 protected:
-//    void keyPressEvent(QKeyEvent *event) Q_DECL_OVERRIDE;
     void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
 
 private:
+    enum ItemKind { Character, ActionCancel, ActionOk };
+
+    struct Item
+    {
+        ItemKind kind;
+        QChar    ch;
+        QString  label;
+    };
+
     Ui::LetterChooser *ui;
 
-    int pos = 1;
+    int pos = 0;
+    QVector<Item> mItems;
 
-    QString const *letterSrc;
-
-    void updateView();
-
-    const QChar prevLetter();
-    const QChar nextLetter();
+    void setSource(const QString &characters);
+    const Item &itemAt(int index) const;
 };
 
 #endif // LETTERCHOOSER_H

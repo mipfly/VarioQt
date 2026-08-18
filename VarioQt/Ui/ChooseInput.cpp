@@ -182,6 +182,7 @@ void ChooseInput::hideEvent(QHideEvent *e)
 
 void ChooseInput::gpioPressed(int btn)
 {
+    if(!ApplicationManager::instance().isActiveWidget(this))return;
     if(btn == 1 && ui->msg1->getValue() != "") _choice = 1;
     if(btn == 2 && ui->msg2->getValue() != "") _choice = 2;
     if(btn == 3 && ui->msg3->getValue() != "") _choice = 3;
@@ -190,6 +191,7 @@ void ChooseInput::gpioPressed(int btn)
 
 void ChooseInput::gpioLongPressed(int btn)
 {
+    if(!ApplicationManager::instance().isActiveWidget(this))return;
     if(btn == 1 || btn == 2 || btn == 3)
     {
         _choice = -1;

@@ -38,9 +38,7 @@ LetterChooser::LetterChooser(QWidget *parent) :
 {
     ui->setupUi(this);
 
-    letterSrc = &UPPERCASE;
-
-//    updateView();
+    setSource(UPPERCASE);
 }
 
 LetterChooser::~LetterChooser()
@@ -49,67 +47,99 @@ LetterChooser::~LetterChooser()
     delete ui;
 }
 
-void LetterChooser::setLetters() {
-    letterSrc = &UPPERCASE;
+/* Characters first, then ESC, then OK. The order matters: stepping back from the
+   first character wraps onto the last item, so the benign action (OK, which only
+   closes and keeps what was typed) sits at that spot rather than the one that
+   throws the edit away. */
+void LetterChooser::setSource(const QString &characters)
+{
+    mItems.clear();
+    mItems.reserve(characters.length() + 2);
+
+    for(const QChar &c : characters)
+        mItems.append({Character, c, QString(c)});
+
+    mItems.append({ActionCancel, QChar(), QStringLiteral("ESC")});
+    mItems.append({ActionOk,     QChar(), QStringLiteral("OK")});
+
+    if(pos >= mItems.count())
+        pos = 0;
+
     update();
+}
+
+const LetterChooser::Item &LetterChooser::itemAt(int index) const
+{
+    return mItems.at((index % mItems.count() + mItems.count()) % mItems.count());
+}
+
+void LetterChooser::setLetters() {
+    setSource(UPPERCASE);
 }
 
 void LetterChooser::setNumbers() {
-    letterSrc = &NUMBERS;
-    update();
+    setSource(NUMBERS);
 }
 
 void LetterChooser::setMixt() {
-    letterSrc = &MIXT;
-    update();
+    setSource(MIXT);
 }
 
 void LetterChooser::setAllPrintAscii() {
-    letterSrc = &ALLPRINTASCII;
-    update();
+    setSource(ALLPRINTASCII);
 }
 
 void LetterChooser::reset() {
     pos = 0;
+    update();
+}
+
+void LetterChooser::setStartChar(QChar c)
+{
+    for(int i = 0; i < mItems.count(); i++)
+    {
+        if(mItems.at(i).kind == Character && mItems.at(i).ch == c)
+        {
+            pos = i;
+            update();
+            return;
+        }
+    }
 }
 
 void LetterChooser::next()  {
+    if(mItems.isEmpty())return;
     pos++;
-    if (pos == letterSrc->length()) {
+    if (pos >= mItems.count()) {
         pos = 0;
     }
-//    updateView();
     update();
 }
 
 void LetterChooser::previous()  {
+    if(mItems.isEmpty())return;
     pos--;
     if (pos < 0) {
-        pos = letterSrc->length() - 1;
+        pos = mItems.count() - 1;
     }
-//    updateView();
     update();
 }
 
-/*
-void LetterChooser::updateView() {
-    ui->valCrt->setText(QString(UPPERCASE[pos]));
-    ui->valPrev->setText(QString(prevLetter()));
-    ui->valNext->setText(QString(nextLetter()));
-}*/
-
-const QChar LetterChooser::prevLetter() {
-    int index = (pos - 1 < 0 ? letterSrc->length() - 1 : pos - 1);
-    return (*letterSrc)[index];
-}
-
-const QChar LetterChooser::nextLetter() {
-    int index = (pos + 1 == letterSrc->length() ? 0 : pos + 1);
-    return (*letterSrc)[index];
-}
-
 void LetterChooser::choose()  {
-    emit select((*letterSrc)[pos]);
+    if(mItems.isEmpty())return;
+
+    switch (itemAt(pos).kind) {
+    case ActionOk:
+        emit okChosen();
+        break;
+    case ActionCancel:
+        emit cancelChosen();
+        break;
+    case Character:
+    default:
+        emit select(itemAt(pos).ch);
+        break;
+    }
 }
 
 void LetterChooser::esc()  {
@@ -120,6 +150,8 @@ void LetterChooser::paintEvent(QPaintEvent *event) {
     Q_UNUSED ( event )
     QPainter painter(this);
 
+    if(mItems.isEmpty())return;
+
     int x_bar1 = width() / 3;
     int x_bar2 = 2 * width() / 3;
     int d = 13;
@@ -127,8 +159,7 @@ void LetterChooser::paintEvent(QPaintEvent *event) {
     painter.drawLine(width() / 3, 0, width() / 3, height() - 1);
     painter.drawLine(2 * width() / 3, 0, 2 * width() / 3, height() - 1);
 
-    PixelStr::drawStr(x_bar1 - d, 8, QString(prevLetter()), 16, painter, Qt::AlignRight);
-    PixelStr::drawStr(width() / 2, 8, letterSrc->mid(pos, 1), 16, painter, Qt::AlignHCenter);
-    PixelStr::drawStr(x_bar2 + d, 8, QString(nextLetter()), 16, painter);
+    PixelStr::drawStr(x_bar1 - d, 8, itemAt(pos - 1).label, 16, painter, Qt::AlignRight);
+    PixelStr::drawStr(width() / 2, 8, itemAt(pos).label, 16, painter, Qt::AlignHCenter);
+    PixelStr::drawStr(x_bar2 + d, 8, itemAt(pos + 1).label, 16, painter);
 }
-
