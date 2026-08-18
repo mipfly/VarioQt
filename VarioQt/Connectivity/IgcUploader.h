@@ -26,6 +26,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QtConcurrent/QtConcurrent>
 #include <QtNetwork>
 
+#include "Connectivity/NetUtils.h"
+
 class IGCUploader : public QObject
 {
     Q_OBJECT
@@ -44,6 +46,7 @@ public:
 
 signals:
     void message(QString msg,QString caption);
+    void progress(QString step);
 
 public slots:
 
@@ -53,8 +56,9 @@ private:
     QFuture<bool> mInternetExistsFuture;
     QFutureWatcher<bool> mInternetExistsWtcher;
 
-    QFuture<int> mIgcUploadFuture;
-    QFutureWatcher<int> mIgcUploadWatcher;
+    // The reply of the multipart POST, so managerFinished can tell it apart from
+    // the validateIgc GET that shares the same QNetworkAccessManager.
+    QNetworkReply *mUploadReply = nullptr;
 
     QString mFilename;
     QString mUserId;
@@ -63,13 +67,19 @@ private:
     QNetworkAccessManager *mManager;
     QNetworkRequest mRequest;
 
+    void init();
     void checkUpload();
+    void startUpload();
+    void handleValidateReply(QNetworkReply *reply, int httpCode);
+    void handleUploadReply(QNetworkReply *reply, int httpCode);
+    // Every failure exit goes through this: report it and clear the in-progress
+    // flag, so a failed upload can never end silently or block the next try.
+    void fail(const QString &shortMsg, const QString &detail);
 
 private slots:
     void internetExistsFinished();
-    void IGCUploadFinished();
     void managerFinished(QNetworkReply *reply);
-    void managerSslError(QNetworkReply *reply);
+    void managerSslError(QNetworkReply *reply, const QList<QSslError> &errors);
 };
 
 #endif // IGCUPLOADER_H

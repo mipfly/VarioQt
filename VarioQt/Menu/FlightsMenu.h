@@ -27,6 +27,7 @@ protected:
 
 private slots:
     void messageReceived(QString msg, QString capt);
+    void progressReceived(QString step);
 private:
     IgcFileList mFlights;
     QStringList mFlightNameList;

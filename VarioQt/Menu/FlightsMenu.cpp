@@ -13,6 +13,7 @@ FlightsMenu::FlightsMenu(MenuListModel *parentMenu, QObject *parent) : MenuListM
     mFlightNameList = mFlights.files(false);
      mFlightNameListWithExtension = mFlights.files(true);
     connect(&mIgcUploader,SIGNAL(message(QString,QString)),this,SLOT(messageReceived(QString,QString)));
+    connect(&mIgcUploader,SIGNAL(progress(QString)),this,SLOT(progressReceived(QString)));
 }
 
 int FlightsMenu::rowCount(const QModelIndex &parent) const
@@ -135,6 +136,13 @@ const QString FlightsMenu::descAtIndex(int index) const
 void FlightsMenu::messageReceived(QString msg, QString capt)
 {
     Warning::showWarning(capt,msg,3);
+}
+
+void FlightsMenu::progressReceived(QString step)
+{
+    // Short-lived: the upload has several stages that can each stall, so show
+    // which one is running rather than leaving the screen unchanged.
+    Warning::showWarning(tr("UPLOAD"),step,2);
 }
 
 
