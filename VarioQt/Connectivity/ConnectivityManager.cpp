@@ -1,5 +1,7 @@
 #include "ConnectivityManager.h"
 
+#include <QtConcurrent/QtConcurrent>
+
 ConnectivityManager::ConnectivityManager(QObject *parent) : QObject(parent)
 {
     mWifiIdleTimer.setInterval(WifiIdleCheckMs);
@@ -27,6 +29,8 @@ void ConnectivityManager::checkWifiIdle()
     // or the user waking the radio from the menu — always gets a full 5 minutes.
     if (mWiFi.connected() || !mWiFi.radioEnabled()) {
         mDisconnectedSince.restart();
+        if (mWiFi.connected())
+            ensurePinnedToAccessPoint();
         return;
     }
 
@@ -38,4 +42,16 @@ void ConnectivityManager::checkWifiIdle()
         mWiFi.setRadioEnabled(false);
         mDisconnectedSince.restart();
     }
+}
+
+void ConnectivityManager::ensurePinnedToAccessPoint()
+{
+    if (mPinFuture.isRunning())
+        return;
+
+    mPinFuture = QtConcurrent::run([this]() {
+        const QString profile = mWiFi.activeProfile();
+        if (!profile.isEmpty())
+            mWiFi.pinToAccessPoint(profile);
+    });
 }

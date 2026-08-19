@@ -266,12 +266,28 @@ QList<Ssid> WiFiManager::scan(bool rescan) const
 
 WiFiManager::Result WiFiManager::connectSaved(const QString &ssid) const
 {
-    QString output;
-    const bool ok = run(QStringList() << "--wait" << QString::number(ConnectWaitSec)
-                                      << "connection" << "up" << "id" << ssid,
-                        output, ConnectTimeoutMs);
+    const QStringList activate = QStringList()
+                                 << "--wait" << QString::number(ConnectWaitSec)
+                                 << "connection" << "up" << "id" << ssid;
 
-    return ok ? success(tr("Connected")) : failure(output);
+    QString output;
+    bool    ok = run(activate, output, ConnectTimeoutMs);
+
+    /* Pinned to an access point that is not here any more — the same SSID on a
+       different router, or a phone hotspot that came back with a new MAC. The
+       pin is ours, not the user's, so drop it and try once more rather than
+       reporting a network we could have joined as unreachable. */
+    if (!ok && !profileBssid(ssid).isEmpty()) {
+        setProfileBssid(ssid, QString());
+        ok = run(activate, output, ConnectTimeoutMs);
+    }
+
+    if (!ok)
+        return failure(output);
+
+    pinToAccessPoint(ssid);
+
+    return success(tr("Connected"));
 }
 
 WiFiManager::Result WiFiManager::connectWithPassword(const QString &ssid,
@@ -290,8 +306,10 @@ WiFiManager::Result WiFiManager::connectWithPassword(const QString &ssid,
         args << "password" << password;
 
     QString output;
-    if (run(args, output, ConnectTimeoutMs))
+    if (run(args, output, ConnectTimeoutMs)) {
+        pinToAccessPoint(ssid);
         return success(tr("Connected"));
+    }
 
     /* nmcli saves the profile even when activation fails, which would leave the
        network looking remembered while holding a password we already know is
@@ -318,4 +336,96 @@ WiFiManager::Result WiFiManager::forget(const QString &ssid) const
                         output, QueryTimeoutMs);
 
     return ok ? success(tr("Password cleared")) : failure(output);
+}
+
+QString WiFiManager::activeProfile() const
+{
+    QString output;
+    if (!run(QStringList() << "-t" << "-f" << "NAME,TYPE"
+                           << "connection" << "show" << "--active",
+             output, QueryTimeoutMs))
+        return QString();
+
+    for (const QString &line : terseLines(output)) {
+        const QStringList fields = splitTerse(line);
+        if (fields.size() >= 2 && fields[1].contains("wireless"))
+            return fields[0];
+    }
+
+    return QString();
+}
+
+/* The access point currently in use, as "AA:BB:CC:DD:EE:FF". */
+QString WiFiManager::activeBssid() const
+{
+    /* --rescan no for the same reason scan() passes it: left to itself nmcli
+       sweeps the band whenever it considers its cache stale, and an off-channel
+       sweep is exactly what pinning exists to prevent. The access point we are
+       associated to is always in the cache anyway. */
+    QString output;
+    if (!run(QStringList() << "-t" << "-f" << "ACTIVE,BSSID"
+                           << "device" << "wifi" << "list" << "--rescan" << "no",
+             output, QueryTimeoutMs))
+        return QString();
+
+    for (const QString &line : terseLines(output)) {
+        // Terse output escapes the colons inside the BSSID, so it has to go
+        // through splitTerse rather than a plain split on ':'.
+        const QStringList fields = splitTerse(line);
+        if (fields.size() >= 2 && fields[0].compare("yes", Qt::CaseInsensitive) == 0)
+            return fields[1];
+    }
+
+    return QString();
+}
+
+QString WiFiManager::profileBssid(const QString &ssid) const
+{
+    QString output;
+    if (!run(QStringList() << "-g" << "802-11-wireless.bssid"
+                           << "connection" << "show" << "id" << ssid,
+             output, QueryTimeoutMs))
+        return QString();
+
+    const QStringList lines = terseLines(output);
+    if (lines.isEmpty())
+        return QString();
+
+    return splitTerse(lines.first()).value(0);
+}
+
+/* An empty bssid clears the pin. */
+bool WiFiManager::setProfileBssid(const QString &ssid, const QString &bssid) const
+{
+    QString output;
+    return run(QStringList() << "connection" << "modify" << "id" << ssid
+                             << "802-11-wireless.bssid" << bssid,
+               output, QueryTimeoutMs);
+}
+
+bool WiFiManager::pinToAccessPoint(const QString &ssid) const
+{
+    /* Cheapest check first, and on its own: a profile that names any access
+       point already keeps bgscan out of the configuration, and NetworkManager
+       will only have associated us to that one. This is the steady state — it
+       runs on every connectivity poll — so it must not reach for the network. */
+    if (!profileBssid(ssid).isEmpty())
+        return false;
+
+    const QString bssid = activeBssid();
+    if (bssid.isEmpty())
+        return false;
+
+    if (!setProfileBssid(ssid, bssid))
+        return false;
+
+    /* wpa_supplicant is configured when the profile is activated, so bgscan
+       only goes away once the profile is brought up again. Costs a few seconds
+       of link, once per access point. */
+    QString output;
+    run(QStringList() << "--wait" << QString::number(ConnectWaitSec)
+                      << "connection" << "up" << "id" << ssid,
+        output, ConnectTimeoutMs);
+
+    return true;
 }

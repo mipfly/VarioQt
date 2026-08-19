@@ -75,8 +75,25 @@ public:
     /* Drop the stored profile, so the network asks for a password again. */
     Result forget(const QString &ssid) const;
 
+    /* Name of the WiFi profile currently activated, empty when none is. */
+    QString activeProfile() const;
+
+    /* NetworkManager configures wpa_supplicant with "bgscan=simple:30:-65:300"
+       for every profile that is not tied to one access point, so a connected
+       link is swept off-channel every 300 s. This adapter does not survive that
+       sweep: it stops receiving while still reporting itself associated, and
+       only a firmware reload — a USB re-enumeration — brings it back. Naming the
+       access point we are already on makes NetworkManager leave bgscan out of
+       the supplicant configuration entirely.
+
+       Returns true when the profile had to be changed, which re-activates it. */
+    bool pinToAccessPoint(const QString &ssid) const;
+
 private:
     static bool        run(const QStringList &args, QString &output, int timeoutMs);
+    QString            activeBssid() const;
+    QString            profileBssid(const QString &ssid) const;
+    bool               setProfileBssid(const QString &ssid, const QString &bssid) const;
     static QStringList splitTerse(const QString &line);
     static QStringList terseLines(const QString &output);
     static Result      success(const QString &message);
