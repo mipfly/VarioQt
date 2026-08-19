@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QTimer>
 #include <QElapsedTimer>
+#include <QFuture>
 #include "LiveTracking.h"
 #include "WiFiManager.h"
 
@@ -36,7 +37,18 @@ private slots:
     void checkWifiIdle();
 
 private:
+    /* NetworkManager auto-connects on its own — at start-up, and again whenever
+       a known network comes back — so the profile in use is not necessarily one
+       the user picked from the WiFi menu. Keep it pinned to its access point
+       here as well, or the background scan that pinning suppresses would still
+       be running on every link we did not open ourselves.
+
+       Runs in a worker thread: pinning re-activates the profile, which blocks
+       for seconds. Does nothing once the profile is already pinned. */
+    void ensurePinnedToAccessPoint();
+
     WiFiManager   mWiFi;
+    QFuture<void> mPinFuture;
     QTimer        mWifiIdleTimer;
     QElapsedTimer mDisconnectedSince;
 
