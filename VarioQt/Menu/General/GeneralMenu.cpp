@@ -41,7 +41,7 @@ const QString GeneralMenu::captionForIndex(int index) const
     case Update:
         return QString(tr("Update"));
     case FanetPlus:
-        return QString(tr("Fanet Plus"));
+        return QString(tr("Traffic"));
     case MenuBack:
         return QString(tr("Back"));
     default:

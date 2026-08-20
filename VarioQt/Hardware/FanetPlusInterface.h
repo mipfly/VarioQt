@@ -5,6 +5,8 @@
 #include <QSerialPort>
 #include <QTimer>
 #include <QDate>
+#include <QDateTime>
+#include <QElapsedTimer>
 
 #include "SysGpio.h"
 
@@ -25,10 +27,19 @@ class FanetPlusInterface : public QObject
     QString mId = "";
     QDate mFlarmExpiration;
     bool mInhibitTransmit = false;
+
+    /* State fed to the module has to come from the GNSS sentences: FLARM only
+       operates when it is given UTC and the geoid separation, and both must
+       belong to the same fix as the position. */
+    QDateTime mGpsUtc;
+    QElapsedTimer mGpsUtcAge;
+    float mGeoidSeparation = 0.0f;
+    bool mGeoidSeparationValid = false;
 public:
     FanetPlusInterface(QObject *parent=nullptr);
     void querrySerialNumber();
     void querryExpirationDate();
+    void configureAircraftType();
     void flarmEnable(bool enable);
     void receiveEnable(bool enable);
 
@@ -48,6 +59,12 @@ public:
     QDate flarmExpiration() const;
 
     void flash();
+
+public slots:
+    /* Driven by the GPS sentences, once per second each. */
+    void setGpsDateTimeStr(QString fixDate, QString fixTime);
+    void setGeoidSeparation(float meters);
+
 private:
     void processFanetMessage(QString msg);
     void enableModuleIfRequired();
@@ -55,6 +72,7 @@ private:
 private slots:
     void dataReady();
     void transmitStateData();
+    void retransmitTimerTick();
 
 signals:
     void statusUpdated();

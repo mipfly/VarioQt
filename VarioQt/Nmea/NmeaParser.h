@@ -59,6 +59,11 @@ signals:
 
     void fixHdopReceived(float hdop);
 
+    /* Geoid separation (undulation) from GGA, in metres: the height of the
+       WGS84 ellipsoid above mean sea level. FLARM works in the ellipsoidal
+       frame, so the module needs this to place itself and its targets. */
+    void fixGeoidSeparationReceived(float meters);
+
     void varioDinamicPressureChanged(float mBar);
 
     void rawDataReceived(SensorData sensorData);

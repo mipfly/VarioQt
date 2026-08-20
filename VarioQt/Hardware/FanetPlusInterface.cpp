@@ -80,11 +80,16 @@ void FanetPlusInterface::flash()
 
 FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
     mPowerEn(SysGpio::PH,22,0,this),
-    mReset(SysGpio::PI,1,0,this),
+    // FLARM_RESET is PD16 on this board -- gpio 112. Held low the module never
+    // leaves reset, which reads from outside as no module being fitted at all.
+    mReset(SysGpio::PD,16,0,this),
     mBootload(SysGpio::PI,0,0,this)
 {
 #ifdef __ARMEL__
-    mSerial.setPortName("/dev/ttyS6");
+    /* ttyS2 on this board: ttyS0 is the sensor MCU, ttyS1 the GNSS receiver and
+       ttyS3 the console, and they are the only other UARTs the SoC brings out.
+       The application speaks 115200; the bootloader underneath it uses 57600. */
+    mSerial.setPortName("/dev/ttyS2");
 #else
     mSerial.setPortName("/dev/ttyUSB0");
 #endif
@@ -115,12 +120,13 @@ FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
     QTimer::singleShot(5000,[&]{
         querrySerialNumber();
         querryExpirationDate();
+        configureAircraftType();
         receiveEnable(mReceiveEnabled);
         flarmEnable(mFlarmEnabled);
     });
 #endif
 
-    connect(&mRetransmitTimer,SIGNAL(timeout()),this,SLOT(transmitStateData()));
+    connect(&mRetransmitTimer,SIGNAL(timeout()),this,SLOT(retransmitTimerTick()));
     mRetransmitTimer.start(1000);
 }
 
@@ -140,6 +146,19 @@ void FanetPlusInterface::querryExpirationDate()
     if(mSerial.isOpen())
     {
         mSerial.write("#FAX\n");
+    }
+}
+
+/* "#FNC airType,liveTracking[,groundType]". FLARM runs only for paraglider (1)
+   and hangglider (2); any other type switches it off, so the type is sent
+   explicitly rather than trusting what the module kept in its own storage. */
+void FanetPlusInterface::configureAircraftType()
+{
+    if(mInhibitTransmit)return;
+
+    if(mSerial.isOpen())
+    {
+        mSerial.write("#FNC 1,1\n");
     }
 }
 
@@ -166,10 +185,12 @@ void FanetPlusInterface::receiveEnable(bool enable)
 
     if(mSerial.isOpen())
     {
+        /* "#DGP <powermode (0..1)>": powermode is the placeholder name in the
+           specification, not a literal to send. */
         if(enable)
-            mSerial.write("#DGP powermode 1\n");
+            mSerial.write("#DGP 1\n");
         else
-            mSerial.write("#DGP powermode 0\n");
+            mSerial.write("#DGP 0\n");
     }
     else
     {
@@ -205,6 +226,7 @@ void FanetPlusInterface::processFanetMessage(QString msg)
             qDebug()<<"Querry serial number";
             querrySerialNumber();
             querryExpirationDate();
+            configureAircraftType();
             receiveEnable(mReceiveEnabled);
             flarmEnable(mFlarmEnabled);
             mFlarmDetected = true;
@@ -223,6 +245,36 @@ void FanetPlusInterface::processFanetMessage(QString msg)
             FanetPlusManager::instance().processCraft(craft);
         }
     }
+    /* Traffic seen by the FLARM receiver. One message per received frame, so a
+       target in range reports in roughly every five seconds; the module does
+       not extrapolate between them. Horizon-only -- a plain FANET+ module
+       beacons but never receives FLARM. */
+    if(tokens.count()>9 && tokens.at(0)=="#FAO")
+    {
+        emit fanetMessageReceived(msg);
+
+        FanetPlusCraft craft;
+        craft.setFlarmId(tokens.at(2));
+        craft.setCoord(Coord(tokens.at(5).toDouble(),tokens.at(6).toDouble()));
+
+        /* The module reports altitude against the WGS84 ellipsoid. The plot
+           puts targets above or below us by mean-sea-level height, so convert
+           with the separation from our own fix -- a target within radio range
+           shares our geoid closely enough. */
+        const float altitudeWgs84 = tokens.at(7).toFloat();
+        craft.setGpsHeight(Height::fromMeters(altitudeWgs84));
+        craft.setMslHeight(Height::fromMeters(
+                               altitudeWgs84 - (mGeoidSeparationValid ? mGeoidSeparation : 0.0f)));
+
+        craft.setSpeed(Speed(tokens.at(8).toFloat()));          // m/s
+        craft.setVerticalSpeed(Speed(tokens.at(9).toFloat()));  // m/s
+
+        // The track is optional: absent when the module could not derive one.
+        if(tokens.count()>10)
+            craft.setCourse(Angle::fromDegrees(tokens.at(10).toFloat()));
+
+        FanetPlusManager::instance().processCraft(craft);
+    }
     if(tokens.count()>2 && tokens.at(0)=="#FNA")
     {
         mId = tokens.at(2);
@@ -232,7 +284,7 @@ void FanetPlusInterface::processFanetMessage(QString msg)
     if(tokens.count()>3 && tokens.at(0)=="#FAX")
     {
         int year = 1900 + tokens.at(1).toInt();
-        int month = tokens.at(2).toInt();
+        int month = tokens.at(2).toInt() + 1;   // struct tm counts months 0-11
         int day = tokens.at(3).toInt();
         mFlarmExpiration.setDate(year,month,day);
         qDebug()<<"Expiration received:"<<mFlarmExpiration;
@@ -269,6 +321,11 @@ void FanetPlusInterface::dataReady()
     }
 }
 
+/* The state message is what keeps FLARM alive, and the module only accepts it
+   as complete when it carries UTC and the geoid separation on top of the
+   position -- see the Horizon integration manual and the FANET+ specification
+   it builds on. A state without those is answered normally and then quietly
+   ignored, which is what "no traffic ever appears" looks like from outside. */
 void FanetPlusInterface::transmitStateData()
 {
     if(mInhibitTransmit)return;
@@ -281,13 +338,33 @@ void FanetPlusInterface::transmitStateData()
     Aircraft *myCraft = &AircraftManager::instance().aircraft;
     if(mFlarmDetected)
     {
+        if(!mGpsUtc.isValid() || !mGeoidSeparationValid)
+            return;              // nothing worth sending yet
+
+        const QDate fixDate = mGpsUtc.date();
+        const QTime fixTime = mGpsUtc.time();
+
         QString msg = "#FNS ";
-        msg+=""+QString::number(myCraft->coord().getLat().toDouble())+",";
-        msg+=""+QString::number(myCraft->coord().getLon().toDouble())+",";
-        msg+=""+QString::number(myCraft->mslHeight().toMeters())+",";
+        /* Fixed notation on purpose: the default six significant digits would
+           round a latitude like 47.182989 to 47.183, moving it a hundred
+           metres. */
+        msg+=""+QString::number(myCraft->coord().getLat().toDouble(),'f',6)+",";
+        msg+=""+QString::number(myCraft->coord().getLon().toDouble(),'f',6)+",";
+        /* GNSS altitude rather than the barometric one, so that it and the
+           separation below come from the same GGA sentence -- the module adds
+           them to reach the ellipsoidal height FLARM transmits. */
+        msg+=""+QString::number(myCraft->gpsHeight().toMeters())+",";
         msg+=""+QString::number(myCraft->speed().toKilometersPerHour())+",";
-        msg+=""+QString::number(myCraft->verticalSpeed().value())+",";
-        msg+=""+QString::number(myCraft->course().toDegrees())+"\n";
+        msg+=""+QString::number(myCraft->verticalSpeed().value(),'f',1)+",";
+        msg+=""+QString::number(myCraft->course().toDegrees())+",";
+        // struct tm style: years since 1900, months 0-11.
+        msg+=""+QString::number(fixDate.year()-1900)+",";
+        msg+=""+QString::number(fixDate.month()-1)+",";
+        msg+=""+QString::number(fixDate.day())+",";
+        msg+=""+QString::number(fixTime.hour())+",";
+        msg+=""+QString::number(fixTime.minute())+",";
+        msg+=""+QString::number(fixTime.second())+",";
+        msg+=""+QString::number(mGeoidSeparation,'f',1)+"\n";
 
         //qDebug()<<">>FANET+:"<<msg;
         mSerial.write(msg.toStdString().c_str(),msg.toStdString().length());
@@ -300,9 +377,51 @@ void FanetPlusInterface::transmitStateData()
             qDebug()<<"try detecting FANET";
             querrySerialNumber();
             querryExpirationDate();
+            configureAircraftType();
             receiveEnable(mReceiveEnabled);
             flarmEnable(mFlarmEnabled);
             mRedetectTimeout = 0;
         }
     }
+}
+
+/* Once per GPS second. The time pulse is wired straight to the module, and the
+   state has to reach it within 300 ms of that pulse, so the fix sentence drives
+   the transmission rather than a free-running timer. */
+void FanetPlusInterface::setGpsDateTimeStr(QString fixDate, QString fixTime)
+{
+    // NMEA: ddMMyy and hhmmss.zz, the fractional part not always present.
+    const QTime time = QTime::fromString(fixTime,
+                                         fixTime.contains('.') ? "hhmmss.z" : "hhmmss");
+    QDate date = QDate::fromString(fixDate, "ddMMyy");
+    if(date.isValid() && date.year() < 2000)
+        date = date.addYears(100);          // two-digit year rollover
+
+    if(!time.isValid() || !date.isValid())
+        return;
+
+    mGpsUtc = QDateTime(date, time, Qt::UTC);
+    mGpsUtcAge.restart();
+
+    transmitStateData();
+}
+
+void FanetPlusInterface::setGeoidSeparation(float meters)
+{
+    mGeoidSeparation = meters;
+    mGeoidSeparationValid = true;
+}
+
+/* Only a fallback path. While there is a fix the state goes out with it, from
+   setGpsDateTimeStr(); this keeps module detection running when there is no fix
+   to carry it. */
+void FanetPlusInterface::retransmitTimerTick()
+{
+    const bool gpsIsDriving = mGpsUtc.isValid()
+                              && mGpsUtcAge.isValid()
+                              && mGpsUtcAge.elapsed() < 3000;
+    if(gpsIsDriving)
+        return;
+
+    transmitStateData();
 }
