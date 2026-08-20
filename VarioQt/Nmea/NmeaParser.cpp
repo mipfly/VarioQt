@@ -217,6 +217,14 @@ void NmeaParser::processGGA(QString msg)
         emit fixHdopReceived(hdop);
     }
 
+    // Field 11 carries the geoid separation, paired with the altitude in field
+    // 9 that was read above -- the two belong to the same fix and are only
+    // meaningful together.
+    if(tokens.count()>11 && tokens.at(11)!="")
+    {
+        emit fixGeoidSeparationReceived(tokens.at(11).toFloat());
+    }
+
     if(fixGood)emit fixCoordonateReceived(fixCoord);
     emit fixHeightReceived(height);
 }

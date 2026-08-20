@@ -254,6 +254,21 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &TimeManager::setFixDateTimeStr
             );
 
+    /* FLARM needs UTC and the geoid separation alongside the position, and both
+       have to come from the GNSS sentences rather than the system clock -- the
+       module matches them against the time pulse wired to it. */
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixDateTimeStrReceived,
+            &mFanetPlusInterface,
+            &FanetPlusInterface::setGpsDateTimeStr
+            );
+
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fixGeoidSeparationReceived,
+            &mFanetPlusInterface,
+            &FanetPlusInterface::setGeoidSeparation
+            );
+
     connect(&NmeaParserManager::instance().parser,
             &NmeaParser::fixCoordonateReceived,
             &AircraftManager::instance().flightTrail,

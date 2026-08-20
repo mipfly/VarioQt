@@ -1,5 +1,6 @@
 #include "FanetPlusMenu.h"
 #include "Hardware/HardwareManager.h"
+#include "DataSources/FanetPlusManager.h"
 #include <QtConcurrent/QtConcurrent>
 #include "Ui/Warning.h"
 
@@ -30,16 +31,16 @@ const QString FanetPlusMenu::captionForIndex(int index) const
     case ReceiveEnabled:
     {
         if(HardwareManager::instance().fanetPlusInterface().receiveEnabled())
-            return QString(tr("Receive Enabled - On"));
+            return QString(tr("FANET Rx - On"));
         else
-            return QString(tr("Receive Enabled - Off"));
+            return QString(tr("FANET Rx - Off"));
     }
     case FlarmEnabled:
     {
         if(HardwareManager::instance().fanetPlusInterface().flarmEnabled())
-            return QString(tr("FLARM Enabled - On"));
+            return QString(tr("FLARM - On"));
         else
-            return QString(tr("FLARM Enabled - Off"));
+            return QString(tr("FLARM - Off"));
     }
     case FlashFirmware:
         return QString(tr("Flash Fw."));
@@ -133,19 +134,28 @@ const QString FanetPlusMenu::descAtIndex(int index) const
     case PowerEnabled:
         return QString(tr("Enable or disable module power."));
     case ReceiveEnabled:
-        return QString(tr("Enable or disable module reception. If power is enabled the module will still work as a beacon. "));
+        return QString(tr("FANET reception. Off still lets the module beacon."));
     case FlarmEnabled:
-        return QString(tr("Enable or disable Flarm beacon messages."));
+        return QString(tr("FLARM traffic. Off stops reception and transmission."));
     case FlashFirmware:
-        return QString(tr("Flash firmware to keep FLARM up to date."));
+        return QString(tr("Flash firmware. FLARM stops at the expiry date."));
     case About:
     {
         QString ret;
         if(HardwareManager::instance().fanetPlusInterface().flarmDetected())
         {
-            ret+=tr("Fanet+ module detected \n");
+            const QDate expiry = HardwareManager::instance().fanetPlusInterface().flarmExpiration();
+
+            ret+=tr("Module detected \n");
             ret+=tr("ID=")+HardwareManager::instance().fanetPlusInterface().id() + "\n";
-            ret+=tr("Flarm expiration:\n")+HardwareManager::instance().fanetPlusInterface().flarmExpiration().toString("yyyy.MM.dd") + "\n";
+            ret+=tr("Targets: ")+QString::number(FanetPlusManager::instance().trackedCrafts().count()) + "\n";
+            ret+=tr("Flarm expiration:\n")+expiry.toString("yyyy.MM.dd") + "\n";
+
+            // Past the expiry date the module answers commands but will not
+            // work FLARM at all, which is worth saying before a pilot flies.
+            if(expiry.isValid() && expiry < QDate::currentDate())
+                ret+=tr("EXPIRED - flash fw.\n");
+
             return ret;
         }
         else
