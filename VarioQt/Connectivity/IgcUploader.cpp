@@ -288,7 +288,13 @@ void IGCUploader::handleUploadReply(QNetworkReply *reply, int httpCode)
 
     if(reply->error())
     {
-        fail(tr("Net err %1").arg(reply->error()),
+        /* Report the HTTP status when there is one. reply->error() is a Qt enum
+           -- a 500 from the server shows up there as 401, which reads like an
+           authentication problem and sends the search off in the wrong
+           direction entirely. */
+        const QString what = httpCode > 0 ? tr("HTTP %1").arg(httpCode)
+                                          : tr("Net err %1").arg(reply->error());
+        fail(what,
              tr("uploadIgc: %1 (http %2) %3").arg(reply->errorString()).arg(httpCode).arg(body));
         return;
     }
@@ -320,6 +326,12 @@ void IGCUploader::handleUploadReply(QNetworkReply *reply, int httpCode)
     if(retCode == 13)
     {
         fail(tr("No Profile"),tr("uploadIgc code 13"));
+        return;
+    }
+    if(retCode == 14)
+    {
+        // The server refused the upload: past its size limit, or truncated.
+        fail(tr("Too large"),tr("uploadIgc code 14: the server rejected the file"));
         return;
     }
 
