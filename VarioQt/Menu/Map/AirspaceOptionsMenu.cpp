@@ -12,7 +12,7 @@ AirspaceOptionsMenu::AirspaceOptionsMenu(MenuListModel *parentMenu, QObject *par
 int AirspaceOptionsMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 10;
+    return 11;
 }
 
 const QString AirspaceOptionsMenu::captionForIndex(int index) const
@@ -64,6 +64,9 @@ const QString AirspaceOptionsMenu::captionForIndex(int index) const
     case IgnoreClassG:
         return QString(tr("Ignore class G - %1"))
                 .arg(AirspaceManager::instance().airspaceThread.getIgnoreClass(G) ? tr("On") : tr("Off"));
+    case IgnoreTmz:
+        return QString(tr("Ignore TMZ/RMZ - %1"))
+                .arg(AirspaceManager::instance().airspaceThread.getIgnoreClass(TMZ) ? tr("On") : tr("Off"));
     case ClearIgnored:
         return QString(tr("Clear ignored (%1)"))
                 .arg(AirspaceManager::instance().airspaceThread.ignoredAirspaces().count());
@@ -210,6 +213,13 @@ void AirspaceOptionsMenu::execAtIndex(int index, MenuDialog &menuDialog)
         emit dataChanged(QModelIndex(), QModelIndex());
         break;
     }
+    case IgnoreTmz:
+    {
+        AirSpaceThread &t = AirspaceManager::instance().airspaceThread;
+        t.setIgnoreClass(TMZ, !t.getIgnoreClass(TMZ));
+        emit dataChanged(QModelIndex(), QModelIndex());
+        break;
+    }
     case ClearIgnored:
     {
         AirspaceManager::instance().airspaceThread.clearIgnoredAirspaces();
@@ -246,6 +256,8 @@ const QString AirspaceOptionsMenu::descAtIndex(int index) const
     case IgnoreClassF:
     case IgnoreClassG:
         return QString(tr("Do not warn about or draw airspaces of this class"));
+    case IgnoreTmz:
+        return QString(tr("Do not warn about transponder or radio mandatory zones"));
     case ClearIgnored:
         return QString(tr("Stop ignoring the individual airspaces picked from the airspace menu"));
     default:

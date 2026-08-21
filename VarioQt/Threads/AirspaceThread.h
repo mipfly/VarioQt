@@ -119,6 +119,11 @@ private:
     bool        mIgnoreClassE = false;
     bool        mIgnoreClassF = false;
     bool        mIgnoreClassG = false;
+    /* Transponder and radio mandatory zones are an equipment requirement rather
+       than airspace one may not enter, and they are published from the ground
+       up even where the controlled airspace above them starts thousands of feet
+       higher -- so left alone they warn continuously. */
+    bool        mIgnoreTmz    = false;
     // Ignored entities, each encoded as "file\x1fname" (see igKey()).
     QStringList mIgnoredKeys;
     QList<AirspaceViolation> mViolations;

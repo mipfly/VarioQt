@@ -31,6 +31,7 @@ protected:
         IgnoreClassE,
         IgnoreClassF,
         IgnoreClassG,
+        IgnoreTmz,
         ClearIgnored,
         MenuBack
     };
