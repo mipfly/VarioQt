@@ -16,6 +16,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "Ui/Utils/ButtonHints.h"
 #include "AirspacePlot.h"
 #include "Airspace/OpenAirParser.h"
 #include <QWidget>
@@ -322,12 +323,10 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         }
     }
 
+    // In zoom mode the two buttons that change the scale label themselves,
+    // against the edge of the case they sit on.
     if(gotFocus)
-    {
-        painter.fillRect(width()-20,10,10,10,QBrush("black"));
-        painter.setPen(QColor("white"));
-        painter.drawText(width()-18,18,"F");
-    }
+        ButtonHints::drawZoomHints(this, painter);
 
 
     QPainter painter2(this);

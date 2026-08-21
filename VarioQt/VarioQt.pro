@@ -69,6 +69,7 @@ SOURCES += \
     fonts/Arial32h.c \
     fonts/Arial34h.c \
     fonts/Arial37h.c \
+    Ui/Utils/ButtonHints.cpp \
     Ui/Utils/PixelStr.cpp \
     Ui/MagicBox.cpp \
     Threads/StoppableThread.cpp \
@@ -327,6 +328,7 @@ HEADERS += \
     UnitsUtils/BaseUnit.h \
     UnitsUtils/Degree.h \
     Ui/Utils/ChamferUtils.h \
+    Ui/Utils/ButtonHints.h \
     Ui/Utils/PixelStr.h \
     Ui/Utils/fonttables.h \
     Ui/MagicBox.h \

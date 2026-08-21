@@ -20,6 +20,9 @@ public:
 signals:
 
 public slots:
+    void focus();
+    void unfocus();
+    void shortPress(int btn);
 
 private slots:
     void invalidateTimerTick();
@@ -34,6 +37,7 @@ private:
     void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
 
     static double _metersToPixels;
+    bool gotFocus = false;
 };
 
 #endif // TRIANGLEPLOT_H

@@ -9,7 +9,10 @@ class DynamicUi : public QObject
 {
     Q_OBJECT
 public:
-    enum class SpecialPages{GpsStatusPage = 100,TaskStatusPage};
+    /* Pages that are not in the layout file. Anything at 100 or above is out
+       of reach of the next/previous keys, so these are only opened from the
+       menu and left again with button 4. */
+    enum class SpecialPages{GpsStatusPage = 1000,TaskStatusPage};
     explicit DynamicUi(QWidget *parentWidget, QObject *parent = nullptr);
     int actualPage() const;
     void setActualPage(int actualPage);
@@ -38,6 +41,9 @@ private:
     int mPageBeforeAutoChange;
     bool mReturnToPageBefore = false;
 
+    // Page to come back to when a special page is closed with button 4.
+    int mPageBeforeSpecial = 1;
+
     BasicUiElement* taskPlot=nullptr;
     BasicUiElement* trianglePlot=nullptr;
 
@@ -47,6 +53,9 @@ private:
     // For it, Enter (btn 4) toggles focus/zoom mode and the F key (btn 1) opens
     // the airspace menu — see keyEnter()/keyF().
     bool mAirspaceFocusable = false;
+
+    /* Leaves a page that is not in the layout. Returns true when it did. */
+    bool closeSpecialPage();
 
     void hideElements();
     void scanHead();
@@ -66,6 +75,9 @@ signals:
 public slots:
     void activateTermal();
     void deactivateTermal();
+
+    /* Opened from Connectivity -> GPS status. */
+    void activateGpsStatus();
 };
 
 #endif // DYNAMICUI_H

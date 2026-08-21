@@ -1,3 +1,4 @@
+#include "Ui/Utils/ButtonHints.h"
 #include "MapPlot.h"
 
 #include <QPainter>
@@ -468,12 +469,10 @@ void MapPlot::paintEvent(QPaintEvent *event)
     p2.setPen(QPen(QBrush("black"), 2));
     p2.drawPolygon(arrPts, 4);
 
+    // In zoom mode the two buttons that change the scale label themselves,
+    // against the edge of the case they sit on.
     if (gotFocus)
-    {
-        p2.fillRect(width() - 20, 10, 10, 10, Qt::black);
-        p2.setPen(Qt::white);
-        p2.drawText(width() - 18, 18, "F");
-    }
+        ButtonHints::drawZoomHints(this, p2);
 }
 
 // ---------------------------------------------------------------------------

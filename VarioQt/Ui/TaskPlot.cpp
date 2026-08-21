@@ -16,6 +16,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "Ui/Utils/ButtonHints.h"
 #include "TaskPlot.h"
 #include <QPainter>
 #include <QDebug>
@@ -65,6 +66,31 @@ void TaskPlot::zoomIn()
 void TaskPlot::zoomOut()
 {
     _metersToPixels *= 0.8;
+}
+
+void TaskPlot::focus()
+{
+    gotFocus = true;
+    update();
+}
+
+void TaskPlot::unfocus()
+{
+    gotFocus = false;
+    update();
+}
+
+/* Button 2 steps in, button 3 steps out -- DynamicUi hands them over as 1 and 2
+   once button 4 has turned zoom mode on. */
+void TaskPlot::shortPress(int btn)
+{
+    if (!gotFocus)
+        return;
+
+    if (btn == 1) zoomIn();
+    if (btn == 2) zoomOut();
+
+    update();
 }
 
 void TaskPlot::zoomToExtent()
@@ -274,6 +300,10 @@ void TaskPlot::paintEvent(QPaintEvent *event)
     mapScale.setMetersToPixels(metersToPixels);
     mapScale.setTargetWidth(50);
     mapScale.paint(5,height()-14);
+
+    // In zoom mode the two buttons that change the scale label themselves.
+    if (gotFocus)
+        ButtonHints::drawZoomHints(this, painter2);
 }
 
 void TaskPlot::hide()
