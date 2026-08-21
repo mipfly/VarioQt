@@ -40,6 +40,11 @@ public:
     bool getTtyMode() const;
     void setTtyMode(bool ttyMode);
 
+    /* Shows the satellite view on the main screen. Lives here because the menu
+       has no handle on the main window, the same reason updateOrientation()
+       walks the widget list. */
+    void showGpsStatusPage();
+
     TermalCenteringUiSettings termalCenteringUiSettings;
     LoggingSettings loggingSettings;
     ObexProcessor obexProcessor;

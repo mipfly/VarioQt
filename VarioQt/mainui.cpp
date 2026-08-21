@@ -1,3 +1,5 @@
+#include <QTimer>
+#include <QFile>
 #include "mainui.h"
 #include "ui_mainui.h"
 
@@ -47,6 +49,11 @@ mainui::mainui(QWidget *parent) :
 void mainui::updateOrientation()
 {
 
+}
+
+void mainui::showGpsStatusPage()
+{
+    mDynamicUi.activateGpsStatus();
 }
 
 mainui::~mainui()

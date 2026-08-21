@@ -60,6 +60,19 @@ void ApplicationManager::setLandscapeMode(bool newLandscapeMode)
     }
 }
 
+void ApplicationManager::showGpsStatusPage()
+{
+    for(int i = 0; i < mOrderedWindgetList.count(); i++)
+    {
+        mainui *mainUi = dynamic_cast<mainui*>(mOrderedWindgetList[i]);
+        if (mainUi)
+        {
+            mainUi->showGpsStatusPage();
+            return;
+        }
+    }
+}
+
 bool ApplicationManager::getTtyMode() const
 {
     return mTtyMode;
