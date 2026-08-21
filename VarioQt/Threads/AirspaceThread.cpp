@@ -45,6 +45,7 @@ AirSpaceThread::AirSpaceThread()
     mIgnoreClassE = settings.value("navigation/ignoreClassE", false).toBool();
     mIgnoreClassF = settings.value("navigation/ignoreClassF", false).toBool();
     mIgnoreClassG = settings.value("navigation/ignoreClassG", false).toBool();
+    mIgnoreTmz    = settings.value("navigation/ignoreTmz",    false).toBool();
     mIgnoredKeys  = settings.value("navigation/ignoredAirspaces").toStringList();
 }
 
@@ -113,6 +114,8 @@ bool AirSpaceThread::getIgnoreClass(AirSpaceClass c) const
     case E: return mIgnoreClassE;
     case F: return mIgnoreClassF;
     case G: return mIgnoreClassG;
+    case TMZ:
+    case RMZ: return mIgnoreTmz;
     default: return false;
     }
 }
@@ -125,6 +128,8 @@ void AirSpaceThread::setIgnoreClass(AirSpaceClass c, bool ignore)
         case E: mIgnoreClassE = ignore; break;
         case F: mIgnoreClassF = ignore; break;
         case G: mIgnoreClassG = ignore; break;
+        case TMZ:
+        case RMZ: mIgnoreTmz = ignore; break;
         default: return;
         }
         mForceDrawAssert = true;
@@ -133,6 +138,7 @@ void AirSpaceThread::setIgnoreClass(AirSpaceClass c, bool ignore)
     settings.setValue("navigation/ignoreClassE", mIgnoreClassE);
     settings.setValue("navigation/ignoreClassF", mIgnoreClassF);
     settings.setValue("navigation/ignoreClassG", mIgnoreClassG);
+    settings.setValue("navigation/ignoreTmz",    mIgnoreTmz);
 }
 
 void AirSpaceThread::ignoreAirspace(const QString &file, const QString &name)
@@ -225,6 +231,7 @@ bool AirSpaceThread::isIgnored(const AirSpace &as) const
     if (mIgnoreClassE && as.aClass == E) return true;
     if (mIgnoreClassF && as.aClass == F) return true;
     if (mIgnoreClassG && as.aClass == G) return true;
+    if (mIgnoreTmz && (as.aClass == TMZ || as.aClass == RMZ)) return true;
     return mIgnoredKeys.contains(igKey(as.aFile, as.aName));
 }
 
