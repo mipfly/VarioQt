@@ -19,6 +19,10 @@ class mainui : public QWidget, public RotatableWidget
 public:
     explicit mainui(QWidget *parent = 0);
     void updateOrientation() override;
+
+    /* Opens the satellite view, which lives outside the layout pages. */
+    void showGpsStatusPage();
+
     ~mainui();
 
 public slots:

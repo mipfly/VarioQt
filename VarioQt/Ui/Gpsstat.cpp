@@ -5,6 +5,8 @@
 #include <QDebug>
 
 #include "Utils/PixelStr.h"
+#include "Utils/ChamferUtils.h"
+#include "Application/ApplicationManager.h"
 #include "Nmea/NmeaParserManager.h"
 
 GpsStat::GpsStat(UiElementDescriptor uiDescriptor, QWidget *parent)
@@ -12,14 +14,17 @@ GpsStat::GpsStat(UiElementDescriptor uiDescriptor, QWidget *parent)
 {
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);
-    resize(300, 400);  // Fixed size as specified
+    /* Take the size we are given. The page is 300x400 upright and 400x300 on
+       its side, and the bar layout below is worked out from it rather than
+       assumed. */
+    resize(uiDescriptor.with, uiDescriptor.height);
 
     // Layout parameters
     mFontSize = 14;
     mBarHeight = 16;
     mBarSpacing = 2;
     mLabelWidth = 70;    // Width for "GPS01-T " label
-    mMaxBarWidth = 220;  // Remaining width for signal bar
+    mMaxBarWidth = 220;  // single-column default; recomputed per paint
 
     // Initialize fix status
     mFixType = "---";
@@ -218,8 +223,21 @@ void GpsStat::drawSatelliteBars(QPainter &painter)
 {
     int yOffset = 25;  // Start below title
 
-    // Calculate how many satellites we can display (leave room for fix status)
-    int maxVisible = (height() - yOffset - 50) / (mBarHeight + mBarSpacing);
+    /* Landscape is half as tall and a third wider, so a single column would
+       show barely a dozen satellites and waste the width. Split into columns
+       whenever the width allows a readable bar in each. */
+    const int reserveForStatus = 40;
+    const int rowsAvailable = qMax(1, (height() - yOffset - reserveForStatus)
+                                      / (mBarHeight + mBarSpacing));
+
+    /* Two columns only when the page is on its side. Upright there is height
+       for the whole constellation in one column, and splitting it would halve
+       the bars for nothing. */
+    const int columns  = (width() > height() && width() >= 2 * (mLabelWidth + 80)) ? 2 : 1;
+    const int colWidth = width() / columns;
+    const int barSpan  = qMax(40, colWidth - mLabelWidth - 12);
+
+    int maxVisible = rowsAvailable * columns;
 
     // Collect satellites with a valid signal only — zero-SNR entries are not useful to display
     QList<SatelliteInfo> sortedSats;
@@ -250,9 +268,19 @@ void GpsStat::drawSatelliteBars(QPainter &painter)
 
     int displayed = 0;
 
+    /* Fill the columns evenly rather than running the first one to the bottom
+       before starting the second, which would leave half the page blank
+       whenever fewer satellites are in view than there are rows. */
+    const int rows = qMax(1, qMin(rowsAvailable,
+                                  (sortedSats.size() + columns - 1) / columns));
+
     for (const SatelliteInfo &sat : sortedSats) {
 
-        int y = yOffset + displayed * (mBarHeight + mBarSpacing);
+        const int column = displayed / rows;
+        const int row    = displayed % rows;
+        const int xLeft  = column * colWidth + 5;
+
+        int y = yOffset + row * (mBarHeight + mBarSpacing);
 
         // Format label: "GPS01-T" or "GPS01-N" (T=tracked, N=not tracked)
         QString label = QString("%1%2-%3")
@@ -261,30 +289,30 @@ void GpsStat::drawSatelliteBars(QPainter &painter)
                             .arg(sat.tracked ? "T" : "N");
 
         // Draw label
-        PixelStr::drawStr(5, y, label, mFontSize, painter, Qt::AlignLeft);
+        PixelStr::drawStr(xLeft, y, label, mFontSize, painter, Qt::AlignLeft);
 
         // Calculate bar width based on SNR (0-65 range, typical good signal is 30+)
         int barWidth = 0;
         if (sat.snr > 0) {
-            barWidth = (sat.snr * mMaxBarWidth) / 65;
-            if (barWidth > mMaxBarWidth) barWidth = mMaxBarWidth;
+            barWidth = (sat.snr * barSpan) / 65;
+            if (barWidth > barSpan) barWidth = barSpan;
         }
 
         // Draw signal strength bar
-        int barX = 5 + mLabelWidth;
+        int barX = xLeft + mLabelWidth;
         int barY = y + 2;
 
         // Draw bar background (outline)
         painter.setPen(QPen(Qt::black, 1));
         painter.setBrush(Qt::NoBrush);
-        painter.drawRect(barX, barY, mMaxBarWidth, mBarHeight - 4);
+        painter.drawRect(barX, barY, barSpan, mBarHeight - 4);
 
         // Draw threshold lines for signal strength discrimination
         // Weak (< 20), Fair (20-30), Good (30-40), Excellent (> 40)
         painter.setPen(QPen(Qt::black, 1, Qt::DotLine));
-        int threshold20 = barX + (20 * mMaxBarWidth) / 65;
-        int threshold30 = barX + (30 * mMaxBarWidth) / 65;
-        int threshold40 = barX + (40 * mMaxBarWidth) / 65;
+        int threshold20 = barX + (20 * barSpan) / 65;
+        int threshold30 = barX + (30 * barSpan) / 65;
+        int threshold40 = barX + (40 * barSpan) / 65;
         painter.drawLine(threshold20, barY, threshold20, barY + mBarHeight - 4);
         painter.drawLine(threshold30, barY, threshold30, barY + mBarHeight - 4);
         painter.drawLine(threshold40, barY, threshold40, barY + mBarHeight - 4);
@@ -319,6 +347,15 @@ void GpsStat::drawFixStatus(QPainter &painter)
                               .arg(mHdop, 0, 'f', 1)
                               .arg(mPdop, 0, 'f', 1);
 
-    PixelStr::drawStr(5, statusY, statusLine1, mFontSize, painter, Qt::AlignLeft);
-    PixelStr::drawStr(5, statusY + 16, statusLine2, mFontSize, painter, Qt::AlignLeft);
+    /* On its side this block sits in the canvas bottom-left, which is one of
+       the cut corners of the case -- push it clear of the diagonal. */
+    int x = 5;
+    const QVector<LocalChamfer> chamfers =
+            ChamferUtils::computeLocalChamfers(pos().x(), pos().y(), width(), height(),
+                                               ApplicationManager::instance().landscapeMode());
+    if (!chamfers.isEmpty())
+        x = qMax(x, ChamferUtils::minLeftX(chamfers, statusY, 32, height()));
+
+    PixelStr::drawStr(x, statusY, statusLine1, mFontSize, painter, Qt::AlignLeft);
+    PixelStr::drawStr(x, statusY + 16, statusLine2, mFontSize, painter, Qt::AlignLeft);
 }

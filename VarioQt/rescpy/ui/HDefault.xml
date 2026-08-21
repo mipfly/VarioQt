@@ -13,7 +13,7 @@
 -->
 <uiitems>
 	<head>
-		<pages>8</pages>
+		<pages>7</pages>
 		<version>1</version>
 		<device>400x300</device>
 	</head>
@@ -84,10 +84,5 @@
 	<!-- 7. Map -->
 	<page>
 		<ui type="MapPlot" x="0" y="0" width="400" height="300" zoom="11"/>
-	</page>
-
-	<!-- 8. GPS status -->
-	<page>
-		<ui type="GpsStat" x="0" y="0" width="400" height="300"/>
 	</page>
 </uiitems>

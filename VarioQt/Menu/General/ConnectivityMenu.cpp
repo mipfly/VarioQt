@@ -10,6 +10,7 @@
 #include "Ui/Warning.h"
 #include "Ui/NumericInputDecimal.h"
 #include "Application/ApplicationManager.h"
+#include "MenuDialog.h"
 #include "Utils/PowerOffManager.h"
 #include "WiFiMenu.h"
 #include "RemoteSetupMenu.h"
@@ -31,7 +32,7 @@ void ConnectivityMenu::before(MenuDialog &menuDialog)
 int ConnectivityMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 9;
+    return 10;
 }
 
 const QString ConnectivityMenu::captionForIndex(int index) const
@@ -62,6 +63,8 @@ const QString ConnectivityMenu::captionForIndex(int index) const
         return QString(tr("Mass Storage"));
     case Tty:
         return QString(tr("Activate tty"));
+    case GpsStatus:
+        return QString(tr("GPS status"));
     case MenuBack:
         return QString(tr("Back"));
     default:
@@ -114,6 +117,14 @@ void ConnectivityMenu::execAtIndex(int index, MenuDialog &menuDialog)
     case Tty:
     {
         activateTty();
+        break;
+    }
+    case GpsStatus:
+    {
+        /* The satellite view is not one of the layout pages, so it is opened
+           here and closed again with button 4. */
+        ApplicationManager::instance().showGpsStatusPage();
+        menuDialog.hide();
         break;
     }
     case MassStorage:
@@ -172,6 +183,8 @@ const QString ConnectivityMenu::descAtIndex(int index) const
         return QString(tr("Enable tty mode. This will enable console debugging via USB OTG. It can lead to unstable system"));
     case Telemetry:
         return QString(tr("Set telemetry postscale to reduce message number and select messages to generate"));
+    case GpsStatus:
+        return QString(tr("Show satellites in view and fix quality. Press button 4 to return"));
     default:
         return QString();
     }

@@ -33,6 +33,7 @@ protected:
         Account,
         MassStorage,
         Tty,
+        GpsStatus,
         MenuBack
     };
 
