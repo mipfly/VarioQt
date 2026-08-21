@@ -19,6 +19,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "MapScaleIndicator.h"
 #include <QPainter>
 #include "Utils/PixelStr.h"
+#include "Utils/ChamferUtils.h"
+#include "Application/ApplicationManager.h"
 
 MapScaleIndicator::MapScaleIndicator(QWidget *parent) : QWidget(parent)
 {
@@ -49,6 +51,8 @@ void MapScaleIndicator::paint(int x, int y)
         QString scaleStr = QString::number((double)scale / 1000,'f',1) + "mi";
         int strWidth = PixelStr::strWidth(scaleStr,14);
 
+        x = clearOfChamfer(x, y, barWidth+2+strWidth);
+
         painter.fillRect(x,y,barWidth+2+strWidth,14,Qt::white);
         painter.fillRect(x,y+2,barWidth,10,Qt::black);
 
@@ -66,6 +70,8 @@ void MapScaleIndicator::paint(int x, int y)
         int barWidth = scale * metersToPixels;
         QString scaleStr = QString::number((double)scale / 1000,'f',1) + "km";
         int strWidth = PixelStr::strWidth(scaleStr,14);
+
+        x = clearOfChamfer(x, y, barWidth+2+strWidth);
 
         painter.fillRect(x,y,barWidth+2+strWidth,14,Qt::white);
         painter.fillRect(x,y+2,barWidth,10,Qt::black);
@@ -88,4 +94,31 @@ QString MapScaleIndicator::getUnit() const
 void MapScaleIndicator::setUnit(const QString &value)
 {
     unit = value;
+}
+
+/* The case has both of its top corners cut at 45 degrees. In portrait those are
+   the top of the canvas, but in landscape the canvas is turned a quarter turn
+   and they land on its left edge -- bottom-left included, which is exactly
+   where the scale bar sits. Anything drawn under the cut is simply not on the
+   glass, so the bar is moved right until it clears the diagonal. If that would
+   push its right end past the widget, it is pulled back instead: better to
+   shorten the clearance than to lose the label off the far side. */
+int MapScaleIndicator::clearOfChamfer(int x, int y, int totalWidth) const
+{
+    if (parent == nullptr)
+        return x;
+
+    const QVector<LocalChamfer> chamfers =
+            ChamferUtils::computeLocalChamfers(parent->pos().x(), parent->pos().y(),
+                                               parent->width(), parent->height(),
+                                               ApplicationManager::instance().landscapeMode());
+    if (chamfers.isEmpty())
+        return x;
+
+    int adjusted = qMax(x, ChamferUtils::minLeftX(chamfers, y, 14, parent->height()));
+
+    if (adjusted + totalWidth > parent->width())
+        adjusted = qMax(0, parent->width() - totalWidth);
+
+    return adjusted;
 }
