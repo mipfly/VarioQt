@@ -39,6 +39,11 @@ signals:
 public slots:
 
 private:
+    /* The two cut corners of the case fall on the left edge of the canvas in
+       landscape, which is where the bar is drawn -- shift it clear of the
+       diagonal. Returns the x to draw at. */
+    int clearOfChamfer(int x, int y, int totalWidth) const;
+
     int targetWidth = 100;
     float metersToPixels = 0;
     QString unit = "km";
