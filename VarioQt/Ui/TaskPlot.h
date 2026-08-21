@@ -31,6 +31,9 @@ public:
 signals:
 
 public slots:
+    void focus();
+    void unfocus();
+    void shortPress(int btn);
 
 private slots:
     void invalidateTimerTick();
@@ -47,6 +50,7 @@ private:
     static double _metersToPixels;
 
     bool _zoomExtentEnabled = true;
+    bool gotFocus = false;
 };
 
 #endif // TASKPLOT_H

@@ -12,6 +12,7 @@
 #include "Ui/Compass.h"
 #include "Ui/PpgDial.h"
 #include "Ui/Battery.h"
+#include "GlobalDefines.h"
 #include "Ui/GpsStatus.h"
 #include "Ui/BnepStatus.h"
 #include "Ui/TermalCentering.h"
@@ -79,6 +80,18 @@ void DynamicUi::activateTermal()
         mActualPage = mTermalPage;
         showPage(mTermalPage);
     }
+}
+
+/* The satellite view is not part of any layout, so paging cannot reach it and
+   cannot leave it either: button 4 is what brings the instrument back to the
+   page it came from. */
+void DynamicUi::activateGpsStatus()
+{
+    if(mActualPage < 100)
+        mPageBeforeSpecial = mActualPage;
+
+    mActualPage = static_cast<int>(SpecialPages::GpsStatusPage);
+    showPage(SpecialPages::GpsStatusPage);
 }
 
 void DynamicUi::deactivateTermal()
@@ -193,9 +206,8 @@ void DynamicUi::focusElement()
 
 void DynamicUi::keyNext()
 {
-
     /*Predefined pages, not included in ui.xml file, activated from menu, id > 99*/
-    if (mActualPage >= 100) return;
+    if (closeSpecialPage()) return;
 
     if(!mFunctionSet)
     {
@@ -213,7 +225,7 @@ void DynamicUi::keyNext()
 void DynamicUi::keyPrew()
 {
     /*Predefined pages, not included in ui.xml file, activated from menu, id > 99*/
-    if (mActualPage >= 100) return;
+    if (closeSpecialPage()) return;
 
     if(!mFunctionSet)
     {
@@ -228,12 +240,32 @@ void DynamicUi::keyPrew()
     else emit shortPressed(1);
 }
 
+/* A page opened from the menu is left again by any key. Button 4 is the one
+   advertised, but being stuck on a page with no way back is far worse than a
+   stray press changing the view, so all four get you out. The page returned to
+   is the one the menu was opened from, unless the layout has since changed
+   under it -- a shorter layout, for instance -- in which case page 1. */
+bool DynamicUi::closeSpecialPage()
+{
+    if(mActualPage < 100)
+        return false;
+
+    mActualPage = (mPageBeforeSpecial >= 1 && mPageBeforeSpecial <= mPages)
+                  ? mPageBeforeSpecial : 1;
+    showPage(mActualPage);
+    return true;
+}
+
 void DynamicUi::keyEnter()
 {
-    // On an airspace page, Enter (btn 4) toggles focus/zoom mode — the role the
-    // F key plays for the other focusable elements. This frees the F key (btn 1)
-    // to open the airspace menu, per the airspace button design.
-    if(mAirspaceFocusable)
+    if(closeSpecialPage())
+        return;
+
+    /* Button 4 turns zoom mode on and off for every map -- mFocusable is set
+       only by the plots that zoom in place. The focus is emitted directly
+       rather than through focusElement(), which would also open the task or
+       FAI menu when one of those plots shares the page. */
+    if(mFocusable)
     {
         if(mFunctionSet)
         {
@@ -242,7 +274,8 @@ void DynamicUi::keyEnter()
         }
         else
         {
-            focusElement();
+            emit focus();
+            mFunctionSet = true;
         }
         return;
     }
@@ -252,13 +285,33 @@ void DynamicUi::keyEnter()
 
 void DynamicUi::keyF()
 {
+    if(closeSpecialPage())
+        return;
+
     // On an airspace page, the F key (btn 1) opens the airspace menu directly.
-    // Entering/leaving zoom mode is on Enter (btn 4) — see keyEnter().
     if(mAirspaceFocusable)
     {
         emit showAirspaceMenu();
         return;
     }
+
+    /* The task and FAI plots keep their own menu on button 1. They are
+       focusable too now, so this has to come before the guard below or the
+       menus would be unreachable. */
+    if(trianglePlot != nullptr)
+    {
+        emit showFAIMenu(trianglePlot);
+        return;
+    }
+    if(taskPlot != nullptr)
+    {
+        emit showNavMenu(taskPlot);
+        return;
+    }
+
+    // Maps zoom from button 4 now, so button 1 is left alone on their pages.
+    if(mFocusable)
+        return;
 
     if(mFunctionSet)
     {
@@ -357,9 +410,15 @@ void DynamicUi::showPage(DynamicUi::SpecialPages page)
 {
     /* Predefined pages are not defined in xml file */
     hideElements();
+
+    // Full screen, whichever way round the instrument is.
+    const bool landscape = ApplicationManager::instance().landscapeMode();
+    const int pageWidth  = landscape ? LCD_HEIGHT : LCD_WIDTH;
+    const int pageHeight = landscape ? LCD_WIDTH  : LCD_HEIGHT;
+
     switch (page) {
     case SpecialPages::GpsStatusPage:
-        //showElement("SatelliteStatusPage",0, 0, 240, 320, 0, "", false, 0, "", 0,"","");
+        showElement("GpsStat", 0, 0, pageWidth, pageHeight, 0, "", false, 0, "", 0, "", "");
         break;
     case SpecialPages::TaskStatusPage:
         //showElement("TaskStatusPage",0, 0, 240, 320, 0, "", false, 0, "", 0,"","");
@@ -598,13 +657,21 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     if(type == "TrianglePlot")
     {
         el = new TrianglePlot(descriptor,mParent);
+        connect(this,&DynamicUi::focus,static_cast<TrianglePlot*>(el),&TrianglePlot::focus);
+        connect(this,&DynamicUi::unFocus,static_cast<TrianglePlot*>(el),&TrianglePlot::unfocus);
+        connect(this,&DynamicUi::shortPressed,static_cast<TrianglePlot*>(el),&TrianglePlot::shortPress);
         trianglePlot = el;
+        mFocusable = true;
     }
 
     if(type == "TaskPlot")
     {
         el = new TaskPlot(descriptor,mParent);
+        connect(this,&DynamicUi::focus,static_cast<TaskPlot*>(el),&TaskPlot::focus);
+        connect(this,&DynamicUi::unFocus,static_cast<TaskPlot*>(el),&TaskPlot::unfocus);
+        connect(this,&DynamicUi::shortPressed,static_cast<TaskPlot*>(el),&TaskPlot::shortPress);
         taskPlot = el;
+        mFocusable = true;
     }
 
     if(type == "GpsStat")
