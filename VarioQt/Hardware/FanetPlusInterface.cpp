@@ -292,6 +292,19 @@ void FanetPlusInterface::processFanetMessage(QString msg)
     }
 }
 
+/* Stop driving reset, bootload and power-enable.
+
+   These are outputs for as long as the application runs, and a gpiod line that
+   is merely released keeps the pad driven, so on the way to power off they have
+   to be handed back explicitly or the module stays held in whatever state the
+   last write left it. */
+void FanetPlusInterface::releasePins()
+{
+    mReset.deassert();
+    mBootload.deassert();
+    mPowerEn.deassert();
+}
+
 void FanetPlusInterface::enableModuleIfRequired()
 {
     if(mInhibitTransmit)return;

@@ -22,6 +22,7 @@ public:
     void writePin(int value);
     int readPin();
     void setDirection(PinDirection dir);
+    void deassert();
     void setLongPressTimeout(int longPressTimeout, int poolInterval = 25);
 
 private:

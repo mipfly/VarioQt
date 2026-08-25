@@ -65,12 +65,40 @@ bool SysGpio::initGpio()
 #endif
 }
 
+/* Hand the pin back as a high-impedance input.
+
+   Releasing a gpiod line does not undo the pad configuration: the kernel drops
+   the descriptor but leaves direction and level exactly as they were, so a line
+   the application drove stays an output at its last value long after the process
+   that requested it is gone, with nothing left running to change it. Whatever
+   sits on the other end of that net keeps seeing a driven signal instead of the
+   idle state it expects. Requesting the line as an input puts the pad back to
+   high-Z; only then is letting go of it actually neutral. */
+void SysGpio::deassert()
+{
+    mPoolTimer.stop();
+
+#ifdef __ARMEL__
+    if (!mLine)return;
+
+    if (gpiod_line_is_requested(mLine))
+        gpiod_line_release(mLine);
+
+    if (gpiod_line_request_input(mLine, "SysGpio") < 0)
+        qWarning() << "Failed to hand GPIO" << mGpioPin << "back as an input";
+#else
+    qDebug() << "Desktop mode: would deassert GPIO" << mGpioPin;
+#endif
+}
+
 void SysGpio::cleanup()
 {
     mPoolTimer.stop();
 
 #ifdef __ARMEL__
     if (mLine) {
+        // Never leave the pad latched at whatever it was last driven to.
+        deassert();
         gpiod_line_release(mLine);
         mLine = nullptr;
     }

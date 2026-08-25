@@ -37,6 +37,10 @@ class FanetPlusInterface : public QObject
     bool mGeoidSeparationValid = false;
 public:
     FanetPlusInterface(QObject *parent=nullptr);
+
+    /* Stop driving the module's control pins. */
+    void releasePins();
+
     void querrySerialNumber();
     void querryExpirationDate();
     void configureAircraftType();

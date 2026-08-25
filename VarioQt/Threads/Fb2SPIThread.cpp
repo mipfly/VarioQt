@@ -238,6 +238,10 @@ void Fb2SPIThread::deinitGpio()
         gpiod_line_release(line_te_poll);
         line_te_poll = nullptr;
     }
+    /* DC and RST are deliberately left driven. They go only to the panel, so
+       they cannot hold anything that gates power off, and handing RST back as an
+       input lets it float low: the ST7306 then resets and clears its display
+       memory, wiping the screen white in the middle of shutting down. */
     if (line_dc) {
         gpiod_line_release(line_dc);
         line_dc = nullptr;
