@@ -420,6 +420,27 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     });
 }
 
+/* Hand every pin the application drives back as a high-impedance input.
+
+   Releasing a gpiod line leaves the pad exactly as it was configured, so without
+   this every output stays asserted after the process exits, with nothing left
+   running to change it. The instrument is then powered down by hardware that
+   watches lines the SoC drives, and a pin left asserted keeps it from acting -
+   which locks the device on. */
+void HardwareManager::releaseAllGpio()
+{
+    /* The display is left running. Its pins reach nothing but the panel, and
+       stopping it here would blank the screen while the pilot is still being
+       told the instrument is powering off. main() stops the thread once the
+       event loop returns. */
+    mFanetPlusInterface.releasePins();
+
+    btn1.deassert();
+    btn2.deassert();
+    btn3.deassert();
+    btnPower.deassert();
+}
+
 HardwareManager::~HardwareManager()
 {
     inputThread.stop();

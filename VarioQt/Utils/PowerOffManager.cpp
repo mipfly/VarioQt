@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "PowerOffManager.h"
+#include "Hardware/HardwareManager.h"
 #include <QApplication>
 #include <QTimer>
 #ifdef __ARMEL__
@@ -54,13 +55,30 @@ void PowerOffManager::doExitProgram()
     QApplication::quit();
 }
 
+/* Stop driving every pin before handing control back to the init script.
+
+   The script powers the instrument down after this process exits, and the rail
+   is actually switched by a microcontroller watching lines the SoC drives. A pin
+   left asserted is read as the system still being busy, so the shutdown request
+   is ignored and the device stays on with no way back except pulling the
+   battery. Releasing a gpiod line is not enough on its own: the pad keeps its
+   direction and level, so the pins have to be handed back as inputs. */
+void PowerOffManager::releaseHardware()
+{
+#ifdef __ARMEL__
+    HardwareManager::instance().releaseAllGpio();
+#endif
+}
+
 void PowerOffManager::doPowerOff()
 {
+    releaseHardware();
     QApplication::exit(10);
 }
 
 void PowerOffManager::doReboot()
 {
+    releaseHardware();
     QApplication::exit(11);
 }
 

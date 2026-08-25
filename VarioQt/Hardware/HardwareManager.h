@@ -53,6 +53,9 @@ public:
 
     const int RESETPINNUMBER = 134;
 
+    /* Leave no pin driven. Called on the way to power off or reboot. */
+    void releaseAllGpio();
+
     void enableReceive();
     void disableReceive();
     void startRec(QString igcName);

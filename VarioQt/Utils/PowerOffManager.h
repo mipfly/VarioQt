@@ -30,6 +30,9 @@ public:
     void reboot();
     void massStorageActivate();
 
+private:
+    void releaseHardware();
+
 private slots:
     void doExitProgram();
     void doPowerOff();
