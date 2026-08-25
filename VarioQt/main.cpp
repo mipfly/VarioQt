@@ -17,6 +17,9 @@
 #include "Avionics/FlightLogManager.h"
 #include "DataSources/LocalReplay.h"
 #include "Hardware/HardwareManager.h"
+#ifdef VARIOQT_DOCSHOOTER
+#include "Doc/DocShooter.h"
+#endif
 
 class MyApp : public QApplication
 {
@@ -81,11 +84,24 @@ int main(int argc, char *argv[])
     lr.start();
 #endif
 
+#ifdef VARIOQT_DOCSHOOTER
+    /* Layout and orientation are read as the UI is assembled, so a capture
+       script has to have its say before the window exists. */
+    DocShooter::preconfigure(a.arguments());
+#endif
+
     mainui w;
     a.installEventFilter(&w);
     a.installTranslator(&ApplicationManager::instance().translator);
     w.show();
     w.activateWindow();
+
+#ifdef VARIOQT_DOCSHOOTER
+    /* Play a capture script for the pilot's manual and exit. Does nothing
+       unless --shots is on the command line. */
+    if (DocShooter::requested(a.arguments()))
+        DocShooter::start(a.arguments());
+#endif
 
     int returnCode = a.exec();
 
