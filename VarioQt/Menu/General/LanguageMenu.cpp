@@ -8,7 +8,21 @@ LanguageMenu::LanguageMenu(MenuListModel *parentMenu, QObject *parent) : MenuLis
     QDir dir("languages");
     dir.setFilter(QDir::Files);
     dir.setSorting(QDir::Name);
-    languages = dir.entryList();
+
+    /* Only files whose name starts with a capital letter are offered. The folder
+       accumulates translations across updates and never loses the old ones, so a
+       language that was once shipped lowercase sits next to its current
+       capitalised build under the same name -- "italian.qm" beside "Italian.qm".
+       Both would be listed, the stale one indistinguishable from the good one
+       except by the case of a single letter. Capitalised is what the current
+       build produces, so that is what the menu accepts. */
+    for(const QString &name : dir.entryList())
+    {
+        if(name.isEmpty())continue;
+        if(!name.at(0).isUpper())continue;
+        languages.append(name);
+    }
+
     //add English as the first language in list
     languages.insert(0,"English");
 }
