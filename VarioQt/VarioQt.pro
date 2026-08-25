@@ -590,6 +590,23 @@ FORMS += \
 
 unix:!macx: LIBS += -lasound -lcrypto -lrt
 
+# The pilot's-manual capture harness. Desktop only, and opt-in:
+#
+#     qmake CONFIG+=docshooter
+#
+# Kept out of the default build on purpose. VarioQt_Release.pro -- what the
+# instrument is built from -- just includes this file, so anything listed
+# unconditionally here ships. The harness drives the UI, fakes GPS fixes and
+# writes PNGs; none of that belongs on a device, and leaving it in relied on a
+# #ifndef __ARMEL__ inside one file to stub it out. A scope makes it structural
+# instead: without the flag the sources are never compiled, so manual work
+# cannot reach a release by being edited carelessly.
+docshooter {
+    DEFINES += VARIOQT_DOCSHOOTER
+    SOURCES += Doc/DocShooter.cpp
+    HEADERS += Doc/DocShooter.h
+}
+
 TRANSLATIONS = french.ts swedish.ts italian.ts german.ts turkish.ts spanish.ts
 
 CONFIG+=sanitizer
