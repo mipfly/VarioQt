@@ -17,7 +17,16 @@
 #ifdef __ARMEL__
 static const QString MAP_DIR = QStringLiteral("/mnt/mipfly/maps");
 #else
-static const QString MAP_DIR = QStringLiteral("/media/mipi/16D782E44921F5BE/MapWork/Romania");
+/* Desktop: the map work drive if it happens to be mounted, otherwise a "maps"
+   directory beside the other runtime resources. That fallback is what the
+   device itself effectively uses -- on the instrument the path above resolves
+   to the working directory -- and it is how ui/, airspace/ and waypointFiles/
+   are already found, so a desktop run with a maps/ directory now behaves like
+   the device instead of silently finding no map and no terrain. */
+static const QString MAP_DIR =
+        QDir(QStringLiteral("/media/mipi/16D782E44921F5BE/MapWork/Romania")).exists()
+            ? QStringLiteral("/media/mipi/16D782E44921F5BE/MapWork/Romania")
+            : QStringLiteral("maps");
 #endif
 
 // ---------------------------------------------------------------------------
