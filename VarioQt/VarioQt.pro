@@ -590,7 +590,7 @@ FORMS += \
 
 unix:!macx: LIBS += -lasound -lcrypto -lrt
 
-TRANSLATIONS = french.ts swedish.ts italian.ts german.ts turkish.ts
+TRANSLATIONS = french.ts swedish.ts italian.ts german.ts turkish.ts spanish.ts
 
 CONFIG+=sanitizer
 
