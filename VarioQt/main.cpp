@@ -13,6 +13,7 @@
 #include "Connectivity/ConnectivityManager.h"
 #include "Avionics/ThermalMap.h"
 #include "Sound/SoundManager.h"
+#include "Sound/SoundManagerFiles.h"
 #include "NavigationWaypoint/TaskManager.h"
 #include "Avionics/FlightLogManager.h"
 #include "DataSources/LocalReplay.h"
@@ -72,6 +73,10 @@ int main(int argc, char *argv[])
 
     ApplicationManager::init();
 
+    // Before anything reads a mixer: an instrument with no mixer file has no
+    // vario tone at all, and mixers otherwise only arrive per account.
+    SoundManagerFiles::deployStandardMixers();
+
     SoundManager::instance().playFile("bell.wav");
     NetStatsManager::instance();
     TaskManager::instance();
@@ -101,6 +106,8 @@ int main(int argc, char *argv[])
        unless --shots is on the command line. */
     if (DocShooter::requested(a.arguments()))
         DocShooter::start(a.arguments());
+    else if (DocShooter::simRequested(a.arguments()))
+        DocShooter::startSim(a.arguments());
 #endif
 
     int returnCode = a.exec();

@@ -104,6 +104,7 @@ void ContinuousOptimiser::runSweeps(int numSweeps, int ws, int wd, int tas)
                          : (i > 0) ? states[i - 1].point : states[0].center;
             updateOne(i, prev, states[i + 1].point, ws, wd, tas);
         }
+        updateGoal(ws, wd, tas);
         // Backward pass
         for (int i = n - 2; i >= startId; i--) {
             Coord prev = (m_optimisedStart && i == sssId)
@@ -111,7 +112,24 @@ void ContinuousOptimiser::runSweeps(int numSweeps, int ws, int wd, int tas)
                          : (i > 0) ? states[i - 1].point : states[0].center;
             updateOne(i, prev, states[i + 1].point, ws, wd, tas);
         }
+        updateGoal(ws, wd, tas);
     }
+}
+
+/* The sweeps stop one short of the goal, which setTurnPoints parks on its
+   centre. That is right for a goal line, which is crossed at the centre, but a
+   goal cylinder is reached at its rim — without this the last leg, and with it
+   the task length and every remaining-distance figure, is one radius too long.
+   The rim point nearest the previous optimised point is found the way every
+   other turnpoint is, with the centre standing in as the "next" point. */
+void ContinuousOptimiser::updateGoal(int ws, int wd, int tas)
+{
+    int n = states.count();
+    if (n < 2) return;
+    TpState &goal = states[n - 1];
+    if (goal.type == TurnPoint::GoalType::Line || goal.radiusM < 1.0f) return;
+    goal.param = refineParam(n - 1, goal.param, states[n - 2].point, goal.center, ws, wd, tas);
+    evalPoint(n - 1);
 }
 
 void ContinuousOptimiser::evalPoint(int i)
@@ -178,7 +196,13 @@ float ContinuousOptimiser::totalCostAt(int i, float param, Coord prev, Coord nex
     float approachCost = (m_optimisedStart && i == sssId)
                          ? legCost(prev, X, 0, 0, 0)
                          : legCost(prev, X, ws, wd, tas);
-    return approachCost + legCost(X, next, ws, wd, tas);
+    // Goal cylinder: the task ends on the rim, nobody flies on to the centre.
+    // Same trick — charged without wind that phantom leg is the radius for
+    // every rim point, so only the arrival leg decides where the rim is met.
+    float departureCost = (i == states.count() - 1)
+                          ? legCost(X, next, 0, 0, 0)
+                          : legCost(X, next, ws, wd, tas);
+    return approachCost + departureCost;
 }
 
 float ContinuousOptimiser::refineParam(int i, float initParam,

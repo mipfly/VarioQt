@@ -102,6 +102,7 @@ private:
     void  updateOne(int i, Coord prev, Coord next, int ws, int wd, int tas);
     void  evalPoint(int i);
 
+    void  updateGoal(int ws, int wd, int tas);
     Coord pointAt(int i, float param) const;
     float legCost(Coord a, Coord b, int ws, int wd, int tas) const;
     float totalCostAt(int i, float param, Coord prev, Coord next,

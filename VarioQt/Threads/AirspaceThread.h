@@ -64,6 +64,7 @@ public:
 
     bool getAirspaceFrontUp() const;
     void setAirspaceFrontUp(bool value);
+    void saveSettings();
 
     // Ignore whole airspace classes (E / F / G). Ignored classes raise no
     // warning and are not drawn. Persisted immediately.

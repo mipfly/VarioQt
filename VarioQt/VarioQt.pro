@@ -126,6 +126,7 @@ SOURCES += \
     Avionics/PpgManager.cpp \
     Utils/PowerOffManager.cpp \
     Ui/Warning.cpp \
+    Ui/ChangeLog.cpp \
     Ui/CaptionBox.cpp \
     Ui/ChooseInput.cpp \
     Ui/LabelBox.cpp \
@@ -164,6 +165,7 @@ SOURCES += \
     Ui/BnepStatus.cpp \
     Connectivity/NetStats.cpp \
     Connectivity/NetStatsManager.cpp \
+    Connectivity/BnepTether.cpp \
     Menu/FlightsMenu.cpp \
     Menu/BaseMenu.cpp \
     Utils/FileUtils.cpp \
@@ -281,6 +283,7 @@ SOURCES += \
     Ui/FanetPlusPlot.cpp \
     Application/VarioQSettings.cpp \
     Menu/Task/TaskOptionsMenu.cpp \
+    Menu/Task/TaskInfo.cpp \
     Ui/Boxes/PilotNameBox.cpp \
     Ui/Boxes/AvgTotalClimbBox.cpp \
     Ui/Boxes/AvgTotalSinkBox.cpp \
@@ -388,6 +391,7 @@ HEADERS += \
     Avionics/PpgManager.h \
     Utils/PowerOffManager.h \
     Ui/Warning.h \
+    Ui/ChangeLog.h \
     Ui/CaptionBox.h \
     Ui/LabelBox.h \
     Ui/BorderBox.h \
@@ -426,6 +430,7 @@ HEADERS += \
     Ui/BnepStatus.h \
     Connectivity/NetStats.h \
     Connectivity/NetStatsManager.h \
+    Connectivity/BnepTether.h \
     Menu/FlightsMenu.h \
     Menu/BaseMenu.h \
     Utils/FileUtils.h \
@@ -552,6 +557,7 @@ HEADERS += \
     Ui/FanetPlusPlot.h \
     Application/VarioQSettings.h \
     Menu/Task/TaskOptionsMenu.h \
+    Menu/Task/TaskInfo.h \
     Ui/Boxes/PilotNameBox.h \
     Ui/Boxes/AvgTotalClimbBox.h \
     Ui/Boxes/AvgTotalSinkBox.h \
@@ -606,6 +612,8 @@ docshooter {
     SOURCES += Doc/DocShooter.cpp
     HEADERS += Doc/DocShooter.h
 }
+
+RESOURCES += resources.qrc
 
 TRANSLATIONS = french.ts swedish.ts italian.ts german.ts turkish.ts spanish.ts
 

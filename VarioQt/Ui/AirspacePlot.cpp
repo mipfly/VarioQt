@@ -64,13 +64,13 @@ AirSpacePlot::AirSpacePlot(UiElementDescriptor uiDescriptor, QWidget *parent):Ba
 void AirSpacePlot::focus()
 {
     gotFocus = true;
-    update();
+    requestRepaint();
 }
 
 void AirSpacePlot::unfocus()
 {
     gotFocus = false;
-    update();
+    requestRepaint();
 }
 
 void AirSpacePlot::shortPress(int btn)
@@ -89,16 +89,29 @@ void AirSpacePlot::shortPress(int btn)
             _metersToPixels /= 1.8;
             if(_metersToPixels < 0.0005)_metersToPixels = 0.0005;
         }
-        update();
+        requestRepaint();
     }
+}
+
+void AirSpacePlot::requestRepaint()
+{
+    /* This used to throttle itself by switching updates off at the end of each
+       paint and back on from the timer. It cannot work: update() on a widget
+       whose updates are disabled is silently dropped, so every request the
+       timer made was thrown away, and between paints the widget was disabled --
+       which also makes the compositor skip it when the window is rendered, so
+       the page came out blank and the zoom keys did nothing. Qt already merges
+       repeated update() calls into one paint event, and the 200 ms timer bounds
+       the rate, so no throttle is needed. Enabling here is belt and braces, in
+       case anything else ever disables them. */
+    setUpdatesEnabled(true);
+    update();
 }
 
 void AirSpacePlot::timerEvent(QTimerEvent *event)
 {
     Q_UNUSED ( event )
-    qDebug() << "redraw air";
-    update();
-    this->setUpdatesEnabled(true);
+    requestRepaint();
     blinkPostscale++;
 }
 
@@ -107,7 +120,6 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     Q_UNUSED ( event )
     mapCenter = AircraftManager::instance().aircraft.coord();
     course = AircraftManager::instance().aircraft.course().toDegrees();
-    this->setUpdatesEnabled(false);
     qDebug() << QTime::currentTime().toString();
     QPainter painter(this);
     bool airspaceFrontUp = AirspaceManager::instance().airspaceThread.getAirspaceFrontUp();

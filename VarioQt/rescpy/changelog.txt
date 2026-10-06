@@ -1,0 +1,26 @@
+# VarioQt release notes, shown on the instrument once after an update and
+# from Menu > About. Newest release first. A line holding only a version
+# ("V2.3.0") or a date ("2026-09-18") opens a release; the lines under it
+# are its notes. Lines starting with '#' are ignored.
+# Ships in update.zip and lands in /mnt/mipfly/changelog.txt.
+2026-09-18
+- Bluetooth tethering through a paired phone works again: the instrument makes the link itself and NetworkManager gives it an address. WiFi keeps priority while it is up.
+- Files sent over Bluetooth (tasks, maps, airspace, waypoints, languages) are picked up again and sorted into their folders.
+- XCTrack tasks: start gates and deadline are converted from UTC to local time, and the task's earth model (WGS84 / FAI sphere) is applied.
+- Task info in the Task menu: shortest path and distance through centres in your unit, with the earth model used.
+- The optimised route now ends on the goal cylinder rim, not at its centre: task length and distance to goal were one goal radius too long.
+- FAI sphere distances use the 6371.0 km radius that XCTrack and scoring use.
+- Before take-off the task plot is centred on the optimised start point (Task navigation > C. to start).
+- This release-notes page: B1 closes, B4 shows the previous release, up/down scroll.
+2026-08-24
+- Flights upload over the instrument's own network code, and report the server's answer when they fail.
+- Satellite view moved from the layout to the menu; every plot zooms from button 4.
+- Transponder and radio mandatory zones can be silenced.
+- FLARM module: complete state handling and traffic read back.
+- WiFi link held by pinning the profile to its access point; idle radio powered down.
+- Both default layouts redrawn, portrait and landscape.
+- Crash reports written to the data partition; init-script updates staged safely.
+- Battery state of charge from the measured discharge curve.
+- Text entry reworked around the buttons; selectable menu font size.
+- Airspace ignore options and a quick airspace menu; AGL from the map's terrain layer.
+- Audio volume applied in software; alerts played in-app.

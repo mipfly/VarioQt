@@ -89,8 +89,11 @@ public:
        Returns true when the profile had to be changed, which re-activates it. */
     bool pinToAccessPoint(const QString &ssid) const;
 
-private:
+    /* Run nmcli with these arguments, capturing stdout+stderr. Shared with the
+       other NetworkManager users (Bluetooth tethering) — it is nmcli-generic. */
     static bool        run(const QStringList &args, QString &output, int timeoutMs);
+
+private:
     QString            activeBssid() const;
     QString            profileBssid(const QString &ssid) const;
     bool               setProfileBssid(const QString &ssid, const QString &bssid) const;

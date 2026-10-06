@@ -1,0 +1,507 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>MipFly OneX — simulator</title>
+<style>
+  /* The panel and the four buttons are placed as fractions of the device
+     photograph (1080x1080), measured from the image itself, so the whole thing
+     scales as one piece however wide the window is. */
+  :root { --dev: min(88vh, 664px); }
+  body { background:#20242b; color:#c8ccd4; font:14px/1.5 system-ui,sans-serif;
+         display:flex; flex-direction:column; align-items:center; gap:12px;
+         padding:20px; margin:0; }
+  h2 { margin:0; font-size:17px; font-weight:600; letter-spacing:.02em; }
+  #status { min-height:1.4em; color:#8b929e; font-size:13px; }
+
+  /* The photograph is square, so turning the case changes nothing about the
+     page layout -- only what is upright inside it. */
+  #device.rot { transform: rotate(-90deg); }
+  #device { position:relative; width:var(--dev); height:var(--dev);
+            transition: transform .35s ease;
+            flex:0 0 auto; user-select:none; -webkit-user-select:none;
+            touch-action:manipulation; }
+  #device img { width:100%; height:100%; display:block; pointer-events:none;
+                -webkit-user-drag:none; }
+
+  /* screen: x 297..789, y 157..807 of 1080 */
+  #screen { position:absolute; left:27.720%; top:14.537%;
+            width:45.208%; height:60.278%;
+            image-rendering:pixelated; background:#e9e7dd;
+            /* The opening is not a rectangle: its top corners are cut at 45
+               degrees, 30px of the photograph's 1080. Squared off, the panel
+               paints over the chamfers and the case loses its shape. */
+            clip-path: polygon(5.66% 0, 94.14% 0, 100% 4.40%,
+                               100% 100%, 0 100%, 0 4.24%); }
+
+  /* buttons: the red band, y 819..897 of 1080 */
+  .btn { position:absolute; top:75.833%; height:7.315%;
+         background:transparent; border:0; padding:0; cursor:pointer;
+         border-radius:3px; }
+  .btn:active, .btn.down { background:rgba(0,0,0,.34); }
+  .btn:focus-visible { outline:2px solid #7aa2ff; outline-offset:2px; }
+  #b1 { left:27.500%; width:11.759%; }
+  #b2 { left:40.370%; width: 9.444%; }
+  #b3 { left:50.833%; width: 9.537%; }
+  #b4 { left:61.389%; width:11.852%; }
+
+  .controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+              justify-content:center; }
+  button.ui { font:inherit; padding:7px 12px; cursor:pointer; background:#2c313a;
+              color:#e6e9ee; border:1px solid #3d434e; border-radius:6px; }
+  button.ui:active { background:#3a414d; }
+  select { font:inherit; background:#2c313a; color:#e6e9ee;
+           border:1px solid #3d434e; border-radius:6px; padding:6px 8px; }
+  .hint { color:#767d89; font-size:12px; max-width:44rem; text-align:center;
+          margin:0; }
+
+  .scrub { display:flex; align-items:center; gap:10px; width:min(92vw, 640px); }
+  .scrub input[type=range] { flex:1; accent-color:#7aa2ff; cursor:pointer; }
+  .scrub .t { font-variant-numeric:tabular-nums; color:#98a0ad; font-size:13px;
+              min-width:5.5em; text-align:center; }
+  .steps { display:flex; gap:8px; justify-content:center; }
+  .steps button { font:inherit; font-size:13px; padding:5px 11px; cursor:pointer;
+                  background:#2c313a; color:#e6e9ee; border:1px solid #3d434e;
+                  border-radius:6px; }
+  .steps button:active { background:#3a414d; }
+</style>
+
+<h2>MipFly OneX — simulator</h2>
+<div id="status">connecting…</div>
+
+<div id="device">
+  <img src="device.webp" alt="MipFly OneX" draggable="false">
+  <canvas id="screen" width="300" height="400"></canvas>
+  <button class="btn" id="b1" data-btn="1" aria-label="Button 1"></button>
+  <button class="btn" id="b2" data-btn="2" aria-label="Button 2"></button>
+  <button class="btn" id="b3" data-btn="3" aria-label="Button 3"></button>
+  <button class="btn" id="b4" data-btn="4" aria-label="Button 4"></button>
+</div>
+
+<div class="scrub">
+  <span class="t" id="tnow">--:--:--</span>
+  <input type="range" id="seek" min="0" max="1000" value="0" step="1"
+         aria-label="position in the flight">
+  <span class="t" id="tend">--:--:--</span>
+</div>
+
+<div class="steps">
+  <button data-skip="30">+30s</button>
+  <button data-skip="60">+1m</button>
+  <button data-skip="300">+5m</button>
+  <button data-skip="600">+10m</button>
+</div>
+
+<div class="controls">
+  <label>speed
+    <select id="rate">
+      <option value="1" selected>1×</option>
+      <option value="2">2×</option>
+      <option value="4">4×</option>
+      <option value="10">10×</option>
+    </select>
+  </label>
+  <label>layout
+    <select id="layout">
+      <option value="default">vertical</option>
+      <option value="HDefault">horizontal</option>
+    </select>
+  </label>
+  <button class="ui" id="rot">rotate: portrait</button>
+  <button class="ui" id="pause">pause</button>
+  <button class="ui" id="sound">sound: off</button>
+  <button class="ui" id="reset" title="Forget the settings kept for this browser">reset settings</button>
+</div>
+<p class="hint">Press the buttons on the case, or use keys 1–4. Hold for a long
+   press and keep holding to repeat, exactly as the instrument does. Sound needs
+   one click first — browsers will not start audio on their own.</p>
+
+<script>
+const cv = document.getElementById('screen'), cx = cv.getContext('2d');
+const statusEl = document.getElementById('status');
+let W = 300, H = 400, BPL = 40, frame = null, img = null, frames = 0;
+let landscape = false, rotated = false;
+const deviceEl = document.getElementById('device');
+const rotBtn = document.getElementById('rot');
+
+// --- audio ---------------------------------------------------------------
+// Sound and picture are only in step if they are held back by the same amount,
+// so the audio lead follows the measured video buffer rather than a constant.
+let actx = null, playHead = 0, queued = 0, dropped = 0;
+const soundBtn = document.getElementById('sound');
+
+function soundState() {
+  soundBtn.textContent = 'sound: ' + (actx ? (actx.state === 'running' ? 'on' : actx.state) : 'off');
+}
+
+async function enableSound() {
+  if (actx) { await actx.close(); actx = null; soundState(); return; }
+  actx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+  // Creating the context inside a click is not always enough: Chrome's autoplay
+  // policy can hand back a context that is already suspended, and every buffer
+  // scheduled on it is silently discarded. Resuming explicitly is what actually
+  // starts it.
+  try { await actx.resume(); } catch (e) {}
+  playHead = actx.currentTime;
+  soundState();
+}
+soundBtn.onclick = enableSound;
+
+// Any interaction counts as the gesture, so the pilot does not have to find the
+// button before the vario becomes audible.
+['pointerdown', 'keydown'].forEach(ev =>
+  window.addEventListener(ev, () => { if (!actx) enableSound(); }, { once: true }));
+
+function playPcm(buf) {
+  if (!actx || actx.state !== 'running') { dropped++; return; }
+  const pcm = new Int16Array(buf);
+  if (!pcm.length) return;
+  const ab = actx.createBuffer(1, pcm.length, 48000);
+  const ch = ab.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+  const src = actx.createBufferSource();
+  src.buffer = ab; src.connect(actx.destination);
+  // Stay a little ahead of the clock, and re-anchor if we ever fall behind so
+  // the beeps do not drift into the past and get dropped.
+  const now = actx.currentTime;
+  // Keep the lead bounded in BOTH directions. Re-anchoring only when we fall
+  // behind lets latency ratchet up for good: any burst that arrives faster
+  // than real time pushes the play head further into the future and nothing
+  // ever pulls it back, so the sound drifts steadily behind the picture. When
+  // the backlog is too deep, drop arriving audio and let the scheduled buffers
+  // drain -- playHead holds still while the clock catches up to it.
+  // Same budget as the picture, so neither can wander away from the other.
+  const lead = AV_LATENCY / 1000;
+  const ahead = playHead - now;
+  if (ahead > (AV_LATENCY + AV_SLACK) / 1000) { dropped++; return; }
+
+  // A ceiling alone is not convergence: after a stall the sound settled just
+  // under it and stayed there, a third of a second behind the picture, until a
+  // gap in the flying happened to reset it. So walk it back deliberately -- but
+  // only through silence. A dropped beep is heard; a dropped gap is not, and
+  // the vario is quiet often enough to give the time back within a second or
+  // two of any upset.
+  if (ahead > lead + 0.08) {
+    let peak = 0;
+    for (let i = 0; i < pcm.length; i += 4) {
+      const v = pcm[i] < 0 ? -pcm[i] : pcm[i];
+      if (v > peak) peak = v;
+    }
+    if (peak < 64) { dropped++; return; }
+  }
+
+  if (playHead < now + 0.02) playHead = now + lead;
+  src.start(playHead);
+  playHead += ab.duration;
+  queued++;
+}
+
+// --- video ---------------------------------------------------------------
+function resize(w, h, bpl) {
+  W = w; H = h; BPL = bpl;
+  // A landscape layout makes the instrument render 400x300, but the panel it
+  // has to appear on is still 300x400 -- the framebuffer rotates it 90 degrees
+  // clockwise to fit. The canvas is that panel, so it keeps the panel's shape
+  // and blit() does the same rotation.
+  landscape = w > h;
+  cv.width  = landscape ? h : w;
+  cv.height = landscape ? w : h;
+  img = cx.createImageData(cv.width, cv.height);
+  frame = new Uint8Array(bpl * h);
+  setRotation(landscape);          // and turn the case so it reads upright
+}
+
+// Turning the case is what the pilot does when they choose a landscape layout;
+// the button is here for anyone who wants to look at it the other way round.
+function setRotation(on) {
+  rotated = on;
+  deviceEl.classList.toggle('rot', rotated);
+  rotBtn.textContent = rotated ? 'rotate: landscape' : 'rotate: portrait';
+}
+function blit() {
+  const d = img.data;
+  const CW = cv.width, CH = cv.height;
+  for (let r = 0, o = 0; r < CH; r++) {
+    for (let c = 0; c < CW; c++, o += 4) {
+      // Portrait maps straight through. Landscape uses the instrument's own
+      // rotation: display(col,row) reads framebuffer(row, (width-1)-col).
+      const x = landscape ? r : c;
+      const y = landscape ? (CW - 1) - c : r;
+      // Qt Format_Mono: MSB is the leftmost pixel, bit set = paper
+      const on = (frame[y * BPL + (x >> 3)] >> (7 - (x & 7))) & 1;
+      // Reflective memory LCD: warm paper, soft ink -- not white on black.
+      if (on) { d[o] = 233; d[o+1] = 231; d[o+2] = 221; }
+      else    { d[o] = 26;  d[o+1] = 27;  d[o+2] = 30;  }
+      d[o+3] = 255;
+    }
+  }
+  cx.putImageData(img, 0, 0);
+  if (++frames === 1) statusEl.textContent = 'live';
+}
+
+// --- presentation ---------------------------------------------------------
+// The panel is captured on a steady 10 Hz tick, but the frames do not arrive on
+// one: over the internet they come in bursts, and painting them as they land is
+// what makes the replay stutter. So hold a couple of frames back and run a
+// playout clock at the rate they were captured -- one frame per tick, evenly
+// spaced, no matter how unevenly they turned up.
+const NOMINAL = 100;            // ms between captures, the rate the panel runs at
+const TARGET_QUEUE = 2;         // frames held back: ~200 ms of slack for the link
+// Sound and picture are only in step because they aim at the same delay, so say
+// it once and let both use it. SLACK is how far either may drift before it is
+// pulled back rather than eased back -- past that they are visibly apart.
+const AV_LATENCY = NOMINAL * TARGET_QUEUE;
+const AV_SLACK   = 400;
+const MAX_QUEUE  = Math.ceil((AV_LATENCY + AV_SLACK) / NOMINAL);
+let resyncs = 0;
+let pending = [], playout = null;
+
+function queueFrame(stamp, apply, urgent) {
+  pending.push(apply);
+  if (!urgent) return;
+  // A frame the instrument marked urgent is the answer to a button press. Show
+  // it now -- draining whatever was still queued, in order, so the patches stay
+  // consistent -- and restart the clock from here.
+  while (pending.length) pending.shift()();
+  blit();
+  playout = performance.now() + NOMINAL;
+}
+
+function present() {
+  requestAnimationFrame(present);
+  if (!pending.length) return;
+  const now = performance.now();
+  if (playout === null) playout = now + NOMINAL * TARGET_QUEUE;
+
+  // Two ways to end up behind, and both have to be caught.
+  //
+  // The clock itself stalls -- a hidden tab, a starved rAF -- and sits in the
+  // past with a backlog behind it. Or the frames pile up while presentation
+  // stays perfectly on schedule, which is what a server or link under load
+  // produces: nothing looks wrong here, but the panel being shown is a second
+  // old while the sound is current. The gentle steering below gives that back
+  // at 8 ms a frame, so a second of it would take ten seconds to clear -- long
+  // enough to watch the vario needle disagree with the beeping.
+  //
+  // Either way, jump. Every queued patch is still applied, in order: a patch
+  // says what changed since the one before it, so skipping any corrupts the
+  // panel until the next keyframe, up to five seconds later. Only the painting
+  // is skipped.
+  if (now - playout > AV_SLACK || pending.length > MAX_QUEUE) {
+    while (pending.length > TARGET_QUEUE) pending.shift()();
+    playout = now + NOMINAL;
+    resyncs++;
+  }
+  if (now < playout) return;
+
+  pending.shift()();
+  blit();
+
+  // Steer the clock by how much is waiting rather than resetting it: a deep
+  // queue is latency we can give back, a shallow one is a stutter waiting to
+  // happen. Small corrections keep the spacing even either way.
+  const drift = (pending.length - TARGET_QUEUE) * 2;
+  playout += NOMINAL - Math.max(-8, Math.min(8, drift));
+}
+requestAnimationFrame(present);
+
+// --- scrubbing ------------------------------------------------------------
+const seekEl = document.getElementById('seek');
+const tNow = document.getElementById('tnow'), tEnd = document.getElementById('tend');
+let scrubbing = false, flightLen = 0, flightT0 = 0, flightTz = 0;
+// The flight only goes forward: going back would mean starting the log again
+// and re-flying it, because the instrument cannot un-see what it has been told.
+// So the thumb is not allowed to the left of where the flight has reached.
+let posValue = 0;
+
+function hms(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  const h = (s / 3600) | 0, m = ((s % 3600) / 60) | 0;
+  return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0')
+           : m + ':' + String(s % 60).padStart(2, '0');
+}
+
+// The time the pilot's watch showed. A count from zero tells you nothing about
+// where the start gate is; a clock does. The zone offset is already in the
+// number, so read it back in UTC or the browser would apply its own on top.
+function clockAt(ms) {
+  const d = new Date((flightT0 + flightTz) * 1000 + Math.max(0, ms));
+  return d.toISOString().substr(11, 8);
+}
+
+function progress(posMs, lenMs, t0, tz) {
+  flightLen = lenMs; flightT0 = t0; flightTz = tz;
+  tEnd.textContent = clockAt(lenMs);
+  seekEl.title = 'flight runs ' + clockAt(0) + ' to ' + clockAt(lenMs) +
+                 '  (' + hms(lenMs) + ')';
+  // Leave the slider alone while it is being dragged, or it fights the hand.
+  posValue = lenMs ? Math.round(posMs / lenMs * 1000) : 0;
+  if (!scrubbing) {
+    tNow.textContent = clockAt(posMs);
+    seekEl.value = posValue;
+  }
+}
+
+seekEl.addEventListener('input', () => {
+  scrubbing = true;
+  if (+seekEl.value < posValue) seekEl.value = posValue;   // no going back
+  tNow.textContent = clockAt(seekEl.value / 1000 * flightLen);
+});
+const doSeek = () => {
+  if (!scrubbing) return;
+  scrubbing = false;
+  if (+seekEl.value <= posValue) { seekEl.value = posValue; return; }
+  send('seek ' + (seekEl.value / 1000).toFixed(5));
+};
+
+document.querySelectorAll('.steps button').forEach(b => {
+  // Counted from where the flight is heading, not where it is: the bridge adds
+  // these up, so four quick taps on +1m really are four minutes.
+  b.onclick = () => send('skip ' + b.dataset.skip);
+});
+seekEl.addEventListener('change', doSeek);
+seekEl.addEventListener('pointerup', doSeek);
+
+// --- socket --------------------------------------------------------------
+// The instrument reads its layout once, when it builds the UI, so a different
+// one means a fresh instance -- the same as restarting the device after picking
+// one from its menu. Carry the choice on the socket we open.
+const wantUi = new URLSearchParams(location.search).get('ui') || 'default';
+const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') +
+                         location.host + '/ws?ui=' + encodeURIComponent(wantUi));
+ws.binaryType = 'arraybuffer';
+ws.onopen  = () => statusEl.textContent = 'connected — waiting for first frame…';
+let closeReason = '';      // a specific explanation, if the server gave one
+ws.onclose = (e) => {
+  // Never overwrite a reason the server took the trouble to send: "all
+  // instances are in use" is the answer, and replacing it with a bare
+  // disconnect code makes a busy simulator look like a broken one.
+  if (closeReason) { statusEl.textContent = closeReason; return; }
+  if (e.code === 1013) { statusEl.textContent = 'all simulator instances are in use — try again shortly'; return; }
+  // Surface the code: 1006 means the socket died without a close frame, 1002 a
+  // protocol error, 1015 TLS. Guessing from "disconnected" alone wastes time.
+  statusEl.textContent = 'disconnected (code ' + e.code +
+      (e.reason ? ', ' + e.reason : '') + ', clean=' + e.wasClean + ')';
+};
+ws.onerror = () => statusEl.textContent = 'socket error — see console';
+ws.onmessage = (ev) => {
+  if (typeof ev.data === 'string') {
+    closeReason = ev.data === 'Ebusy'
+      ? 'all simulator instances are in use — try again shortly'
+      : 'simulator failed to start';
+    statusEl.textContent = closeReason;
+    return;
+  }
+  const b = new Uint8Array(ev.data), t = String.fromCharCode(b[0]);
+  if (t === 'H') {
+    const dv = new DataView(ev.data, 1);
+    resize(dv.getUint32(0), dv.getUint32(4), dv.getUint32(8));
+  } else if (t === 'K') {
+    const stamp = new DataView(ev.data).getUint32(1);
+    const urgent = b[5] !== 0;
+    const full = b.slice(6);
+    queueFrame(stamp, () => frame.set(full), urgent);
+  } else if (t === 'P') {
+    const dv = new DataView(ev.data);
+    const stamp = dv.getUint32(1);
+    const urgent = b[5] !== 0;
+    // Copy the patches out now: the queue outlives this event's buffer.
+    const parts = [];
+    let p = 6;
+    while (p < b.length) {
+      const off = dv.getUint32(p), len = dv.getUint16(p + 4);
+      p += 6;
+      parts.push([off, b.slice(p, p + len)]);
+      p += len;
+    }
+    queueFrame(stamp, () => {
+      for (const [off, data] of parts) frame.set(data, off);
+    }, urgent);
+  } else if (t === 'S') {
+    const dv = new DataView(ev.data);
+    progress(dv.getUint32(1), dv.getUint32(5), dv.getUint32(9), dv.getInt32(13));
+  } else if (t === 'A') {
+    playPcm(ev.data.slice(1));
+  }
+};
+
+// --- buttons -------------------------------------------------------------
+// Send only the edges. The instrument times them with the same 25 ms poll and
+// 300 ms threshold as the real case, so a long press fires while the button is
+// still down and holding on repeats -- rather than the page guessing on release,
+// which made every long press wait for the finger to lift.
+function send(s) { if (ws.readyState === 1) ws.send(s); }
+
+const held = new Set();
+function press(n, el) {
+  if (held.has(n)) return;
+  held.add(n);
+  if (el) el.classList.add('down');
+  send('down ' + n);
+}
+function release(n, el) {
+  if (!held.has(n)) return;
+  held.delete(n);
+  if (el) el.classList.remove('down');
+  send('up ' + n);
+}
+function releaseAll() {
+  for (const n of Array.from(held))
+    release(n, document.querySelector('.btn[data-btn="' + n + '"]'));
+}
+
+document.querySelectorAll('.btn').forEach(el => {
+  const n = el.dataset.btn;
+  // Pointer events cover mouse, touch and pen with one path, and capture keeps
+  // the release ours even if the finger slides off the case.
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (e.target.setPointerCapture) { try { e.target.setPointerCapture(e.pointerId); } catch (_) {} }
+    press(n, el);
+  });
+  const up = (e) => { e.preventDefault(); release(n, el); };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+});
+
+// Keys 1-4 as well. e.repeat is the browser's own auto-repeat: ignore it, the
+// instrument produces the real one from the held pin.
+const keyMap = { '1': '1', '2': '2', '3': '3', '4': '4' };
+window.addEventListener('keydown', (e) => {
+  const n = keyMap[e.key];
+  if (!n || e.repeat) return;
+  e.preventDefault();
+  press(n, document.getElementById('b' + n));
+});
+window.addEventListener('keyup', (e) => {
+  const n = keyMap[e.key];
+  if (!n) return;
+  e.preventDefault();
+  release(n, document.getElementById('b' + n));
+});
+
+// A button must never be left held: a stuck one auto-repeats forever.
+window.addEventListener('blur', releaseAll);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
+
+document.getElementById('rate').onchange = (e) => send('rate ' + e.target.value);
+let paused = false;
+rotBtn.onclick = () => setRotation(!rotated);
+
+// Settings follow this browser between visits, so there has to be a way back
+// to standard -- otherwise a setting someone regrets is theirs for good.
+document.getElementById('reset').onclick = () => {
+  send('reset');
+  setTimeout(() => location.reload(), 250);   // let it land before we go
+};
+
+const layoutSel = document.getElementById('layout');
+layoutSel.value = wantUi;
+layoutSel.onchange = (e) => {
+  // A new layout is a new instance, so reload rather than pretend otherwise.
+  location.search = '?ui=' + encodeURIComponent(e.target.value);
+};
+document.getElementById('pause').onclick = (e) => {
+  paused = !paused; send(paused ? 'pause' : 'play');
+  e.target.textContent = paused ? 'play' : 'pause';
+};
+</script>

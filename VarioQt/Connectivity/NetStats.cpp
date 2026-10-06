@@ -20,7 +20,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QObject>
 #include <QFuture>
 #include <QtConcurrent/QtConcurrent>
-#include "Hardware/BTUtil.h"
+#include "BnepTether.h"
 #include "NetUtils.h"
 
 NetStats::NetStats()
@@ -59,7 +59,7 @@ void NetStats::timerTick()
     timeout --;
     if(timeout < 0)
     {
-        if(!BTUtil::bnep0Exists())
+        if(!BnepTether::linkUp())
         {
             if(mStats != NetStats::NoConnection)
             {

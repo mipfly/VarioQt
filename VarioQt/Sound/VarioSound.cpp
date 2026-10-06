@@ -308,14 +308,59 @@ void VarioSound::generateCompleteBeep(int frequency, int toneMs, int totalMs)
 void VarioSound::idleStream()
 {
     if(mStreamIdle)return;
-    snd_pcm_drop(handle);
+
+    /* Ask ALSA what state the stream is in first. snd_pcm_drop() does not
+       return an error when the PCM was never set up -- it asserts, and an
+       assert inside libasound aborts the whole instrument. A write that failed
+       in a way snd_pcm_recover() could not repair leaves the stream exactly
+       there, so the vario going quiet after such a failure was enough to take
+       the process down. */
+    /* ALSA's file plugin flushes its write buffer inside snd_pcm_drop() and
+       then asserts the buffer came out empty:
+
+           pcm_file.c:531  snd_pcm_file_drop: assert(file->wbuf_used_bytes == 0)
+
+       When the far end is a FIFO that is momentarily full, the flush cannot
+       complete, the assertion fails and libasound aborts the process. Dropping
+       is only here to stop BCLK and LRCLK so the MAX98357A powers its output
+       stage down; a PCM that writes to a file has no amplifier to idle, so
+       there is nothing to do and nothing worth crashing over. */
+    if(mPcmIsFile)
+    {
+        mStreamIdle = true;
+        return;
+    }
+
+    const snd_pcm_state_t st = snd_pcm_state(handle);
+    if(st == SND_PCM_STATE_OPEN || st == SND_PCM_STATE_DISCONNECTED)
+    {
+        qWarning() << "VarioSound: cannot idle, PCM state" << int(st);
+        mStreamIdle = true;
+        return;
+    }
+
+    const int err = snd_pcm_drop(handle);
+    if(err < 0)
+        qWarning() << "VarioSound: snd_pcm_drop failed:" << snd_strerror(err);
     mStreamIdle = true;
 }
 
 void VarioSound::resumeStream()
 {
     if(!mStreamIdle)return;
-    snd_pcm_prepare(handle);
+    if(mPcmIsFile)          // never dropped, so there is nothing to prepare
+    {
+        mStreamIdle = false;
+        return;
+    }
+    const int err = snd_pcm_prepare(handle);
+    if(err < 0)
+    {
+        // Leave the stream marked idle: claiming it is live when prepare failed
+        // sends the next idleStream() at a PCM that was never set up.
+        qWarning() << "VarioSound: snd_pcm_prepare failed:" << snd_strerror(err);
+        return;
+    }
     mStreamIdle = false;
 }
 
@@ -329,6 +374,10 @@ void VarioSound::varioSoundInit()
         printf("Playback open error: %s\n", snd_strerror(err));
         exit(EXIT_FAILURE);
     }
+    mPcmIsFile = (snd_pcm_type(handle) == SND_PCM_TYPE_FILE);
+    if(mPcmIsFile)
+        qDebug() << "Sound: ALSA default is the file plugin (simulator capture)";
+
 
     if((err = snd_pcm_set_params(
              handle, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 1, BUFFER_LEN, 1, 100000)) < 0) {
@@ -362,7 +411,17 @@ void VarioSound::varioSoundTask()
     if(++mReinitPostscale>18000)
     {
         mReinitPostscale = 0;
-        if(!mStreamIdle)snd_pcm_prepare(handle);
+        if(!mStreamIdle)
+        {
+            const int err = snd_pcm_prepare(handle);
+            if(err < 0)
+            {
+                // Same reasoning as resumeStream(): a stream we failed to
+                // prepare must not be handed to snd_pcm_drop() later.
+                qWarning() << "VarioSound: periodic prepare failed:" << snd_strerror(err);
+                mStreamIdle = true;
+            }
+        }
     }
 
     if(mPlayFile)

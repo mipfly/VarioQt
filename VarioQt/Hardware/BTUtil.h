@@ -27,9 +27,6 @@ public:
     BTUtil();
 
     static bool hciDeviceIsAvailable();
-    static bool bnep0Exists();
-    static bool performBTConnect(QString address);
-    static void connectBnep();
     static void removeBTEntry(QString address);
     static void setDeviceName(QString name);
 };

@@ -42,6 +42,8 @@ private:
     QString unit;
     QString display = "none";
     int blinkPostscale;
+    void requestRepaint();
+
     AirSpaceThread *airSpaceThreadP;
     void paintSideView(QPainter &paint, QPainter &paintBlack);
 

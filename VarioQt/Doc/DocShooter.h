@@ -38,6 +38,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
    Manual/tools/shots/. Nothing here is compiled into the ARM image.
 */
 
+#include <QElapsedTimer>
+#include <QSize>
 #include <QList>
 #include <QObject>
 #include <QStringList>
@@ -63,8 +65,20 @@ public:
        and quits the application when the script ends. */
     static void start(const QStringList &args);
 
+    /* Live simulator. Instead of playing a script the application listens on a
+       socket, streams the panel to whatever connects and takes button presses
+       back, so a browser can drive a virtual instrument. Enabled with
+
+           --sim <port> [--flight <raw log>] [--line N] [--ui <layout>]
+
+       Frames are the same 1-bit pixels the ST7306 would show, so nothing about
+       the simulated device is a re-drawing of the real one. */
+    static bool simRequested(const QStringList &args);
+    static void startSim(const QStringList &args);
+
 private:
     explicit DocShooter(const QString &scriptPath, const QString &outDir);
+    DocShooter(int port, const QString &flight, int startLine);
 
     struct Command {
         QString verb;
@@ -106,9 +120,69 @@ private:
     class QTextStream *mReplayStream = nullptr;
     class QTimer *mReplayTimer = nullptr;
     int mReplayRate = 1;        // vario samples consumed per 100 ms tick
+    int mReplayLine = 0;        // where in the log the replay has reached
+
+    /* Scrubbing feeds the instrument the flight it skipped rather than dropping
+       it somewhere new: the trail, the thermal map, the task and the contest
+       are all built from what it has seen, so a jump would arrive with none of
+       it. Fed in bites, with the event loop run between them, so the app keeps
+       breathing while it catches up. */
+    static const int FfChunkSamples = 300;   // 30 s of flight at 10 Hz
+    int mFfTarget = 0;                       // log line to reach, 0 when idle
+    bool feedOneSample();
+    void ffStep();
 
     static const int FeedMs = 100;      // vario rate, 10 Hz as on the device
     static const int FixEveryTicks = 10; // GPS rate, 1 Hz
+
+    /* Simulator transport. One client at a time: a session is one instance, so
+       a second connection would be two people sharing one device. */
+    class QTcpServer *mSimServer = nullptr;
+    class QTcpSocket *mSimClient = nullptr;
+    class QTimer     *mSimTimer  = nullptr;
+    QByteArray mSimPrev;          // previous frame, for the XOR diff
+    QElapsedTimer mSimClock;      // stamps each frame, so the browser can pace them
+    QString mReplayPath;          // so the replay can be reopened to seek
+
+    /* The recorder never wrote $GBAT, so a replayed flight has no battery at
+       all and the gauge sits empty. Feed it a steady one: a demo should not
+       show a flat instrument, and a draining one would only raise questions the
+       simulation cannot answer. */
+    static const int SimBatteryPercent = 80;
+    /* The gauge does not use the percentage it is told: VarioPower derives it
+       from terminal voltage through a curve measured on this hardware, and only
+       falls back to the reported level when there is no voltage at all. So send
+       the voltage that curve reads as 80% -- 3.908 V -- rather than a plausible
+       looking one, which came out at 84%. */
+    static const int SimBatteryMv100   = 391;   // 3.91 V = 80.0% on the SOC curve
+    void simSendBattery();
+    QSize mSimGeom;               // last geometry announced to the client
+    void simSendGeometry(const class QImage &mono);
+    void simSendLine();
+
+    /* The four case buttons, timed exactly as SysGpio::poolTimerTick() times the
+       real ones: a long press fires while the button is still down, and holding
+       past it auto-repeats at an accelerating rate. The browser sends only the
+       edges -- down and up -- so the feel comes from here, not from guesswork in
+       the page. */
+    static const int BtnPollMs = 25;    // SysGpio poll interval for buttons 1..3
+    static const int BtnLongMs = 300;   // HardwareManager::setLongPressTimeout
+    struct SimButton {
+        bool held = false;
+        int  pressTime = 0;
+        int  emitCount = 0;
+        int  postscale = 0;
+        int  postscaleLimit = 20;
+    };
+    SimButton  mSimButtons[4];
+    class QTimer *mSimBtnTimer = nullptr;
+    void simButtonTick();
+    void simRequestUrgent();
+    bool mSimUrgent = false;         // stamp the next frame as "show me now"
+    bool mSimUrgentQueued = false;   // one pending capture is enough
+    void simButtonEdge(int button, bool down);
+    int        mSimSeq   = 0;
+    void simSend(char type, const QByteArray &body);
 
     bool load(const QString &path);
     void schedule(int ms);
@@ -129,6 +203,9 @@ private slots:
     void step();
     void feedTick();
     void replayTick();
+    void simAccept();
+    void simRead();
+    void simTick();
 };
 
 #endif // DOCSHOOTER_H

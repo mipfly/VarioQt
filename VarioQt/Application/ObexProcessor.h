@@ -3,7 +3,10 @@
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QTimer>
+
+class QFileInfo;
 
 class ObexProcessor : public QObject
 {
@@ -16,9 +19,14 @@ signals:
 
 private:
     QTimer mProcessTimer;
-    const QString basePath = "/mnt/mipfly/temp/bluetooth";
+    static const QStringList inboxes;
+
+    void processFile(const QFileInfo &fi);
+    bool moveTo(const QFileInfo &fi, const QString &destDir);
 
 private slots:
+    /* Every 5 s: sort whatever obexd has finished receiving into the folder
+       its extension belongs to, and tell the UI. */
     void processFiles();
 };
 

@@ -1,3 +1,5 @@
+#include "Ui/ChangeLog.h"
+#include <QTimer>
 #include <QTimer>
 #include <QFile>
 #include "mainui.h"
@@ -29,6 +31,10 @@ mainui::mainui(QWidget *parent) :
     connect(&HardwareManager::instance(),&HardwareManager::gpioDown,this,&mainui::gpioDown);
 
     mDynamicUi.showPage(1);
+
+    // Release notes, once, on the first start after an update — after the
+    // page is up and the start-up warnings have had their say.
+    QTimer::singleShot(6000, []() { ChangeLog::showIfUpdated(); });
     ApplicationManager::instance().pushNewWidget(this);
 #ifdef __ARMEL__
     connect(&UpdateManager::instance(),&UpdateManager::newVersionAvailable,this,&mainui::updateAvailableProcess);

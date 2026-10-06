@@ -28,6 +28,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QFileInfo>
 #include <QImage>
 #include <QPainter>
+#include <QDataStream>
+#include <QHostAddress>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTextStream>
 #include <QTimer>
 #include <QWidget>
@@ -38,6 +42,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Application/VarioQSettings.h"
 #include "GlobalDefines.h"
 #include "Hardware/HardwareManager.h"
+#include "NavigationWaypoint/TaskManager.h"
+#include "Airspace/AirspaceManager.h"
 #include "Ui/DynamicUi.h"
 
 namespace {
@@ -105,6 +111,18 @@ bool DocShooter::requested(const QStringList &args)
 
 void DocShooter::preconfigure(const QStringList &args)
 {
+    /* Sim mode has no script, so the layout comes off the command line. Both
+       are read once while the UI is assembled, so this is the only moment they
+       can be set. */
+    if (args.contains("--sim")) {
+        const int u = args.indexOf("--ui");
+        if (u >= 0 && u + 1 < args.size()) DynamicUi::setUiFile(args.at(u + 1));
+        const int l = args.indexOf("--land");
+        if (l >= 0 && l + 1 < args.size())
+            ApplicationManager::instance().setLandscapeMode(args.at(l + 1).toInt() != 0);
+        return;
+    }
+
     const int i = args.indexOf("--shots");
     if (i < 0 || i + 1 >= args.size()) return;
 
@@ -268,6 +286,7 @@ void DocShooter::stopSources()
 void DocShooter::startReplay(const QString &path, int startLine, int rate)
 {
     stopSources();
+    mReplayPath = path;
     mReplayRate = qMax(1, rate);
 
     delete mReplayStream; mReplayStream = nullptr;
@@ -286,9 +305,11 @@ void DocShooter::startReplay(const QString &path, int startLine, int rate)
        which is what the log analysis that found the thermal produced. */
     for (int i = 1; i < startLine && !mReplayStream->atEnd(); ++i)
         mReplayStream->readLine();
+    mReplayLine = startLine - 1;
 
     if (!mReplayTimer) {
         mReplayTimer = new QTimer(this);
+        mReplayTimer->setTimerType(Qt::PreciseTimer);
         mReplayTimer->setInterval(FeedMs);
         connect(mReplayTimer, &QTimer::timeout, this, &DocShooter::replayTick);
     }
@@ -298,39 +319,80 @@ void DocShooter::startReplay(const QString &path, int startLine, int rate)
                              .arg(path).arg(startLine).arg(mReplayRate);
 }
 
+/* One sample's worth of log: everything up to and including the next $GVAR.
+   The recorder interleaves $GVAR at 10 Hz with GPS at 5 Hz, so consuming one
+   of these replays a tenth of a second of the flight. Returns false at the end
+   of the log. */
+bool DocShooter::feedOneSample()
+{
+    if (!mReplayStream || mReplayStream->atEnd())
+        return false;
+
+    HardwareManager &hw = HardwareManager::instance();
+    for (int guard = 0; guard < 64; ++guard) {
+        if (mReplayStream->atEnd()) return false;
+        const QString line = mReplayStream->readLine().trimmed();
+        ++mReplayLine;
+        if (line.isEmpty()) continue;
+
+        const bool varioLine = line.startsWith("$GVAR")
+                            || line.startsWith("$SVAR")
+                            || line.startsWith("$GBAT");
+        if (varioLine) hw.varioServ.pushFakeData(line + "\r\n");
+        else           hw.gpsServ.pushFakeData(line + "\r\n");
+
+        if (line.startsWith("$GVAR")) break;
+    }
+    return true;
+}
+
 void DocShooter::replayTick()
 {
     if (!mReplayStream || mReplayStream->atEnd()) {
         if (mReplayTimer) mReplayTimer->stop();
         return;
     }
-    HardwareManager &hw = HardwareManager::instance();
 
-    /* One tick is one vario sample's worth of log. The recorder interleaves
-       $GVAR at 10 Hz with GPS at 5 Hz, so consuming up to and including the
-       next $GVAR replays at the rate it was flown.
+    /* mReplayRate > 1 consumes that many samples per tick, which is how the
+       speed control works. Everything wall-clock based -- the averages, the
+       thermal detector -- is being fed faster than it expects while it does. */
+    for (int sample = 0; sample < mReplayRate; ++sample)
+        if (!feedOneSample()) break;
+}
 
-       mReplayRate > 1 consumes that many samples per tick instead, which is
-       the only way to reach something built from hours of track -- an OLC
-       triangle -- inside a capture run. Everything wall-clock based (the
-       averages, the thermal detector) is wrong while it is fast-forwarding,
-       so run the last stretch before a shot at rate 1. */
-    for (int sample = 0; sample < mReplayRate; ++sample) {
-        for (int guard = 0; guard < 64; ++guard) {
-            if (mReplayStream->atEnd()) break;
-            const QString line = mReplayStream->readLine().trimmed();
-            if (line.isEmpty()) continue;
+/* One bite of the catch-up, then back to the event loop. Doing the whole thing
+   in one go would block the instrument for as long as it takes and stall the
+   stream to the browser, so the page would freeze rather than show the flight
+   winding forward. */
+void DocShooter::ffStep()
+{
+    if (!mFfTarget) return;
 
-            const bool varioLine = line.startsWith("$GVAR")
-                                || line.startsWith("$SVAR")
-                                || line.startsWith("$GBAT");
-            if (varioLine) hw.varioServ.pushFakeData(line + "\r\n");
-            else           hw.gpsServ.pushFakeData(line + "\r\n");
+    for (int i = 0; i < FfChunkSamples && mReplayLine < mFfTarget; ++i) {
+        if (!feedOneSample()) { mFfTarget = 0; break; }
 
-            if (line.startsWith("$GVAR")) break;
-        }
-        if (mReplayStream->atEnd()) break;
+        /* Drive the task from the fixes while winding forward. Left to its own
+           100 ms timer it would be looking once every hundred seconds of flight
+           at this speed, and a turnpoint takes well under that to cross, so
+           turnpoints were flown straight through unrecorded.
+
+           Every fix, not every tenth: sampling a tenth of them caught the
+           cylinders but still lost the last two turnpoints of this task, which
+           is what a start and end line need -- a crossing is only seen when
+           consecutive positions straddle it, and thinning them out breaks that.
+           It costs about nine seconds on a catch-up that winds the whole flight,
+           and nothing on the short ones that stepping produces. */
+        TaskManager::instance().task.checkProgress();
     }
+
+    if (mReplayLine >= mFfTarget)
+        mFfTarget = 0;
+
+    simSendLine();
+    if (mFfTarget)
+        QTimer::singleShot(0, this, &DocShooter::ffStep);
+    else
+        simRequestUrgent();
 }
 
 void DocShooter::feedTick()
@@ -608,12 +670,341 @@ void DocShooter::step()
     }
 }
 
+
+// --- live simulator -------------------------------------------------------
+
+bool DocShooter::simRequested(const QStringList &args)
+{
+    return args.contains("--sim");
+}
+
+void DocShooter::startSim(const QStringList &args)
+{
+    const int i = args.indexOf("--sim");
+    const int port = (i >= 0 && i + 1 < args.size()) ? args.at(i + 1).toInt() : 5900;
+
+    const int f = args.indexOf("--flight");
+    const QString flight = (f >= 0 && f + 1 < args.size()) ? args.at(f + 1) : QString();
+
+    const int l = args.indexOf("--line");
+    const int line = (l >= 0 && l + 1 < args.size()) ? args.at(l + 1).toInt() : 1;
+
+    new DocShooter(port, flight, qMax(1, line));   // owns itself, lives as long as the app
+}
+
+DocShooter::DocShooter(int port, const QString &flight, int startLine)
+{
+    if (!flight.isEmpty())
+        startReplay(flight, startLine, 1);
+
+    mSimServer = new QTcpServer(this);
+    connect(mSimServer, &QTcpServer::newConnection, this, &DocShooter::simAccept);
+
+    /* Loopback only. The bridge that fronts this runs beside it; nothing here
+       authenticates, so it must never be reachable from outside the host. */
+    if (!mSimServer->listen(QHostAddress::LocalHost, quint16(port))) {
+        qWarning() << "sim: cannot listen on" << port << mSimServer->errorString();
+        QCoreApplication::exit(2);
+        return;
+    }
+    qInfo().noquote() << QString("  sim listening on 127.0.0.1:%1").arg(port);
+
+    mSimClock.start();
+    simSendBattery();               // so the gauge is right from the first frame
+
+    mSimBtnTimer = new QTimer(this);
+    mSimBtnTimer->setTimerType(Qt::PreciseTimer);
+    connect(mSimBtnTimer, &QTimer::timeout, this, &DocShooter::simButtonTick);
+    mSimBtnTimer->start(BtnPollMs);
+
+    mSimTimer = new QTimer(this);
+    /* Coarse timers are allowed to slide their interval to group wakeups, which
+       shows up directly as uneven motion once the frames reach a browser. */
+    mSimTimer->setTimerType(Qt::PreciseTimer);
+    connect(mSimTimer, &QTimer::timeout, this, &DocShooter::simTick);
+    mSimTimer->start(100);            // 10 Hz, the rate the panel itself runs at
+}
+
+/* [type][uint32 big-endian length][body] */
+void DocShooter::simSend(char type, const QByteArray &body)
+{
+    if (!mSimClient) return;
+    const quint32 n = quint32(body.size());
+    char hdr[5] = { type,
+                    char((n >> 24) & 0xff), char((n >> 16) & 0xff),
+                    char((n >> 8) & 0xff),  char(n & 0xff) };
+    mSimClient->write(hdr, 5);
+    mSimClient->write(body);
+}
+
+void DocShooter::simAccept()
+{
+    QTcpSocket *s = mSimServer->nextPendingConnection();
+    if (!s) return;
+    if (mSimClient) {                 // one device, one viewer
+        s->disconnectFromHost();
+        s->deleteLater();
+        return;
+    }
+    mSimClient = s;
+    connect(s, &QTcpSocket::readyRead, this, &DocShooter::simRead);
+    connect(s, &QTcpSocket::disconnected, this, [this]() {
+        if (mSimClient) mSimClient->deleteLater();
+        mSimClient = nullptr;
+        mSimPrev.clear();
+        // A client that vanishes mid-press must not leave a button stuck down,
+        // auto-repeating into an empty room.
+        for (SimButton &b : mSimButtons) b = SimButton();
+    });
+
+    /* Geometry first, so the client can size its canvas without assuming the
+       panel is 300x400 for ever. */
+    simSendGeometry(toDevicePixels(composite()));
+
+    mSimPrev.clear();
+    mSimSeq = 0;
+}
+
+void DocShooter::simRead()
+{
+    while (mSimClient && mSimClient->canReadLine()) {
+        const QString line = QString::fromLatin1(mSimClient->readLine()).trimmed();
+        if (line.isEmpty()) continue;
+        const QStringList p = line.split(QRegExp("\\s+"), QString::SkipEmptyParts);
+        if (p.isEmpty()) continue;
+        const QString verb = p.at(0).toLower();
+        HardwareManager &hw = HardwareManager::instance();
+
+        if (verb == "down" || verb == "up") {
+            simButtonEdge(p.value(1).toInt(), verb == "down");
+        } else if (verb == "key" || verb == "hold") {
+            /* Kept for anything driving this without edges: one whole press,
+               delivered as the instrument would have resolved it. */
+            const int btn = p.value(1).toInt();
+            const int k = (verb == "key") ? shortKeyFor(btn) : longKeyFor(btn);
+            if (k) hw.gpioEmulator.keyPressed(k);
+        } else if (verb == "save") {
+            /* Settings that only reach the file when the instrument shuts down
+               would be lost with a session that ends by being killed. Ask for
+               them before that happens. */
+            TaskManager::instance().glider.saveSettings();
+            AirspaceManager::instance().airspaceThread.saveSettings();
+        } else if (verb == "ff") {
+            /* Wind forward to a line by actually flying it. Going back means
+               starting the log again -- the instrument cannot un-see what it
+               has already been told -- and then winding forward from there. */
+            const int line = p.value(1).toInt();
+            if (line > 0 && !mReplayPath.isEmpty()) {
+                if (line < mReplayLine)
+                    startReplay(mReplayPath, 1, mReplayRate);
+                mFfTarget = line;
+                QTimer::singleShot(0, this, &DocShooter::ffStep);
+            }
+        } else if (verb == "seek") {
+            /* Scrubbing reopens the log at the requested line -- the same path
+               the session takes when it starts. What the instrument has worked
+               out from the flight so far (the trail, the thermal map, the
+               averages) belongs to where it was, not where it is going, so it
+               is left to rebuild from the new position rather than pretending. */
+            const int line = p.value(1).toInt();
+            if (line > 0 && !mReplayPath.isEmpty()) {
+                startReplay(mReplayPath, line, mReplayRate);
+                simRequestUrgent();
+            }
+        } else if (verb == "rate") {
+            mReplayRate = qBound(1, p.value(1).toInt(), 10);
+        } else if (verb == "pause") {
+            if (mReplayTimer) mReplayTimer->stop();
+        } else if (verb == "play") {
+            if (mReplayTimer) mReplayTimer->start();
+        } else {
+            qWarning().noquote() << "sim: unknown command" << line;
+        }
+    }
+}
+
+/* A button press changes the panel at a moment we know exactly, so there is no
+   reason to make it wait for the next 10 Hz capture and then sit out the
+   browser's smoothing buffer. Grab a frame as soon as the event has been
+   handled and mark it urgent; the page shows those the instant they land. The
+   buffer stays for the replay, which is continuous motion and needs it. */
+void DocShooter::simRequestUrgent()
+{
+    if (mSimUrgentQueued) return;
+    mSimUrgentQueued = true;
+    QTimer::singleShot(0, this, [this]() {
+        mSimUrgentQueued = false;
+        mSimUrgent = true;
+        simTick();
+    });
+}
+
+void DocShooter::simButtonEdge(int button, bool down)
+{
+    if (button < 1 || button > 4) {
+        qWarning() << "sim: button out of range" << button;
+        return;
+    }
+    mSimButtons[button - 1].held = down;
+}
+
+/* A transcription of SysGpio::poolTimerTick(). Keeping the same shape -- and the
+   same numbers -- is the point: the long press has to land while the button is
+   still down, releasing after one must produce nothing, and holding on has to
+   repeat faster the longer it is held. Anything reimplemented "equivalently"
+   here would drift from the instrument. */
+void DocShooter::simButtonTick()
+{
+    HardwareManager &hw = HardwareManager::instance();
+
+    for (int i = 0; i < 4; ++i) {
+        SimButton &b = mSimButtons[i];
+        const int number = i + 1;
+
+        if (b.held) {
+            if (b.pressTime >= 0)
+                b.pressTime += BtnPollMs;
+
+            if (b.pressTime == -1) {
+                b.emitCount += BtnPollMs;
+                if (b.emitCount < 1000) b.postscaleLimit = 20;
+                if (b.emitCount > 1000) b.postscaleLimit = 10;
+                if (b.emitCount > 2000) b.postscaleLimit = 5;
+                if (b.emitCount > 3000) b.postscaleLimit = 3;
+                if (b.postscale++ > b.postscaleLimit) {
+                    b.postscale = 0;
+                    hw.gpioEmulator.keyRepeated(number);
+                    simRequestUrgent();
+                }
+            }
+        } else {
+            // Released before the long press matured: that, and only that, is a
+            // short press. A release after one has already fired says nothing.
+            if (b.pressTime > 0) {
+                hw.gpioEmulator.keyPressed(shortKeyFor(number));
+                simRequestUrgent();
+            }
+            b.pressTime = 0;
+        }
+
+        if (b.pressTime > BtnLongMs) {
+            hw.gpioEmulator.keyPressed(longKeyFor(number));
+            simRequestUrgent();
+            b.pressTime = -1;
+            b.emitCount = 0;
+        }
+    }
+}
+
+/* $GBAT,<voltage*100>,<level%>,<charging> -- the parser dispatches on the
+   prefix and does not check the checksum, so none is needed. */
+void DocShooter::simSendBattery()
+{
+    HardwareManager::instance().varioServ.pushFakeData(
+        QString("$GBAT,%1,%2,0\r\n").arg(SimBatteryMv100).arg(SimBatteryPercent));
+}
+
+/* Where the replay has actually reached. The bridge keeps the clock and the
+   page's scrub bar from this rather than from its own arithmetic: only the
+   instrument knows how far through the log it really is, and after a catch-up
+   the two would otherwise disagree. */
+void DocShooter::simSendLine()
+{
+    QByteArray b;
+    QDataStream ds(&b, QIODevice::WriteOnly);
+    ds.setByteOrder(QDataStream::BigEndian);
+    ds << quint32(mReplayLine);
+    simSend('L', b);
+}
+
+void DocShooter::simSendGeometry(const QImage &mono)
+{
+    QByteArray h;
+    QDataStream ds(&h, QIODevice::WriteOnly);
+    ds.setByteOrder(QDataStream::BigEndian);
+    ds << quint32(mono.width()) << quint32(mono.height()) << quint32(mono.bytesPerLine());
+    simSend('H', h);
+    mSimGeom = QSize(mono.width(), mono.height());
+}
+
+void DocShooter::simTick()
+{
+    if (!mSimClient || mSimClient->state() != QAbstractSocket::ConnectedState)
+        return;
+
+    const QImage mono = toDevicePixels(composite());
+
+    /* Choosing a landscape layout swaps the panel's axes under us. Send the new
+       geometry before the frame that uses it, or the page keeps unpacking rows
+       at the old width and draws noise. */
+    if (QSize(mono.width(), mono.height()) != mSimGeom) {
+        simSendGeometry(mono);
+        mSimPrev.clear();
+    }
+
+    const QByteArray cur(reinterpret_cast<const char *>(mono.constBits()),
+                         int(mono.sizeInBytes()));
+
+    /* The panel is one bit deep and mostly still, so send what changed rather
+       than the frame: an XOR against the last one is nearly all zeroes and
+       deflates to almost nothing. A keyframe every five seconds lets a client
+       that joined late, or dropped a frame, resynchronise. */
+    /* When this frame was drawn, not when it happens to arrive. The browser
+       holds a short buffer and presents on these stamps, which is what keeps
+       the motion even -- rendering on arrival makes the replay only as smooth
+       as the network and the capture jitter allow. */
+    QByteArray body;
+    const quint32 stamp = quint32(mSimClock.elapsed());
+    body.append(char((stamp >> 24) & 0xFF)); body.append(char((stamp >> 16) & 0xFF));
+    body.append(char((stamp >>  8) & 0xFF)); body.append(char( stamp        & 0xFF));
+
+    const bool keyframe = mSimPrev.size() != cur.size() || (mSimSeq % 50) == 0;
+    const char flags = char((keyframe ? 1 : 0) | (mSimUrgent ? 2 : 0));
+    mSimUrgent = false;
+    if (keyframe) {
+        body.append(flags);
+        body.append(qCompress(cur, 6));
+    } else {
+        QByteArray d(cur.size(), Qt::Uninitialized);
+        for (int i = 0; i < cur.size(); ++i)
+            d[i] = char(cur.at(i) ^ mSimPrev.at(i));
+        body.append(flags);
+        body.append(qCompress(d, 6));
+    }
+    mSimPrev = cur;
+    ++mSimSeq;
+    simSend('F', body);
+
+    if ((mSimSeq % 5) == 0)
+        simSendLine();
+
+    // Repeat it now and then: the instrument treats the battery as something it
+    // is told about, and would otherwise age the reading out.
+    if ((mSimSeq % 50) == 0)
+        simSendBattery();
+}
+
 #else   // __ARMEL__ -- nothing of this ships on the device
 
 bool DocShooter::requested(const QStringList &) { return false; }
 void DocShooter::preconfigure(const QStringList &) {}
 void DocShooter::start(const QStringList &) {}
 DocShooter::DocShooter(const QString &, const QString &) {}
+DocShooter::DocShooter(int, const QString &, int) {}
+bool DocShooter::simRequested(const QStringList &) { return false; }
+void DocShooter::startSim(const QStringList &) {}
+void DocShooter::simAccept() {}
+void DocShooter::simRead() {}
+void DocShooter::simTick() {}
+void DocShooter::simSendGeometry(const QImage &) {}
+void DocShooter::simSendLine() {}
+void DocShooter::simSendBattery() {}
+bool DocShooter::feedOneSample() { return false; }
+void DocShooter::ffStep() {}
+void DocShooter::simButtonTick() {}
+void DocShooter::simButtonEdge(int, bool) {}
+void DocShooter::simRequestUrgent() {}
+void DocShooter::simSend(char, const QByteArray &) {}
 bool DocShooter::load(const QString &) { return false; }
 void DocShooter::schedule(int) {}
 void DocShooter::pushGps() {}

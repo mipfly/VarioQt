@@ -49,6 +49,7 @@ public:
 
     float getTrimSpeed() const;
     void setTrimSpeed(float value);
+    void saveSettings();
 
     int getHeight() const;
 

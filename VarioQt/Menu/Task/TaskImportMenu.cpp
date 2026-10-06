@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "TaskImportMenu.h"
+#include <QDateTime>
 
 #include <QDir>
 
@@ -159,6 +160,18 @@ Times are stored in UTC as 9 characters long JSON string of the form HH:MM:SSZ. 
 
 */
 
+/* XCTrack stores every time as UTC ("HH:MM:SSZ"). The task compares its
+   times with QTime::currentTime(), which is local, so convert here — on
+   today's date, so the daylight-saving rule in force now is the one applied.
+   Stored as-is, a 09:00Z start would have opened at 09:00 local. */
+QTime TaskImportMenu::localTimeFromUtc(const QString &hhmmssZ)
+{
+    const QTime utc = QTime::fromString(hhmmssZ, "hh:mm:ss'Z'");
+    if (!utc.isValid())
+        return utc;
+    return QDateTime(QDate::currentDate(), utc, Qt::UTC).toLocalTime().time();
+}
+
 bool TaskImportMenu::importXcTsk(QString fileName) {
 
     QString settings;
@@ -186,7 +199,15 @@ bool TaskImportMenu::importXcTsk(QString fileName) {
     if (taskType.contains("CLASSIC", Qt::CaseInsensitive) == false) importedOk = false;
 
     //int version =  jsonObjectXcTsk.value(QString("version")).toInt();
-    //QString earthModel = jsonObjectXcTsk.value(QString("earthModel")).toString();
+
+    /* Measure the task the way the phone that set it did, or its distances
+       will not match XCTrack's. The setting persists, so it also becomes the
+       instrument's model until the next import or a change in Task options. */
+    const QString earthModel = jsonObjectXcTsk.value(QString("earthModel")).toString();
+    if (earthModel.compare("WGS84", Qt::CaseInsensitive) == 0)
+        Coord::setGlobalDistanceMethod(CoordDistanceMethod::WGS84);
+    else if (earthModel.compare("FAI_SPHERE", Qt::CaseInsensitive) == 0)
+        Coord::setGlobalDistanceMethod(CoordDistanceMethod::FAICircle);
 
     /*Start gate parameters*/
     QJsonObject sssObj = jsonObjectXcTsk.value("sss").toObject();
@@ -197,10 +218,8 @@ bool TaskImportMenu::importXcTsk(QString fileName) {
     QList<QTime> timeGates;
 
     foreach (const QJsonValue & timeGateStr, sssTimeGateArray) {
-        qDebug() << timeGateStr.toString();
-        QTime timeGate;
-        timeGate = QTime::fromString(timeGateStr.toString(), "hh:mm:ss'Z'");
-        qDebug() << "Parsed:" << timeGate.toString("hh:mm:ss.zzz");
+        QTime timeGate = localTimeFromUtc(timeGateStr.toString());
+        qDebug() << "time gate" << timeGateStr.toString() << "-> local" << timeGate.toString("hh:mm:ss");
         timeGates.append(timeGate);
     }
 
@@ -211,8 +230,8 @@ bool TaskImportMenu::importXcTsk(QString fileName) {
     QJsonObject goalObj = jsonObjectXcTsk.value("goal").toObject();
     QString goalType =  goalObj.value("type").toString();
 
-    QTime goalDeadline;
-    goalDeadline = QTime::fromString(goalObj.value("deadline").toString(), "hh:mm:ss'Z'");
+    QTime goalDeadline = localTimeFromUtc(goalObj.value("deadline").toString());
+    qDebug() << "deadline" << goalObj.value("deadline").toString() << "-> local" << goalDeadline.toString("hh:mm:ss");
 
     //array of objects, required
     QJsonArray arrayOfTurnpoints = jsonObjectXcTsk["turnpoints"].toArray();
