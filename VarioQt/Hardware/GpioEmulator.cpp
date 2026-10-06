@@ -25,3 +25,9 @@ void GpioEmulator::keyPressed(int key)
     if (key == Qt::Key_F)
         emit gpioLongPressed(4);
 }
+
+void GpioEmulator::keyRepeated(int buttonNumber)
+{
+    if(buttonNumber >= 1 && buttonNumber <= 4)
+        emit gpioRepeatPressed(buttonNumber);
+}

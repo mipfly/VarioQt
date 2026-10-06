@@ -23,6 +23,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "TaskEditMenu.h"
 #include "TaskImportMenu.h"
 #include "TaskOptionsMenu.h"
+#include "TaskInfo.h"
 
 enum
 {
@@ -78,23 +79,16 @@ MenuListModel::MenuType TaskMenu::typeForIndex(int index) const
     case TaskMenuBack:
         return Back;
     case TaskMenuTaskInfo:
-        return Choice;
+        return Choice;     // the information is in the detail box below
     default:
         return List;
-        break;
     }
 }
 
 void TaskMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
+    Q_UNUSED ( index )
     Q_UNUSED ( menuDialog )
-    switch (index) {
-        case TaskMenuTaskInfo:
-#warning "Commented code for TaskStatusPage"
-            //VarioQt::instance().getMainUI()->dynamicUI->showPage(DynamicUI::SpecialPages::TaskStatusPage);
-            //VarioQt::instance().getMainUI()->gpioLongPressed(Vario::GPIO3);
-            break;
-        }
 }
 
 MenuListModel* TaskMenu::modelForIndex(int index)
@@ -124,8 +118,8 @@ const QString TaskMenu::descAtIndex(int index) const
         return QString(tr("Create/Edit task"));
     case TaskMenuImportTask:
         return QString(tr("Import task"));
-  case TaskMenuTaskInfo:
-        return QString(tr("Show task info page"));
+    case TaskMenuTaskInfo:
+        return TaskInfo::text();
     default:
         return QString();
     }

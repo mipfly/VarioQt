@@ -2,6 +2,7 @@
 #include "Utils/PowerOffManager.h"
 #include "Ui/ChooseInput.h"
 #include "Ui/Warning.h"
+#include "Ui/ChangeLog.h"
 #include "Menu/Sound/SoundMenu.h"
 #include "Menu/General/GeneralMenu.h"
 #include "Menu/FlightsMenu.h"
@@ -54,6 +55,7 @@ MenuListModel::MenuType MainMenu::typeForIndex(int index) const
 {
     switch (index)
     {
+    case About:
     case TurnOff:
         return Choice;
     default:
@@ -126,6 +128,9 @@ void MainMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
     Q_UNUSED ( menuDialog )
     switch (index) {
+    case About:
+        ChangeLog::showNotes();
+        break;
     case TurnOff:
     {
         ChooseInput *ci = new ChooseInput;

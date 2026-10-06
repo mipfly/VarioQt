@@ -67,15 +67,26 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             this,
             &HardwareManager::gpioLongPressed);
 
+    /* Queued, exactly as the real buttons below are, and for the same reason:
+       these are raised from a timer that polls the pins. A press can open a
+       dialog, and a dialog runs its own event loop -- delivered directly, that
+       loop would be nested inside the timer's own handler, and Qt will not
+       re-enter a timer while its handler is still running. The poll would stop
+       for as long as the dialog was up, so the dialog could never be answered
+       or dismissed: it would simply be stuck. */
     //connect GpioEmulator signals to HM signals===================================================
     connect(&gpioEmulator,
             &GpioEmulator::gpioPressed,
             this,
-            &HardwareManager::gpioPressed);
+            &HardwareManager::gpioPressed, Qt::QueuedConnection);
     connect(&gpioEmulator,
             &GpioEmulator::gpioLongPressed,
             this,
-            &HardwareManager::gpioLongPressed);
+            &HardwareManager::gpioLongPressed, Qt::QueuedConnection);
+    connect(&gpioEmulator,
+            &GpioEmulator::gpioRepeatPressed,
+            this,
+            &HardwareManager::gpioRepeatedPressed, Qt::QueuedConnection);
 
     //connect SysGpio signals to HM signals========================================================
     connect(&btn1,

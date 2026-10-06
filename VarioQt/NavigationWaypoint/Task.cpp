@@ -371,14 +371,26 @@ void Task::setOptimumStart(bool value)
     taskOptimiser.setOptimumStart(value);
 }
 
-bool Task::getCenterToTP1() const
+bool Task::getCenterOnStart() const
 {
-    return centerToTP1;
+    return centerOnStart;
 }
 
-void Task::setCenterToTP1(bool value)
+void Task::setCenterOnStart(bool value)
 {
-    centerToTP1 = value;
+    centerOnStart = value;
+}
+
+Coord Task::getStartPoint() const
+{
+    if (turnPoints.isEmpty())
+        return Coord();
+
+    const int start = qBound(0, SSSIndex, turnPoints.count() - 1);
+    Coord point = taskOptimiser.getOptimisedLocation(start);
+    if (point.isValid())
+        return point;
+    return turnPoints.at(start).getWaypoint().coordonate();
 }
 
 bool Task::getNavToSpecial() const
@@ -650,6 +662,11 @@ void Task::resetTask()
 
 
 void Task::taskProgressionTimerTick()
+{
+    checkProgress();
+}
+
+void Task::checkProgress()
 {
     bool SSSZoom = false;
     if(flying == false)return;

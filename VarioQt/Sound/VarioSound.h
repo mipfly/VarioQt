@@ -65,6 +65,10 @@ private:
     int16_t buffer[BUFFER_LEN];
     int fs = BUFFER_LEN;
 
+    // True when ALSA's default PCM is the "file" plugin -- the simulator writes
+    // the mixer output to a FIFO instead of a sound card.
+    bool mPcmIsFile = false;
+
     snd_pcm_t* handle;
     snd_pcm_sframes_t frames;
 

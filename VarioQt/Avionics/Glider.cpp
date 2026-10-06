@@ -44,11 +44,21 @@ Glider::Glider(QObject *parent) : QObject(parent)
     }
 }
 
-Glider::~Glider()
+/* Kept apart from the destructor so it can also be asked for. These values live
+   in memory while the instrument runs and only reach the settings file on the
+   way out, which is fine for a device that is switched off but not for one that
+   can be killed -- a simulator session ends by being killed, and everything the
+   pilot had set would go with it. */
+void Glider::saveSettings()
 {
     VarioQSettings settings;
     settings.setValue("Glider/activeGlider", _activeGlider.name);
     settings.setValue("Glider/trimSpeed", _activeGlider.trimSpeed);
+}
+
+Glider::~Glider()
+{
+    saveSettings();
 }
 
 int Glider::getNumGliderDefined() {

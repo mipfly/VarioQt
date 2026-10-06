@@ -70,9 +70,9 @@ const QString TaskNavigationMenu::captionForIndex(int index) const
         return QString(tr("Zoom"));
     case TaskNavigationMenuCenterToTO:
     {
-        if(pTask->getCenterToTP1() == true)
-            return QString(tr("C. to TP1 ON"));
-        else return QString(tr("C. to TP1 OFF"));
+        if(pTask->getCenterOnStart() == true)
+            return QString(tr("C. to start ON"));
+        else return QString(tr("C. to start OFF"));
     }
     case TaskNavigationMenuOptimumStart:
     {
@@ -140,7 +140,7 @@ void TaskNavigationMenu::execAtIndex(int index, MenuDialog &menuDialog)
     }
     case TaskNavigationMenuCenterToTO:
     {
-        pTask->setCenterToTP1(!pTask->getCenterToTP1());
+        pTask->setCenterOnStart(!pTask->getCenterOnStart());
         menuDialog.goBack();
         menuDialog.hide();
         break;

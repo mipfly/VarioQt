@@ -127,8 +127,16 @@ public:
     double getCourseToWpOptimised();
     double getNextTargetRadius();
     float getSpeedToSSS();
-    bool getCenterToTP1() const;
-    void setCenterToTP1(bool value);
+    /* Before take-off the task plot is drawn around the optimised start
+       point rather than the instrument's position, so the task can be read
+       from where it will be flown. Off shows the real position instead. */
+    bool getCenterOnStart() const;
+    void setCenterOnStart(bool value);
+
+    /* The optimised start point — the exit/entry point on the SSS cylinder
+       the shortest route uses — or, without an optimised route, the centre
+       of the SSS (or of the first turnpoint when the task has no SSS). */
+    Coord getStartPoint() const;
 
     int getTaskFileVersion() const;
 
@@ -141,6 +149,14 @@ public:
 
 signals:
     void tasktp(int tpIndex);
+
+public:
+    /* The task is normally advanced from a 100 ms timer, which is ample when
+       the flight arrives in real time. Replayed at speed it is not: the
+       aircraft can cross a turnpoint cylinder entirely between two ticks and
+       the turnpoint is never registered. Exposed so a replay can drive the
+       check from the fixes themselves, where nothing can be stepped over. */
+    void checkProgress();
 
 private slots:
     void taskProgressionTimerTick();
@@ -183,7 +199,7 @@ private:
     Coord center;
     Angle course;
 
-    bool centerToTP1 = false;
+    bool centerOnStart = true;
 
     void prepareFlight();
 

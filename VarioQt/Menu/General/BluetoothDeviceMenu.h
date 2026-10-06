@@ -34,5 +34,6 @@ private:
 
 public slots:
     void pairingDone(const QBluetoothAddress&, QBluetoothLocalDevice::Pairing);
+    void tetherResult(bool ok, const QString &address, const QString &detail);
 };
 #endif // BLUETOOTHDEVICEMENU_H

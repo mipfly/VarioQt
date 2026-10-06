@@ -17,6 +17,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "FileUtils.h"
+#include <QDir>
+#include <QFileInfo>
 #include <QProcess>
 
 FileUtils::FileUtils()
@@ -26,14 +28,23 @@ FileUtils::FileUtils()
 
 bool FileUtils::inUse(QString filename)
 {
-    filename = filename.replace(" ","\\ ");
-    QProcess pingProcess;
-    QString exe = "lsof "+filename;
-    pingProcess.start(exe);
-    pingProcess.waitForFinished();
-    QString output(pingProcess.readAll());
-    if (output.length()<5)return false;
-    return true;
+    /* Walk every process's open descriptors ourselves. The image's lsof is
+       busybox's, which ignores its argument and lists every open file on the
+       system, so shelling out to it reported every file as busy. */
+    const QString target = QFileInfo(filename).absoluteFilePath();
+    const QDir proc("/proc");
+    const QStringList pids = proc.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const QString &pid : pids) {
+        if (pid.isEmpty() || !pid.at(0).isDigit())
+            continue;
+        const QDir fds("/proc/" + pid + "/fd");
+        const QFileInfoList links = fds.entryInfoList(QDir::Files | QDir::System | QDir::NoDotAndDotDot);
+        for (const QFileInfo &link : links) {
+            if (link.symLinkTarget() == target)
+                return true;
+        }
+    }
+    return false;
 }
 
 void FileUtils::remove(QString filename)

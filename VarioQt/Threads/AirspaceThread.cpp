@@ -55,7 +55,9 @@ static QString igKey(const QString &file, const QString &name)
     return file + QChar(0x1f) + name;
 }
 
-AirSpaceThread::~AirSpaceThread()
+// Same reasoning as Glider::saveSettings(): written on the way out, which a
+// killed process never reaches.
+void AirSpaceThread::saveSettings()
 {
     VarioQSettings settings;
     settings.setValue("horisontalNear",           near);
@@ -63,6 +65,11 @@ AirSpaceThread::~AirSpaceThread()
     settings.setValue("verticalNear",              verticalWarningMeters);
     settings.setValue("ignoreAirspaceOver",        drawHLimit);
     settings.setValue("navigation/airspaceFrontUp",airspaceFrontUp);
+}
+
+AirSpaceThread::~AirSpaceThread()
+{
+    saveSettings();
 }
 
 void AirSpaceThread::setCenter(Coord coord)

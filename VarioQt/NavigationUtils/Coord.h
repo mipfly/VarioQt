@@ -88,7 +88,7 @@ public:
     void revertLat();
     void revertLon();
 
-    bool isValid();
+    bool isValid() const;
 
     QTime snaptime() const;
     void setSnaptime(QTime snaptime);

@@ -40,7 +40,7 @@ public:
 
     float getOptimisedTaskLength() const;
     Coord getTargetCoord(Coord location, int targetId);
-    Coord getOptimisedLocation(int id);
+    Coord getOptimisedLocation(int id) const;
     float getDistanceGoal(Coord location, int targetId);
     float getDistanceTarget(Coord location, int targetId);
     float getHeightCost(Coord location, int currentId, int windSpeed, int windDirDegrees, int trimSpeed, int targetId);

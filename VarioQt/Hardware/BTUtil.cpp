@@ -44,42 +44,6 @@ bool BTUtil::hciDeviceIsAvailable()
     return true;
 }
 
-bool BTUtil::performBTConnect(QString address)
-{
-#ifdef __ARMEL__
-    system(qPrintable("/mnt/mipfly/BTConnect.sh "+address +" &"));
-#else
-    Q_UNUSED (address)
-    qDebug()<<"performBTConnect not implemented on PC simulation";
-#endif
-    return true;
-}
-
-void BTUtil::connectBnep()
-{
-    qDebug()<<"BTUtil::connectBnep()";
-    QString command = "nmcli connection show";
-    QProcess nmcliProcess;
-    nmcliProcess.start(command);
-    nmcliProcess.waitForFinished();
-    QString output(nmcliProcess.readAll());
-    QStringList respLines = output.split("\n");
-    int nameEndIndex = output.indexOf("UUID");
-    foreach (QString line, respLines) {
-        if(line.contains("bluetooth"))
-        {
-            QString connName = line.left(nameEndIndex);
-            connName = connName.simplified();
-            command = "nmcli connection up \"" + connName + "\"";
-            nmcliProcess.execute(command);
-            nmcliProcess.waitForFinished();
-            output = QString(nmcliProcess.readAll());
-            if(output.contains("Connection successfully activated"))return;
-        }
-    }
-    qDebug()<<output;
-}
-
 void BTUtil::removeBTEntry(QString address)
 {
     QString command = "echo \"remove ";
@@ -105,15 +69,4 @@ void BTUtil::setDeviceName(QString name)
                                           QVariant::fromValue(QDBusVariant(name)));
     if(!reply.isValid())
         qWarning()<<"BTUtil::setDeviceName failed:"<<reply.error().message();
-}
-
-bool BTUtil::bnep0Exists()
-{
-    QProcess pingProcess;
-    QString exe = "ifconfig";
-    pingProcess.start(exe);
-    pingProcess.waitForFinished();
-    QString output(pingProcess.readAll());
-    if(output.contains("bnep0"))return true;
-    return false;
 }

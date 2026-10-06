@@ -82,7 +82,7 @@ Coord TaskOptimiser::getTargetCoord(Coord location, int targetId)
     return cachedTargetCoord;
 }
 
-Coord TaskOptimiser::getOptimisedLocation(int id)
+Coord TaskOptimiser::getOptimisedLocation(int id) const
 {
     return continuousOpt.getOptimalPoint(id);
 }

@@ -1,0 +1,9 @@
+<RCC>
+    <qresource prefix="/">
+        <file>rescpy/soundm/default.txt</file>
+        <file>rescpy/soundm/flymaster.txt</file>
+        <file>rescpy/soundm/jpv3.txt</file>
+        <file>rescpy/soundm/pentreath.txt</file>
+        <file>rescpy/soundm/sniffer.txt</file>
+    </qresource>
+</RCC>

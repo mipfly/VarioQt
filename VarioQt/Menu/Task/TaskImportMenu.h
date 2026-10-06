@@ -27,6 +27,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QJsonDocument>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QTime>
 
 class TaskImportMenu : public MenuListModel
 {
@@ -44,6 +45,7 @@ public:
 
     const QString descAtIndex(int index)const Q_DECL_OVERRIDE;
 private:
+    static QTime localTimeFromUtc(const QString &hhmmssZ);
     QStringList filenames;
     bool    importXcTsk(QString fileName);
     bool    removeXcTsk(QString fileName);

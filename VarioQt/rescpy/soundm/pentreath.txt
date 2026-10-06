@@ -1,0 +1,18 @@
+# Paste this text into xctracer.txt
+varioTone=Custom
+ClimbToneOnThreshold=0.1
+ClimbToneOffThreshold=0.1
+SinkToneOnThreshold=-0.1
+SinkToneOffThreshold=-0.1
+tone=-10.00,200,200,100
+tone=-2.00,293,200,100
+tone=-1.99,293,700,82
+tone=-1.00,320,651,29
+tone=-0.99,320,400,10
+tone=0.00,374,300,5
+tone=0.00,432,500,15
+tone=0.40,505,399,35
+tone=1.00,579,335,50
+tone=2.02,687,275,50
+tone=3.78,884,228,50
+tone=10.00,1637,95,50

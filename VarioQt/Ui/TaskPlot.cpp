@@ -104,15 +104,13 @@ void TaskPlot::paintEvent(QPaintEvent *event)
     if(pTask == nullptr)return;
     QPainter painter(this);
     Coord center;
-    if(pTask->getCenterToTP1() == true && pTask->getFlying() == false)
-    {
-        if(pTask->getTurnPoints().count()>0)
-            center = pTask->getTurnPoints().at(0).getWaypoint().coordonate();
-    }
-    else
-    {
+    // Until take-off is detected, put the instrument on the optimised start
+    // point: the plot then shows the task as it will be flown, from the exit
+    // point the route actually uses, instead of the walk from the car park.
+    if(pTask->getCenterOnStart() == true && pTask->getFlying() == false)
+        center = pTask->getStartPoint();
+    if(!center.isValid())
         center = pTask->getCenter();
-    }
 
 
     if ((pTask->getNavToSpecial() == true)&&(_zoomExtentEnabled == true)) {

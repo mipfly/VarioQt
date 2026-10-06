@@ -33,6 +33,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 CoordDistanceMethod Coord::s_distanceMethod = CoordDistanceMethod::None;
 
+/* The FAI sphere: 6371.0 km is the radius the Sporting Code, GAP scoring and
+   XCTrack all use. It was 6367 here, which made every "FAI sphere" distance
+   0.063 % short — 74 m on a 117 km task, enough to disagree with the phone. */
+static const double FaiSphereRadiusKm = 6371.0;
+
 //calculate haversine distance for linear distance
 double haversineMeters(const double lat1,const double long1,const double lat2,const double long2)
 {
@@ -40,7 +45,7 @@ double haversineMeters(const double lat1,const double long1,const double lat2,co
     double dlat = (lat2 - lat1) * d2r;
     double a = pow(sin(dlat/2.0), 2) + cos(lat1*d2r) * cos(lat2*d2r) * pow(sin(dlong/2.0), 2);
     double c = 2 * atan2(sqrt(a), sqrt(1-a));
-    double d = 6367 * c;
+    double d = FaiSphereRadiusKm * c;
 
     return d*1000;
 }
@@ -288,7 +293,7 @@ QString Coord::getLonStr()
     return QString();
 }
 
-bool Coord::isValid()
+bool Coord::isValid() const
 {
     return mLatSet & mLonSet;
 }

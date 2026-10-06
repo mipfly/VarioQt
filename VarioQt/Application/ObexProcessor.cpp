@@ -1,66 +1,112 @@
 #include "ObexProcessor.h"
-
 #include "Utils/FileUtils.h"
 #include "Application/VarioQSettings.h"
 #include "ApplicationManager.h"
-
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QDebug>
+
+/* Where obexd puts what a phone sends. The image's S81btservices starts it
+   with -r /mnt/mipfly/obex; the second entry is the root older scripts used,
+   kept so a unit with an old init script still has its files picked up. */
+const QStringList ObexProcessor::inboxes = {
+    "/mnt/mipfly/obex",
+    "/mnt/mipfly/temp/bluetooth"
+};
 
 ObexProcessor::ObexProcessor()
 {
-    FileUtils::remove(basePath+"/*");
+    // No clean-up of the inbox here: a file sent while the instrument was
+    // booting, or before an update restarted the app, is still worth sorting.
+    // Anything half-written is skipped by processFiles until it is complete.
     connect(&mProcessTimer,&QTimer::timeout,this,&ObexProcessor::processFiles);
     mProcessTimer.start(5000);
 }
 
 void ObexProcessor::processFiles()
 {
-    QDir dir(basePath);
-    QStringList files = dir.entryList();
-    foreach (QString file, files) {
-        //check if the file isn't still downloading
-        if(file == "." || file == "..")continue;
-        if(!FileUtils::inUse(basePath+"/"+file))
-        {
-            QFileInfo fi(basePath+"/"+file);
-            QString ext = fi.suffix();
-            if(ext == "mbtiles")
-            {
-                emit fileReceivedMsg(tr("Map received"));
-                FileUtils::move(basePath+"/"+file,"/mnt/mipfly/maps");
-            }
-            if(ext == "txt")
-            {
-                emit fileReceivedMsg(tr("Airspace received"));
-                FileUtils::move(basePath+"/"+file,"/mnt/mipfly/airspace");
-            }
-            if(ext == "wpt")
-            {
-                emit fileReceivedMsg(tr("Waypoints received"));
-                FileUtils::move(basePath+"/"+file,"/mnt/mipfly/waypointFiles");
-            }
-            if(ext == "xctsk")
-            {
-                //create dir if it doesn't exist
-                system("mkdir /mnt/mipfly/taskFiles");
-                emit fileReceivedMsg(tr("*.xctsk received"));
-                FileUtils::move(basePath+"/"+file,"/mnt/mipfly/taskFiles");
-            }
-            if(ext == "qm")
-            {
-                emit fileReceivedMsg(tr("*.qm received"));
-                FileUtils::move(basePath+"/"+file,"/mnt/mipfly/languages");
-                VarioQSettings settings;
-                QString language = settings.value("language","english.qm").toString();
-                ApplicationManager::instance().translator.load("languages/"+language);
-            }
+    for (const QString &inbox : inboxes) {
+        QDir dir(inbox);
+        if (!dir.exists())
+            continue;
 
-            FileUtils::remove(basePath+"/"+file);
-        }
-        else
-        {
-            qDebug()<<"File is still downloading";
+        const QFileInfoList files = dir.entryInfoList(QDir::Files | QDir::NoDotAndDotDot);
+        for (const QFileInfo &fi : files) {
+            // obexd still has the file open while the transfer is running.
+            if (FileUtils::inUse(fi.absoluteFilePath())) {
+                qDebug() << "ObexProcessor:" << fi.fileName() << "still downloading";
+                continue;
+            }
+            processFile(fi);
         }
     }
+}
+
+void ObexProcessor::processFile(const QFileInfo &fi)
+{
+    const QString ext = fi.suffix().toLower();
+    QString destDir;
+    QString message;
+
+    if (ext == "mbtiles") {
+        destDir = "/mnt/mipfly/maps";
+        message = tr("Map received");
+    } else if (ext == "txt") {
+        destDir = "/mnt/mipfly/airspace";
+        message = tr("Airspace received");
+    } else if (ext == "wpt") {
+        destDir = "/mnt/mipfly/waypointFiles";
+        message = tr("Waypoints received");
+    } else if (ext == "xctsk") {
+        destDir = "/mnt/mipfly/taskFiles";
+        message = tr("*.xctsk received");
+    } else if (ext == "qm") {
+        destDir = "/mnt/mipfly/languages";
+        message = tr("*.qm received");
+    }
+
+    if (destDir.isEmpty()) {
+        // The inbox is not storage: an unsupported file would otherwise sit
+        // there for ever, being re-examined every five seconds.
+        qDebug() << "ObexProcessor: discarding unsupported file" << fi.fileName();
+        QFile::remove(fi.absoluteFilePath());
+        emit fileReceivedMsg(tr("Unsupported file"));
+        return;
+    }
+
+    if (!moveTo(fi, destDir)) {
+        emit fileReceivedMsg(tr("File move failed"));
+        return;
+    }
+    emit fileReceivedMsg(message);
+
+    if (ext == "qm") {
+        VarioQSettings settings;
+        QString language = settings.value("language","english.qm").toString();
+        ApplicationManager::instance().translator.load("languages/"+language);
+    }
+}
+
+bool ObexProcessor::moveTo(const QFileInfo &fi, const QString &destDir)
+{
+    QDir().mkpath(destDir);
+    const QString target = destDir + "/" + fi.fileName();
+
+    // Sending the same file again replaces the previous copy, as mv did.
+    if (QFile::exists(target) && !QFile::remove(target)) {
+        qWarning() << "ObexProcessor: cannot replace" << target;
+        return false;
+    }
+    if (!QFile::rename(fi.absoluteFilePath(), target)) {
+        qWarning() << "ObexProcessor: cannot move" << fi.absoluteFilePath() << "to" << target;
+        return false;
+    }
+    // A file the phone wrote is 0600; other readers (mass storage over USB,
+    // the logger) expect the data partition's usual world-readable files.
+    QFile::setPermissions(target, QFile::ReadOwner | QFile::WriteOwner |
+                                  QFile::ReadGroup | QFile::WriteGroup |
+                                  QFile::ReadOther | QFile::WriteOther);
+    qDebug() << "ObexProcessor:" << fi.fileName() << "->" << destDir;
+    return true;
 }

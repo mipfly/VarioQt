@@ -5,6 +5,7 @@
 #include <QTimer>
 
 #include "NetStats.h"
+#include "BnepTether.h"
 
 class NetStatsManager : public QObject
 {
@@ -13,6 +14,7 @@ class NetStatsManager : public QObject
     virtual ~NetStatsManager() {}
     bool mFlying;
     QTimer mReconnectTimer;
+    BnepTether mTether;
 public:
     static NetStatsManager & instance()
     {
@@ -21,6 +23,10 @@ public:
     }
 
     NetStats netStats;
+
+    /* Bluetooth tethering fallback: tried from reconnectBnep() whenever there
+       is no connection, and on demand from the Bluetooth menu. */
+    BnepTether &tether() { return mTether; }
 signals:
 
 public slots:

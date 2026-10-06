@@ -28,6 +28,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "MenuDialog.h"
 #include "BluetoothMenu.h"
 #include "Hardware/BTUtil.h"
+#include "Connectivity/NetStatsManager.h"
 
 enum
 {
@@ -107,9 +108,14 @@ void BluetoothDeviceMenu::execAtIndex(int index, MenuDialog &menuDialog)
     }
     case BTDeviceActionMenuConnect:
     {
-        QBluetoothAddress address (mDevice);
-        BTUtil::performBTConnect(address.toString());
-        Warning::showWarning(tr("INFO"),tr("Connect started"),1);
+        // Internet through this phone's Bluetooth tethering. Remember it as the
+        // phone to try first whenever there is no connection.
+        BnepTether &tether = NetStatsManager::instance().tether();
+        BnepTether::setPreferredAddress(mDevice);
+        connect(&tether, &BnepTether::connectResult,
+                this, &BluetoothDeviceMenu::tetherResult, Qt::UniqueConnection);
+        tether.connectTo(mDevice);
+        Warning::showWarning(tr("INFO"),tr("Connecting..."),1);
         break;
     }
     case BTDeviceActionMenuRemove:
@@ -130,6 +136,14 @@ void BluetoothDeviceMenu::execAtIndex(int index, MenuDialog &menuDialog)
         break;
     }
     }
+}
+
+void BluetoothDeviceMenu::tetherResult(bool ok, const QString &, const QString &)
+{
+    if (ok)
+        Warning::showWarning(tr("INFO"),tr("Tether OK"),2);
+    else
+        Warning::showWarning(tr("ERROR"),tr("Tether failed"),2);
 }
 
 MenuListModel* BluetoothDeviceMenu::modelForIndex(int index)
