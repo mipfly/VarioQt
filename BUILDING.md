@@ -47,9 +47,13 @@ The device is built from the release file. It doesn't work on a desktop.
 ### Getting the SDK
 
 You need the instrument's toolchain and Qt sysroot. They come as one
-relocatable Buildroot SDK tarball. Ask the maintainer for
-`arm-buildroot-linux-gnueabihf_sdk-buildroot.tar.gz`, then unpack it anywhere
-and run its relocation script once:
+relocatable Buildroot SDK tarball (about 300 MB):
+
+[arm-buildroot-linux-gnueabihf_sdk-buildroot.tar.gz](https://drive.google.com/file/d/1D0iUqoMJF70BHUJw484B0FNcWbSaDIr8/view?usp=sharing)
+
+Download it in a browser. Google Drive shows a "can't scan for viruses"
+page for files this size, so `wget` on the link fetches that page instead of
+the tarball. Then unpack it anywhere and run its relocation script once:
 
     tar xf arm-buildroot-linux-gnueabihf_sdk-buildroot.tar.gz
     cd arm-buildroot-linux-gnueabihf_sdk-buildroot
