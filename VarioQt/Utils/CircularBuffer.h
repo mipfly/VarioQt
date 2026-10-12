@@ -9,6 +9,7 @@ public:
     CircularBuffer();
     void pushValue(int value);
     void setSize(int newSize);
+    void reset();
     float average();
     bool dataGood();
 

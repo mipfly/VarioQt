@@ -37,6 +37,8 @@ class FanetPlusInterface : public QObject
     bool mGeoidSeparationValid = false;
 public:
     FanetPlusInterface(QObject *parent=nullptr);
+    // Does not touch module settings/pins or the firmware-update inhibit.
+    void resetFlightTelemetry();
 
     /* Stop driving the module's control pins. */
     void releasePins();
@@ -70,6 +72,8 @@ public slots:
     void setGeoidSeparation(float meters);
 
 private:
+    bool flightOutputAllowed();
+    quint64 mFlightGeneration = 0;
     void processFanetMessage(QString msg);
     void enableModuleIfRequired();
 

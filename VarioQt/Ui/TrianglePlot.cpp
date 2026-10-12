@@ -26,6 +26,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Utils/PixelStr.h"
 #include "NavigationWaypoint/TaskManager.h"
 #include "LK8000OLC/OlcManager.h"
+#include "Avionics/AircraftManager.h"
 
 double TrianglePlot::_metersToPixels = 0.05;
 
@@ -93,6 +94,9 @@ void TrianglePlot::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED ( event )
     QPainter painter(this);
+    if (!AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()) {
+        painter.drawText(rect(), Qt::AlignCenter, "--"); return;
+    }
     Coord center = pTask->getCenter();
 
     painter.setPen(QPen(QColor("black")));

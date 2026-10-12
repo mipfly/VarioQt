@@ -10,7 +10,9 @@ ConnectivityManager::ConnectivityManager(QObject *parent) : QObject(parent)
 
     // Run the start-up bring-up once the event loop is going, so the blocking
     // nmcli call never delays boot. (This ctor runs before QApplication::exec.)
+#ifndef VARIOQT_DESKTOP
     QTimer::singleShot(2000, this, &ConnectivityManager::startWifiPolicy);
+#endif
 }
 
 void ConnectivityManager::startWifiPolicy()

@@ -21,6 +21,8 @@ public:
     int averageSeconds() const;
     void setAverageSeconds(int averageSeconds);
     float glide();
+    void resetSourceState() { mGlide.resetSourceState(); }
+    bool available() const;
 
 signals:
     float glideChanged(float glide);

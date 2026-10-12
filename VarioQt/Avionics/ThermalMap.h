@@ -41,6 +41,9 @@ public:
         return instance;
     }
 
+    void resetSourceState();
+    bool available() const { return !mRaw.isEmpty() || !mCells.isEmpty(); }
+
     const QList<ThermalCell> &cells() const { return mCells; }
 
     // Raw, un-merged fixes over the last RawWindowMs (for the centering band).

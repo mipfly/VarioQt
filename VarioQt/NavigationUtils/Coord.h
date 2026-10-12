@@ -49,7 +49,8 @@ private:
     Latitude mLat;
     Longitude mLon;
     QTime mSnaptime;
-    int mGpsHeight;
+    int mGpsHeight = 0;
+    bool mGpsHeightSet = false;
 
     bool mLatSet = false,mLonSet = false;
 public:
@@ -90,10 +91,16 @@ public:
 
     bool isValid() const;
 
+    // Legacy value accessors retain backing storage semantics. Presence must be
+    // checked separately; a measured zero GPS height is present.
     QTime snaptime() const;
+    bool hasSnaptime() const;
     void setSnaptime(QTime snaptime);
     int gpsHeight() const;
+    bool hasGpsHeight() const;
     void setGpsHeight(int gpsHeight);
+    // Metadata is not part of the legacy lat/lon stream format.
+    void clearMetadata();
 };
 QDataStream &operator<<(QDataStream &out, const Coord &painting);
 QDataStream &operator>>(QDataStream &in, Coord &painting);

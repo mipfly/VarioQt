@@ -87,6 +87,7 @@ public:
   typedef std::multimap<unsigned, const CTrace::CPoint *> CDistanceMap;
   
 private:
+  unsigned _step = 0;
   const unsigned _handicap;                       /**< @brief Glider handicap */
   CTrace _trace;                                  /**< @brief Main trace */
   CTrace _traceSprint;                            /**< @brief Trace for OLC-League */
@@ -125,6 +126,7 @@ public:
   const CTrace &Trace() const       { return _trace; }
   const CTrace &TraceSprint() const { return _traceSprint; }
   
+  void ResetSourceState();
   void Add(const CPointGPSSmart &gps);
   const CResult &Result(TType type) const { return _resultArray[type]; }
 };

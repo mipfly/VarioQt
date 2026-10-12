@@ -4,6 +4,7 @@
 
 GpsHeightBox::GpsHeightBox(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicHeightBox(uiDescriptor,parent)
 {
+    watchFlightSourceInvalidation();
     connect(&mRefreshTimer,&QTimer::timeout,this,&GpsHeightBox::refreshTimerTick);
     mRefreshTimer.start(500);
     refreshTimerTick();
@@ -11,5 +12,6 @@ GpsHeightBox::GpsHeightBox(UiElementDescriptor uiDescriptor, QWidget *parent) : 
 
 void GpsHeightBox::refreshTimerTick()
 {
+    if (!(AircraftManager::instance().aircraft.available(FlightDataRouter::Field::GpsAltitude))) { setValue("--"); return; }
     setHeight(AircraftManager::instance().aircraft.gpsHeight());
 }

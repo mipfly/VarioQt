@@ -3,10 +3,12 @@
 
 FlightLogManager::FlightLogManager(QObject *parent) : QObject(parent)
 {
+#ifndef USE_MIPFLY_LOGGER
     connect(&AircraftManager::instance().takeoffDetect,
             &TakeoffDetect::takeoff,
             this,
             &FlightLogManager::doTakeoffLog);
+#endif
 
     connect(&AircraftManager::instance().takeoffDetect,
             &TakeoffDetect::landed,

@@ -1,3 +1,4 @@
+#include "Avionics/AircraftManager.h"
 /*
 VarioQt
 Copyright (C) 2019  SC TechSwarm SRL
@@ -43,6 +44,7 @@ void OLC::processGpsCoord(Coord coord)
     {
         lastPush = QTime::currentTime();
         contest.Add(new CPointGPS(QTime(0,0).secsTo(coord.snaptime()),coord.getLat().toDouble(),coord.getLon().toDouble(),coord.gpsHeight()));
+        mAvailable = true;
         Dump(CContestMgr::TYPE_FAI_3_TPS);
         //Dump(CContestMgr::TYPE_OLC_CLASSIC_PREDICTED);
     }
@@ -72,4 +74,23 @@ float OLC::getOptimisedScore(const CContestMgr::TType type)
 {
     const CContestMgr::CResult &result = contest.Result(type);
     return result.Score();
+}
+
+void OLC::resetSourceState()
+{
+    contest.ResetSourceState();
+    lastPush = QTime::currentTime(); // fresh LIVE wall admission anchor, not Replay time
+    mAvailable = false;
+}
+
+bool OLC::available() const
+{
+    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        && (mAvailable);
+}
+
+bool OLC::resultAvailable(CContestMgr::TType type) const
+{
+    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        && (type >= CContestMgr::TYPE_OLC_CLASSIC && type < CContestMgr::TYPE_NUM && contest.Result(type).Type() == type);
 }

@@ -1,3 +1,4 @@
+#include "Avionics/FlightDataSession.h"
 /*
 VarioQt
 Copyright (C) 2019  SC TechSwarm SRL
@@ -242,6 +243,9 @@ BleGattServer *BleGattServer::fab(QObject *parent)
 
 void BleGattServer::start()
 {
+#ifdef VARIOQT_DESKTOP
+    return; // No BlueZ registration or advertising.
+#else
     if(mStarted)
         return;
     mStarted = true;
@@ -253,6 +257,7 @@ void BleGattServer::start()
 
     buildGatt();
     registerWithBluez();
+#endif
 }
 
 void BleGattServer::buildGatt()
@@ -371,6 +376,7 @@ void BleGattServer::callManager(const QDBusConnection &bus, const char *iface,
 
 void BleGattServer::broadcast(const QString &nmea)
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     const QByteArray data = nmea.toUtf8();
     foreach(BleCharacteristic *c, mNotifyChars)
         c->notify(data);

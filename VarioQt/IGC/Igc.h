@@ -3,12 +3,8 @@
 
 #include <QFile>
 
-#include "Utils/FileList.h"
-
 class Igc
 {
-    FileList mIgcFiles;
-    QStringList mIgcFileNames;
     bool mUseStdandardIgcName = false;
     QString mLocationName = "NO-LOCATION";
     QFile mIgcFileHandler;

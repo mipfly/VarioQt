@@ -6,6 +6,7 @@
 #include "NavigationUtils/FaiAssistCompute.h"
 #include "WaypointManager.h"
 #include "Task.h"
+#include "TakeoffLocationResolver.h"
 
 class TaskManager : public QObject
 {
@@ -19,6 +20,7 @@ public:
         return instance;
     }
     QString getNearestWpName();
+    TakeoffIdentification::LegacyWaypointMatch findNearestWp(const Coord &position) const;
 
     WaypointManager waypointManager;
     FaiAssistCompute faiAssistCompute;

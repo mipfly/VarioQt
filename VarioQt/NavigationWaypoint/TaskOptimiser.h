@@ -27,6 +27,8 @@ class TaskOptimiser
 {
 public:
     TaskOptimiser();
+    void resetSourceState();
+    bool ownshipCacheAvailable() const { return mCacheAvailable; }
 
     void setPTurnPoints(QList<TurnPoint> *value);
 
@@ -57,6 +59,7 @@ private:
     ContinuousOptimiser continuousOpt;
     float optimisedTaskLength = -1;
 
+    bool mCacheAvailable = false;
     qint64 cacheTimestamp    = 0;
     bool optimumStart        = false;
 

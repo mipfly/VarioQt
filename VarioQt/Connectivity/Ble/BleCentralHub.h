@@ -20,9 +20,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define BLECENTRALHUB_H
 
 #include "BleSerialProfile.h"
+#include "Avionics/FlightDataRouter.h"
 
 #include <QObject>
 #include <QHash>
+#include <QQueue>
 #include <QList>
 #include <QTimer>
 #include <QBluetoothDeviceDiscoveryAgent>
@@ -44,9 +46,11 @@ public:
 
     QString profileId() const { return mProfile.id; }
     bool connected() const { return mConnected; }
+    void retireIngress(FlightDataRouter::Token token);
 
 signals:
     void lineReceived(const QString &profileId, const QString &line);
+    void acquisitionReady(const QString &profileId, FlightAcquisitionItem item);
     void disconnected(const QString &address);
 
 private slots:
@@ -55,7 +59,6 @@ private slots:
     void serviceDiscovered(const QBluetoothUuid &gatt);
     void serviceScanDone();
     void serviceStateChanged(QLowEnergyService::ServiceState state);
-    void updateData(const QLowEnergyCharacteristic &c, const QByteArray &value);
     void controllerError(QLowEnergyController::Error error);
 
 private:
@@ -66,7 +69,13 @@ private:
     QLowEnergyController *mControl = nullptr;
     QLowEnergyService *mService = nullptr;
     bool mConnected = false;
-    QString mBuffer;
+    AcquisitionLineBuffer mLines;
+    bool mReceiving = false;
+    QQueue<QPair<FlightDataRouter::Token, QByteArray>> mNotifications;
+    FlightDataRouter::Token mLineToken;
+    QMetaObject::Connection mNotificationConnection;
+    void bindNotificationEpoch(FlightDataRouter::Token token);
+    void receiveNotification(FlightDataRouter::Token epoch, const QByteArray &value);
 };
 
 // Owns a single discovery agent and connects to every registered peripheral
@@ -84,6 +93,7 @@ public:
 signals:
     // A complete line arrived from the peripheral registered under profileId.
     void lineReceived(const QString &profileId, const QString &line);
+    void acquisitionReady(const QString &profileId, FlightAcquisitionItem item);
 
 private slots:
     void startScan();

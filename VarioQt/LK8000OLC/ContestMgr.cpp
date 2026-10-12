@@ -474,7 +474,7 @@ void CContestMgr::SolveOLCPlus()
  */
 void CContestMgr::Add(const CPointGPSSmart &gps)
 {
-    static unsigned step = 0;
+    unsigned &step = _step;
     const unsigned STEPS_NUM = 2;
 
     // OLC-Plus
@@ -508,4 +508,11 @@ void CContestMgr::Add(const CPointGPSSmart &gps)
     */
 
     step++;
+}
+
+void CContestMgr::ResetSourceState()
+{
+    _trace.Clear(); _traceSprint.Clear(); _traceLoop.Clear();
+    for (CResult &result : _resultArray) result = CResult();
+    _step = 0;
 }

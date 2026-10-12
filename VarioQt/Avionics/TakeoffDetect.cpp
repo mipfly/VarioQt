@@ -1,11 +1,34 @@
+#include "Avionics/FlightDataSession.h"
+#include "Avionics/FlightDataRouter.h"
 #include "TakeoffDetect.h"
 #include "AircraftManager.h"
 #include "Hardware/TimeManager.h"
 #include "Application/VarioQSettings.h"
 #include "Nmea/NmeaParserManager.h"
+#include <limits>
+#include <QThread>
+#include <QScopedValueRollback>
+#include <utility>
 
-TakeoffDetect::TakeoffDetect(QObject *parent) : QObject(parent)
+TakeoffDetect::Evidence TakeoffDetect::evidence() const {
+    if (QThread::currentThread() != thread()) return Evidence();
+    Evidence value;
+    value.known = mLifecycleKnown; value.hasTakenOff = mFlightCycle != 0;
+    value.evaluating = mEvaluating; value.flying = mFlying; value.pendingCount = mCount;
+    value.flightActive = mFlightActive;
+    value.landingPending = mLandingPending; value.landingCompleted = mLandingCompleted;
+    if (mLandingCompleted) {
+        const qint64 now = mNow();
+        if (mLandingAtMs < 0 || now < mLandingAtMs) value.known = false;
+        else value.elapsedSinceLandingMs = now - mLandingAtMs;
+    }
+    return value;
+}
+
+TakeoffDetect::TakeoffDetect(QObject *parent, MonotonicNow now) : QObject(parent), mNow(std::move(now))
 {
+    mLifecycleClock.start();
+    if (!mNow) mNow = [this] { return mLifecycleClock.elapsed(); };
     connect(&m1SecondTimer,&QTimer::timeout,this,&TakeoffDetect::timerTick);
     m1SecondTimer.start(1000);
 }
@@ -22,6 +45,13 @@ int TakeoffDetect::flightId() const
 
 void TakeoffDetect::timerTick()
 {
+    const auto &source = FlightDataRouter::instance();
+    const QScopedValueRollback<bool> evaluating(mEvaluating, true);
+    if (!FlightDataSession::instance().allowsFlightSideEffects()
+            || !AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()) {
+        mCount = 0;
+        return;
+    }
     if(!TimeManager::instance().dateTimeSet())return;
     Speed speed = AircraftManager::instance().aircraft.speed();
     Speed vSpeed = AircraftManager::instance().aircraft.verticalSpeed();
@@ -33,7 +63,15 @@ void TakeoffDetect::timerTick()
                 // Glider landed
                 mCount = 0;
                 mFlying = false;
+                const quint64 landingCycle = mFlightCycle;
+                mLandingAtMs = mNow();
+                if (mLandingAtMs < 0) mLifecycleKnown = false;
+                const QScopedValueRollback<bool> landing(mLandingPending, true);
                 emit landed();
+                if (mFlightCycle == landingCycle && !mFlying) {
+                    mFlightActive = false;
+                    mLandingCompleted = true;
+                }
             }
         }
         else
@@ -43,13 +81,24 @@ void TakeoffDetect::timerTick()
     }
 
     if (!mFlying) {
+        if (!source.available(FlightDataRouter::Field::Fix)
+                || !source.available(FlightDataRouter::Field::GroundSpeed)
+                || !source.available(FlightDataRouter::Field::VerticalSpeed)) {
+            mCount = 0;
+            return;
+        }
         if (speed.toKilometersPerHour() > 10.0 && NmeaParserManager::instance().gpsDataGood()) {
             mCount++;
             if (mCount >= mTakeoffLimit && qAbs(vSpeed.value()) > mVSpeedLimit) {
                 mCount = 0;
                 mFlying = true;
+                if (mFlightCycle == std::numeric_limits<quint64>::max()) mLifecycleKnown = false;
+                else ++mFlightCycle;
+                mFlightActive = true; mLandingCompleted = false;
+                mLandingAtMs = -1;
                 emit takeoff();
 
+                if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
                 VarioQSettings settings;
                 mFlightId = settings.value("takeOffThread/flightId",1).toInt();
                 mFlightId++;

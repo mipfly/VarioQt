@@ -1,4 +1,12 @@
 <RCC>
+    <qresource prefix="/analytics/fonts">
+        <file alias="DejaVuSans.ttf">rescpy/resources/fonts/analytics/DejaVuSans.ttf</file>
+        <file alias="LICENSE">rescpy/resources/fonts/analytics/LICENSE</file>
+        <file alias="PROVENANCE.md">rescpy/resources/fonts/analytics/PROVENANCE.md</file>
+        <file alias="MipFlyArial14.otb">rescpy/resources/fonts/MipFlyArial14.otb</file>
+        <file alias="MipFlyArial16.otb">rescpy/resources/fonts/MipFlyArial16.otb</file>
+        <file alias="MipFlyArial18.otb">rescpy/resources/fonts/MipFlyArial18.otb</file>
+    </qresource>
     <qresource prefix="/">
         <file>rescpy/soundm/default.txt</file>
         <file>rescpy/soundm/flymaster.txt</file>

@@ -1,4 +1,5 @@
 #include "MagicBox.h"
+#include "Avionics/FlightDataRouter.h"
 
 #include <QPainter>
 #include "Ui/Utils/ChamferUtils.h"
@@ -146,4 +147,10 @@ void MagicBox::paintEvent(QPaintEvent *event)
     int valRight = lc.isEmpty() ? W - unitStrWidth - 6
                                 : qMin(W - unitStrWidth - 6, ChamferUtils::maxRightX(lc, y, mUiElementDescriptor.valueHeight, W, H));
     PixelStr::drawStr(valRight, y, mValue, mUiElementDescriptor.valueHeight, painter, Qt::AlignRight);
+}
+
+void MagicBox::watchFlightSourceInvalidation()
+{
+    connect(&FlightDataRouter::instance(), &FlightDataRouter::sourceStateInvalidated,
+            this, [this](quint64) { setValue("--"); }, Qt::DirectConnection);
 }

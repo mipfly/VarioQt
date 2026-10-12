@@ -1,3 +1,4 @@
+#include "Avionics/AircraftManager.h"
 #include "GlideManager.h"
 
 #include "Application/VarioQSettings.h"
@@ -36,4 +37,10 @@ void GlideManager::setSpeed(Speed speed)
 void GlideManager::setVerticalSpeed(Speed speed)
 {
     mGlide.setVerticalSpeed(speed);
+}
+
+bool GlideManager::available() const
+{
+    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        && (mGlide.available());
 }

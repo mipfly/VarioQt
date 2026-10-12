@@ -198,6 +198,9 @@ const QString ConnectivityMenu::descAtIndex(int index) const
    spawns one on ttyS3), so the shell has to be started here. */
 void ConnectivityMenu::activateTty()
 {
+#ifdef VARIOQT_DESKTOP
+    Warning::showWarning(tr("TTY mode"), tr("Unavailable on desktop"), 2);
+#else
     const QString port = QStringLiteral("/dev/ttyGS0");
 
     /* The latch only covers this session. VarioQt gets restarted by S90varioqt
@@ -258,6 +261,7 @@ void ConnectivityMenu::activateTty()
 
     ApplicationManager::instance().setTtyMode(true);
     Warning::showWarning(tr("TTY mode"), tr("ACTIVATED"), 5);
+#endif
 }
 
 void ConnectivityMenu::connectToAccount() {

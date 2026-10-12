@@ -23,6 +23,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QtMath>
 
 #include "NavigationWaypoint/TaskManager.h"
+#include "Avionics/AircraftManager.h"
 #include "MapScaleIndicator.h"
 #include "NavigationUtils/Coord.h"
 #include "Utils/PixelStr.h"
@@ -103,6 +104,9 @@ void TaskPlot::paintEvent(QPaintEvent *event)
     Q_UNUSED ( event )
     if(pTask == nullptr)return;
     QPainter painter(this);
+    if (!AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()) {
+        painter.drawText(rect(), Qt::AlignCenter, "--"); return;
+    }
     Coord center;
     // Until take-off is detected, put the instrument on the optimised start
     // point: the plot then shows the task as it will be flown, from the exit

@@ -10,6 +10,7 @@
 class Wind : public QObject
 {
     Q_OBJECT
+private:
     int process();
     bool dataSetValidAfterWindCompute(float x, float y, float speed);
     float determineSpread();
@@ -19,6 +20,9 @@ class Wind : public QObject
     float mWindSpeedY = 0;
 
     int mBufPos = 0;
+    int mFreshReadings = 0;
+    bool mRequireFreshHistory = false;
+    bool mAvailable = false;
     Data mSpeedData;
     int mNumAverage = 10;
 
@@ -29,6 +33,8 @@ class Wind : public QObject
     void pushWindXY(qreal speedX, qreal speedY);
 public:
     explicit Wind(QObject *parent = nullptr);
+    void resetSourceState();
+    bool available() const { return mAvailable; }
 
     void setNumReadings(int);
     void setNumAverage(int);

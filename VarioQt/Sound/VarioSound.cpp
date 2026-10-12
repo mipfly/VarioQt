@@ -1,3 +1,4 @@
+#include "Avionics/FlightDataSession.h"
 #include "VarioSound.h"
 
 #include <alsa/asoundlib.h>
@@ -15,6 +16,11 @@
 VarioSound::VarioSound(QString varioMixerFile)
 {
     mVmf.loadData(varioMixerFile);
+#ifdef VARIOQT_DESKTOP
+    mConfigFileComputedFreq = 0;
+    mSilentZone = false;
+    mSinkCmpsOverride = mClimbCmpsOverride = 0;
+#endif
     mSilent = false;
     mSquare = true;
     mCmps = 0;
@@ -108,6 +114,9 @@ void VarioSound::mixActiveWav(int16_t *buf, int n)
 
 void VarioSound::setVolumePercent(int percent)
 {
+#ifdef VARIOQT_DESKTOP
+    QMutexLocker lock(&mDesktopStateMutex);
+#endif
     // Apply the level as a gain on our own generated samples rather than via the
     // ALSA "Master" softvol control: while this thread holds the softvol PCM open
     // that control is locked and rejects writes from every mixer handle (ours and
@@ -122,11 +131,19 @@ void VarioSound::setVolumePercent(int percent)
 
 VarioSound::~VarioSound()
 {
+#ifdef VARIOQT_DESKTOP
+    // Join before closing a fallback/desktop PCM still used by the worker.
+    stop();
+    wait();
+#endif
     qDebug()<<"VarioSound destructed";
     // No amplifier enable to drive: the MAX98357A's SD_MODE is strapped to VBAT
     // through R38 (1M), which also selects its (L+R)/2 mono mode. The only way to
     // idle the part is to stop BCLK/LRCLK, which idleStream() does.
     idleStream();
+#ifdef VARIOQT_DESKTOP
+    if (handle) snd_pcm_close(handle);
+#endif
 }
 
 void VarioSound::computeSineWave1Hz(bool square)
@@ -152,6 +169,9 @@ void VarioSound::computeSineWave1Hz(bool square)
 
 void VarioSound::setCmps(int localCMPS)
 {
+#ifdef VARIOQT_DESKTOP
+    QMutexLocker lock(&mDesktopStateMutex);
+#endif
     mCmps = localCMPS;
     if(mVmf.configured())
     {
@@ -200,7 +220,11 @@ float VarioSound::getEnvelopeAmplitude(int sampleIndex, int toneEndSample, int t
     }
 }
 
-void VarioSound::generateCompleteBeep(int frequency, int toneMs, int totalMs)
+void VarioSound::generateCompleteBeep(int frequency, int toneMs, int totalMs
+#ifdef VARIOQT_DESKTOP
+                                     , QMutexLocker *stateLock
+#endif
+                                     )
 {
     int totalSamples = totalMs * _1MS_LEN;
     int toneEndSample = toneMs * _1MS_LEN;
@@ -285,10 +309,14 @@ void VarioSound::generateCompleteBeep(int frequency, int toneMs, int totalMs)
     // Mix any playing alert (also volume-scaled) on top of the beep.
     mixActiveWav(buffer, totalSamples);
 
+#ifdef VARIOQT_DESKTOP
+    // Generated samples now belong to the worker; setters need not wait for IO.
+    stateLock->unlock();
+#endif
     // Write the complete beep cycle to ALSA
     resumeStream();
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     frames = snd_pcm_writei(handle, buffer, totalSamples);
-
     // Handle ALSA errors
     if (frames < 0) {
         frames = snd_pcm_recover(handle, frames, 0);
@@ -299,6 +327,9 @@ void VarioSound::generateCompleteBeep(int frequency, int toneMs, int totalMs)
     else if (frames > 0 && frames < totalSamples) {
         qDebug() << "Short write (expected" << totalSamples << ", wrote" << frames << ")";
     }
+#ifdef VARIOQT_DESKTOP
+    paceDesktopAudio(totalSamples);
+#endif
 }
 
 /* Stop the PCM when there is nothing to play. Dropping the stream stops BCLK and
@@ -307,6 +338,9 @@ void VarioSound::generateCompleteBeep(int frequency, int toneMs, int totalMs)
    do, keeps the amplifier, the codec and the I2S DMA awake around the clock. */
 void VarioSound::idleStream()
 {
+#ifdef VARIOQT_DESKTOP
+    if (!handle) return;
+#endif
     if(mStreamIdle)return;
 
     /* Ask ALSA what state the stream is in first. snd_pcm_drop() does not
@@ -347,6 +381,9 @@ void VarioSound::idleStream()
 
 void VarioSound::resumeStream()
 {
+#ifdef VARIOQT_DESKTOP
+    if (!handle) return;
+#endif
     if(!mStreamIdle)return;
     if(mPcmIsFile)          // never dropped, so there is nothing to prepare
     {
@@ -366,6 +403,30 @@ void VarioSound::resumeStream()
 
 void VarioSound::varioSoundInit()
 {
+#ifdef VARIOQT_DESKTOP
+    // Keep the same synthesis/mixer with a real PCM, or ALSA's null sink.
+    auto openPcm = [this](const char *device) {
+        int err = snd_pcm_open(&handle, device, SND_PCM_STREAM_PLAYBACK, 0);
+        if (err >= 0) {
+            err = snd_pcm_set_params(handle, SND_PCM_FORMAT_S16_LE,
+                                     SND_PCM_ACCESS_RW_INTERLEAVED, 1,
+                                     BUFFER_LEN, 1, 100000);
+            if (err >= 0) return true;
+            snd_pcm_close(handle);
+        }
+        handle = nullptr;
+        qWarning() << "Desktop PCM unavailable:" << device << snd_strerror(err);
+        return false;
+    };
+    if (!openPcm("default")) {
+        if (!openPcm("null"))
+            qWarning() << "Desktop audio output disabled; UI remains available";
+    }
+    if (handle) {
+        mPcmIsFile = (snd_pcm_type(handle) == SND_PCM_TYPE_FILE);
+    }
+    computeSineWave1Hz(mSquare);
+#else
     qDebug()<<"Initialising sound!";
     // ERROR HANDLING
     int err;
@@ -385,27 +446,58 @@ void VarioSound::varioSoundInit()
         exit(EXIT_FAILURE);
     }
     computeSineWave1Hz(mSquare);
+#endif
 }
 
 void VarioSound::playFile(const QString filenameToPlay)
 {
+#ifdef VARIOQT_DESKTOP
+    QMutexLocker lock(&mDesktopStateMutex);
+#endif
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     mFileToPlay = filenameToPlay;
     mPlayFile = 1;
 }
 
 void VarioSound::setConfigFilename(QString path)
 {
+#ifdef VARIOQT_DESKTOP
+    QMutexLocker lock(&mDesktopStateMutex);
+#endif
     mVmf.loadData(path);
 }
 
 void VarioSound::setSquare(bool square)
 {
+#ifdef VARIOQT_DESKTOP
+    QMutexLocker lock(&mDesktopStateMutex);
+#endif
     mSquare = square;
     computeSineWave1Hz(mSquare);
 }
 
 void VarioSound::varioSoundTask()
 {
+#ifdef VARIOQT_DESKTOP
+    QMutexLocker lock(&mDesktopStateMutex);
+    mDesktopCycleTimer.start();
+    if (!handle) {
+        lock.unlock();
+        usleep(100000);
+        return;
+    }
+#endif
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) {
+        mPlayFile = 0;
+        mWavData = nullptr;
+        mWavLen = mWavPos = 0;
+        idleStream();
+#ifdef VARIOQT_DESKTOP
+        lock.unlock();
+#endif
+        usleep(100000);
+        return;
+    }
     //reinit sound to prevent hang bug
     //happens ~ every 15 minutes
     if(++mReinitPostscale>18000)
@@ -443,12 +535,22 @@ void VarioSound::varioSoundTask()
             const int chunk = BUFFER_LEN / 10; // 100 ms
             memset(buffer, 0, chunk * sizeof(int16_t));
             mixActiveWav(buffer, chunk);
+#ifdef VARIOQT_DESKTOP
+            lock.unlock();
+#endif
             resumeStream();
+            if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
             frames = snd_pcm_writei(handle, buffer, chunk);
             if(frames < 0) snd_pcm_recover(handle, frames, 0);
+#ifdef VARIOQT_DESKTOP
+            paceDesktopAudio(chunk);
+#endif
             return;
         }
         idleStream();
+#ifdef VARIOQT_DESKTOP
+        lock.unlock();
+#endif
         usleep(200000);
         return;
     }
@@ -470,40 +572,75 @@ void VarioSound::varioSoundTask()
         int toneDurationMs = beepCycleMs * sndData.duty / 100;
 
         // Generate and play complete beep cycle
-        generateCompleteBeep(mConfigFileComputedFreq, toneDurationMs, beepCycleMs);
+        generateCompleteBeep(mConfigFileComputedFreq, toneDurationMs, beepCycleMs
+#ifdef VARIOQT_DESKTOP
+                             , &lock
+#endif
+                             );
     }
     else if(mWavData && mWavPos < mWavLen)
     {
         // Silent zone, but an alert is playing: feed silence so it mixes through.
-        generateCompleteBeep(0, 0, 100);
+        generateCompleteBeep(0, 0, 100
+#ifdef VARIOQT_DESKTOP
+                             , &lock
+#endif
+                             );
     }
     else
     {
         // Nothing to play: stop the clocks and let the amplifier power down,
         // instead of writing 4800 zero samples every 100 ms for ever.
         idleStream();
+#ifdef VARIOQT_DESKTOP
+        lock.unlock();
+#endif
         usleep(100000);
     }
 }
 
 void VarioSound::run()
 {
+#ifdef VARIOQT_DESKTOP
+    while (!mDesktopStop.load()) {
+#else
     while (!done) {
+#endif
         varioSoundTask();
     }
 }
 
 void VarioSound::setClimbCmpsOverride(int newClimbCmpsOverride)
 {
+#ifdef VARIOQT_DESKTOP
+    QMutexLocker lock(&mDesktopStateMutex);
+#endif
     mClimbCmpsOverride = newClimbCmpsOverride;
 }
 
 void VarioSound::setSinkCmpsOverride(int newSinkCmpsOverride)
 {
+#ifdef VARIOQT_DESKTOP
+    QMutexLocker lock(&mDesktopStateMutex);
+#endif
     mSinkCmpsOverride = newSinkCmpsOverride;
 }
 
 void VarioSound::setSilent(bool silent)
 {
+#ifdef VARIOQT_DESKTOP
+    QMutexLocker lock(&mDesktopStateMutex);
+#endif
     mSilent = silent;
 }
+
+#ifdef VARIOQT_DESKTOP
+void VarioSound::paceDesktopAudio(int samples)
+{
+    // Pace every PCM, including plug->null. A blocking write/processing already
+    // consumes its duration, so sleep only the remainder of this cycle.
+    const qint64 remainingUs = samples * 1000000LL / BUFFER_LEN
+                               - mDesktopCycleTimer.nsecsElapsed() / 1000;
+    if (remainingUs > 0) usleep(static_cast<unsigned long>(remainingUs));
+}
+#endif

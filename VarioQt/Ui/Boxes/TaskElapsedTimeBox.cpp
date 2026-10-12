@@ -5,6 +5,7 @@
 
 TaskElapsedTimeBox::TaskElapsedTimeBox(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicTimeBox(uiDescriptor,parent)
 {
+    watchFlightSourceInvalidation();
     connect(&mRefreshTimer,&QTimer::timeout,this,&TaskElapsedTimeBox::refreshTimerTick);
     mRefreshTimer.start(500);
     setTime(QTime());
@@ -13,6 +14,7 @@ TaskElapsedTimeBox::TaskElapsedTimeBox(UiElementDescriptor uiDescriptor, QWidget
 
 void TaskElapsedTimeBox::refreshTimerTick()
 {
+    if (!TaskManager::instance().task.elapsedTimeAvailable()) { setValue("--"); return; }
     if(!TimeManager::instance().timeSet())
     {
         setTime(QTime());

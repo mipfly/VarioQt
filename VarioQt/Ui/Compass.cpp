@@ -12,6 +12,11 @@
 
 Compass::Compass(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiElement(parent)
 {
+    connect(&FlightDataRouter::instance(), &FlightDataRouter::sourceStateInvalidated,
+            this, [this](quint64) {
+                mWindDirectionStr = "---"; mWindSpeedStr = "--"; mThermalDirectionRad = 0; update();
+            }, Qt::DirectConnection);
+    mThermalDirectionRad = 0;
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);
     resize(uiDescriptor.with,mUiElementDescriptor.height);
@@ -175,9 +180,19 @@ void Compass::setThermalDir(Angle dir) {
 }
 
 void Compass::paintEvent(QPaintEvent *event) {
+    const Aircraft &sourceAircraft = AircraftManager::instance().aircraft;
+    if (sourceAircraft.usingTypedCompatibility()) {
+        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
+    }
+    if (sourceAircraft.sourceStateWasReset() &&
+        (!sourceAircraft.available(FlightDataRouter::Field::Course) || !sourceAircraft.available(FlightDataRouter::Field::Coordinate))) {
+        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
+    }
     Q_UNUSED( event )
-    mWaypointDirection = Angle::fromRadians(TaskManager::instance().task.getCourseToWp());
-    mWaypointDirectionOptimised = Angle::fromRadians(TaskManager::instance().task.getCourseToWpOptimised());
+    if (!sourceAircraft.sourceStateWasReset() || TaskManager::instance().task.navigationAvailable()) {
+        mWaypointDirection = Angle::fromRadians(TaskManager::instance().task.getCourseToWp());
+        mWaypointDirectionOptimised = Angle::fromRadians(TaskManager::instance().task.getCourseToWpOptimised());
+    }
 
     QPainter painter(this);
 
@@ -260,14 +275,17 @@ void Compass::drawLetters(QPainter &painter, const QVector<LocalChamfer> &lc) {
     PixelStr::drawStr(xW, yW-8, "W", mFontSizeSmallText, painter,Qt::AlignHCenter);
     PixelStr::drawStr(xS, yS-8, "S", mFontSizeSmallText, painter,Qt::AlignHCenter);
 
-    PixelStr::drawStr(xT, yT-8, "T", mFontSizeSmallText, painter,Qt::AlignHCenter);
+    if (!AircraftManager::instance().aircraft.sourceStateWasReset() || AircraftManager::instance().lastLift.available())
+        PixelStr::drawStr(xT, yT-8, "T", mFontSizeSmallText, painter,Qt::AlignHCenter);
 
     painter.setBrush(Qt::black);
-    painter.drawEllipse(xWp-4,yWp-4,8,8);
+    if (!AircraftManager::instance().aircraft.sourceStateWasReset() || TaskManager::instance().task.navigationAvailable())
+        painter.drawEllipse(xWp-4,yWp-4,8,8);
     painter.setBrush(Qt::transparent);
 }
 
 void Compass::drawArrow(QPainter &painter) {
+    if (AircraftManager::instance().aircraft.sourceStateWasReset() && !WindManager::instance().available()) return;
     int h1 = 20, h2 = 7 ,h3 = 18, wd = 16;
     QPoint arrPts[] { {_xc, _yc-h1}, {_xc-wd, _yc+h3}, {_xc, _yc+h2}, {_xc+wd, _yc+h3} };
     float angle = mWindDirectionRad - mHeadingRad + M_PI;
@@ -289,6 +307,7 @@ void Compass::drawArrow(QPainter &painter) {
 
 void Compass::drawTaskArrow(QPainter &painter)
 {
+    if (AircraftManager::instance().aircraft.sourceStateWasReset() && !TaskManager::instance().task.navigationAvailable()) return;
     int h1 = -30, h3 = +20, wd = 10;
 
     /* Make some scaling */

@@ -2,6 +2,7 @@
 #define AIRCRAFT_H
 
 #include <QObject>
+#include "FlightDataRouter.h"
 #include <QTime>
 
 #include "NavigationUtils/Coord.h"
@@ -31,8 +32,36 @@ public:
     Height takeoffHeight() const;
     AirSpeed airSpeed;
     Height maxGpsHeight() const;
+    bool sourceStateWasReset() const { return mSourceWasReset; }
+    void resetSourceState(); // silent: no measurement/event signals
+    void invalidateSourceField(int field);
+    bool available(FlightDataRouter::Field field) const;
+    bool maxGpsHeightAvailable() const { return mMaxGpsHeightAvailable; }
+    bool takeoffMetadataAvailable() const { return mTakeoffMetadataAvailable; }
+    bool takeoffCoordAvailable() const { return mTakeoffCoordAvailable; }
+    bool takeoffHeightAvailable() const { return mTakeoffHeightAvailable; }
+    bool landingMetadataAvailable() const { return mLandingMetadataAvailable; }
+    bool bindPrimaryCompatibility(FlightDataRouter &router);
+    bool usingTypedCompatibility() const { return mCompatibilityAuthority == CompatibilityAuthority::Typed; }
+    bool legacyFlightOutputsAllowed() const;
+    // Raw metadata remains router-owned. Invalid/unknown fix can retain
+    // diagnostic measurements here, without qualifying legacy navigation.
+    FlightDataRouter::FrameState primaryCompatibilityState() const;
+    bool gpsMslHeightAvailable() const;
 
 private:
+    void applyPrimaryCompatibility(const FlightDataRouter::FrameState &state);
+    bool primaryCompatibilityCurrent() const;
+    QPointer<FlightDataRouter> mPrimaryRouter;
+    enum class CompatibilityAuthority { ScalarLive, Typed, Retired };
+    CompatibilityAuthority mCompatibilityAuthority = CompatibilityAuthority::ScalarLive;
+    bool mSourceWasReset = false;
+    bool mAvailable[12] = {};
+    bool mMaxGpsHeightAvailable = false;
+    bool mTakeoffMetadataAvailable = false;
+    bool mTakeoffCoordAvailable = false;
+    bool mTakeoffHeightAvailable = false;
+    bool mLandingMetadataAvailable = false;
     Coord mCoord;
     Coord mTakeoffCoord;
     Speed mSpeed;
@@ -46,6 +75,9 @@ private:
     QTime mLandTime;
 
 signals:
+    // Only display/read-only primary consumers subscribe. Legacy measurement,
+    // algorithm and effect signals are deliberately silent for typed input.
+    void primaryCompatibilityCommitted(quint64 commitId);
     void coordChanged(Coord coord);
     void speedChanged(Speed speed);
     void verticalSpeedChanged(Speed speed);
@@ -63,6 +95,7 @@ public slots:
     void setGpsHeight(const Height &gpsHeight);
     void setMslHeight(const Height &mslHeight);
     void setVerticalSpeed(const Speed &verticalSpeed);
+    void setSpeedCourse(Speed speed, Angle course);
     void doTakeoff();
     void doLand();
 };

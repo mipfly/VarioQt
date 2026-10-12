@@ -21,6 +21,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QObject>
 #include <QtNetwork/QLocalSocket>
+#include "Avionics/FlightDataRouter.h"
 
 class LocalServerConnection : public QObject
 {
@@ -28,8 +29,15 @@ class LocalServerConnection : public QObject
 private:
     QLocalSocket* m_socket;
     bool mActive = true;
+    bool mReading = false;
+    QPointer<FlightDataRouter> mRouter;
+    QString mParticipant;
+    AcquisitionLineBuffer mLines;
+    FlightDataRouter::Token mLineToken;
+    void retireIngress(FlightDataRouter::Token token);
 public:
-    explicit LocalServerConnection(QString socketName, QObject *parent = nullptr);
+    explicit LocalServerConnection(QString socketName, QObject *parent = nullptr,
+                                   FlightDataRouter *router = nullptr);
 
     void sendMessage(QByteArray msg);
 
@@ -38,7 +46,8 @@ public:
     void setActive(bool newActive);
 
 signals:
-    void dataReady(QString data);
+    void dataReady(QString data); // compatibility/physical diagnostics
+    void acquisitionReady(FlightAcquisitionItem item);
 
 public slots:
     void readData();

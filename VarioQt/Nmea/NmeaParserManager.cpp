@@ -1,11 +1,19 @@
 #include "NmeaParserManager.h"
 #include "Application/Version.h"
+#include "LiveFlightDataAdapter.h"
 
 NmeaParserManager::NmeaParserManager(QObject *parent) : QObject(parent)
 {
-    connect(&parser,&NmeaParser::fixDataGood,this,&NmeaParserManager::fixDataGoodReceived);
-    connect(&parser,&NmeaParser::fixSignalGood,this,&NmeaParserManager::fixSignalGoodReceived);
-    connect(&parser,&NmeaParser::fixHdopReceived,this,&NmeaParserManager::fixHdopReceived);
+    FlightDataRouter &router = FlightDataRouter::instance();
+    connectLiveFlightData(parser, router);
+    router.registerResetParticipant("parser-validity", this, [this, &router](FlightDataRouter::Token token) {
+        parser.resetFlightValidity(); mGpsSignalGood = false; mGpsDataGood = false; mGpsHdop = 0;
+        router.acknowledgeReset("parser-validity", token);
+    });
+    connect(&router, &FlightDataRouter::liveGpsReceiptReceived,
+            this, &NmeaParserManager::fixDataGoodReceived, Qt::DirectConnection);
+    connect(&router,&FlightDataRouter::fixSignalGood,this,&NmeaParserManager::fixSignalGoodReceived, Qt::DirectConnection);
+    connect(&router,&FlightDataRouter::fixHdopReceived,this,&NmeaParserManager::fixHdopReceived, Qt::DirectConnection);
 
     connect(&parser,&NmeaParser::varioSerialNumberReceived,this,&NmeaParserManager::varioSerialNumberReceived);
     connect(&parser,&NmeaParser::varioFirmwareVersionReceived,this,&NmeaParserManager::varioFirmwareReceived);

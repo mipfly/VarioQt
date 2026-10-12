@@ -25,12 +25,18 @@ public:
     Speed average();
     Speed averageMin() const;
     void resetMinMax();
+    void resetSourceState();
+    bool available();
+    bool extremaAvailable() const;
+    bool climbAvailable() const;
+    bool sinkAvailable() const;
 
     Speed averageClimb();
     Speed averageSink();
 private:
     VarioAverage mVarioAverage;
     int mAverageSeconds;
+    bool mExtremaAvailable = false;
     Speed mAverageMax;
     Speed mAverageMin;
 

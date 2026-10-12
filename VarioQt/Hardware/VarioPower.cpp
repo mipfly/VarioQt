@@ -235,9 +235,11 @@ int32_t VarioPower::GetBatteryAmperageNow()
 
 void VarioPower::ResetBatteryCharge()
 {
+#ifndef VARIOQT_DESKTOP
     std::ofstream f(pathTo("control/reset_charge_counter"));
     f << "0";
     f.flush();
     f << "1";
     f.flush();
+#endif
 }

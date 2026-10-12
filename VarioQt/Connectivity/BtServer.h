@@ -59,6 +59,9 @@ public:
 
     int getGpsHz() const;
 
+    // Phase 3 may explicitly discard cached telemetry before changing source.
+    void resetFlightTelemetry();
+
     void sendDebugMessage(const QString &message);
     bool getPovEnabled() const;
     void setPovEnabled(bool povEnabled);
@@ -107,6 +110,10 @@ private:
     // True when a telemetry consumer is connected on either transport: a
     // classic RFCOMM socket or a subscribed BLE central.
     bool hasTelemetryClient() const;
+    bool flightOutputAllowed();
+    quint64 mFlightGeneration = 0;
+    bool mFreshVspeed = true; // preserve original boot-LIVE behavior
+    bool mFreshBaroHeight = true;
     QString GNRMCBuffer = "";
     QString GNGGABuffer = "";
     QTimer telemetryGPSTimer;

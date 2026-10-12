@@ -144,7 +144,11 @@ int SysGpio::readPin()
     return ret;
 #else
     // Desktop mode: simulate unpressed button (high)
+#ifdef VARIOQT_DESKTOP_SIMULATOR
+    return mSimulatorPressed ? 0 : 1;
+#else
     return 1;
+#endif
 #endif
 }
 

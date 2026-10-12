@@ -1,7 +1,12 @@
 #include "RawWebReplay.h"
+#include "Avionics/FlightDataSession.h"
 
 RawWebReplay::RawWebReplay(QString logPath)
 {
+#ifndef VARIOQT_DOCSHOOTER
+    Q_UNUSED(logPath);
+    return; // Developer raw replay is opt-in; no production file/timer.
+#endif
     mLogFile.setFileName(logPath);
     mLogFile.open(QIODevice::ReadOnly);
 
@@ -16,6 +21,7 @@ RawWebReplay::~RawWebReplay()
 
 void RawWebReplay::tick()
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     if(!mLogFile.atEnd())
     {
         QString line;
@@ -24,6 +30,6 @@ void RawWebReplay::tick()
             line = mLogFile.readLine();
             emit logLine(line);
         }
-        while (!line.startsWith("$GVAR"));
+        while (!mLogFile.atEnd() && !line.startsWith("$GVAR"));
     }
 }

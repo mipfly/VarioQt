@@ -16,6 +16,10 @@ int TelemetryMenu::rowCount(const QModelIndex &parent) const
 
 const QString TelemetryMenu::captionForIndex(int index) const
 {
+#ifdef VARIOQT_DESKTOP
+    if (index == MenuBack) return QString(tr("Back"));
+    return QString(tr("Telemetry unavailable on desktop"));
+#else
     switch (index) {
     case FanetPlusEnabled:
         return (BtServerManager::instance().btServer->getGpsEnabled()) ?
@@ -56,6 +60,7 @@ const QString TelemetryMenu::captionForIndex(int index) const
         return QString();
         break;
     }
+#endif
 }
 
 MenuListModel::MenuType TelemetryMenu::typeForIndex(int index) const
@@ -78,6 +83,10 @@ void TelemetryMenu::before(MenuDialog &menuDialog)
 void TelemetryMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
     Q_UNUSED ( menuDialog )
+#ifdef VARIOQT_DESKTOP
+    Q_UNUSED(index);
+    return;
+#else
     if(index == FanetPlusEnabled)
     {
         BtServerManager::instance().btServer->setFanetPlusEnabled(
@@ -136,6 +145,7 @@ void TelemetryMenu::execAtIndex(int index, MenuDialog &menuDialog)
         }
     }
     emit dataChanged(QModelIndex(),QModelIndex());
+#endif
 }
 
 MenuListModel *TelemetryMenu::modelForIndex(int index)

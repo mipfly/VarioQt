@@ -87,3 +87,9 @@ Speed WindManager::windSpeed()
 {
     return wind.windSpeed();
 }
+
+bool WindManager::available() const
+{
+    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        && (wind.available());
+}

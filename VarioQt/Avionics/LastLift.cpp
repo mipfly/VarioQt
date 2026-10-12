@@ -1,3 +1,4 @@
+#include "Avionics/AircraftManager.h"
 #include "LastLift.h"
 
 LastLift::LastLift(double dacayCmps, double minCmps, QObject *parent)
@@ -38,8 +39,10 @@ void LastLift::pushCoord(Coord location)
         //save the new termal
         mLastLiftCoordonates = location;
         mLastLiftAverageCmps = mLastDecayed = averageLift;
+        mAvailable = location.isValid() && mVarioAverage.isDataValid();
     }
 
+    if (!mAvailable) return;
     emit liftDir(Angle::fromRadians(location.bearingTo(mLastLiftCoordonates)));
     emit liftDist(location.distanceSphere(mLastLiftCoordonates));
 }
@@ -47,4 +50,18 @@ void LastLift::pushCoord(Coord location)
 void LastLift::pushVerticalSpeed(Speed speed)
 {
     mVarioAverage.pushValue(speed);
+}
+
+void LastLift::resetSourceState()
+{
+    mLastLiftCoordonates = Coord(); mLastPushedCoordonate = Coord();
+    mLastLiftAverageCmps = mLastDecayed = 0; mAvailable = false;
+    mVarioAverage.resetSourceState();
+    mTime.restart(); // retain LIVE wall-time semantics; selected time is deferred
+}
+
+bool LastLift::available() const
+{
+    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        && (mAvailable);
 }

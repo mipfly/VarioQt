@@ -8,6 +8,7 @@
 
 TrueAirSpeedBox::TrueAirSpeedBox(UiElementDescriptor uiDescriptor,QWidget *parent = nullptr) : BasicSpeedBox(uiDescriptor,parent)
 {
+    watchFlightSourceInvalidation();
     connect(&mRefreshTimer,&QTimer::timeout,this,&TrueAirSpeedBox::refreshTimerTick);
     mRefreshTimer.start(200);
     refreshTimerTick();
@@ -15,6 +16,7 @@ TrueAirSpeedBox::TrueAirSpeedBox(UiElementDescriptor uiDescriptor,QWidget *paren
 
 void TrueAirSpeedBox::refreshTimerTick()
 {
+    if (!(AircraftManager::instance().aircraft.airSpeed.tasAvailable())) { setValue("--"); return; }
     Speed s = AircraftManager::instance().aircraft.airSpeed.tas();
     setSpeed(s);
 }

@@ -18,6 +18,8 @@ const double MinFullScale = 0.5;
 ThermalCenterFft::ThermalCenterFft(UiElementDescriptor uiDescriptor, QWidget *parent)
     : BasicUiElement(parent)
 {
+    connect(&FlightDataRouter::instance(), &FlightDataRouter::sourceStateInvalidated,
+            this, [this](quint64) { mWindFx = mWindFy = 0; mWindInit = false; update(); }, Qt::DirectConnection);
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);
     resize(mUiElementDescriptor.with, mUiElementDescriptor.height);
@@ -31,6 +33,15 @@ ThermalCenterFft::ThermalCenterFft(UiElementDescriptor uiDescriptor, QWidget *pa
 
 void ThermalCenterFft::paintEvent(QPaintEvent *event)
 {
+    const Aircraft &sourceAircraft = AircraftManager::instance().aircraft;
+    if (!sourceAircraft.legacyFlightOutputsAllowed()) {
+        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
+    }
+    if (sourceAircraft.sourceStateWasReset() &&
+        (!sourceAircraft.available(FlightDataRouter::Field::Course) || !sourceAircraft.available(FlightDataRouter::Field::Coordinate)
+         || (ApplicationManager::instance().termalCenteringUiSettings.windCompensation() && !WindManager::instance().available()))) {
+        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
+    }
     Q_UNUSED(event)
     QPainter painter(this);
 

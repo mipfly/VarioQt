@@ -8,6 +8,11 @@
 
 #include <QHash>
 #include <QVector>
+#ifdef VARIOQT_DESKTOP
+#include <atomic>
+#include <QMutex>
+#include <QElapsedTimer>
+#endif
 
 #include "VarioMixerFile.h"
 #include "UnitsUtils/Speed.h"
@@ -18,6 +23,9 @@ class VarioSound : public StoppableThread
 public:
     VarioSound(QString varioMixerFile = "soundm/default.txt");
     ~VarioSound();
+#ifdef VARIOQT_DESKTOP
+    void stop() { mDesktopStop.store(true); }
+#endif
     void playFile(const QString filenameToPlay);
     void setSilent(bool silent);
 
@@ -69,7 +77,16 @@ private:
     // the mixer output to a FIFO instead of a sound card.
     bool mPcmIsFile = false;
 
+#ifdef VARIOQT_DESKTOP
+    snd_pcm_t* handle = nullptr;
+    // Serialize setters, mixer configuration, waveform and alert handoff.
+    QMutex mDesktopStateMutex;
+    std::atomic<bool> mDesktopStop{false};
+    QElapsedTimer mDesktopCycleTimer;
+    void paceDesktopAudio(int samples);
+#else
     snd_pcm_t* handle;
+#endif
     snd_pcm_sframes_t frames;
 
     // Output level as a gain (0..1) applied to generated samples. Written from
@@ -121,7 +138,11 @@ private:
 
     void computeSineWave1Hz(bool square);
     float getEnvelopeAmplitude(int sampleIndex, int toneEndSample, int totalSamples);
-    void generateCompleteBeep(int frequency, int toneMs, int totalMs);
+    void generateCompleteBeep(int frequency, int toneMs, int totalMs
+#ifdef VARIOQT_DESKTOP
+                              , QMutexLocker *stateLock
+#endif
+                              );
     void idleStream();
     void resumeStream();
     void varioSoundInit();

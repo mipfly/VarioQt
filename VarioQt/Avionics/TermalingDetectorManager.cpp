@@ -95,6 +95,12 @@ void TermalingDetectorManager::setTermalingActiveDetectEnable(bool termalingActi
 void TermalingDetectorManager::doHeadingPush(Angle heading)
 {
     if(!_termalingActiveDetectEnable)return;
+    const Aircraft &aircraft = AircraftManager::instance().aircraft;
+    if (aircraft.sourceStateWasReset() && (!aircraft.available(FlightDataRouter::Field::GroundSpeed)
+                                         || !VarioAverageManager::instance().available())) return;
+    if (!mHeadingAvailable) {
+        mLastCourse = heading.toDegrees(); mHeadingAvailable = true; return;
+    }
     int diff = mLastCourse - heading.toDegrees();
     mLastCourse = heading.toDegrees();
     diff = abs(diff);
@@ -118,4 +124,10 @@ void TermalingDetectorManager::doHeadingPush(Angle heading)
         mTermalingActive = false;
         emit termalingStop();
     }
+}
+
+void TermalingDetectorManager::resetSourceState()
+{
+    mLastCourse = 0; mHeadingAvailable = false;
+    mAbsTurnIntegral = 0; mTermalingActive = false;
 }

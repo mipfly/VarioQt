@@ -35,6 +35,9 @@ BTUtil::BTUtil()
 
 bool BTUtil::hciDeviceIsAvailable()
 {
+#ifdef VARIOQT_DESKTOP
+    return false; // Keeps RFCOMM/BLE factories from activating host adapters.
+#else
     QProcess pingProcess;
     QString exe = "hcitool dev";
     pingProcess.start(exe);
@@ -42,19 +45,27 @@ bool BTUtil::hciDeviceIsAvailable()
     QString output(pingProcess.readAll());
     if (output.length()<10)return false;
     return true;
+#endif
 }
 
 void BTUtil::removeBTEntry(QString address)
 {
+#ifdef VARIOQT_DESKTOP
+    Q_UNUSED(address);
+#else
     QString command = "echo \"remove ";
     command += address;
     command += "\nquit\" | bluetoothctl";
     qDebug()<<command;
     system(command.toStdString().c_str());
+#endif
 }
 
 void BTUtil::setDeviceName(QString name)
 {
+#ifdef VARIOQT_DESKTOP
+    Q_UNUSED(name);
+#else
     // Qt's QBluetoothLocalDevice has no local-name setter, so set the BlueZ
     // adapter alias directly over its D-Bus interface. The alias is the name a
     // scanning phone lists; without it BlueZ falls back to the default
@@ -69,4 +80,5 @@ void BTUtil::setDeviceName(QString name)
                                           QVariant::fromValue(QDBusVariant(name)));
     if(!reply.isValid())
         qWarning()<<"BTUtil::setDeviceName failed:"<<reply.error().message();
+#endif
 }

@@ -37,3 +37,9 @@ FlightTrailPoint::FlightTrailPoint(Coord c, Speed vs, Height h)
     verticalSpeed = vs;
     height = h;
 }
+
+void FlightTrail::resetSourceState()
+{
+    mTrail.clear(); mHeight = Height(); mVerticalSpeed = Speed();
+    mHeightSet = mVerticalSpeedSet = false;
+}

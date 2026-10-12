@@ -76,6 +76,7 @@ void Wind::pushWindXY(qreal speedX,qreal speedY)
 {
     mSpeedData.X[mBufPos] = speedX;
     mSpeedData.Y[mBufPos] = speedY;
+    if (mFreshReadings < mSpeedData.n) ++mFreshReadings;
     mBufPos++;
     if(mBufPos >= mSpeedData.n)mBufPos = 0;
 }
@@ -126,6 +127,7 @@ bool Wind::dataSetValidAfterWindCompute(float x, float y,float speed)
 
 int Wind::process()
 {
+    if (mRequireFreshHistory && mFreshReadings < mSpeedData.n) return -1;
     Circle circleIni(0,0,40);
     Circle circle(0,0,0);
     reals LambdaIni=0.01;
@@ -150,6 +152,7 @@ int Wind::process()
         Angle dir = windDir();
         Speed speed = windSpeed();
 
+        mAvailable = true;
         emit windDirComputeFinish(dir);
         emit windSpeedComputeFinish(speed);
     }
@@ -167,4 +170,13 @@ Angle Wind::windDir()
 Speed Wind::windSpeed()
 {
     return Speed(sqrt(mWindSpeedX*mWindSpeedX+mWindSpeedY*mWindSpeedY)/3.6);
+}
+
+void Wind::resetSourceState()
+{
+    for (int i = 0; i < mSpeedData.n; ++i) mSpeedData.X[i] = mSpeedData.Y[i] = 0;
+    mSpeedData.meanX = mSpeedData.meanY = 0;
+    mBufPos = mFreshReadings = 0; mProcessPostscale = 25;
+    mWindSpeedX = mWindSpeedY = 0; mAvailable = false;
+    mRequireFreshHistory = true;
 }

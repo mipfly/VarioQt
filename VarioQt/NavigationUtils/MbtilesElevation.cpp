@@ -16,6 +16,9 @@
 constexpr int    MbtilesElevation::TILE_PX;
 constexpr qint16 MbtilesElevation::NO_DATA;
 
+#ifdef VARIOQT_DESKTOP
+static const QString MAP_DIR = QStringLiteral("maps");
+#else
 #ifdef __ARMEL__
 static const QString MAP_DIR = QStringLiteral("/mnt/mipfly/maps");
 #else
@@ -29,6 +32,7 @@ static const QString MAP_DIR =
         QDir(QStringLiteral("/media/mipi/16D782E44921F5BE/MapWork/Romania")).exists()
             ? QStringLiteral("/media/mipi/16D782E44921F5BE/MapWork/Romania")
             : QStringLiteral("maps");
+#endif
 #endif
 
 MbtilesElevation::MbtilesElevation()

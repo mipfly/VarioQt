@@ -1,3 +1,4 @@
+#include "Avionics/FlightDataSession.h"
 #include "AircraftManager.h"
 #include "Ui/Warning.h"
 
@@ -7,6 +8,10 @@ AircraftManager::AircraftManager(QObject *parent) : QObject(parent),
     flightTrail(1200)
 {
     mTakeoffExists = false;
+    connect(&aircraft, &Aircraft::coordChanged, this, [this](Coord coord) {
+        if (!FlightDataSession::instance().isReplay() && coord.isValid())
+            mLivePersistenceCoord = coord;
+    });
     connect(&aircraft,&Aircraft::coordChanged,&lastLift,&LastLift::pushCoord);
     connect(&aircraft,&Aircraft::verticalSpeedChanged,&lastLift,&LastLift::pushVerticalSpeed);
 
@@ -20,14 +25,18 @@ AircraftManager::AircraftManager(QObject *parent) : QObject(parent),
         c.setLat(settings.value("AircraftManager/LastLat").toDouble());
         c.setLon(settings.value("AircraftManager/LastLon").toDouble());
         aircraft.setCoord(c);
+        // Saved position is a persistence/display fallback, never a fresh fix.
+        aircraft.invalidateSourceField(int(FlightDataRouter::Field::Coordinate));
     }
 }
 
 AircraftManager::~AircraftManager()
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     VarioQSettings settings;
-    settings.setValue("AircraftManager/LastLat",aircraft.coord().getLat().toDouble());
-    settings.setValue("AircraftManager/LastLon",aircraft.coord().getLon().toDouble());
+    if (!mLivePersistenceCoord.isValid()) return;
+    settings.setValue("AircraftManager/LastLat",mLivePersistenceCoord.getLat().toDouble());
+    settings.setValue("AircraftManager/LastLon",mLivePersistenceCoord.getLon().toDouble());
 }
 
 bool AircraftManager::takeoffExists() const
@@ -53,4 +62,13 @@ void AircraftManager::doLand()
     aircraft.doLand();
     mFlying = false;
     Warning::showWarningSound(tr("INFO"),tr("Landed!"),5,"applause3.wav");
+}
+
+void AircraftManager::resetSourceState()
+{
+    aircraft.resetSourceState();
+    mFlying = false; mTakeoffExists = false;
+    takeoffDetect.resetSourceState();
+    flightTrail.resetSourceState();
+    lastLift.resetSourceState();
 }

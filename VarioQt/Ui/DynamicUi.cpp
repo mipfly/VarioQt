@@ -7,6 +7,9 @@
 #include "Ui/Utils/UiElementDescriptor.h"
 
 #include "Ui/Boxes/Boxes.h"
+#include "Ui/Boxes/AvgGndSpeedBox.h"
+#include "Avionics/LiveXcSession.h"
+#include <QCoreApplication>
 
 #include "Ui/VarioScale.h"
 #include "Ui/Compass.h"
@@ -465,6 +468,16 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     if(type == "BoxGndSpeed" || type == "GndSpeedBox")
     {
         el = new GndSpeedBox(descriptor,mParent);
+    }
+    if(type == "avgGndSpeed" || type == "AvgGndSpeedBox")
+    {
+        el = new AvgGndSpeedBox(descriptor,mParent);
+    }
+    if(type == "AvgXCSpeed" || type == "avgXCSpeed")
+    {
+        auto *box = new BasicSpeedBox(descriptor,mParent);
+        box->bindLiveXcSession(QCoreApplication::instance()->findChild<LiveXcSession *>("live-xc-session"));
+        el = box;
     }
     if(type == "Vario" || type == "VarioScale")
     {

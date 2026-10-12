@@ -1,4 +1,9 @@
 #include "NmeaParser.h"
+#include "Avionics/FlightDataSession.h"
+#include "Avionics/FlightDataRouter.h"
+#include <QThread>
+#include <QTimer>
+#include <cmath>
 
 #include <QStringList>
 #include <QTime>
@@ -22,30 +27,38 @@ NmeaParser::NmeaParser(QObject *parent) : QObject(parent)
 
 void NmeaParser::processRMC(QString msg)
 {
-    emit fixDataGood();
     QStringList tokens = msg.split(",");
+    if (tokens.size() < 10) { mFixValid = false; emit fixSignalGood(false); return; }
+    emit fixDataGood();
     Speed fixSpeed;
     Angle fixCourse;
 
     bool courseGood = false;
+    mFixValid = false;
+    bool speedGood = false;
 
     if(tokens.at(2)!="")
     {
         if(tokens.at(2)=="A")mFixValid = true;
         else
         {
+            mFixValid = false;
             emit fixSignalGood(false);
             return;
         }
     }
+    if (!mFixValid) { emit fixSignalGood(false); return; }
     if(tokens.at(7)!="")
     {
-        fixSpeed = Speed::fromKnots(tokens.at(7).toFloat());
+        float v = tokens.at(7).toFloat(&speedGood);
+        speedGood = speedGood && std::isfinite(v) && v >= 0;
+        fixSpeed = Speed::fromKnots(v);
     }
     if(tokens.at(8)!="")
     {
-        fixCourse = Angle::fromDegrees(tokens.at(8).toFloat());
-        courseGood = true;
+        float v = tokens.at(8).toFloat(&courseGood);
+        courseGood = courseGood && std::isfinite(v);
+        fixCourse = Angle::fromDegrees(v);
     }
     if(tokens.at(9)!="")
     {
@@ -62,9 +75,11 @@ void NmeaParser::processRMC(QString msg)
 
     if(mFixValid)
     {
-        emit fixSpeedReceived(fixSpeed);
+        if (speedGood) emit fixSpeedReceived(fixSpeed);
+        else emit flightFieldUnavailable(int(FlightDataRouter::Field::GroundSpeed));
+        if (!courseGood) emit flightFieldUnavailable(int(FlightDataRouter::Field::Course));
         emit fixSignalGood(true);
-        if(courseGood)
+        if(courseGood && speedGood)
         {
             emit fixSpeedCourseReceived(fixSpeed,fixCourse);
             emit fixCourseReceived(fixCourse);
@@ -102,12 +117,19 @@ void NmeaParser::processGVAR(QString msg)
 
     if(tokens.length()>4)
     {
-        float dinPressure = tokens.at(4).toFloat()/100;
-        emit varioDinamicPressureChanged(dinPressure);
+        bool ok = false;
+        float dinPressure = tokens.at(4).toFloat(&ok)/100;
+        if (ok && std::isfinite(dinPressure)) emit varioDinamicPressureChanged(dinPressure);
+        else emit flightFieldUnavailable(int(FlightDataRouter::Field::DynamicPressure));
     }
 
-    emit varioVerticalSpeedChanged(verticalSpeed);
-    emit varioMslHeightChanged(height);
+    bool vsOk = false, hOk = false;
+    const float vs = tokens.at(1).toFloat(&vsOk);
+    tokens.at(2).toInt(&hOk);
+    if (vsOk && std::isfinite(vs)) emit varioVerticalSpeedChanged(verticalSpeed);
+    else emit flightFieldUnavailable(int(FlightDataRouter::Field::VerticalSpeed));
+    if (hOk) emit varioMslHeightChanged(height);
+    else emit flightFieldUnavailable(int(FlightDataRouter::Field::BarometricAltitude));
 }
 
 void NmeaParser::processGVARRAW(QString msg)
@@ -166,8 +188,10 @@ void NmeaParser::processSVAR(QString msg)
     QStringList tokens = msg.split(",");
     if(tokens.length()>4)
     {
-        float dinPressure = tokens.at(4).toFloat()/100;
-        emit varioDinamicPressureChanged(dinPressure);
+        bool ok = false;
+        float dinPressure = tokens.at(4).toFloat(&ok)/100;
+        if (ok && std::isfinite(dinPressure)) emit varioDinamicPressureChanged(dinPressure);
+        else emit flightFieldUnavailable(int(FlightDataRouter::Field::DynamicPressure));
     }
 }
 
@@ -175,6 +199,14 @@ void NmeaParser::processGGA(QString msg)
 {
     if(!mFixValid)return;
     QStringList tokens = msg.split(",");
+    if (tokens.size() < 10) {
+        emit flightFieldUnavailable(int(FlightDataRouter::Field::Coordinate));
+        emit flightFieldUnavailable(int(FlightDataRouter::Field::GpsAltitude));
+        return;
+    }
+    bool qualityOk = false;
+    const int quality = tokens.at(6).toInt(&qualityOk);
+    if (!qualityOk || quality <= 0) { emit fixSignalGood(false); return; }
     Coord fixCoord;
     bool fixGood = true;
     Height height;
@@ -205,28 +237,45 @@ void NmeaParser::processGGA(QString msg)
     {
         fixGood = false;
     }
-    if(tokens.at(9)!="")
+    bool altitudeOk = false;
+    const float altitude = tokens.at(9).toFloat(&altitudeOk);
+    altitudeOk = altitudeOk && std::isfinite(altitude) && std::abs(altitude) < 100000;
+    if (altitudeOk)
     {
-        float heightMeters = tokens.at(9).toFloat();
-        height = Height::fromMeters(heightMeters);
+        height = Height::fromMeters(altitude);
         fixCoord.setGpsHeight(height.toMeters());
     }
-    if(tokens.at(8)!="")
-    {
-        hdop = tokens.at(8).toFloat();
-        emit fixHdopReceived(hdop);
-    }
+    // Legacy Coord/OLC requires embedded integer altitude with no absence flag.
+    // Fail closed instead of delivering an uninitialized/fabricated altitude.
+    fixGood = fixGood && altitudeOk;
+    bool hdopOk = false;
+    hdop = tokens.at(8).toFloat(&hdopOk);
+    if (hdopOk && std::isfinite(hdop)) emit fixHdopReceived(hdop);
+    else emit flightFieldUnavailable(int(FlightDataRouter::Field::Hdop));
 
     // Field 11 carries the geoid separation, paired with the altitude in field
     // 9 that was read above -- the two belong to the same fix and are only
     // meaningful together.
     if(tokens.count()>11 && tokens.at(11)!="")
     {
-        emit fixGeoidSeparationReceived(tokens.at(11).toFloat());
+        bool ok = false;
+        const float geoid = tokens.at(11).toFloat(&ok);
+        if (ok && std::isfinite(geoid)) emit fixGeoidSeparationReceived(geoid);
+        else emit flightFieldUnavailable(int(FlightDataRouter::Field::Geoid));
     }
 
+    bool latOk = false, lonOk = false;
+    const double lat = tokens.at(2).toDouble(&latOk);
+    const double lon = tokens.at(4).toDouble(&lonOk);
+    fixGood = fixGood && latOk && lonOk && std::isfinite(lat) && std::isfinite(lon)
+            && lat >= 0 && lon >= 0 && std::fmod(lat, 100) < 60 && std::fmod(lon, 100) < 60
+            && lat <= 9000 && lon <= 18000
+            && (tokens.at(3) == "N" || tokens.at(3) == "S")
+            && (tokens.at(5) == "E" || tokens.at(5) == "W");
     if(fixGood)emit fixCoordonateReceived(fixCoord);
-    emit fixHeightReceived(height);
+    else emit flightFieldUnavailable(int(FlightDataRouter::Field::Coordinate));
+    if (altitudeOk) emit fixHeightReceived(height);
+    else emit flightFieldUnavailable(int(FlightDataRouter::Field::GpsAltitude));
 }
 
 void NmeaParser::processGPRO(QString msg)
@@ -412,14 +461,72 @@ void NmeaParser::processGBAT(QString msg)
 
 void NmeaParser::parseMessage(QString msg)
 {
+    parseAcquisition({FlightDataRouter::Token{}, msg});
+}
+
+void NmeaParser::parseAcquisition(FlightAcquisitionItem item)
+{
+    if (QThread::currentThread() != thread() || (mWasRouterBound && !mRouter)) return;
+    mPendingAcquisition.enqueue(item); // never restamp, including nested ingress
+    if (mParsing || mDrainScheduled) return;
+    drainAcquisition();
+}
+
+bool NmeaParser::bindFlightRouter(FlightDataRouter &router)
+{
+    if (QThread::currentThread() != thread() || !router.onOwnerThread()
+            || router.thread() != thread() || (mWasRouterBound && mRouter != &router)) return false;
+    if (mWasRouterBound) return true;
+    mWasRouterBound = true; mRouter = &router;
+    connect(&router, &FlightDataRouter::transitionRequestResolved, this,
+            [this] { scheduleAcquisitionDrain(); }, Qt::DirectConnection);
+    return true;
+}
+
+void NmeaParser::scheduleAcquisitionDrain()
+{
+    if (mParsing || mDrainScheduled || mPendingAcquisition.isEmpty()) return;
+    mDrainScheduled = true;
+    QTimer::singleShot(0, this, [this] {
+        mDrainScheduled = false;
+        drainAcquisition();
+    });
+}
+
+void NmeaParser::drainAcquisition()
+{
+    if (mParsing || mPendingAcquisition.isEmpty()) return;
+    if (mWasRouterBound && !mRouter) { mPendingAcquisition.clear(); return; }
+    // Deterministic boundary-first ordering, independent of zero-timer ordering.
+    // The coordinator's resolved notification retries this queue afterwards.
+    if (mRouter && mRouter->transitionPending()) return;
+    const auto item = mPendingAcquisition.dequeue();
+    {
+        mParsing = true;
+        struct ParsingGuard { bool &flag; ~ParsingGuard() { flag = false; } } guard{mParsing};
+        PublicationScope publication(mRouter.data());
+        if ((!mRouter || mRouter->accepts(item.token, FlightDataRouter::Field::Fix))
+                && item.token.origin == FlightSourceOrigin::Live) parseSentence(item);
+    }
+    scheduleAcquisitionDrain();
+}
+
+void NmeaParser::parseSentence(const FlightAcquisitionItem &item)
+{
+    if (item.token.generation != mDeliveryToken.generation) resetFlightValidity();
+    mDeliveryToken = item.token;
+    const QString msg = item.line;
     emit gpsMessageReceivedInternal(msg);
+    if (mWasRouterBound && !mRouter) return;
 #ifdef GPS_PASS_ALL
     gpsMessageReceived(msg);
+    if (mWasRouterBound && !mRouter) return;
 #endif
     if(msg.startsWith("$GNRMC"))
     {
 #ifndef GPS_PASS_ALL
         emit gpsMessageReceived(msg);
+        if (mWasRouterBound && !mRouter) return;
 #endif
         processRMC(msg);
     }
@@ -427,6 +534,7 @@ void NmeaParser::parseMessage(QString msg)
     {
 #ifndef GPS_PASS_ALL
         emit gpsMessageReceived(msg);
+        if (mWasRouterBound && !mRouter) return;
 #endif
         processGGA(msg);
     }
@@ -434,7 +542,7 @@ void NmeaParser::parseMessage(QString msg)
     {
         processGVARRAW(msg);
     }
-    if(msg.startsWith("$GVAR"))
+    if(msg.startsWith("$GVAR,"))
     {
         processGVAR(msg);
     }

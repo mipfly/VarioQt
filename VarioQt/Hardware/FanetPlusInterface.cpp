@@ -1,3 +1,4 @@
+#include "Avionics/FlightDataSession.h"
 #include "FanetPlusInterface.h"
 #include <QDebug>
 #include <QThread>
@@ -62,6 +63,10 @@ QDate FanetPlusInterface::flarmExpiration() const
 
 void FanetPlusInterface::flash()
 {
+#ifdef VARIOQT_DESKTOP
+    qWarning() << "FANET flashing unavailable on desktop";
+    emit updateFinished();
+#else
     XMODEM modem(&mSerial);
     qDebug()<<"Reset";
     mInhibitTransmit = true;
@@ -76,6 +81,7 @@ void FanetPlusInterface::flash()
     mInhibitTransmit = false;
     qDebug()<<"Finished update!";
     emit updateFinished();
+#endif
 }
 
 FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
@@ -98,7 +104,9 @@ FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
     mSerial.setParity(QSerialPort::NoParity);
     mSerial.setStopBits(QSerialPort::OneStop);
     mSerial.setFlowControl(QSerialPort::NoFlowControl);
+#ifndef VARIOQT_DESKTOP
     mSerial.open(QIODevice::ReadWrite);
+#endif
     connect(&mSerial,SIGNAL(readyRead()),this,SLOT(dataReady()));
 
     mReset.setDirection(SysGpio::Output);
@@ -116,7 +124,7 @@ FanetPlusInterface::FanetPlusInterface(QObject *parent) : QObject(parent),
 
     enableModuleIfRequired();
 
-#ifndef __ARMEL__
+#if !defined(__ARMEL__) && !defined(VARIOQT_DESKTOP)
     QTimer::singleShot(5000,[&]{
         querrySerialNumber();
         querryExpirationDate();
@@ -341,6 +349,7 @@ void FanetPlusInterface::dataReady()
    ignored, which is what "no traffic ever appears" looks like from outside. */
 void FanetPlusInterface::transmitStateData()
 {
+    if (!flightOutputAllowed()) return;
     if(mInhibitTransmit)return;
 
     if(mWaitForFNFOk)
@@ -403,6 +412,7 @@ void FanetPlusInterface::transmitStateData()
    the transmission rather than a free-running timer. */
 void FanetPlusInterface::setGpsDateTimeStr(QString fixDate, QString fixTime)
 {
+    if (!flightOutputAllowed()) return;
     // NMEA: ddMMyy and hhmmss.zz, the fractional part not always present.
     const QTime time = QTime::fromString(fixTime,
                                          fixTime.contains('.') ? "hhmmss.z" : "hhmmss");
@@ -421,6 +431,7 @@ void FanetPlusInterface::setGpsDateTimeStr(QString fixDate, QString fixTime)
 
 void FanetPlusInterface::setGeoidSeparation(float meters)
 {
+    if (!flightOutputAllowed()) return;
     mGeoidSeparation = meters;
     mGeoidSeparationValid = true;
 }
@@ -437,4 +448,29 @@ void FanetPlusInterface::retransmitTimerTick()
         return;
 
     transmitStateData();
+}
+
+void FanetPlusInterface::resetFlightTelemetry()
+{
+    mGpsUtc = QDateTime();
+    mGpsUtcAge.invalidate();
+    mGeoidSeparationValid = false;
+    mWaitForFNFOk = false;
+    mFlightGeneration = FlightDataSession::instance().generation();
+}
+
+bool FanetPlusInterface::flightOutputAllowed()
+{
+    const auto &session = FlightDataSession::instance();
+    if (mFlightGeneration != session.generation()) resetFlightTelemetry();
+    const Aircraft &aircraft = AircraftManager::instance().aircraft;
+    if (!session.allowsFlightSideEffects() || !aircraft.legacyFlightOutputsAllowed()) return false;
+    // A source reset or typed-to-scalar handoff leaves incomplete primary data.
+    // Never transmit neutral backing as a measured position/heading/MSL/vario.
+    return !aircraft.sourceStateWasReset()
+        || (aircraft.available(FlightDataRouter::Field::Coordinate)
+            && aircraft.available(FlightDataRouter::Field::GroundSpeed)
+            && aircraft.available(FlightDataRouter::Field::Course)
+            && aircraft.gpsMslHeightAvailable()
+            && aircraft.available(FlightDataRouter::Field::VerticalSpeed));
 }

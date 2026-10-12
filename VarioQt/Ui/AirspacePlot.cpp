@@ -118,6 +118,9 @@ void AirSpacePlot::timerEvent(QTimerEvent *event)
 void AirSpacePlot::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED ( event )
+    if (!AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()) {
+        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
+    }
     mapCenter = AircraftManager::instance().aircraft.coord();
     course = AircraftManager::instance().aircraft.course().toDegrees();
     qDebug() << QTime::currentTime().toString();

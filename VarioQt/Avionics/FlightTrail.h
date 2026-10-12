@@ -31,6 +31,8 @@ private:
     QList<FlightTrailPoint> mTrail;
 public:
     FlightTrail(int length);
+    void resetSourceState();
+    bool inputsAvailable() const { return mVerticalSpeedSet && mHeightSet; }
 
     const QList<FlightTrailPoint>& trail() const;
 

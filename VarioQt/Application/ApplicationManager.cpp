@@ -122,7 +122,11 @@ void ApplicationManager::init()
 
     QApplication::setOrganizationName("Techswarm");
     QApplication::setOrganizationDomain("techswarm.ro");
+#ifdef VARIOQT_DESKTOP
+    QApplication::setApplicationName("VarioQtDesktop");
+#else
     QApplication::setApplicationName("VarioQt2");
+#endif
 
 #ifdef __ARMEL__
     /*
