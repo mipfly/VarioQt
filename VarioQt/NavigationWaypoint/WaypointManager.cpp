@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "WaypointManager.h"
 #include "WptFileHandler.h"
+#include "WaypointFilePolicy.h"
 #include "Ui/Warning.h"
 #include <QDebug>
 #include <QFile>
@@ -38,13 +39,14 @@ WaypointManager::~WaypointManager()
     saveDefaultWPs();
 }
 
-void WaypointManager::clearDefaultWPs()
+bool WaypointManager::clearDefaultWPs()
 {
-    WptFileHandler wptFileHandler(waypointPath+defaultWptFileName);
+    if (WaypointFilePolicy::isProtectedTarget(waypointPath, defaultWptFileName)) return false;
+    WptFileHandler wptFileHandler(WaypointFilePolicy::targetPath(waypointPath, defaultWptFileName));
 
     wptFileHandler.waypoints.clear();
     waypoints.clear();
-    wptFileHandler.writeFormatGeo();
+    return wptFileHandler.writeFormatGeo();
 }
 
 bool nameLessThan( Waypoint p1, Waypoint p2 )
@@ -84,11 +86,12 @@ void WaypointManager::sortByDistance(Coord center)
 
 WptLoadResult WaypointManager::loadWPsFromFile(QString filename)
 {
-    WptFileHandler fileParser(waypointPath+filename);
+    if (WaypointFilePolicy::isProtectedTarget(waypointPath, filename)) return eWPTLOAD_FAIL;
+    WptFileHandler fileParser(WaypointFilePolicy::targetPath(waypointPath, filename));
 
     FileFormats fileFormat = fileParser.getType();
 
-    qDebug() << "Waypoint file format :" << fileFormat << " : " << waypointPath+filename;
+    qDebug() << "Waypoint file format :" << fileFormat << " : " << WaypointFilePolicy::targetPath(waypointPath, filename);
 
     switch (fileFormat) {
         case eFORMATUNKOWN:
@@ -115,24 +118,26 @@ WptLoadResult WaypointManager::loadWPsFromFile(QString filename)
     return fileParser.parserResult;
 }
 
-void WaypointManager::saveWPsToFile(QString filename)
+bool WaypointManager::saveWPsToFile(QString filename)
 {
-    WptFileHandler wptFileHandler(waypointPath+filename);
+    if (WaypointFilePolicy::isProtectedTarget(waypointPath, filename)) return false;
+    WptFileHandler wptFileHandler(WaypointFilePolicy::targetPath(waypointPath, filename));
 
     wptFileHandler.waypoints = waypoints;
-    wptFileHandler.writeFormatGeo();
+    return wptFileHandler.writeFormatGeo();
 }
 
 bool WaypointManager::waypointFileExists(QString filename)
 {
-    QFile file(waypointPath+filename);
+    QFile file(WaypointFilePolicy::targetPath(waypointPath, filename));
     return file.exists();
 }
 
-void WaypointManager::remove(QString filename)
+bool WaypointManager::remove(QString filename)
 {
-    QFile file(waypointPath+filename);
-    file.remove();
+    if (WaypointFilePolicy::isProtectedTarget(waypointPath, filename)) return false;
+    QFile file(WaypointFilePolicy::targetPath(waypointPath, filename));
+    return file.remove();
 }
 
 QString WaypointManager::getWaypoitPath()
@@ -148,7 +153,5 @@ void WaypointManager::loadDefaultWPs()
 
 void WaypointManager::saveDefaultWPs()
 {
-    WptFileHandler wptFileHandler(waypointPath+defaultWptFileName);
-    wptFileHandler.waypoints = waypoints;
-    wptFileHandler.writeFormatGeo();
+    saveWPsToFile(defaultWptFileName);
 }

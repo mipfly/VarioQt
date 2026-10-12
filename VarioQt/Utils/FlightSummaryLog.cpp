@@ -1,3 +1,4 @@
+#include "Avionics/FlightDataSession.h"
 /*
 VarioQt
 Copyright (C) 2019  SC TechSwarm SRL
@@ -38,8 +39,26 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 static const std::string BASELOGPATH (".");
 
-void FlightSummaryLog::newflightsummarylog(FlightSummary *flightsummary)
+bool FlightSummaryLog::newflightsummarylog(FlightSummary *flightsummary, const QString &igcPath)
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return false;
+    mLiveRecordingSummary = true;
+    if (!igcPath.isEmpty()) {
+        if (!igcPath.endsWith(".IGC")) return false;
+        const QString jsonPath = igcPath.left(igcPath.size() - 4) + ".json";
+        QFile summaryFile(jsonPath);
+        if (!summaryFile.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+            qWarning() << "Cannot create live flight summary:" << jsonPath;
+            return false;
+        }
+        summaryFile.close();
+        flightsummary->filename = jsonPath.toStdString();
+        return true;
+    }
+#ifdef USE_MIPFLY_LOGGER
+    // Production must never fall back to an independently generated basename.
+    return false;
+#else
     std::string ext = "json";
     evalFlightNumber("IGC");
     flightsummary->filename = getLogFilePath(ext);
@@ -54,10 +73,12 @@ void FlightSummaryLog::newflightsummarylog(FlightSummary *flightsummary)
     if(!summarylogfs) {
         std::cerr << "error opening Log summary file for writing: " << flightsummary->filename << std::endl;
         perror("ostream::open ");
+        return false;
     }
 
     summarylogfs.close();
-
+    return true;
+#endif
 }
 
 FlightSummary FlightSummaryLog::getFlightSummaryLog(QString filename) {
@@ -83,6 +104,7 @@ static std::string filenameDate() {
 }
 
 void FlightSummaryLog::writeSummaryLogFile(FlightSummary *flightsummary) {
+    if (mLiveRecordingSummary && !FlightDataSession::instance().allowsFlightSideEffects()) return;
 
     if (summarylogfs.is_open()) {
         summarylogfs.close();

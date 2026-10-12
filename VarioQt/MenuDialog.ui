@@ -22,46 +22,47 @@
   <property name="windowTitle">
    <string>Dialog</string>
   </property>
-  <property name="styleSheet">
-   <string notr="true">border: 1px solid black;</string>
-  </property>
   <property name="modal">
    <bool>true</bool>
   </property>
-  <widget class="QTextEdit" name="descTextEdit">
-   <property name="geometry">
-    <rect>
-     <x>1</x>
-     <y>155</y>
-     <width>198</width>
-     <height>150</height>
-    </rect>
-   </property>
-   <property name="lineWidth">
-    <number>2</number>
-   </property>
-  </widget>
-  <widget class="QListView" name="listView">
-   <property name="geometry">
-    <rect>
-     <x>0</x>
-     <y>0</y>
-     <width>201</width>
-     <height>151</height>
-    </rect>
-   </property>
-   <property name="styleSheet">
-    <string notr="true">QListView::item:selected
-{
-    background: black;
-}</string>
-   </property>
-   <property name="spacing">
-    <number>1</number>
-   </property>
-   <property name="uniformItemSizes">
-    <bool>true</bool>
-   </property>
+  <widget class="QWidget" name="menuPanel">
+   <property name="geometry"><rect><x>0</x><y>0</y><width>200</width><height>312</height></rect></property>
+   <property name="styleSheet"><string notr="true">border: 1px solid black;</string></property>
+   <widget class="QTextEdit" name="descTextEdit">
+    <property name="geometry">
+     <rect>
+      <x>1</x>
+      <y>155</y>
+      <width>198</width>
+      <height>150</height>
+     </rect>
+    </property>
+    <property name="lineWidth">
+     <number>2</number>
+    </property>
+   </widget>
+   <widget class="QListView" name="listView">
+    <property name="geometry">
+     <rect>
+      <x>0</x>
+      <y>0</y>
+      <width>201</width>
+      <height>151</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">QListView::item:selected
+ {
+     background: black;
+ }</string>
+    </property>
+    <property name="spacing">
+     <number>1</number>
+    </property>
+    <property name="uniformItemSizes">
+     <bool>true</bool>
+    </property>
+   </widget>
   </widget>
  </widget>
  <resources/>

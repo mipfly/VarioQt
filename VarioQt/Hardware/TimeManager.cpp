@@ -1,3 +1,4 @@
+#include "Avionics/FlightDataSession.h"
 #include "TimeManager.h"
 
 #include <QDebug>
@@ -44,6 +45,7 @@ void TimeManager::setTime(QTime time)
 // date and time are interpreted as UTC.
 void TimeManager::setDateTime(QDate date, QTime time)
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     if (!date.isValid() || !time.isValid()) {
         qWarning() << "TimeManager::setDateTime: invalid date or time";
         return;
@@ -69,6 +71,7 @@ void TimeManager::setDateTime(QDate date, QTime time)
 // Called with raw NMEA date/time strings, e.g. fixDateStr="280326", fixTimeStr="103045.00"
 void TimeManager::setFixDateTimeStr(QString fixDateStr, QString fixTimeStr)
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     auto parseFixTime = [&]() -> QTime {
         // NMEA format: hhmmss.zz  (milliseconds field may be absent)
         return QTime::fromString(fixTimeStr, fixTimeStr.contains('.') ? "hhmmss.z" : "hhmmss");

@@ -3,6 +3,9 @@
 
 BtServerManager::BtServerManager()
 {
+#ifdef VARIOQT_DESKTOP
+    btServer = nullptr;
+#else
     btServer = BTServer::fab();
     if(btServer != nullptr)
     {
@@ -35,6 +38,7 @@ BtServerManager::BtServerManager()
             btServer->setBleServer(bleServer);
         }
     }
+#endif
 }
 
 BtServerManager::~BtServerManager()

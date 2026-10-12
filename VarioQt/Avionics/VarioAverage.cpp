@@ -51,3 +51,10 @@ Speed VarioAverage::averageSink()
     return Speed(float(totalSinkCm/100)/((float)total200msSinkTicks/5));
 }
 
+
+void VarioAverage::resetSourceState()
+{
+    mClimbBuffer.reset();
+    totalClimbCm = total200msClimbTicks = 0;
+    totalSinkCm = total200msSinkTicks = 0;
+}

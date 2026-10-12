@@ -36,6 +36,7 @@ public:
     void setUnitHeight(int unitHeight);
 
 protected:
+    void watchFlightSourceInvalidation();
     UiElementDescriptor mUiElementDescriptor;
     QString mValue;
 

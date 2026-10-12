@@ -14,6 +14,9 @@
 #define HAVE_NEON 1
 #endif
 
+#ifdef VARIOQT_DESKTOP
+static const QString MAP_DIR = QStringLiteral("maps");
+#else
 #ifdef __ARMEL__
 static const QString MAP_DIR = QStringLiteral("/mnt/mipfly/maps");
 #else
@@ -27,6 +30,7 @@ static const QString MAP_DIR =
         QDir(QStringLiteral("/media/mipi/16D782E44921F5BE/MapWork/Romania")).exists()
             ? QStringLiteral("/media/mipi/16D782E44921F5BE/MapWork/Romania")
             : QStringLiteral("maps");
+#endif
 #endif
 
 // ---------------------------------------------------------------------------
@@ -368,7 +372,9 @@ void MapPlot::paintEvent(QPaintEvent *event)
     QPainter painter(this);
     painter.fillRect(0, 0, width(), height(), Qt::white);
 
-    if (!mapCenter.isValid())
+    const Aircraft &aircraft = AircraftManager::instance().aircraft;
+    if (aircraft.usingTypedCompatibility() || !mapCenter.isValid()
+            || (aircraft.sourceStateWasReset() && !aircraft.available(FlightDataRouter::Field::Coordinate)))
         return;
 
     const int xTile = MapUtils::long2TileX(mapCenter.getLon().toDouble(), zoomLevel);
@@ -458,6 +464,7 @@ void MapPlot::paintEvent(QPaintEvent *event)
     qDebug() << "blit:" << t.elapsed() << "ms";
 
     // Aircraft position arrow
+    if (aircraft.sourceStateWasReset() && !aircraft.available(FlightDataRouter::Field::Course)) return;
     QPainter p2(this);
     const int _xc = width() / 2;
     const int _yc = height() / 2;

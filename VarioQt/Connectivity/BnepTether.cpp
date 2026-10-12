@@ -153,6 +153,9 @@ QString BnepTether::devicePath(const QString &address)
 
 void BnepTether::connectTo(const QString &address)
 {
+#ifdef VARIOQT_DESKTOP
+    emit connectResult(false, address, tr("Unavailable on desktop"));
+#else
     if (address.isEmpty())
         return;
     if (!mPending.isEmpty()) {
@@ -170,6 +173,7 @@ void BnepTether::connectTo(const QString &address)
     connect(watcher, &QDBusPendingCallWatcher::finished,
             this, &BnepTether::connectFinished);
     qDebug() << "BnepTether: connecting to" << address;
+#endif
 }
 
 void BnepTether::connectFinished(QDBusPendingCallWatcher *watcher)
@@ -219,6 +223,9 @@ void BnepTether::connectAny()
 
 void BnepTether::dropLink()
 {
+#ifdef VARIOQT_DESKTOP
+    return;
+#else
     if (mLinkedTo.isEmpty())
         return;
 
@@ -226,4 +233,5 @@ void BnepTether::dropLink()
                                                        "org.bluez.Network1", "Disconnect");
     QDBusConnection::systemBus().asyncCall(call);
     mLinkedTo.clear();
+#endif
 }

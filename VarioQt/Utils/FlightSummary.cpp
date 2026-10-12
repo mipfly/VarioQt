@@ -18,10 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "FlightSummary.h"
 #include <qdebug.h>
-#include <QJsonArray>
 
-QJsonObject jsonFlightSummary;
-QJsonArray tpArray;
 
 FlightSummary::FlightSummary()
 {
@@ -30,13 +27,15 @@ FlightSummary::FlightSummary()
 
 
 FlightSummary::FlightSummary(QJsonObject  jsonFlightSummar)
+    : jsonFlightSummary(jsonFlightSummar),
+      tpArray(jsonFlightSummar.value(FLTURNPOINTS).toArray())
 {
-    jsonFlightSummary = jsonFlightSummar;
 }
 
 
 void FlightSummary::newFlightSummary() {
     jsonFlightSummary = QJsonObject();
+    tpArray = QJsonArray();
 }
 
 QTime FlightSummary::getFlightDuraton()

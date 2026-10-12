@@ -3,12 +3,55 @@
 #include "Ui/ChooseInput.h"
 #include "Ui/Warning.h"
 #include "Utils/FileUtils.h"
+#include "MenuDialog.h"
+#include <QFileInfo>
 #include "Connectivity/AccountConnectionManager.h"
-#include "Ui/GlideDetails.h"
+#include "Ui/FlightAnalyticsDialog.h"
 #include "Utils/FlightSummary.h"
 #include "Utils/FlightSummaryLog.h"
 
-FlightsMenu::FlightsMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent) , mFlights("flights")
+// MenuDialog deletes child models when restoring their parent. The QObject
+// parent also ensures cleanup if FlightsMenu is destroyed while the child is active.
+class FlightActionsMenu : public MenuListModel
+{
+public:
+    FlightActionsMenu(FlightsMenu *flights, QString filename)
+        : MenuListModel(flights, flights), mFlights(flights), mFilename(filename) {}
+    int rowCount(const QModelIndex &parent) const override
+    {
+        return parent.isValid() ? 0 : 5;
+    }
+    MenuType typeForIndex(int index) const override { return index == 4 ? Back : Choice; }
+    void before(MenuDialog &menuDialog) override { Q_UNUSED(menuDialog) }
+    const QString descAtIndex(int index) const override
+    {
+        Q_UNUSED(index)
+        return mFilename;
+    }
+    void execAtIndex(int index, MenuDialog &menuDialog) override
+    {
+        // Dispatch may delete this model via goBack. No member access afterward.
+        mFlights->executeFlightAction(mFilename, index, menuDialog);
+    }
+protected:
+    const QString captionForIndex(int index) const override
+    {
+        switch (index) {
+        case 0: return tr("Analytics");
+        case 1: return tr("Replay");
+        case 2: return tr("Delete");
+        case 3: return tr("Upload");
+        case 4: return tr("Back");
+        default: return QString();
+        }
+    }
+private:
+    FlightsMenu *mFlights;
+    const QString mFilename;
+};
+
+FlightsMenu::FlightsMenu(MenuListModel *parentMenu, QObject *parent)
+    : MenuListModel(parentMenu, parent ? parent : parentMenu), mFlights("flights")
 {
     mFlightNameList = mFlights.files(false);
      mFlightNameListWithExtension = mFlights.files(true);
@@ -18,8 +61,7 @@ FlightsMenu::FlightsMenu(MenuListModel *parentMenu, QObject *parent) : MenuListM
 
 int FlightsMenu::rowCount(const QModelIndex &parent) const
 {
-    Q_UNUSED ( parent )
-    return mFlightNameList.count() + 1;
+    return parent.isValid() ? 0 : mFlightNameList.count() + 1;
 }
 
 const QString FlightsMenu::captionForIndex(int index) const
@@ -31,7 +73,7 @@ const QString FlightsMenu::captionForIndex(int index) const
 MenuListModel::MenuType FlightsMenu::typeForIndex(int index) const
 {
     if(index>=mFlightNameList.count())return Back;
-    else return Choice;
+    else return List;
 }
 
 void FlightsMenu::before(MenuDialog &menuDialog)
@@ -39,95 +81,87 @@ void FlightsMenu::before(MenuDialog &menuDialog)
     Q_UNUSED ( menuDialog )
 }
 
-void FlightsMenu::execAtIndex(int index, MenuDialog &menuDialog)
+void FlightsMenu::executeFlightAction(QString filename, int action, MenuDialog &menuDialog)
 {
-    Q_UNUSED ( menuDialog )
-    ChooseInput *ci = new ChooseInput;
-    ci->setCaption(tr("Flight"));
-    ci->setValue(tr("Action?"));
-    ci->setChouse1(tr("Upload"));
-    ci->setChouse2(tr("Delete"));
-    ci->setChouse3(tr("Show"));
-
-    ci->exec();
-
-    int selected = ci->choice();
-    delete ci;
-
-    if(selected == 3)
-    {
-        GlideDetails glideDetailsUi;
-        glideDetailsUi.setIgcPath("flights/" + mFlightNameListWithExtension.at(index));
-        glideDetailsUi.move(0,0);
-        glideDetailsUi.setFocus();
-        glideDetailsUi.exec();
+    // Use a filename value, never a model index across nested modal dialogs.
+    if (!mFlightNameListWithExtension.contains(filename))
+        return;
+    const QString path = "flights/" + filename;
+    if (action == 0) {
+        // Keep the selected-flight action model and MenuDialog visible underneath.
+        // The dialog owns its resolved path; its application-owned job survives
+        // view closure without retaining this menu or nesting an event loop.
+        auto *analytics = new FlightAnalyticsDialog(path, &menuDialog, nullptr,
+            menuDialog.embeddedPresentation() ? FlightAnalyticsDialog::Presentation::Embedded
+                                              : FlightAnalyticsDialog::Presentation::Standalone);
+        analytics->setAttribute(Qt::WA_DeleteOnClose);
+        if (menuDialog.embeddedPresentation()) menuDialog.presentEmbeddedDialog(analytics);
+        else analytics->show();
+        return;
     }
-
-    if(selected == 2)
-    {
-
-        ChooseInput *ci = new ChooseInput;
-        ci->setCaption(tr("Delete"));
-        ci->setValue(tr("Confirm?"));
-        ci->setChouse1(tr("Cancel"));
-        ci->setChouse3(tr("Ok"));
-
-        ci->exec();
-
-        int selectedConfirm = ci->choice();
-        delete ci;
-
-        if(selectedConfirm == 3)
-        {
-            FileUtils::remove("flights/"+mFlightNameListWithExtension.at(index));
-            mFlightNameList.removeAt(index);
-            mFlightNameListWithExtension.removeAt(index);
-            dataChanged(QModelIndex(), QModelIndex());
-        }
-        else
-        {
-
-        }
+    if (action == 1) {
+        Warning::showWarning(tr("Replay"), tr("Replay not available yet"), 3);
+        return;
     }
-
-    if(selected == 1)
-    {
-        ChooseInput *ci = new ChooseInput;
-        ci->setCaption(tr("Upload"));
-        ci->setValue(tr("Target?"));
-        ci->setChouse1(tr("Cloud"));
-        ci->setChouse2(tr("XCCont."));
-        ci->setChouse3(tr("Cancel"));
-
-        ci->exec();
-
-        int selectedConfirm = ci->choice();
-        delete ci;
-
-        bool fwToXcContest = false;
-        if(selectedConfirm == 3)return;
-        if(selectedConfirm == 2)fwToXcContest = true;
-
-        //begin upload procedure
+    if (action == 2) {
+        ChooseInput ci;
+        ci.setCaption(tr("Delete"));
+        ci.setValue(tr("Confirm?"));
+        ci.setChouse1(tr("Cancel"));
+        ci.setChouse3(tr("Ok"));
+        ci.exec();
+        if (ci.choice() != 3)
+            return;
+        const int row = mFlightNameListWithExtension.indexOf(filename);
+        if (row < 0)
+            return;
+        FileUtils::remove(path);
+        // FileUtils has no result; retain the row if removal failed.
+        if (QFileInfo::exists(path)) {
+            Warning::showWarning(tr("Delete"), tr("Unable to delete flight"), 3);
+            return;
+        }
+        beginRemoveRows(QModelIndex(), row, row);
+        mFlightNameList.removeAt(row);
+        mFlightNameListWithExtension.removeAt(row);
+        endRemoveRows();
+        // Restores a bounded saved selection and deletes the action model.
+        menuDialog.goBack();
+        return;
+    }
+    if (action == 3) {
+        ChooseInput ci;
+        ci.setCaption(tr("Upload"));
+        ci.setValue(tr("Target?"));
+        ci.setChouse1(tr("Cloud"));
+        ci.setChouse2(tr("XCCont."));
+        ci.setChouse3(tr("Cancel"));
+        ci.exec();
+        const int target = ci.choice();
+        // Cancel, long-press cancellation, and any other dismissal are inert.
+        if (target != 1 && target != 2)
+            return;
+        if (!mFlightNameListWithExtension.contains(filename))
+            return;
         AccountConnectionManager acm;
         mIgcUploader.setUserId(acm.accountId());
         mIgcUploader.setUserKey(acm.accountKey());
-        mIgcUploader.setFilename("flights/" + mFlightNameListWithExtension.at(index));
-        mIgcUploader.upload(fwToXcContest);
-
-        dataChanged(QModelIndex(), QModelIndex());
+        mIgcUploader.setFilename(path);
+        mIgcUploader.upload(target == 2);
+        emit dataChanged(this->index(0), this->index(mFlightNameList.count()));
     }
 }
 
 MenuListModel *FlightsMenu::modelForIndex(int index)
 {
-    Q_UNUSED ( index )
-    return nullptr;
+    if (index < 0 || index >= mFlightNameListWithExtension.count())
+        return nullptr;
+    return new FlightActionsMenu(this, mFlightNameListWithExtension.at(index));
 }
 
 const QString FlightsMenu::descAtIndex(int index) const
 {
-    if(index<mFlightNameList.count()) {
+    if(index >= 0 && index<mFlightNameList.count()) {
         return flightSummary("flights/" + mFlightNameListWithExtension.at(index));
     }
      return QString();

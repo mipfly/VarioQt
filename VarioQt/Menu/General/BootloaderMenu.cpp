@@ -89,6 +89,11 @@ void BootloaderMenu::before(MenuDialog &menuDialog)
 
 void BootloaderMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
+#ifdef VARIOQT_DESKTOP
+    Q_UNUSED(index);
+    Q_UNUSED(menuDialog);
+    Warning::showWarning(tr("Firmware"), tr("Unavailable on desktop"), 2);
+#else
     Q_UNUSED ( menuDialog )
     if(future.isRunning())return;
     if(index == FlashStandard)
@@ -136,6 +141,7 @@ void BootloaderMenu::execAtIndex(int index, MenuDialog &menuDialog)
                 &BootloaderMenu::handleCompensation);
         magComp.test();
     }
+#endif
 }
 
 MenuListModel *BootloaderMenu::modelForIndex(int index)

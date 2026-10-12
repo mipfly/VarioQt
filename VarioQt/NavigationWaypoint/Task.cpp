@@ -21,6 +21,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QDataStream>
 #include <QDebug>
 #include <QTime>
+#include <cmath>
 
 #include "Ui/Warning.h"
 #include "NavigationUtils/E6b.h"
@@ -29,6 +30,15 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Avionics/VarioAverageManager.h"
 #include "NavigationUtils/ElevationManager.h"
 #include "Avionics/AircraftManager.h"
+#include "Avionics/FlightDataSession.h"
+
+namespace {
+bool taskFlightOutputsAllowed()
+{
+    return !FlightDataSession::instance().isReplay()
+        && AircraftManager::instance().aircraft.legacyFlightOutputsAllowed();
+}
+}
 
 Task::Task(Glider *pGlider, FaiAssistCompute *pFAC, QObject *parent) : QObject(parent)
 {
@@ -345,6 +355,7 @@ double Task::getNextTargetRadius()
 void Task::setCenter(Coord value)
 {
     center = value;
+    mCenterAvailable = value.isValid();
 }
 
 void Task::doTakeoff()
@@ -406,6 +417,7 @@ int Task::getNavTargetIndex() const
 void Task::setNavTargetIndex(int value)
 {
     navTargetIndex = value;
+    mNavTargetManuallySelected = true;
 }
 
 bool Task::zoom()
@@ -559,6 +571,7 @@ float Task::getGlideGoal()
 
 QTime Task::getNextTimeGate()
 {
+    if (!taskFlightOutputsAllowed()) return QTime();
     QTime now = QTime::currentTime();
     if(now < SSSTime)return SSSTime;
 
@@ -569,8 +582,25 @@ QTime Task::getNextTimeGate()
     return QTime(0,0,0,0);
 }
 
+bool Task::elapsedTimeAvailable() const
+{
+    if (!taskFlightOutputsAllowed()) return false;
+    if (turnPoints.isEmpty() || !SSSTime.isValid()) return false;
+    if (QTime::currentTime() < SSSTime || navTargetIndex == SSSIndex) return true;
+    return mStartAvailable && taskStartTime.isValid() && taskStartTimeVirtual.isValid();
+}
+
+bool Task::navigationAvailable() const
+{
+    if (!taskFlightOutputsAllowed() || !mCenterAvailable) return false;
+    if (navToSpecial) return navToOptimisedFai ? mPFAC->targetAvailable()
+        : specialTurnpoint.getWaypoint().coordonate().isValid();
+    return navTargetIndex >= 0 && navTargetIndex < turnPoints.count();
+}
+
 QTime Task::getElapsedTime()
 {
+    if (!elapsedTimeAvailable()) return QTime();
     QTime now = QTime::currentTime();
     if(now<SSSTime)
     {
@@ -599,9 +629,29 @@ float Task::getDistFlown()
 
 float Task::getAverageSpeed()
 {
-    float seconds = QTime(0,0,0).secsTo(getElapsedTime());
-    float distFlown = getDistFlown();
-    return distFlown / (seconds / 3600);
+    float value = 0;
+    tryGetAverageSpeed(value);
+    return value;
+}
+
+bool Task::tryGetAverageSpeed(float &value)
+{
+    value = 0;
+    if (!mStartAvailable || !taskStartTime.isValid() || !taskStartTimeVirtual.isValid()
+            || !mCenterAvailable || turnPoints.count() < 2
+            || navTargetIndex < 0 || navTargetIndex >= turnPoints.count()) return false;
+    const QTime elapsed = getElapsedTime();
+    if (!elapsed.isValid()) return false;
+    const float seconds = QTime(0,0,0).secsTo(elapsed);
+    if (!std::isfinite(seconds) || seconds <= 0) return false;
+    const float length = taskOptimiser.getOptimisedTaskLength();
+    if (!std::isfinite(length) || length < 0) return false;
+    const float distance = getDistFlown();
+    if (!std::isfinite(distance) || distance < 0) return false;
+    const float average = distance / (seconds / 3600);
+    if (!std::isfinite(average)) return false;
+    value = average;
+    return true;
 }
 
 float Task::getOptimisedTaskLength()
@@ -668,6 +718,7 @@ void Task::taskProgressionTimerTick()
 
 void Task::checkProgress()
 {
+    if (!taskFlightOutputsAllowed()) return;
     bool SSSZoom = false;
     if(flying == false)return;
     if(turnPoints.count()<2)return;
@@ -729,6 +780,7 @@ void Task::checkProgress()
                     //task is started for the first time
                     emit tasktp(navTargetIndex);
                     navTargetIndex ++;
+                    mNavTargetManuallySelected = false;
                     Warning::showWarningSound(tr("TASK INFO"),tr("Task started"),5,"taskStarted.wav");
                 }
                 else
@@ -738,6 +790,7 @@ void Task::checkProgress()
                 }
                 taskStartTimeVirtual = debateSSSTime(now);
                 taskStartTime = now;
+                mStartAvailable = true;
             }
             else
             {
@@ -755,6 +808,7 @@ void Task::checkProgress()
         if(navTargetIndex<turnPoints.count()-1)
         {
             navTargetIndex ++;
+            mNavTargetManuallySelected = false;
             mTurnPointNearWarningActive = false;
             Warning::showWarningSound(tr("TASK INFO"),tr("TP reached"),5,"turnPointReached.wav");
 
@@ -771,6 +825,7 @@ void Task::checkProgress()
 void Task::prepareFlight()
 {
     if(turnPoints.count()==0)return;
+    mNavTargetManuallySelected = false;
     for(int tpId=0;tpId<turnPoints.count();tpId++)
     {
         if(tpId>0 && turnPoints.at(tpId).getGoal() == TurnPoint::GoalType::Line)
@@ -872,6 +927,7 @@ double Task::getGoalLineAngle(int tpId)
 void Task::setCourse(Angle value)
 {
     course = value;
+    mCourseAvailable = true;
 }
 
 QDataStream &operator<<(QDataStream &out, const Task &task)
@@ -938,4 +994,23 @@ QDataStream &operator>>(QDataStream &in, Task &task)
     task.setESSIndex(ESSIndex);
     task.setTurnPoints(turnPoints);
     return in;
+}
+
+void Task::resetSourceState()
+{
+    center = Coord(); course = Angle();
+    mCenterAvailable = mCourseAvailable = mStartAvailable = false;
+    flying = false;
+    if (!mNavTargetManuallySelected || navTargetIndex < 0 || navTargetIndex >= turnPoints.count()) {
+        navTargetIndex = turnPoints.isEmpty() ? 0 : 1; // existing Takeoff first-TP convention
+        mNavTargetManuallySelected = false;
+    }
+    taskStartTime = taskStartTimeVirtual = recomputeArrivalHeightTime = QTime();
+    mTurnPointNearWarningActive = alarm5MinSSSActivated = alarmSSSActivated = false;
+    _zoom = false;
+    for (TurnPoint &tp : turnPoints) tp.resetGoalState();
+    specialTurnpoint.resetGoalState();
+    taskOptimiser.resetSourceState();
+    // Preserve manual/special/FAI navigation selection and configuration.
+    // Its target remains unavailable until current-source results exist.
 }

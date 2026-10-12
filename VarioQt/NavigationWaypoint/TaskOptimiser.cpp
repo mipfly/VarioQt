@@ -76,7 +76,7 @@ float TaskOptimiser::getOptimisedTaskLength() const
 Coord TaskOptimiser::getTargetCoord(Coord location, int targetId)
 {
     qint64 currentTimestamp = QDateTime::currentMSecsSinceEpoch() / 100;
-    if (currentTimestamp == cacheTimestamp) return cachedTargetCoord;
+    if (mCacheAvailable && currentTimestamp == cacheTimestamp) return cachedTargetCoord;
     cacheTimestamp = currentTimestamp;
     cacheValues(location, targetId);
     return cachedTargetCoord;
@@ -90,7 +90,7 @@ Coord TaskOptimiser::getOptimisedLocation(int id) const
 float TaskOptimiser::getDistanceGoal(Coord location, int targetId)
 {
     qint64 currentTimestamp = QDateTime::currentMSecsSinceEpoch() / 100;
-    if (currentTimestamp == cacheTimestamp) return cachedDistanceGoal;
+    if (mCacheAvailable && currentTimestamp == cacheTimestamp) return cachedDistanceGoal;
     cacheTimestamp = currentTimestamp;
     cacheValues(location, targetId);
     return cachedDistanceGoal;
@@ -99,7 +99,7 @@ float TaskOptimiser::getDistanceGoal(Coord location, int targetId)
 float TaskOptimiser::getDistanceTarget(Coord location, int targetId)
 {
     qint64 currentTimestamp = QDateTime::currentMSecsSinceEpoch() / 100;
-    if (currentTimestamp == cacheTimestamp) return cachedDistanceTarget;
+    if (mCacheAvailable && currentTimestamp == cacheTimestamp) return cachedDistanceTarget;
     cacheTimestamp = currentTimestamp;
     cacheValues(location, targetId);
     return cachedDistanceTarget;
@@ -159,6 +159,15 @@ void TaskOptimiser::setOptimumStart(bool value)
 
 void TaskOptimiser::cacheValues(Coord location, int targetId)
 {
+    mCacheAvailable = true;
     cachedDistanceGoal = optimiseRoute(location, targetId,
                                        cachedTargetCoord, cachedDistanceTarget);
+}
+
+void TaskOptimiser::resetSourceState()
+{
+    mCacheAvailable = false; cacheTimestamp = 0;
+    cachedDistanceGoal = cachedDistanceTarget = 0; cachedTargetCoord = Coord();
+    continuousOpt.setFirstActiveTp(0);
+    // Precomputed route belongs to the preserved task definition, not ownship.
 }

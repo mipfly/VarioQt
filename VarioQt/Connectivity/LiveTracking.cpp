@@ -1,3 +1,4 @@
+#include "Avionics/FlightDataSession.h"
 #include "LiveTracking.h"
 #include "Connectivity/AccountConnectionManager.h"
 #include "Connectivity/NetUtils.h"
@@ -35,6 +36,10 @@ void LiveTracking::setLiveTrackingEnabled(bool liveTrackingEnabled)
 
 void LiveTracking::updateTimerEvent()
 {
+#ifdef VARIOQT_DESKTOP
+    return; // Desktop does not upload flight telemetry.
+#else
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     if(!mLiveTrackingEnabled)
     {
         timer.stop();
@@ -62,6 +67,7 @@ void LiveTracking::updateTimerEvent()
     manager->get(request);
 
     //qDebug()<<url;
+#endif
 }
 
 void LiveTracking::managerFinished(QNetworkReply *reply)

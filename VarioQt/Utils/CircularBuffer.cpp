@@ -57,3 +57,8 @@ bool CircularBuffer::dataGood()
 {
     return mDataGood;
 }
+
+void CircularBuffer::reset()
+{
+    mValues.clear(); mPos = 0; mTotal = 0; mDataGood = false;
+}

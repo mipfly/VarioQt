@@ -3,6 +3,7 @@
 
 TaskSSSSpeedBox::TaskSSSSpeedBox(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicSpeedBox(uiDescriptor,parent)
 {
+    watchFlightSourceInvalidation();
     connect(&mRefreshTimer,&QTimer::timeout,this,&TaskSSSSpeedBox::refreshTimerTick);
     mRefreshTimer.start(500);
     refreshTimerTick();
@@ -10,5 +11,6 @@ TaskSSSSpeedBox::TaskSSSSpeedBox(UiElementDescriptor uiDescriptor, QWidget *pare
 
 void TaskSSSSpeedBox::refreshTimerTick()
 {
+    if (!(TaskManager::instance().task.navigationAvailable())) { setValue("--"); return; }
     setSpeed(Speed::fromKilometersPerHour(TaskManager::instance().task.getSpeedToSSS()));
 }

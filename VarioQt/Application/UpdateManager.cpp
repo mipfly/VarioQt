@@ -33,9 +33,13 @@ void UpdateManager::forceUpdate()
 
 void UpdateManager::update()
 {
+#ifdef VARIOQT_DESKTOP
+    emit newMessage(tr("Update"), tr("Unavailable on desktop"));
+#else
     mUpdater.setUpdateToBeta(false);
     emit newMessage(tr("INFO"),tr("Check Conn"));
     mUpdater.checkConnection();
+#endif
 }
 
 void UpdateManager::setLatestInstalled(QString latest)
@@ -53,9 +57,13 @@ void UpdateManager::setLatestInstalled()
 
 void UpdateManager::checkForUpdate()
 {
+#ifdef VARIOQT_DESKTOP
+    emit newMessage(tr("Update"), tr("Unavailable on desktop"));
+#else
     QString url = NetUtils::host+"downloads/directUpdatesOneX/version.php";
     mRequest.setUrl(QUrl(url));
     mManager->get(mRequest);
+#endif
 }
 
 void UpdateManager::statusChanged(NetStats::connectionStatus status)

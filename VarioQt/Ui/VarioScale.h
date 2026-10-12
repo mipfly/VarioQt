@@ -13,6 +13,7 @@ public:
     VarioScale(UiElementDescriptor uiDescriptor, QWidget *parent);
 
 protected:
+    void paintEvent(QPaintEvent *event) override;
     Speed passAverage() override;
     Speed passAverageMax() override;
     Speed passAverageMin() override;

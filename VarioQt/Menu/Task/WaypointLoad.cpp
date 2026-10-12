@@ -19,6 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "WaypointLoad.h"
 
 #include <QDir>
+#include "NavigationWaypoint/WaypointFilePolicy.h"
 
 #include "NavigationWaypoint/TaskManager.h"
 #include "Ui/ChooseInput.h"
@@ -37,7 +38,10 @@ WaypointLoad::WaypointLoad(MenuListModel *parentMenu, QObject *parent)
 
     QDir dir(WaypointManager::getWaypoitPath());
 
-    filenames = dir.entryList(QDir::NoDotAndDotDot | QDir::Files ,QDir::Name);
+    const auto entries = dir.entryList(QDir::NoDotAndDotDot | QDir::Files, QDir::Name);
+    for (const QString &name : entries)
+        if (!WaypointFilePolicy::isProtectedTarget(WaypointManager::getWaypoitPath(), name))
+            filenames.append(name);
 }
 
 int WaypointLoad::rowCount(const QModelIndex &parent) const
@@ -52,7 +56,7 @@ const QString WaypointLoad::captionForIndex(int index) const
     case WaypointMenuLoadBack:
         return QString(tr("Back"));
     }
-    if(index>WaypointMenuLoadBack)
+    if(index > WaypointMenuLoadBack && index < rowCount(QModelIndex()))
     {
         return filenames.at(index-(WaypointMenuLoadBack+1));
     }
@@ -80,7 +84,12 @@ MenuListModel::MenuType WaypointLoad::typeForIndex(int index) const
 
 void WaypointLoad::execAtIndex(int index, MenuDialog &menuDialog)
 {
-    if(index >= WaypointMenuLoadBack)
+    if (index <= WaypointMenuLoadBack || index >= rowCount(QModelIndex())) return;
+    const QString filename = filenames.at(index - (WaypointMenuLoadBack + 1));
+    if (WaypointFilePolicy::isProtectedTarget(WaypointManager::getWaypoitPath(), filename)) {
+        Warning::showWarning(tr("ERROR"), tr("Protected takeoff catalogue"), 1);
+        return;
+    }
     {
         ChooseInput *ci = new ChooseInput;
         ci->setCaption(tr("FILE"));
@@ -96,7 +105,7 @@ void WaypointLoad::execAtIndex(int index, MenuDialog &menuDialog)
 
         if(selected == 3)
         {
-            WptLoadResult wptLoadResult = wpm->loadWPsFromFile(filenames.at(index-(WaypointMenuLoadBack+1)));
+            WptLoadResult wptLoadResult = wpm->loadWPsFromFile(filename);
 
             switch (wptLoadResult) {
                 case eWPTLOAD_UNKNOWN:
@@ -125,9 +134,14 @@ void WaypointLoad::execAtIndex(int index, MenuDialog &menuDialog)
         }
         if(selected == 1)
         {
-            wpm->remove(filenames.at(index-(WaypointMenuLoadBack+1)));
-            Warning::showWarning(tr("INFO"),tr("WPT removed"),1);
-            emit dataChanged(QModelIndex(),QModelIndex());
+            if (wpm->remove(filename)) {
+                beginRemoveRows(QModelIndex(), index, index);
+                filenames.removeAt(index - (WaypointMenuLoadBack + 1));
+                endRemoveRows();
+                Warning::showWarning(tr("INFO"),tr("WPT removed"),1);
+            } else {
+                Warning::showWarning(tr("ERROR"),tr("Remove failed"),1);
+            }
         }
     }
 }

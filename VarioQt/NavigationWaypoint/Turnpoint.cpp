@@ -190,6 +190,7 @@ bool TurnPoint::isClose()
 void TurnPoint::resetGoalState()
 {
     lastPos = GoalPos::Invalid;
+    tpClose = false;
 }
 
 QDataStream &operator<<(QDataStream &out, const TurnPoint &turnpoint)

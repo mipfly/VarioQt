@@ -8,6 +8,7 @@
 
 GndSpeedBox::GndSpeedBox(UiElementDescriptor uiDescriptor,QWidget *parent = nullptr) : BasicSpeedBox(uiDescriptor,parent)
 {
+    watchFlightSourceInvalidation();
     connect(&mRefreshTimer,&QTimer::timeout,this,&GndSpeedBox::refreshTimerTick);
     mRefreshTimer.start(500);
     refreshTimerTick();
@@ -15,6 +16,7 @@ GndSpeedBox::GndSpeedBox(UiElementDescriptor uiDescriptor,QWidget *parent = null
 
 void GndSpeedBox::refreshTimerTick()
 {
+    if (!(AircraftManager::instance().aircraft.available(FlightDataRouter::Field::GroundSpeed))) { setValue("--"); return; }
     Speed s = AircraftManager::instance().aircraft.speed();
     setSpeed(s);
 }

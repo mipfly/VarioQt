@@ -45,6 +45,9 @@ NetUtils::NetUtils()
 
 bool NetUtils::internetExists()
 {
+#ifdef VARIOQT_DESKTOP
+    return false; // No desktop background connectivity probes.
+#else
     QString cmd = "ping -c1 -s1 -w4 "+ hostNoHttp + " > /dev/null 2>&1";
     if (system(qPrintable(cmd)))
     {
@@ -55,6 +58,7 @@ bool NetUtils::internetExists()
     {
         return true;
     }
+#endif
 }
 
 static void downloadToFile(const QString &url, const QString &filePath)
@@ -100,6 +104,9 @@ void NetUtils::wgetNamed(QString url, QString path)
 
 void NetUtils::forceNtpUpdate()
 {
+#ifdef VARIOQT_DESKTOP
+    return; // Never change the developer machine's clock.
+#else
     // SNTP (RFC 4330): 48-byte UDP exchange on port 123.
     // NTP epoch starts 1900-01-01; Unix epoch 1970-01-01 → 70 years = 2208988800 s.
     static const quint64 NTP_DELTA = 2208988800ULL;
@@ -136,6 +143,7 @@ void NetUtils::forceNtpUpdate()
         qDebug() << "NTP: clock set to" << QDateTime::fromSecsSinceEpoch(unixSecs).toString();
     else
         qDebug() << "NTP: settimeofday failed (not root?)";
+#endif
 }
 
 void NetUtils::wget(QString url, QString path)

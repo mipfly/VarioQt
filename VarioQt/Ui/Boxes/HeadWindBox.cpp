@@ -8,6 +8,7 @@
 
 HeadWindBox::HeadWindBox(UiElementDescriptor uiDescriptor,QWidget *parent = nullptr) : BasicSpeedBox(uiDescriptor,parent)
 {
+    watchFlightSourceInvalidation();
     connect(&mRefreshTimer,&QTimer::timeout,this,&HeadWindBox::refreshTimerTick);
     mRefreshTimer.start(200);
     refreshTimerTick();
@@ -15,6 +16,7 @@ HeadWindBox::HeadWindBox(UiElementDescriptor uiDescriptor,QWidget *parent = null
 
 void HeadWindBox::refreshTimerTick()
 {
+    if (!(AircraftManager::instance().aircraft.airSpeed.tasAvailable() && AircraftManager::instance().aircraft.available(FlightDataRouter::Field::GroundSpeed))) { setValue("--"); return; }
     Speed s = AircraftManager::instance().aircraft.airSpeed.tas() -
             AircraftManager::instance().aircraft.speed();
     setSpeed(s);

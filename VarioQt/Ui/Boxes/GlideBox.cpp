@@ -7,6 +7,7 @@
 
 GlideBox::GlideBox(UiElementDescriptor uiDescriptor,QWidget *parent = nullptr) : MagicBox(uiDescriptor,parent)
 {
+    watchFlightSourceInvalidation();
     connect(&mRefreshTimer,&QTimer::timeout,this,&GlideBox::refreshTimerTick);
     mRefreshTimer.start(500);
     refreshTimerTick();
@@ -14,6 +15,7 @@ GlideBox::GlideBox(UiElementDescriptor uiDescriptor,QWidget *parent = nullptr) :
 
 void GlideBox::refreshTimerTick()
 {
+    if (!(GlideManager::instance().available())) { setValue("--"); return; }
     float glide = GlideManager::instance().glide();
     if(glide < 100 && glide > 0)
         setValue(QString::number(glide,'f',1));

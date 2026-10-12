@@ -1,3 +1,4 @@
+#include "Avionics/AircraftManager.h"
 /*
 VarioQt
 Copyright (C) 2019  SC TechSwarm SRL
@@ -36,7 +37,7 @@ void FaiAssistCompute::clearTaskPoints()
 
 void FaiAssistCompute::computeOptimisedPoint()
 {
-    if(areaComputed)
+    if(areaComputed && !taskPoints.isEmpty())
     {
         float distLeft = taskPoints.last().distanceSphere(leftAreaPoints.at(0)).toKiloMeters();
         float distRight = taskPoints.last().distanceSphere(rightAreaPoints.at(0)).toKiloMeters();
@@ -135,7 +136,7 @@ float FaiAssistCompute::computeBaseAngle(float a, float b, float c)
 
 bool FaiAssistCompute::inFaiArea()
 {
-    if(!areaComputed)return false;
+    if(!areaComputed || taskPoints.isEmpty())return false;
     float tp1Dist = taskPoints.last().distanceSphere(tp1).toKiloMeters();
     float tp2Dist = taskPoints.last().distanceSphere(tp2).toKiloMeters();
     float totalDist = tp1Dist+tp2Dist+baseDistance;
@@ -148,6 +149,7 @@ bool FaiAssistCompute::inFaiArea()
 
 void FaiAssistCompute::computeFaiArea()
 {
+    if (taskPoints.isEmpty() || !tp1.isValid() || !tp2.isValid()) return;
     //compute the longest distance beetween 2 points and the respective points
     baseDistance = tp1.distanceSphere(tp2).toKiloMeters();
 
@@ -295,12 +297,14 @@ void FaiAssistCompute::setTp3(const Coord &value)
 
 void FaiAssistCompute::markTp1()
 {
+    if (taskPoints.isEmpty()) return;
     tp1Marked = true;
     setTp1(taskPoints.last());
 }
 
 void FaiAssistCompute::markTp2()
 {
+    if (taskPoints.isEmpty()) return;
     tp2Marked = true;
     setTp2(taskPoints.last());
 }
@@ -333,4 +337,27 @@ QList<Coord> FaiAssistCompute::getLeftAreaPoints() const
 QList<Coord> FaiAssistCompute::getTaskPoints() const
 {
     return taskPoints;
+}
+
+void FaiAssistCompute::resetSourceState()
+{
+    taskPoints.clear(); leftAreaPoints.clear(); rightAreaPoints.clear();
+    tp1 = tp2 = tp3 = targetCoord = Coord(); distTarget = 0;
+    tp1Marked = tp2Marked = areaComputed = faiAreaReached = false;
+    totalPathLength = baseDistance = xMinKm = xMaxKm = 0;
+    maxDistToTrianglePoint = 1; pushPostscale = 5*5;
+    latestCoordSnapshot = QTime();
+    targetTp.setWaypoint(Waypoint()); targetTp.resetGoalState();
+}
+
+bool FaiAssistCompute::pathAvailable() const
+{
+    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        && (!taskPoints.isEmpty());
+}
+
+bool FaiAssistCompute::targetAvailable() const
+{
+    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        && (areaComputed && targetCoord.isValid());
 }

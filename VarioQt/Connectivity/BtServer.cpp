@@ -1,3 +1,4 @@
+#include "Avionics/FlightDataSession.h"
 /*
 VarioQt
 Copyright (C) 2019  SC TechSwarm SRL
@@ -71,6 +72,9 @@ BTServer* BTServer::fab(QObject *parent)
 
 void BTServer::startServer(const QBluetoothAddress& localAdapter)
 {
+#ifdef VARIOQT_DESKTOP
+    Q_UNUSED(localAdapter);
+#else
     if (rfcommServer)
         return;
 
@@ -118,6 +122,7 @@ void BTServer::startServer(const QBluetoothAddress& localAdapter)
                              protocolDescriptorList);
 
     serviceInfo.registerService(localAdapter);
+#endif
 }
 
 void BTServer::stopServer()
@@ -135,6 +140,7 @@ void BTServer::stopServer()
 
 void BTServer::sendMessage(const QString &message)
 {
+    if (!flightOutputAllowed()) return;
     if(mTelemetryEnabled)
     {
         QByteArray text = message.toUtf8();
@@ -159,6 +165,7 @@ bool BTServer::hasTelemetryClient() const
 
 void BTServer::fanetMessageReceived(QString message)
 {
+    if (!flightOutputAllowed()) return;
     if(hasTelemetryClient())
     {
         if(mFanetPlusEnabled)
@@ -170,6 +177,8 @@ void BTServer::fanetMessageReceived(QString message)
 
 void BTServer::sendDebugMessage(const QString &message)
 {
+    // Debug text can itself contain flight coordinates/calculation results.
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     if(!mTelemetryEnabled)
     {
         QByteArray text = (QString(message)+"\r\n").toUtf8();
@@ -181,6 +190,7 @@ void BTServer::sendDebugMessage(const QString &message)
 
 void BTServer::GPSNMEAReceived(QString msg)
 {
+    if (!flightOutputAllowed()) return;
     if(hasTelemetryClient())
     {
 #ifdef GPS_PASS_ALL
@@ -308,16 +318,21 @@ void BTServer::setVarioHz(int value)
 
 void BTServer::setVspeed(Speed vSpeed)
 {
+    if (!flightOutputAllowed()) return;
     mVertSpeed = vSpeed;
+    mFreshVspeed = true;
 }
 
 void BTServer::setBaroHeight(Height baroHeightm)
 {
+    if (!flightOutputAllowed()) return;
     baroHeight = baroHeightm;
+    mFreshBaroHeight = true;
 }
 
 void BTServer::setIASkmh(Speed speed)
 {
+    if (!flightOutputAllowed()) return;
     iaskmh = speed;
 }
 
@@ -361,6 +376,7 @@ void BTServer::readSocket()
 
 void BTServer::telemetryGPSTimeout()
 {
+    if (!flightOutputAllowed()) return;
     if(hasTelemetryClient())
     {
         sendMessage(GNGGABuffer);
@@ -370,6 +386,7 @@ void BTServer::telemetryGPSTimeout()
 
 void BTServer::telemetryVarioTimeout()
 {
+    if (!flightOutputAllowed() || !mFreshVspeed || !mFreshBaroHeight) return;
     if(hasTelemetryClient())
     {
         // The timer already fires at varioHz; send on every tick so the actual
@@ -414,3 +431,21 @@ void BTServer::telemetryVarioTimeout()
     }
 }
 
+
+void BTServer::resetFlightTelemetry()
+{
+    GNRMCBuffer.clear();
+    GNGGABuffer.clear();
+    mVertSpeed = Speed(0);
+    baroHeight = Height(Distance::fromMeters(0));
+    iaskmh = Speed(0);
+    mFreshVspeed = mFreshBaroHeight = false;
+    mFlightGeneration = FlightDataSession::instance().generation();
+}
+
+bool BTServer::flightOutputAllowed()
+{
+    const auto &session = FlightDataSession::instance();
+    if (mFlightGeneration != session.generation()) resetFlightTelemetry();
+    return session.allowsFlightSideEffects();
+}

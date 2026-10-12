@@ -23,6 +23,12 @@ public:
     void setTasAverageNum(int tasAverageNum);
 
     Speed tas() const;
+    // Neutral invalidation; no settings writes or fabricated measurement signal.
+    void resetSourceState();
+    bool tasAvailable() const { return mTasAvailable; }
+    bool energyCompensationAvailable() const { return mTasAvailable; }
+    void invalidateOutputs() { mTasAvailable = false; } // retain filters and numeric backing
+    bool iasAvailable() const { return false; } // current pressure path does not measure IAS
 
 private:
     int mPressureCoefficient = 100;
@@ -36,6 +42,7 @@ private:
     Speed mTas;
 
     int mVhVar = 0;
+    bool mTasAvailable = false;
 signals:
     void tasReceived(float tasKmh);
 

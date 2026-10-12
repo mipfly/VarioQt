@@ -29,6 +29,14 @@ ThermalFft::ThermalFft(UiElementDescriptor uiDescriptor, QWidget *parent)
 
 void ThermalFft::paintEvent(QPaintEvent *event)
 {
+    const Aircraft &sourceAircraft = AircraftManager::instance().aircraft;
+    if (!sourceAircraft.legacyFlightOutputsAllowed()) {
+        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
+    }
+    if (sourceAircraft.sourceStateWasReset() &&
+        (!sourceAircraft.available(FlightDataRouter::Field::Course) || !sourceAircraft.available(FlightDataRouter::Field::Coordinate))) {
+        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
+    }
     Q_UNUSED(event)
     QPainter painter(this);
 

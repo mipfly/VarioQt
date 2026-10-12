@@ -9,15 +9,22 @@
 class Glide : public QObject
 {
     Q_OBJECT
+private:
     CircularBuffer mClimbBuffer;
     CircularBuffer mSpeedBuffer;
     Speed mGndSpeed = 0;
-    float mValue;
+    float mValue = 0;
+    bool mAvailable = false;
+    bool mSpeedAvailable = false;
+    bool mSourceWasReset = false;
 public:
     explicit Glide(QObject *parent = nullptr);
     void setAverageSeconds(int seconds);
 
     float value() const;
+    void resetSourceState();
+    bool available() const { return mAvailable; }
+    bool speedAvailable() const { return mSpeedAvailable; }
 
 signals:
     float glideChanged(float glide);

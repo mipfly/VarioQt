@@ -1,3 +1,4 @@
+#include "Avionics/AircraftManager.h"
 #include "TaskWpGlideBox.h"
 
 #include <QString>
@@ -7,6 +8,7 @@
 
 TaskWpGlideBox::TaskWpGlideBox(UiElementDescriptor uiDescriptor,QWidget *parent = nullptr) : MagicBox(uiDescriptor,parent)
 {
+    watchFlightSourceInvalidation();
     connect(&mRefreshTimer,&QTimer::timeout,this,&TaskWpGlideBox::refreshTimerTick);
     mRefreshTimer.start(500);
     refreshTimerTick();
@@ -14,6 +16,7 @@ TaskWpGlideBox::TaskWpGlideBox(UiElementDescriptor uiDescriptor,QWidget *parent 
 
 void TaskWpGlideBox::refreshTimerTick()
 {
+    if (!(TaskManager::instance().task.navigationAvailable() && AircraftManager::instance().aircraft.available(FlightDataRouter::Field::GpsAltitude))) { setValue("--"); return; }
     float glide = TaskManager::instance().task.getGlideWp();
     if(glide < 100 && glide > 0)
         setValue(QString::number(glide,'f',1));

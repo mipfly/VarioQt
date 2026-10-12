@@ -111,6 +111,10 @@ void InputThread::saveSettings()
 
 void InputThread::init()
 {
+#ifdef VARIOQT_DESKTOP
+    // Qt keyboard events provide desktop buttons; never open evdev.
+    return;
+#else
 #ifndef __ARMEL__
     device = (char*)"/dev/input/event13";
 #else
@@ -119,10 +123,14 @@ void InputThread::init()
     if ((fd = open (device, O_RDONLY)) == -1){
         qDebug()<<device<<" is not a vaild device.";
     }
+#endif
 }
 
 void InputThread::run()
 {
+#ifdef VARIOQT_DESKTOP
+    return;
+#else
     while (!done){
         if ((rd = read (fd, ev, size * 64)) < size)
         {
@@ -153,5 +161,6 @@ void InputThread::run()
             }
         }
     }
+#endif
 }
 

@@ -21,19 +21,21 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #include <QDateTime>
+#include <QString>
 
 class FlightLog
 {
 
 public:
-  void  startLogging();
+  bool loggingActive() const { return isLogging; }
+  void  startLogging(const QString &igcPath = QString());
   void  stopLogging();
   void addFlightLogTurnpoint(int tpIndex);
 
 private:
 
     void writeSummaryLog();
-    bool isLogging;
+    bool isLogging = false;
 
     QDateTime qdatetime;
     QDateTime logTime;

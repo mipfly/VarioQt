@@ -19,7 +19,7 @@
 
 mainui::mainui(QWidget *parent) :
     QWidget(parent),
-    menuDialog(this),
+    menuDialog(this, MenuDialog::Presentation::Embedded),
     ui(new Ui::mainui),
     mDynamicUi(this)
 {
@@ -180,11 +180,15 @@ void mainui::updateAvailableProcess()
 
 void mainui::updateSuccessfullProcess()
 {
+#ifdef VARIOQT_DESKTOP
+    displayMessage(tr("Update"), tr("Unavailable on desktop"));
+#else
     PowerOffManager *p = new PowerOffManager();
     p->reboot();
     //workarround for shutdown not happening bug.
     system("shutdown -P 2");
     Warning::showWarning(tr("Success"),tr("Rebooting!"), 5);
+#endif
 }
 
 void mainui::showNavMenu(BasicUiElement* taskPlot)

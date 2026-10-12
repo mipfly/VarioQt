@@ -32,6 +32,9 @@ class OLC : public QObject
 public:
     explicit OLC(int handicap, int altLoss, QObject *parent = nullptr);
 
+    void resetSourceState();
+    bool available() const;
+    bool resultAvailable(CContestMgr::TType type) const;
     int getOptimisedDist(const CContestMgr::TType type);
     QList<Coord> getOptimisedPoints(const CContestMgr::TType type);
     float getOptimisedScore(const CContestMgr::TType type);
@@ -43,6 +46,7 @@ public slots:
 private:
     CContestMgr contest;
     QTime lastPush;
+    bool mAvailable = false;
     void Dump(const CContestMgr::TType type) const;
 };
 

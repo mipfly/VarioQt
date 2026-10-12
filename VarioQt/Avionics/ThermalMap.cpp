@@ -17,6 +17,8 @@ ThermalMap::ThermalMap(QObject *parent) : QObject(parent)
 
 void ThermalMap::onCoord(Coord coord)
 {
+    const Aircraft &aircraft = AircraftManager::instance().aircraft;
+    if (aircraft.sourceStateWasReset() && !aircraft.available(FlightDataRouter::Field::VerticalSpeed)) return;
     if (!coord.isValid())
         return;
 
@@ -58,4 +60,11 @@ void ThermalMap::flush()
     const qint64 cutoff = mClock.elapsed() - WindowMs;
     while (!mCells.isEmpty() && mCells.first().tMs < cutoff)
         mCells.removeFirst();
+}
+
+void ThermalMap::resetSourceState()
+{
+    mCells.clear(); mRaw.clear();
+    mSumLat = mSumLon = mSumClimb = 0; mCount = 0;
+    mClock.restart(); // source-time conversion is a later phase
 }

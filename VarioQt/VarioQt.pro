@@ -36,6 +36,25 @@ DEFINES += USE_MIPFLY_LOGGER
 
 
 SOURCES += \
+    Avionics/FlightSourceStateReset.cpp \
+    Avionics/FlightDataRouter.cpp \
+    Avionics/LiveXcSession.cpp \
+    Avionics/FlightDataFrame.cpp \
+    Avionics/SourceTransitionCoordinator.cpp \
+    Nmea/LiveFlightDataAdapter.cpp \
+    Avionics/FlightDataSession.cpp \
+    Avionics/FlightDataSessionEntry.cpp \
+    Utils/FlightAnalytics.cpp \
+    Utils/FlightAnalyticsJobService.cpp \
+    Utils/XcOptimization.cpp \
+    Utils/LiveXcJobService.cpp \
+    IGC/IgcReplayReader.cpp \
+    IGC/IgcReplaySample.cpp \
+    Replay/IgcFrameAdapter.cpp \
+    Replay/ReplayEligibility.cpp \
+    Replay/ReplayClock.cpp \
+    Replay/PlaybackScheduler.cpp \
+    Application/ReplayService.cpp \
     Application/TimezoneManager.cpp \
     Connectivity/xmodem.cpp \
     DataSources/LocalReplay.cpp \
@@ -88,6 +107,9 @@ SOURCES += \
     UnitsUtils/UnitManager.cpp \
     UnitsUtils/UnitConverter.cpp \
     Ui/Boxes/GndSpeedBox.cpp \
+    Ui/Boxes/AvgGndSpeedBox.cpp \
+    Ui/Boxes/BasicSpeedBoxXc.cpp \
+    Avionics/GroundSpeedAverage.cpp \
     Ui/Utils/UiElementDescriptor.cpp \
     Avionics/VarioAverage.cpp \
     Utils/CircularBuffer.cpp \
@@ -170,6 +192,7 @@ SOURCES += \
     Menu/BaseMenu.cpp \
     Utils/FileUtils.cpp \
     Connectivity/IgcUploader.cpp \
+    Ui/FlightAnalyticsDialog.cpp \
     Ui/GlideDetails.cpp \
     Ui/FlightPlotUi.cpp \
     IGC/IgcParser.cpp \
@@ -213,6 +236,10 @@ SOURCES += \
     LK8000OLC/Utils.cpp \
     NavigationWaypoint/BoundaryFoundry.cpp \
     NavigationWaypoint/ContinuousOptimiser.cpp \
+    NavigationWaypoint/WaypointFilePolicy.cpp \
+    NavigationWaypoint/TakeoffCatalogue.cpp \
+    NavigationWaypoint/TakeoffLocationResolver.cpp \
+    Application/TakeoffLocationService.cpp \
     NavigationWaypoint/Task.cpp \
     NavigationWaypoint/TaskOptimiser.cpp \
     NavigationWaypoint/Turnpoint.cpp \
@@ -307,6 +334,26 @@ SOURCES += \
     Utils/FlightTurnPoint.cpp
 
 HEADERS += \
+    Avionics/FlightSourceStateReset.h \
+    Avionics/FlightDataRouter.h \
+    Avionics/LiveGpsObservation.h \
+    Avionics/LiveXcSession.h \
+    Avionics/FlightDataFrame.h \
+    Avionics/FlightAcquisition.h \
+    Avionics/SourceTransitionCoordinator.h \
+    Nmea/LiveFlightDataAdapter.h \
+    Avionics/FlightDataSession.h \
+    Utils/FlightAnalytics.h \
+    Utils/FlightAnalyticsJobService.h \
+    Utils/XcOptimization.h \
+    Utils/LiveXcJobService.h \
+    IGC/IgcReplayReader.h \
+    IGC/IgcReplaySample.h \
+    Replay/IgcFrameAdapter.h \
+    Replay/ReplayEligibility.h \
+    Replay/ReplayClock.h \
+    Replay/PlaybackScheduler.h \
+    Application/ReplayService.h \
     Application/TimezoneManager.h \
     Connectivity/xmodem.h \
     DataSources/LocalReplay.h \
@@ -352,6 +399,8 @@ HEADERS += \
     UnitsUtils/UnitManager.h \
     UnitsUtils/UnitConverter.h \
     Ui/Boxes/GndSpeedBox.h \
+    Ui/Boxes/AvgGndSpeedBox.h \
+    Avionics/GroundSpeedAverage.h \
     Ui/Utils/UiElementDescriptor.h \
     Avionics/VarioAverage.h \
     Utils/CircularBuffer.h \
@@ -435,6 +484,7 @@ HEADERS += \
     Menu/BaseMenu.h \
     Utils/FileUtils.h \
     Connectivity/IgcUploader.h \
+    Ui/FlightAnalyticsDialog.h \
     Ui/GlideDetails.h \
     Ui/FlightPlotUi.h \
     IGC/IgcParser.h \
@@ -485,6 +535,10 @@ HEADERS += \
     LK8000OLC/Utils.h \
     NavigationWaypoint/BoundaryFoundry.h \
     NavigationWaypoint/ContinuousOptimiser.h \
+    NavigationWaypoint/WaypointFilePolicy.h \
+    NavigationWaypoint/TakeoffCatalogue.h \
+    NavigationWaypoint/TakeoffLocationResolver.h \
+    Application/TakeoffLocationService.h \
     NavigationWaypoint/Task.h \
     NavigationWaypoint/TaskOptimiser.h \
     NavigationWaypoint/Turnpoint.h \
@@ -592,6 +646,7 @@ FORMS += \
     Ui/NumericInputDecimal.ui \
     Ui/LetterChooser.ui \
     Ui/CoordInput.ui \
+    Ui/FlightAnalyticsDialog.ui \
     Ui/GlideDetails.ui
 
 unix:!macx: LIBS += -lasound -lcrypto -lrt

@@ -1,3 +1,4 @@
+#include "Avionics/FlightDataSession.h"
 /*
 VarioQt
 Copyright (C) 2019  SC TechSwarm SRL
@@ -40,6 +41,7 @@ RawLogger::~RawLogger()
 
 void RawLogger::open()
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     if(!logFile.isOpen())
     {
         logFile.open(QFile::WriteOnly|QFile::Truncate);
@@ -48,6 +50,7 @@ void RawLogger::open()
 
 void RawLogger::doMessageLog(QString message)
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     if(!ApplicationManager::instance().loggingSettings.rawNmeaLog())
     {
         // Switched off from the menu: stop writing straight away rather than

@@ -97,6 +97,11 @@ MenuListModel::MenuType BluetoothDeviceMenu::typeForIndex(int index) const
 
 void BluetoothDeviceMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
+#ifdef VARIOQT_DESKTOP
+    Q_UNUSED(index);
+    Q_UNUSED(menuDialog);
+    Warning::showWarning(tr("Bluetooth"), tr("Unavailable on desktop"), 2);
+#else
     Q_UNUSED ( menuDialog )
     switch (index) {
     case BTDeviceActionMenuPair:
@@ -136,6 +141,7 @@ void BluetoothDeviceMenu::execAtIndex(int index, MenuDialog &menuDialog)
         break;
     }
     }
+#endif
 }
 
 void BluetoothDeviceMenu::tetherResult(bool ok, const QString &, const QString &)

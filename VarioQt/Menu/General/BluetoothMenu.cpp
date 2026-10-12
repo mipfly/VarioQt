@@ -6,6 +6,9 @@
 #include <QDebug>
 
 #include "BluetoothDeviceMenu.h"
+#ifdef VARIOQT_DESKTOP
+#include "Ui/Warning.h"
+#endif
 
 BluetoothMenu::BluetoothMenu(MenuListModel *parentMenu,
                    QObject *parent) : MenuListModel(parentMenu, parent),
@@ -21,8 +24,10 @@ BluetoothMenu::BluetoothMenu(MenuListModel *parentMenu,
 
     connect(mDiscoveryAgent, SIGNAL(finished()), this, SLOT(scanFinished()));
 
+#ifndef VARIOQT_DESKTOP
     mDiscoveryAgent->start();
     scanning = true;
+#endif
 }
 
 BluetoothMenu::~BluetoothMenu()
@@ -43,6 +48,10 @@ int BluetoothMenu::rowCount(const QModelIndex &parent) const
 
 const QString BluetoothMenu::captionForIndex(int index) const
 {
+#ifdef VARIOQT_DESKTOP
+    if (index == BTDeviceMenuBack) return QString(tr("Back"));
+    return QString(tr("Bluetooth unavailable on desktop"));
+#endif
     switch(index) {
 
     case BTDeviceMenuVisible:
@@ -94,6 +103,11 @@ MenuListModel::MenuType BluetoothMenu::typeForIndex(int index) const
 
 void BluetoothMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
+#ifdef VARIOQT_DESKTOP
+    if (index == BTDeviceMenuBack) return;
+    Q_UNUSED(menuDialog);
+    Warning::showWarning(tr("Bluetooth"), tr("Unavailable on desktop"), 2);
+#else
     Q_UNUSED ( menuDialog )
     switch (index) {
     case BTDeviceMenuVisible:
@@ -125,6 +139,7 @@ void BluetoothMenu::execAtIndex(int index, MenuDialog &menuDialog)
         break;
     }
     }
+#endif
 }
 
 MenuListModel *BluetoothMenu::modelForIndex(int index)

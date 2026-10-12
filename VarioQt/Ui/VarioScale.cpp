@@ -14,6 +14,8 @@ inline int fractionOf(int value, int numerator, int denominator) {
 
 VarioScale::VarioScale(UiElementDescriptor uiDescriptor, QWidget *parent) : VarioScaleUi(uiDescriptor,parent)
 {
+    connect(&FlightDataRouter::instance(), &FlightDataRouter::sourceStateInvalidated,
+            this, [this](quint64) { update(); }, Qt::DirectConnection);
     connect(&AircraftManager::instance().aircraft,
             &Aircraft::verticalSpeedChanged,
             this,
@@ -43,4 +45,14 @@ Speed VarioScale::passAverageSink()
 Speed VarioScale::passAverageClimb()
 {
     return VarioAverageManager::instance().averageClimb();
+}
+
+void VarioScale::paintEvent(QPaintEvent *event)
+{
+    const Aircraft &aircraft = AircraftManager::instance().aircraft;
+    if ((aircraft.sourceStateWasReset() || aircraft.usingTypedCompatibility()) &&
+        (!aircraft.available(FlightDataRouter::Field::VerticalSpeed) || !VarioAverageManager::instance().available())) {
+        QPainter painter(this); painter.drawText(rect(), Qt::AlignCenter, "--"); return;
+    }
+    VarioScaleUi::paintEvent(event);
 }

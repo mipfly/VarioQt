@@ -32,6 +32,9 @@ public:
     FaiAssistCompute();
 
     void clearTaskPoints();
+    void resetSourceState();
+    bool pathAvailable() const;
+    bool targetAvailable() const;
     //this function adds a new taskpoint when called only if a certain time has passed since the prewious point was added
     void pushTaskPoint(Coord coord);
 

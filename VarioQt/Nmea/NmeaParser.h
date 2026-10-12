@@ -3,6 +3,8 @@
 
 #include <QObject>
 #include <QDate>
+#include <QQueue>
+#include "Avionics/FlightDataRouter.h"
 
 #include "NavigationUtils/Coord.h"
 #include "UnitsUtils/Degree.h"
@@ -14,9 +16,20 @@ class NmeaParser : public QObject
     Q_OBJECT
 public:
     explicit NmeaParser(QObject *parent = nullptr);
+    FlightDataRouter::Token deliveryToken() const { return mDeliveryToken; }
+    bool bindFlightRouter(FlightDataRouter &router);
+    void resetFlightValidity() { mFixValid = false; }
 
 private:
     bool mFixValid = false;
+    FlightDataRouter::Token mDeliveryToken;
+    QPointer<FlightDataRouter> mRouter;
+    bool mWasRouterBound = false;
+    bool mParsing = false, mDrainScheduled = false;
+    QQueue<FlightAcquisitionItem> mPendingAcquisition;
+    void drainAcquisition();
+    void scheduleAcquisitionDrain();
+    void parseSentence(const FlightAcquisitionItem &item);
 
     void processRMC(QString msg);
     void processGVAR(QString msg);
@@ -30,6 +43,7 @@ private:
     void processGBAT(QString msg);
 
 signals:
+    void flightFieldUnavailable(int field); // FlightDataRouter::Field index
     void gpsMessageReceived(const QString &msg);
     void gpsMessageReceivedInternal(const QString &msg);
     void fixCoordonateReceived(Coord coord);
@@ -77,7 +91,10 @@ signals:
     void batteryChargingReceived(bool charging);
 
 public slots:
+    // Compatibility for synchronous boot LIVE/developer callers only. Never
+    // acquire a new generation at parse time; production uses parseAcquisition.
     void parseMessage(QString msg);
+    void parseAcquisition(FlightAcquisitionItem item);
 };
 
 #endif // NMEAPARSER_H

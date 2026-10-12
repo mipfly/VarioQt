@@ -61,6 +61,12 @@ Speed AirSpeed::tas() const
     return mTas;
 }
 
+void AirSpeed::resetSourceState()
+{
+    mTasAvailable = false; mTasAvgMps = 0; mTasAvgOld = 0;
+    mIAS = Speed(); mTas = Speed(); mVhVar = 0;
+}
+
 void AirSpeed::dinamicPressureReceived(float mBar)
 {
     float dinPressure = mBar * mPressureCoefficient / 100.0;
@@ -78,6 +84,7 @@ void AirSpeed::dinamicPressureReceived(float mBar)
         mTasAvgOld = mTasAvgMps;
         mVhVar = -mTasAvgMps/9.81 * VVariance * 10 * 100;
         mTas = Speed(mTasAvgMps);
+        mTasAvailable = true;
         emit tasReceived(mTasAvgMps*3.6);
     }
 }

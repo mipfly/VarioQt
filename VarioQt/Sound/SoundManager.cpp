@@ -1,3 +1,4 @@
+#include "Avionics/FlightDataSession.h"
 #include <QDebug>
 #include <QTimer>
 #include "SoundManager.h"
@@ -23,7 +24,9 @@ SoundManager::SoundManager(QObject *parent) : QObject(parent),
 
     mVarioSound.setConfigFilename(SoundManagerFiles::fileToFullPath(mConfigFile));
     mVarioSound.setSquare(mSquare);
+#ifndef VARIOQT_DESKTOP
     mVarioSound.start();
+#endif
     // Volume is applied as a software gain inside VarioSound (the ALSA softvol
     // control is locked while the PCM is open — see VarioSound::setVolumePercent).
     mVarioSound.setVolumePercent(mVolumePercentage);
@@ -32,6 +35,12 @@ SoundManager::SoundManager(QObject *parent) : QObject(parent),
 
     mVarioSound.setClimbCmpsOverride(mClimbCmpsOverride);
     mVarioSound.setSinkCmpsOverride(mSinkCmpsOverride);
+#ifdef VARIOQT_DESKTOP
+    mTesting = false;
+    mTestCmps = 0;
+    mVarioSound.setCmps(0);
+    mVarioSound.start();
+#endif
 }
 
 int SoundManager::climbCmpsOverride() const
@@ -68,18 +77,21 @@ void SoundManager::doSilentOrFlyingChanged()
 
 void SoundManager::takeOff()
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     mFlying = true;
     doSilentOrFlyingChanged();
 }
 
 void SoundManager::land()
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     mFlying = false;
     doSilentOrFlyingChanged();
 }
 
 void SoundManager::setTas(float tasKmh)
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     float kmhDiff = tasKmh - 40;
     if(kmhDiff<0)kmhDiff = 0;
     mVarioSound.setVolumePercent(mVolumePercentage + (int)(kmhDiff * mTasCompensation));
@@ -87,6 +99,7 @@ void SoundManager::setTas(float tasKmh)
 
 void SoundManager::setCmps(int cmps)
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     if(!mTesting)mVarioSound.setCmps(cmps);
 }
 
@@ -104,6 +117,7 @@ void SoundManager::setTasCompensation(float tasCompensation)
 
 void SoundManager::playFile(QString filename)
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     mVarioSound.playFile("resources/sounds/"+filename);
 }
 

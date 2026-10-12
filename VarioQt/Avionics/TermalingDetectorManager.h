@@ -15,6 +15,9 @@ public:
         return instance;
     }
 
+    void resetSourceState();
+    bool headingAvailable() const { return mHeadingAvailable; }
+    bool active() const { return mTermalingActive; }
     int turnIntegralSaturation() const;
     void setTurnIntegralSaturation(int turnIntegralSaturation);
 
@@ -33,7 +36,8 @@ public:
 private:
     explicit TermalingDetectorManager(QObject *parent = nullptr);
 
-    int mLastCourse;
+    int mLastCourse = 0;
+    bool mHeadingAvailable = true; // boot LIVE compatibility; reset removes anchor
     float mAbsTurnIntegral = 0;
 
     int mTurnIntegralSaturation = 150;

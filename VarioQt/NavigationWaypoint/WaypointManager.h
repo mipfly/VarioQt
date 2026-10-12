@@ -38,16 +38,16 @@ public:
 
     void loadDefaultWPs();
     void saveDefaultWPs();
-    void clearDefaultWPs();
+    bool clearDefaultWPs();
 
     void sortAlphabetically();
     void sortByDistance(Coord center);
 
     WptLoadResult loadWPsFromFile(QString filename);
-    void saveWPsToFile(QString filename);
+    bool saveWPsToFile(QString filename);
 
     bool waypointFileExists(QString filename);
-    void remove(QString filename);
+    bool remove(QString filename);
 
     static const QString waypointPath;
 

@@ -31,6 +31,10 @@ Bootloader::~Bootloader()
 
 bool Bootloader::init()
 {
+#ifdef VARIOQT_DESKTOP
+    qWarning() << "Firmware serial access unavailable on desktop";
+    return false;
+#else
     QThread::usleep(200000);
 
     if (!mFirmwareFile.open(QIODevice::ReadOnly))
@@ -52,6 +56,7 @@ bool Bootloader::init()
     }
 
     return true;
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -72,6 +77,10 @@ bool Bootloader::init()
 
 bool Bootloader::flash()
 {
+#ifdef VARIOQT_DESKTOP
+    qWarning() << "Firmware flashing unavailable on desktop";
+    return false;
+#else
     // ------------------------------------------------------------------
     // 1.  Optional hardware reset
     // ------------------------------------------------------------------
@@ -164,6 +173,7 @@ bool Bootloader::flash()
 
     emit done();
     return true;
+#endif
 }
 
 // ---------------------------------------------------------------------------

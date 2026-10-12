@@ -12,8 +12,9 @@ class AircraftManager : public QObject
     Q_OBJECT
     explicit AircraftManager(QObject *parent = nullptr);
     virtual ~AircraftManager();
-    bool mFlying;
+    bool mFlying = false;
     bool mTakeoffExists;
+    Coord mLivePersistenceCoord;
 public:
     static AircraftManager & instance()
     {
@@ -26,6 +27,7 @@ public:
     FlightTrail flightTrail;
 
     bool flying() const;
+    void resetSourceState();
 
     bool takeoffExists() const;
 

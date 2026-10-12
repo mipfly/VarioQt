@@ -109,8 +109,10 @@ public:
 
     QTime getNextTimeGate();
     QTime getElapsedTime();
+    bool elapsedTimeAvailable() const;
     float getDistFlown();
     float getAverageSpeed();
+    bool tryGetAverageSpeed(float &value);
 
     float getOptimisedTaskLength();
 
@@ -118,6 +120,11 @@ public:
     void navToTaskTp(int tpId);
     void navToTaskTp();
     void resetTask();
+    void resetSourceState();
+    bool centerAvailable() const { return mCenterAvailable; }
+    bool courseAvailable() const { return mCourseAvailable; }
+    bool startAvailable() const { return mStartAvailable; }
+    bool navigationAvailable() const;
 
 
     bool getNavToSpecial() const;
@@ -187,6 +194,7 @@ private:
     int ESSIndex = -1;
 
     int navTargetIndex = 0;
+    bool mNavTargetManuallySelected = false;
 
     QList<TurnPoint> turnPoints;
     TurnPoint specialTurnpoint;
@@ -196,6 +204,7 @@ private:
 
     bool flying = false;
 
+    bool mCenterAvailable = false, mCourseAvailable = false, mStartAvailable = false;
     Coord center;
     Angle course;
 

@@ -133,7 +133,7 @@ void TimezoneManager::setTimezone(QString tzName)
 // Called at startup to restore the previously saved timezone.
 void TimezoneManager::setTiemzone()   // original typo preserved for ABI compatibility
 {
-#ifdef __ARMEL__
+#if defined(__ARMEL__) || defined(VARIOQT_DESKTOP)
     VarioQSettings settings;
     const QString tzName = settings.value("TimezoneManager/TimezoneName", "UTC").toString();
     setSystemTimezone(tzName);
@@ -148,6 +148,7 @@ void TimezoneManager::setSystemTimezone(QString tzName)
         return;
     }
 
+#ifndef VARIOQT_DESKTOP
     // 1. Persist across reboots: symlink /etc/localtime → zoneinfo file.
     const QString zoneFile = kZoneinfoBase + tzName;
     if (!QFile::exists(zoneFile)) {
@@ -158,6 +159,8 @@ void TimezoneManager::setSystemTimezone(QString tzName)
     if (!QFile::link(zoneFile, "/etc/localtime"))
         qWarning() << "TimezoneManager: failed to symlink /etc/localtime ->" << zoneFile;
 
+#endif
+    // Desktop persists only private QSettings and the process-local TZ.
     // 2. Apply immediately to this process (no reboot / re-exec needed).
     setenv("TZ", tzName.toUtf8().constData(), 1 /*overwrite*/);
     tzset();

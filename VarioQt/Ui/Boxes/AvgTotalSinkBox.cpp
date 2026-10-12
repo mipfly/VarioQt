@@ -3,6 +3,7 @@
 
 AvgTotalSinkBox::AvgTotalSinkBox(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicVerticalSpeedBox(uiDescriptor,parent)
 {
+    watchFlightSourceInvalidation();
     connect(&mRefreshTimer,&QTimer::timeout,this,&AvgTotalSinkBox::refreshTimerTick);
     mRefreshTimer.start(500);
     refreshTimerTick();
@@ -10,5 +11,6 @@ AvgTotalSinkBox::AvgTotalSinkBox(UiElementDescriptor uiDescriptor, QWidget *pare
 
 void AvgTotalSinkBox::refreshTimerTick()
 {
+    if (!(VarioAverageManager::instance().available())) { setValue("--"); return; }
     setSpeed(VarioAverageManager::instance().average());
 }

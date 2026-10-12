@@ -24,6 +24,9 @@ void FanetPlusPlot::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED ( event )
     QPainter painter(this);
+    if (!AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()) {
+        painter.drawText(rect(), Qt::AlignCenter, "--"); return;
+    }
     QPoint center(width()/2,height()/2);
     painter.setBrush(Qt::black);
     painter.drawEllipse(center,4,4);

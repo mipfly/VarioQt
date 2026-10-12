@@ -20,6 +20,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "WaypointEdit.h"
 #include "WaypointLoad.h"
+#include "NavigationWaypoint/WaypointFilePolicy.h"
 
 #include "NavigationWaypoint/TaskManager.h"
 #include "Ui/ChooseInput.h"
@@ -108,8 +109,8 @@ void WaypointMenu::execAtIndex(int index, MenuDialog &menuDialog)
         ci->setChouse3(tr("Delete"));
 
         ci->exec();
-        if(ci->choice() == 3)
-            wpm->clearDefaultWPs();
+        if(ci->choice() == 3 && !wpm->clearDefaultWPs())
+            Warning::showWarning(tr("ERROR"),tr("Clear failed"));
         dataChanged(QModelIndex(), QModelIndex());
         delete ci;
         break;
@@ -124,6 +125,11 @@ void WaypointMenu::execAtIndex(int index, MenuDialog &menuDialog)
 
         WaypointManager *pWaypointMgr = &TaskManager::instance().waypointManager;
 
+        fileName += ".wpt"; // Check the actual destination, including existing aliases.
+        if (WaypointFilePolicy::isProtectedTarget(WaypointManager::getWaypoitPath(), fileName)) {
+            Warning::showWarning(tr("ERROR"), tr("Protected takeoff catalogue"));
+            break;
+        }
         bool save = true;
 
         if(pWaypointMgr->waypointFileExists(fileName))
@@ -142,9 +148,10 @@ void WaypointMenu::execAtIndex(int index, MenuDialog &menuDialog)
 
         if(save)
         {
-            fileName += ".wpt";
-            pWaypointMgr->saveWPsToFile(fileName);
-            Warning::showWarning(tr("INFO"),tr("File saved"));
+            if (pWaypointMgr->saveWPsToFile(fileName))
+                Warning::showWarning(tr("INFO"),tr("File saved"));
+            else
+                Warning::showWarning(tr("ERROR"),tr("File not saved"));
         }
         else
         {

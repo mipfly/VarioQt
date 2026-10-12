@@ -1,4 +1,9 @@
+#include "Avionics/FlightDataRouter.h"
+#include "Avionics/FlightSourceStateReset.h"
+#include "Avionics/FlightDataSession.h"
+#include "Application/TakeoffLocationService.h"
 #include "HardwareManager.h"
+#include "Avionics/SourceTransitionCoordinator.h"
 
 #include "MipFlyOne.h"
 #include "Threads/Fb2SPIThread.h"
@@ -9,9 +14,11 @@
 #include "Avionics/PpgManager.h"
 #include "Avionics/VarioAverageManager.h"
 #include "Avionics/GlideManager.h"
+#include "Avionics/GroundSpeedAverage.h"
 #include "Hardware/TimeManager.h"
 #include "Sound/SoundManager.h"
 #include "IGC/Igc.h"
+#include "Avionics/FlightLogManager.h"
 #include "Airspace/AirspaceManager.h"
 #include "LK8000OLC/OlcManager.h"
 #include "NavigationWaypoint/TaskManager.h"
@@ -144,18 +151,19 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
 
     //connect localServer signals to parser========================================================
     connect(&gpsServ,
-            &LocalServerConnection::dataReady,
+            &LocalServerConnection::acquisitionReady,
             &NmeaParserManager::instance().parser,
-            &NmeaParser::parseMessage);
+            &NmeaParser::parseAcquisition, Qt::DirectConnection);
     connect(&varioServ,
-            &LocalServerConnection::dataReady,
+            &LocalServerConnection::acquisitionReady,
             &NmeaParserManager::instance().parser,
-            &NmeaParser::parseMessage);
+            &NmeaParser::parseAcquisition, Qt::DirectConnection);
 
-    connect(&mRawWebReplay,
-            &RawWebReplay::logLine,
-            &NmeaParserManager::instance().parser,
-            &NmeaParser::parseMessage);
+#ifdef VARIOQT_DOCSHOOTER
+    // Explicit developer tool only. Still classified LIVE, never production IGC.
+    connect(&mRawWebReplay, &RawWebReplay::logLine,
+            &NmeaParserManager::instance().parser, &NmeaParser::parseMessage);
+#endif
 
     connect(&varioServ,
             &LocalServerConnection::dataReady,
@@ -166,8 +174,8 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     if(mBleCentral != nullptr)
     {
         NmeaParser *parser = &NmeaParserManager::instance().parser;
-        connect(mBleCentral, &BleCentralHub::lineReceived, parser,
-                [parser](const QString &, const QString &line){ parser->parseMessage(line); });
+        connect(mBleCentral, &BleCentralHub::acquisitionReady, parser,
+                [parser](const QString &, FlightAcquisitionItem item){ parser->parseAcquisition(item); }, Qt::DirectConnection);
     }
 
     //connect parser signals=======================================================================
@@ -196,107 +204,93 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &PpgManager::instance().ppg,
             &Ppg::setFuelConsumption);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::varioDinamicPressureChanged,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::varioDinamicPressureChanged,
             &AircraftManager::instance().aircraft.airSpeed,
-            &AirSpeed::dinamicPressureReceived);
+            &AirSpeed::dinamicPressureReceived, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixSpeedReceived,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::fixSpeedReceived,
             &AircraftManager::instance().aircraft,
-            &Aircraft::setSpeed);
+            &Aircraft::setSpeed, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::varioVerticalSpeedChanged,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::varioVerticalSpeedChanged,
             &AircraftManager::instance().aircraft,
-            &Aircraft::setVerticalSpeed);
+            &Aircraft::setVerticalSpeed, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixSpeedCourseReceived,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::fixSpeedCourseReceived,
             &AircraftManager::instance().aircraft,
-            &Aircraft::speedCourseChanged
-            );
+            &Aircraft::setSpeedCourse, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixCourseReceived,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::fixCourseReceived,
             &AircraftManager::instance().aircraft,
-            &Aircraft::setCourse
-            );
+            &Aircraft::setCourse, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixHeightReceived,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::fixHeightReceived,
             &AircraftManager::instance().aircraft,
-            &Aircraft::setGpsHeight
-            );
+            &Aircraft::setGpsHeight, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::varioMslHeightChanged,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::varioMslHeightChanged,
             &AircraftManager::instance().aircraft,
-            &Aircraft::setMslHeight
-            );
+            &Aircraft::setMslHeight, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::varioVerticalSpeedChanged,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::varioVerticalSpeedChanged,
             &VarioAverageManager::instance(),
-            &VarioAverageManager::pushValue
-            );
+            &VarioAverageManager::pushValue, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::varioVerticalSpeedChanged,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::varioVerticalSpeedChanged,
             &GlideManager::instance(),
-            &GlideManager::setVerticalSpeed
-            );
+            &GlideManager::setVerticalSpeed, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixSpeedReceived,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::fixSpeedReceived,
             &GlideManager::instance(),
-            &GlideManager::setSpeed
-            );
+            &GlideManager::setSpeed, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixCoordonateReceived,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::fixCoordonateReceived,
             &AircraftManager::instance().aircraft,
-            &Aircraft::setCoord
-            );
+            &Aircraft::setCoord, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixDateTimeStrReceived,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::fixDateTimeStrReceived,
             &TimeManager::instance(),
-            &TimeManager::setFixDateTimeStr
-            );
+            &TimeManager::setFixDateTimeStr, Qt::DirectConnection);
 
     /* FLARM needs UTC and the geoid separation alongside the position, and both
        have to come from the GNSS sentences rather than the system clock -- the
        module matches them against the time pulse wired to it. */
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixDateTimeStrReceived,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::fixDateTimeStrReceived,
             &mFanetPlusInterface,
-            &FanetPlusInterface::setGpsDateTimeStr
-            );
+            &FanetPlusInterface::setGpsDateTimeStr, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixGeoidSeparationReceived,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::fixGeoidSeparationReceived,
             &mFanetPlusInterface,
-            &FanetPlusInterface::setGeoidSeparation
-            );
+            &FanetPlusInterface::setGeoidSeparation, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixCoordonateReceived,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::fixCoordonateReceived,
             &AircraftManager::instance().flightTrail,
-            &FlightTrail::pushPossition
-            );
+            &FlightTrail::pushPossition, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixHeightReceived,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::fixHeightReceived,
             &AircraftManager::instance().flightTrail,
-            &FlightTrail::pushHeight
-            );
+            &FlightTrail::pushHeight, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::varioVerticalSpeedChanged,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::varioVerticalSpeedChanged,
             &AircraftManager::instance().flightTrail,
-            &FlightTrail::pushVerticalSpeed
-            );
+            &FlightTrail::pushVerticalSpeed, Qt::DirectConnection);
 
     //connect $GBAT battery signals to VarioPower====================================================
     connect(&NmeaParserManager::instance().parser,
@@ -343,23 +337,20 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
 
     //connect task and OLC signals ================================================================
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixCoordonateReceived,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::fixCoordonateReceived,
             &OlcManager::instance().olc,
-            &OLC::processGpsCoord
-            );
+            &OLC::processGpsCoord, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixCoordonateReceived,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::fixCoordonateReceived,
             &TaskManager::instance().task,
-            &Task::setCenter
-            );
+            &Task::setCenter, Qt::DirectConnection);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixCourseReceived,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::fixCourseReceived,
             &TaskManager::instance().task,
-            &Task::setCourse
-            );
+            &Task::setCourse, Qt::DirectConnection);
 
     connect(&AircraftManager::instance().takeoffDetect,
             &TakeoffDetect::takeoff,
@@ -371,11 +362,10 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &TaskManager::instance().task,
             &Task::doLand);
 
-    connect(&NmeaParserManager::instance().parser,
-            &NmeaParser::fixCoordonateReceived,
+    connect(&FlightDataRouter::instance(),
+            &FlightDataRouter::fixCoordonateReceived,
             &TaskManager::instance().faiAssistCompute,
-            &FaiAssistCompute::doPushTaskPoint
-            );
+            &FaiAssistCompute::doPushTaskPoint, Qt::DirectConnection);
 
 
     connect(&gpsServ,
@@ -403,16 +393,14 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
                 BtServerManager::instance().btServer,
                 &BTServer::GPSNMEAReceived
                 );
-        connect(&NmeaParserManager::instance().parser,
-                &NmeaParser::varioMslHeightChanged,
+        connect(&FlightDataRouter::instance(),
+                &FlightDataRouter::varioMslHeightChanged,
                 BtServerManager::instance().btServer,
-                &BTServer::setBaroHeight
-                );
-        connect(&NmeaParserManager::instance().parser,
-                &NmeaParser::varioVerticalSpeedChanged,
+                &BTServer::setBaroHeight, Qt::DirectConnection);
+        connect(&FlightDataRouter::instance(),
+                &FlightDataRouter::varioVerticalSpeedChanged,
                 BtServerManager::instance().btServer,
-                &BTServer::setVspeed
-                );
+                &BTServer::setVspeed, Qt::DirectConnection);
         connect(&mFanetPlusInterface,
                 &FanetPlusInterface::fanetMessageReceived,
                 BtServerManager::instance().btServer,
@@ -420,10 +408,31 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
                 );
     }
 
+    connect(&FlightDataRouter::instance(), &FlightDataRouter::sourceFieldUnavailable,
+            &AircraftManager::instance().aircraft, &Aircraft::invalidateSourceField, Qt::DirectConnection);
+    auto &sourceRouter = FlightDataRouter::instance();
+    AircraftManager::instance().aircraft.bindPrimaryCompatibility(sourceRouter);
+    sourceRouter.registerResetParticipant("synchronous-model-subset", this,
+            [this, &sourceRouter](FlightDataRouter::Token token) {
+        resetSynchronousFlightSourceState();
+        if (BtServerManager::instance().btServer)
+            BtServerManager::instance().btServer->resetFlightTelemetry();
+        mFanetPlusInterface.resetFlightTelemetry();
+        // Only the existing synchronous subset. NOT worker/audio/BLE completion.
+        sourceRouter.acknowledgeReset("synchronous-model-subset", token);
+    });
+    sourceRouter.requireResetParticipants({"parser-validity", "ground-speed-average",
+        "synchronous-model-subset", "socket-ingress:/tmp/MipFlyLoggerServerGPS",
+        "socket-ingress:/tmp/MipFlyLoggerServerVario", "socket-ingress:/tmp/MipFlyLoggerServerCmd"});
+    if (mBleCentral) sourceRouter.requireResetParticipants({"ble-ingress"});
+    GroundSpeedAverage::instance(); // mandatory registration independent of pages
+    SourceTransitionCoordinator::instance();
     connectTakeoffSignals();
     connectAirspaceThreadSignals();
 
+#ifndef VARIOQT_DESKTOP
     inputThread.start();
+#endif
 
     qDebug()<<"Request SN after 2000 msec...";
     QTimer::singleShot(2000, [=](){
@@ -508,13 +517,18 @@ void HardwareManager::disableReceive()
 
 void HardwareManager::startRec(QString igcName)
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
+    if (igcName.isEmpty()) return;
     QString msg = "$STARTREC,flights/"+igcName+"\r\n";
+    FlightDataSession::instance().noteRecordingRequested();
     loggerServ.sendMessage(msg.toLocal8Bit());
     qDebug()<<msg;
 }
 
 void HardwareManager::stopRec()
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
+    FlightDataSession::instance().noteStopRecordingRequested();
     loggerServ.sendMessage("$STOPREC\r\n");
     qDebug()<<"$STOPREC\r\n";
 }
@@ -617,18 +631,45 @@ void HardwareManager::sendMagCal(const Eigen::Vector3f &hardIronOffset, const Ei
 
 void HardwareManager::doTakeoff()
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
 #ifdef USE_MIPFLY_LOGGER
     qDebug()<<"START RECORDING USING MIPFLY_LOGGER";
     Igc igc;
-    QString locName = TaskManager::instance().getNearestWpName();
+    const auto &aircraft = AircraftManager::instance().aircraft;
+    TakeoffIdentification::PositionEvidence position;
+    position.coordinate = aircraft.coord();
+    position.coordinateAvailable = aircraft.legacyFlightOutputsAllowed()
+            && aircraft.available(FlightDataRouter::Field::Coordinate);
+    position.fixAvailable = FlightDataRouter::instance().available(FlightDataRouter::Field::Fix);
+    const auto location = TakeoffLocationService::instance().resolve(position,
+        [](const Coord &coordinate) {
+            return TaskManager::instance().findNearestWp(coordinate);
+        });
+    QString locName = location.status == TakeoffIdentification::MatchStatus::Matched
+            ? location.name : QStringLiteral("NO-LOCATION");
+    if (location.source == TakeoffIdentification::MatchSource::Legacy && locName == "No-Location")
+        locName = "NO-LOCATION";
+    auto diagnostic = location.catalogueStatus == TakeoffCatalogue::Status::Uninitialized
+            ? qWarning() : qDebug();
+    diagnostic << "Takeoff location" << int(location.catalogueStatus)
+               << "result" << int(location.status) << "source" << int(location.source)
+               << "index" << location.index << "meters" << location.distanceMeters;
+    igc.setLocationName(locName);
     QString igcName = igc.createNewFile(NmeaParserManager::instance().gpsHdop());
     igc.closeFile();
+    if (igcName.isEmpty()) {
+        qWarning() << "IGC creation failed; recording and live summary not started";
+        return;
+    }
+    // The allocated IGC path is the only production summary naming authority.
+    FlightLogManager::instance().flightLog.startLogging("flights/" + igcName);
     startRec(igcName);
 #endif
 }
 
 void HardwareManager::doLand()
 {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
 #ifdef USE_MIPFLY_LOGGER
     qDebug()<<"STOP RECORDING USING MIPFLY_LOGGER";
     stopRec();

@@ -30,6 +30,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 class FlightSummaryLog
 {
+    bool mLiveRecordingSummary = false;
     std::ofstream summarylogfs;
     QString logsummaryfilename;
     int flightNumber = 0;
@@ -38,7 +39,7 @@ class FlightSummaryLog
     void evalFlightNumber(std::string extention);
 
 public:
-    void newflightsummarylog(FlightSummary *flightsummary);
+    bool newflightsummarylog(FlightSummary *flightsummary, const QString &igcPath = QString());
 
     void writeSummaryLogFile(FlightSummary *flightsummary);
     FlightSummary getFlightSummaryLog(QString filename);

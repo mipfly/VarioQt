@@ -3,18 +3,42 @@
 
 #include <QObject>
 #include <QTimer>
+#include <QElapsedTimer>
+#include <functional>
 
 class TakeoffDetect : public QObject
 {
     Q_OBJECT
 public:
-    TakeoffDetect(QObject *parent = nullptr);
+    // Ordinary tests may inject a pure, nonnegative monotonic clock. Production
+    // uses this detector's lifetime QElapsedTimer, never router/source time.
+    using MonotonicNow = std::function<qint64()>;
+    TakeoffDetect(QObject *parent = nullptr, MonotonicNow now = MonotonicNow());
 
+    struct Evidence {
+        bool known = false, hasTakenOff = false;
+        bool evaluating = false, flying = false;
+        bool flightActive = false, landingPending = false, landingCompleted = false;
+        int pendingCount = 0;
+        qint64 elapsedSinceLandingMs = -1;
+    };
+    Evidence evidence() const; // owner-thread owned observation; never invokes timer
     bool flying() const;
+    // A source/cache reset is not a landing; retain flight/cooldown provenance.
+    void resetSourceState() { mCount = 0; mFlying = false; }
+    void resetSourceHistory() { mCount = 0; } // silent, preserves ID/configuration
 
     int flightId() const;
 
 private:
+    QElapsedTimer mLifecycleClock;
+    MonotonicNow mNow;
+    // Internal event association only, not a provider revision or entry ticket.
+    quint64 mFlightCycle = 0;
+    qint64 mLandingAtMs = -1;
+    bool mLifecycleKnown = true;
+    bool mEvaluating = false, mFlightActive = false;
+    bool mLandingPending = false, mLandingCompleted = false;
     QTimer m1SecondTimer;
     bool mFlying = false;
     int mCount = 0;

@@ -9,21 +9,34 @@ TaskManager::TaskManager(QObject *parent):QObject(parent),
 
 QString TaskManager::getNearestWpName()
 {
+    const auto match = findNearestWp(AircraftManager::instance().aircraft.coord());
+    if(match.found)
+    {
+        return QString(match.name).replace(" ","_");
+    }
+    return QString("No-Location");
+}
+
+TakeoffIdentification::LegacyWaypointMatch TaskManager::findNearestWp(const Coord &position) const
+{
     Distance dist(250);
     int wpIndex = -1;
-    Coord myPos = AircraftManager::instance().aircraft.coord();
     for(int i=0;i<waypointManager.waypoints.count();i++)
     {
-        Distance loopDist = myPos.distanceSphere(waypointManager.waypoints.at(i).coordonate());
+        Distance loopDist = position.distanceSphere(waypointManager.waypoints.at(i).coordonate());
         if(loopDist < dist)
         {
             dist = loopDist;
             wpIndex = i;
         }
     }
+    TakeoffIdentification::LegacyWaypointMatch match;
     if(wpIndex != -1)
     {
-        return waypointManager.waypoints.at(wpIndex).name().replace(" ","_");
+        match.found = true;
+        match.name = waypointManager.waypoints.at(wpIndex).name();
+        match.index = wpIndex;
+        match.distanceMeters = dist.toMeters();
     }
-    return QString("No-Location");
+    return match;
 }

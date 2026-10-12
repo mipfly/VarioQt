@@ -17,7 +17,6 @@ public:
     MenuType typeForIndex(int index) const Q_DECL_OVERRIDE;
     void before(MenuDialog &menuDialog) Q_DECL_OVERRIDE;
 
-    void execAtIndex(int index, MenuDialog &menuDialog) Q_DECL_OVERRIDE;
     MenuListModel* modelForIndex(int index) Q_DECL_OVERRIDE;
 
     const QString descAtIndex(int index) const Q_DECL_OVERRIDE;
@@ -29,6 +28,9 @@ private slots:
     void messageReceived(QString msg, QString capt);
     void progressReceived(QString step);
 private:
+    friend class FlightActionsMenu;
+    void executeFlightAction(QString filename, int action, MenuDialog &menuDialog);
+
     IgcFileList mFlights;
     QStringList mFlightNameList;
     QStringList mFlightNameListWithExtension;

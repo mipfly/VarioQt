@@ -14,6 +14,9 @@ public:
     void setAverageSeconds(int seconds);
     Speed getAverageSpeed();
     bool isDataValid();
+    void resetSourceState();
+    bool climbAvailable() const { return total200msClimbTicks > 0; }
+    bool sinkAvailable() const { return total200msSinkTicks > 0; }
 
     Speed averageClimb();
     Speed averageSink();

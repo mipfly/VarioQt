@@ -1,3 +1,4 @@
+#include "Avionics/AircraftManager.h"
 #include "VarioAverageManager.h"
 
 #include "Application/VarioQSettings.h"
@@ -47,6 +48,7 @@ void VarioAverageManager::pushValue(Speed speed)
 {
     mVarioAverage.pushValue(speed);
     if(!mVarioAverage.isDataValid())return;
+    mExtremaAvailable = true;
     Speed avgSpeed = mVarioAverage.getAverageSpeed();
     if(avgSpeed>mAverageMax)
     {
@@ -68,4 +70,34 @@ Speed VarioAverageManager::averageClimb()
 Speed VarioAverageManager::averageSink()
 {
     return mVarioAverage.averageSink();
+}
+
+void VarioAverageManager::resetSourceState()
+{
+    mVarioAverage.resetSourceState();
+    mAverageMax = Speed(); mAverageMin = Speed(); mExtremaAvailable = false;
+}
+
+bool VarioAverageManager::available()
+{
+    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        && (mVarioAverage.isDataValid());
+}
+
+bool VarioAverageManager::extremaAvailable() const
+{
+    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        && (mExtremaAvailable);
+}
+
+bool VarioAverageManager::climbAvailable() const
+{
+    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        && (mVarioAverage.climbAvailable());
+}
+
+bool VarioAverageManager::sinkAvailable() const
+{
+    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        && (mVarioAverage.sinkAvailable());
 }

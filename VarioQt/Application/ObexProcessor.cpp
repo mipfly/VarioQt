@@ -21,11 +21,16 @@ ObexProcessor::ObexProcessor()
     // booting, or before an update restarted the app, is still worth sorting.
     // Anything half-written is skipped by processFiles until it is complete.
     connect(&mProcessTimer,&QTimer::timeout,this,&ObexProcessor::processFiles);
+#ifndef VARIOQT_DESKTOP
     mProcessTimer.start(5000);
+#endif
 }
 
 void ObexProcessor::processFiles()
 {
+#ifdef VARIOQT_DESKTOP
+    return;
+#else
     for (const QString &inbox : inboxes) {
         QDir dir(inbox);
         if (!dir.exists())
@@ -41,6 +46,7 @@ void ObexProcessor::processFiles()
             processFile(fi);
         }
     }
+#endif
 }
 
 void ObexProcessor::processFile(const QFileInfo &fi)
@@ -90,6 +96,11 @@ void ObexProcessor::processFile(const QFileInfo &fi)
 
 bool ObexProcessor::moveTo(const QFileInfo &fi, const QString &destDir)
 {
+#ifdef VARIOQT_DESKTOP
+    Q_UNUSED(fi);
+    Q_UNUSED(destDir);
+    return false;
+#else
     QDir().mkpath(destDir);
     const QString target = destDir + "/" + fi.fileName();
 
@@ -109,4 +120,5 @@ bool ObexProcessor::moveTo(const QFileInfo &fi, const QString &destDir)
                                   QFile::ReadOther | QFile::WriteOther);
     qDebug() << "ObexProcessor:" << fi.fileName() << "->" << destDir;
     return true;
+#endif
 }

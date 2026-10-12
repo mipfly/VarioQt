@@ -5,6 +5,7 @@
 
 ElapsedTimeBox::ElapsedTimeBox(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicTimeBox(uiDescriptor,parent)
 {
+    watchFlightSourceInvalidation();
     connect(&mRefreshTimer,&QTimer::timeout,this,&ElapsedTimeBox::refreshTimerTick);
     mRefreshTimer.start(500);
     setTime(QTime());
@@ -13,6 +14,7 @@ ElapsedTimeBox::ElapsedTimeBox(UiElementDescriptor uiDescriptor, QWidget *parent
 
 void ElapsedTimeBox::refreshTimerTick()
 {
+    if (!(AircraftManager::instance().aircraft.takeoffMetadataAvailable())) { setValue("--"); return; }
     if(!TimeManager::instance().timeSet())
     {
         setTime(QTime());

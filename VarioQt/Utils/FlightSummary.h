@@ -21,6 +21,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <string>
 #include <QJsonObject>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QTime>
 #include "FlightTurnPoint.h"
@@ -54,7 +55,7 @@ class FlightSummary
 
 public:
 
-    int lognumber;
+    int lognumber = 0;
     std::string filename;
     FlightSummary();
 
@@ -134,29 +135,33 @@ public:
 
 private:
 
+    // Qt JSON values detach on mutation, including when a summary is copied.
+    QJsonObject jsonFlightSummary;
+    QJsonArray tpArray;
+
     QString pilot;
     QString gliderType;
     QString gliderId;
     QString competitionId;
     QString competitionClass;
 
-    double maxClimb;
-    double maxSink;
-    int maxAltitude;
-    int maxAltitudeGain;
-    int Distance;
+    double maxClimb = 0;
+    double maxSink = 0;
+    int maxAltitude = 0;
+    int maxAltitudeGain = 0;
+    int Distance = 0;
 
     QString startTime;
     QString startLocation;
-    int startAltitude;
-    double startLon;
-    double startLat;
+    int startAltitude = 0;
+    double startLon = 0;
+    double startLat = 0;
 
     QString landingTime;
     QString landingLocation;
-    int landingAltitude;
-    double landingLon;
-    double landingLat;
+    int landingAltitude = 0;
+    double landingLon = 0;
+    double landingLat = 0;
 
     QTime flightDuraton;
 

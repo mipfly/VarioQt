@@ -337,6 +337,11 @@ QTime Coord::snaptime() const
     return mSnaptime;
 }
 
+bool Coord::hasSnaptime() const
+{
+    return mSnaptime.isValid();
+}
+
 void Coord::setSnaptime(QTime snaptime)
 {
     mSnaptime = snaptime;
@@ -347,9 +352,22 @@ int Coord::gpsHeight() const
     return mGpsHeight;
 }
 
+bool Coord::hasGpsHeight() const
+{
+    return mGpsHeightSet;
+}
+
 void Coord::setGpsHeight(int gpsHeight)
 {
     mGpsHeight = gpsHeight;
+    mGpsHeightSet = true;
+}
+
+void Coord::clearMetadata()
+{
+    mGpsHeight = 0;
+    mGpsHeightSet = false;
+    mSnaptime = QTime();
 }
 
 void Coord::setGlobalDistanceMethod(CoordDistanceMethod dm)
@@ -394,6 +412,7 @@ QDataStream &operator<<(QDataStream &out, const Coord &coord)
 
 QDataStream &operator>>(QDataStream &in, Coord &coord)
 {
+    coord.clearMetadata();
     double lat,lon;
     in >> lat >> lon;
     coord.setLat(lat);

@@ -27,7 +27,9 @@ NetStats::NetStats()
 {
     connect(&tick,SIGNAL(timeout()),this,SLOT(timerTick()));
     tick.setInterval(1000);
+#ifndef VARIOQT_DESKTOP
     tick.start();
+#endif
 
     connect(&internetExistsWtcher,SIGNAL(finished()),this,SLOT(internetExistsFinished()),Qt::UniqueConnection);
 }

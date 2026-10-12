@@ -24,6 +24,10 @@ void Updater::checkConnection()
 
 void Updater::grabUpdateFiles()
 {
+#ifdef VARIOQT_DESKTOP
+    qWarning() << "Target updates unavailable on desktop";
+    emit grabUpdateResult(false);
+#else
     system("rm -r /mnt/mipfly/temp/update/*");
     if(updateToBeta == false)
     {
@@ -34,33 +38,52 @@ void Updater::grabUpdateFiles()
         grabUpdateFuture = QtConcurrent::run(NetUtils::wget,NetUtils::host + QString("downloads/directUpdatesBetaOneX/update.zip"),QString("/mnt/mipfly/temp/update"));
     }
     grabUpdateWatcher.setFuture(grabUpdateFuture);
+#endif
 }
 
 void Updater::grabUiUpdateFiles()
 {
+#ifdef VARIOQT_DESKTOP
+    qWarning() << "Target updates unavailable on desktop";
+    emit grabUpdateResult(false);
+#else
     system("rm -r /mnt/mipfly/temp/update/*");
     QString downloadUrl = NetUtils::host + QString("ui/get?id=") + userId + QString("&key=") + userKey;
     grabUpdateFuture = QtConcurrent::run(NetUtils::wgetNamed,downloadUrl,QString("/mnt/mipfly/temp/update"));
     grabUpdateWatcher.setFuture(grabUpdateFuture);
+#endif
 }
 
 void Updater::grabMixerUpdateFiles()
 {
+#ifdef VARIOQT_DESKTOP
+    qWarning() << "Target updates unavailable on desktop";
+    emit grabUpdateResult(false);
+#else
     system("rm -r /mnt/mipfly/temp/update/*");
     QString downloadUrl = NetUtils::host + QString("soundm/get?id=") + userId + QString("&key=") + userKey;
     grabUpdateFuture = QtConcurrent::run(NetUtils::wgetNamed,downloadUrl,QString("/mnt/mipfly/temp/update"));
     grabUpdateWatcher.setFuture(grabUpdateFuture);
+#endif
 }
 
 void Updater::grabOsUpdateFiles()
 {
+#ifdef VARIOQT_DESKTOP
+    qWarning() << "Target updates unavailable on desktop";
+    emit grabUpdateResult(false);
+#else
     system("rm -r /mnt/mipfly/temp/update/*");
     grabUpdateFuture = QtConcurrent::run(NetUtils::wget,NetUtils::host + QString("downloads/directUpdates/qt5.8.tar.xz"),QString("/mnt/mipfly/temp/update"));
     grabUpdateWatcher.setFuture(grabUpdateFuture);
+#endif
 }
 
 void Updater::deploy()
 {
+#ifdef VARIOQT_DESKTOP
+    qWarning() << "Target deployment unavailable on desktop";
+#else
     system("pkill MipFlyLogger");
     system("unzip -o -qq /mnt/mipfly/temp/update/update.zip -d /mnt/mipfly/temp/update/");
     system("rm -r /mnt/mipfly/temp/update/update.zip");
@@ -98,34 +121,47 @@ void Updater::deploy()
     system("cp -r /mnt/mipfly/temp/update/* .");
     system("rm -r /mnt/mipfly/temp/update/*");
     system("sync");
+#endif
 }
 
 void Updater::deployOs()
 {
+#ifdef VARIOQT_DESKTOP
+    qWarning() << "Target deployment unavailable on desktop";
+#else
     system("tar xf /mnt/mipfly/temp/update/qt5.8.tar.xz -C /usr/local/");
     QFile f("/root/version.txt");
     f.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate);
     f.write("V2.0.0");
+#endif
 }
 
 void Updater::deployUi()
 {
+#ifdef VARIOQT_DESKTOP
+    qWarning() << "Target deployment unavailable on desktop";
+#else
     system("unzip -o -qq /mnt/mipfly/temp/update/ui.zip -d /mnt/mipfly/temp/update/");
     //system("rm -r ./ui/*");
     system("rm -r /mnt/mipfly/temp/update/update.zip");
     system("rm -r /mnt/mipfly/temp/update/ui.zip");
     system("cp -r /mnt/mipfly/temp/update/* ./ui/");
     system("sync");
+#endif
 }
 
 void Updater::deployMixer()
 {
+#ifdef VARIOQT_DESKTOP
+    qWarning() << "Target deployment unavailable on desktop";
+#else
     system("unzip -o -qq /mnt/mipfly/temp/update/ui.zip -d /mnt/mipfly/temp/update/");
     //system("rm -r ./ui/*");
     system("rm -r /mnt/mipfly/temp/update/update.zip");
     system("rm -r /mnt/mipfly/temp/update/ui.zip");
     system("cp -r /mnt/mipfly/temp/update/* ./soundm/");
     system("sync");
+#endif
 }
 
 void Updater::internetExistsFinished()

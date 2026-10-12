@@ -39,6 +39,12 @@ const int RadioTimeoutMs   = 10000;
 
 bool WiFiManager::run(const QStringList &args, QString &output, int timeoutMs)
 {
+#ifdef VARIOQT_DESKTOP
+    Q_UNUSED(args);
+    Q_UNUSED(timeoutMs);
+    output = tr("Unavailable on desktop");
+    return false;
+#else
     QProcess nmcli;
     nmcli.setProcessChannelMode(QProcess::MergedChannels);
     nmcli.start(NmcliProgram, args);
@@ -64,6 +70,7 @@ bool WiFiManager::run(const QStringList &args, QString &output, int timeoutMs)
         qWarning() << "WiFiManager: nmcli" << args << "failed:" << output;
 
     return ok;
+#endif
 }
 
 /* In terse mode nmcli separates fields with ':' and escapes any ':' or '\'

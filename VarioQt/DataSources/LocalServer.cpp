@@ -17,18 +17,48 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "LocalServer.h"
+#include "Avionics/FlightDataSession.h"
 #include <QtNetwork/QLocalSocket>
-#include <QFileInfo>>
+#include <QFileInfo>
+#include <QTimer>
+#include <QThread>
+#ifdef VARIOQT_DESKTOP_SIMULATOR
+#include "Desktop/SimulatorFlightInput.h"
+#endif
 
 void LocalServerConnection::sendMessage(QByteArray msg)
 {
+#ifdef VARIOQT_DESKTOP
+    Q_UNUSED(msg); // Desktop never commands the instrument logger.
+#else
     m_socket->write(msg);
     m_socket->flush();
+#endif
 }
 
 void LocalServerConnection::pushFakeData(QString msg)
 {
-    emit dataReady(msg);
+#if defined(VARIOQT_DOCSHOOTER) || defined(LOCAL_REPLAY)
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
+    if (QThread::currentThread() != thread()) {
+        // Preserve the legacy developer worker at boot without reading mutable
+        // generation off-thread or restamping its queued text on arrival.
+        const FlightAcquisitionItem item{{FlightSourceOrigin::Live, 0}, msg};
+        QTimer::singleShot(0, this, [this, item] {
+            if (!mRouter || !mRouter->accepts(item.token, FlightDataRouter::Field::Fix)) return;
+            PublicationScope scope(mRouter.data());
+            emit acquisitionReady(item);
+            if (mRouter) emit dataReady(item.line);
+        });
+        return;
+    }
+    if (!mRouter) return;
+    PublicationScope scope(mRouter.data());
+    emit acquisitionReady({mRouter->captureLiveReceipt(), msg});
+    if (mRouter) emit dataReady(msg);
+#else
+    Q_UNUSED(msg); // Fake acquisition is unavailable in production builds.
+#endif
 }
 
 void LocalServerConnection::setActive(bool newActive)
@@ -36,10 +66,17 @@ void LocalServerConnection::setActive(bool newActive)
     mActive = newActive;
 }
 
-LocalServerConnection::LocalServerConnection(QString socketName, QObject *parent) : QObject(parent)
+LocalServerConnection::LocalServerConnection(QString socketName, QObject *parent, FlightDataRouter *router)
+    : QObject(parent), mRouter(router ? router : &FlightDataRouter::instance()),
+      mParticipant("socket-ingress:" + socketName)
 {
+    qRegisterMetaType<FlightAcquisitionItem>();
+    mRouter->registerResetParticipant(mParticipant, this, [this](FlightDataRouter::Token token) {
+        retireIngress(token); if (mRouter) mRouter->acknowledgeReset(mParticipant, token);
+    });
     m_socket = new QLocalSocket(this);
     m_socket->abort();
+#ifndef VARIOQT_DESKTOP
     m_socket->connectToServer(socketName);
 
     // Wait for connection with timeout (e.g., 1000ms)
@@ -51,16 +88,60 @@ LocalServerConnection::LocalServerConnection(QString socketName, QObject *parent
         qDebug() << "Successfully connected to" << socketName;
     }
 
+#endif
     connect(m_socket, SIGNAL(readyRead()), this, SLOT(readData()));
+#ifdef VARIOQT_DESKTOP_SIMULATOR
+    const QString injectedSocket = simulatorFlightSocket(socketName);
+    if (!injectedSocket.isEmpty()) {
+        observeSimulatorFlightInput(this, mRouter.data());
+        connect(m_socket, &QLocalSocket::connected, this, [injectedSocket] {
+            qInfo() << "SIM_FLIGHT_CONNECTED" << injectedSocket;
+        });
+        connect(m_socket, &QLocalSocket::errorOccurred, this,
+                [this](QLocalSocket::LocalSocketError) { qWarning() << "SIM_FLIGHT_ERROR" << m_socket->errorString(); });
+        connect(m_socket, &QLocalSocket::disconnected, this, [this] {
+            mLines.retire(); qInfo() << "SIM_FLIGHT_DISCONNECTED no automatic reconnect";
+        });
+        // Asynchronous startup; all parsing and receipt stamping stays in readData.
+        m_socket->connectToServer(injectedSocket, QIODevice::ReadOnly);
+    }
+#endif
     qDebug() << "#######Setup done!" << socketName;
+}
+
+void LocalServerConnection::retireIngress(FlightDataRouter::Token)
+{
+    // Drain Qt's socket backlog at the boundary without commanding the logger.
+    // Any unfinished old line must retire through the next newline as well.
+    mLines.append(m_socket->readAll());
+    QByteArray discarded;
+    while (mLines.takeLine(discarded)) {}
+    mLines.retire();
 }
 
 void LocalServerConnection::readData()
 {
-    while(m_socket->canReadLine())
-    {
-        QByteArray buffer = m_socket->readLine();
-        //qDebug()<<buffer;
-        if(mActive) emit dataReady(QString(buffer));
-    }
+    if (QThread::currentThread() != thread()) return;
+    if (!mRouter || !mRouter->onOwnerThread() || mReading) return;
+    mReading = true;
+    struct ReadGuard { bool &flag; ~ReadGuard() { flag = false; } } guard{mReading};
+    // Hold the entire readyRead fan-out, including compatibility listeners.
+    PublicationScope scope(mRouter.data());
+    do {
+        const auto receipt = mRouter->captureLiveReceipt();
+        if (mLines.empty()) mLineToken = receipt;
+        mLines.append(m_socket->readAll());
+        QByteArray buffer;
+        while (mLines.takeLine(buffer)) {
+            if (mActive) {
+                const QString line(buffer);
+                emit acquisitionReady({mLineToken, line});
+                if (!mRouter) return;
+                emit dataReady(line);
+            }
+            if (!mRouter) return;
+            mLineToken = receipt;
+        }
+        // A reentrant readyRead was deferred by mReading; consume its bytes now.
+    } while (m_socket->bytesAvailable() > 0);
 }

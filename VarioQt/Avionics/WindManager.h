@@ -30,6 +30,8 @@ public:
     void setDataSpread(int spread);
     int dataSpread();
 
+    void resetSourceState() { wind.resetSourceState(); }
+    bool available() const;
     Angle windDir();
     Speed windSpeed();
 

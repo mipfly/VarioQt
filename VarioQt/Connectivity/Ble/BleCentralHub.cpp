@@ -41,7 +41,9 @@ BleSerialClient::BleSerialClient(const QBluetoothDeviceInfo &device,
             this, SLOT(controllerError(QLowEnergyController::Error)));
     connect(mControl, SIGNAL(discoveryFinished()), this, SLOT(serviceScanDone()));
 
+#ifndef VARIOQT_DESKTOP
     mControl->connectToDevice();
+#endif
 }
 
 BleSerialClient::~BleSerialClient()
@@ -85,8 +87,7 @@ void BleSerialClient::serviceScanDone()
 
     connect(mService, SIGNAL(stateChanged(QLowEnergyService::ServiceState)),
             this, SLOT(serviceStateChanged(QLowEnergyService::ServiceState)));
-    connect(mService, SIGNAL(characteristicChanged(QLowEnergyCharacteristic,QByteArray)),
-            this, SLOT(updateData(QLowEnergyCharacteristic,QByteArray)));
+    bindNotificationEpoch(FlightDataRouter::instance().transitionToken());
     mService->discoverDetails();
 }
 
@@ -116,18 +117,50 @@ void BleSerialClient::subscribe(QLowEnergyCharacteristic characteristic)
         mService->writeDescriptor(cccd, QByteArray::fromHex("0100")); // notify on
 }
 
-void BleSerialClient::updateData(const QLowEnergyCharacteristic &c, const QByteArray &value)
+void BleSerialClient::bindNotificationEpoch(FlightDataRouter::Token epoch)
 {
-    Q_UNUSED(c)
-    QString msg(value);
-    while(msg.contains("\n"))
-    {
-        int newLineIndex = msg.indexOf("\n");
-        emit lineReceived(mProfile.id, mBuffer + msg.left(newLineIndex));
-        mBuffer.clear();
-        msg = msg.right(msg.count() - newLineIndex - 1);
+    disconnect(mNotificationConnection);
+    if (!mService) return;
+    // A previously queued notification retains the OLD connection's token even
+    // after disconnect. Never capture generation when that callback executes.
+    mNotificationConnection = connectAcquisitionEpoch(mService, &QLowEnergyService::characteristicChanged,
+        this, epoch, [this](FlightDataRouter::Token captured,
+                           const QLowEnergyCharacteristic &, const QByteArray &value) {
+            receiveNotification(captured, value);
+        });
+}
+
+void BleSerialClient::retireIngress(FlightDataRouter::Token epoch)
+{
+    mLines.retire();
+    mNotifications.clear();
+    bindNotificationEpoch(epoch);
+}
+
+void BleSerialClient::receiveNotification(FlightDataRouter::Token epoch, const QByteArray &value)
+{
+    auto &router = FlightDataRouter::instance();
+    if (!router.onOwnerThread() || epoch.generation != router.transitionToken().generation) return;
+    // Stamp immediately, including a reentrant notification. Drain afterwards
+    // without overwriting the token of an active line dispatch.
+    mNotifications.enqueue(qMakePair(router.captureLiveReceipt(), value));
+    if (mReceiving) return;
+    mReceiving = true;
+    struct ReceiveGuard { bool &flag; ~ReceiveGuard() { flag = false; } } guard{mReceiving};
+    PublicationScope scope(router);
+    while (!mNotifications.isEmpty()) {
+        const auto notification = mNotifications.dequeue();
+        const auto receipt = notification.first;
+        if (mLines.empty()) mLineToken = receipt;
+        mLines.append(notification.second);
+        QByteArray line;
+        while (mLines.takeLine(line)) {
+            line.chop(1); // Preserve the previous BLE line API's lack of newline.
+            emit acquisitionReady(mProfile.id, {mLineToken, QString(line)});
+            emit lineReceived(mProfile.id, QString(line));
+            mLineToken = receipt;
+        }
     }
-    mBuffer += msg;
 }
 
 void BleSerialClient::controllerError(QLowEnergyController::Error error)
@@ -139,6 +172,12 @@ void BleSerialClient::controllerError(QLowEnergyController::Error error)
 
 BleCentralHub::BleCentralHub(QObject *parent) : QObject(parent)
 {
+    qRegisterMetaType<FlightAcquisitionItem>();
+    auto &router = FlightDataRouter::instance();
+    router.registerResetParticipant("ble-ingress", this, [this, &router](FlightDataRouter::Token epoch) {
+        for (auto *client : mClients) client->retireIngress(epoch);
+        router.acknowledgeReset("ble-ingress", epoch);
+    });
     mDiscoveryAgent = new QBluetoothDeviceDiscoveryAgent(this);
     mDiscoveryAgent->setLowEnergyDiscoveryTimeout(SCAN_TIMEOUT_MS);
     connect(mDiscoveryAgent, &QBluetoothDeviceDiscoveryAgent::deviceDiscovered,
@@ -167,9 +206,13 @@ void BleCentralHub::start()
 
 void BleCentralHub::startScan()
 {
+#ifdef VARIOQT_DESKTOP
+    return; // No host BLE discovery.
+#else
     // Only rescan while at least one registered peripheral is still missing.
     if(mClients.count() < mProfiles.count())
         mDiscoveryAgent->start(QBluetoothDeviceDiscoveryAgent::LowEnergyMethod);
+#endif
 }
 
 void BleCentralHub::addDevice(const QBluetoothDeviceInfo &device)
@@ -186,6 +229,8 @@ void BleCentralHub::addDevice(const QBluetoothDeviceInfo &device)
         BleSerialClient *client = new BleSerialClient(device, profile, this);
         connect(client, &BleSerialClient::lineReceived,
                 this, &BleCentralHub::lineReceived);
+        connect(client, &BleSerialClient::acquisitionReady,
+                this, &BleCentralHub::acquisitionReady);
         connect(client, &BleSerialClient::disconnected,
                 this, &BleCentralHub::clientDisconnected);
         mClients.insert(address, client);

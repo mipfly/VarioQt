@@ -1,3 +1,4 @@
+#include "Avionics/FlightDataSession.h"
 /*
 VarioQt
 Copyright (C) 2019  SC TechSwarm SRL
@@ -32,10 +33,15 @@ QSettings settings;
 
 
 
-void FlightLog::startLogging() {
+void FlightLog::startLogging(const QString &igcPath) {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
+
+    if (isLogging) return;
+#ifdef USE_MIPFLY_LOGGER
+    if (igcPath.isEmpty()) return;
+#endif
 
     flightsummary.newFlightSummary();
-    isLogging = true;
     logTime = qdatetime.currentDateTime();
 
     QString name = UserData::name();
@@ -45,12 +51,16 @@ void FlightLog::startLogging() {
     flightsummary.setStartLat(AircraftManager::instance().aircraft.coord().getLat().toDouble());
     flightsummary.setStartLon(AircraftManager::instance().aircraft.coord().getLon().toDouble());
     flightsummary.setStartAltitude(AircraftManager::instance().aircraft.gpsHeight().toMeters());
-    flightsummarylog.newflightsummarylog(&flightsummary);
+    if (!flightsummarylog.newflightsummarylog(&flightsummary, igcPath)) return;
+    isLogging = true;
     writeSummaryLog();
 
 }
 
 void FlightLog::stopLogging() {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
+
+    if (!isLogging) return;
 
     flightsummary.setLandingTime(qdatetime.currentDateTime().toString());
     flightsummary.setLandingLocation("N/A");
@@ -73,6 +83,9 @@ void FlightLog::stopLogging() {
 
 
 void FlightLog::addFlightLogTurnpoint(int tpIndex){
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
+
+    if (!isLogging) return;
 
     FlightTurnPoint turnpoint;
     turnpoint.setTurnPointNumber(tpIndex);
@@ -91,11 +104,13 @@ void FlightLog::addFlightLogTurnpoint(int tpIndex){
 
 
 void FlightLog::writeSummaryLog() {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
     flightsummarylog.writeSummaryLogFile(&flightsummary);
 }
 
 
 void FlightLog::doLog() {
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
 
     QDateTime logTimePassed = qdatetime.currentDateTime();
 
