@@ -5,10 +5,362 @@
 
 DAEMON="VarioQt"
 PIDFILE="/var/run/varioqt.pid"
+IDENTITYFILE="/var/run/varioqt.identity"
+STOPFILE="/var/run/varioqt.stop"
+LOCKDIR="/var/run/varioqt.lifecycle-lock"
+APPFILE="/var/run/varioqt.application"
+LOGGERFILE="/var/run/varioqt.logger"
+# Poll counts, not guaranteed wall-clock deadlines (I/O may itself block).
+STOP_POLLS=15
+REGISTER_POLLS=5
+# Boot-local inhibition/evidence. Never cleared by start/stop/restart: recovery
+# requires operator review of possible init teardown or USB ownership first.
+ACTIONFILE="/var/run/varioqt.action"
 MIPFLY_DEV="/dev/mmcblk0p3"
 MIPFLY_MNT="/mnt/mipfly"
 VARIOQT_BIN="$MIPFLY_MNT/VarioQt"
 LOGGER_BIN="$MIPFLY_MNT/MipFlyLogger"
+
+CRASH_DIR="$MIPFLY_MNT/crash"
+CRASH_LOG="$CRASH_DIR/crashes.log"
+# Two exit-log generations, each at most 64 KiB plus one exit record.
+EXIT_LOG_LIMIT=65536
+LOG_ERROR_FILE="/var/run/varioqt.log-error"
+
+# Fixed-size, best-effort error status on tmpfs; never fall back to SSH output.
+# No retries and no additional sync on the shutdown path. This cannot make a
+# failed or stalled storage device reliable; essential service flushes remain.
+log_error() {
+    if [ -L "$LOG_ERROR_FILE" ] || { [ -e "$LOG_ERROR_FILE" ] && [ ! -f "$LOG_ERROR_FILE" ]; }; then
+        return 1
+    fi
+    (umask 077; printf 'exit-log failure: %s\n' "$1" > "$LOG_ERROR_FILE") 2>/dev/null || return 1
+}
+
+# A PID alone may have been reused. Keep the public PID file format unchanged,
+# but require an accompanying Linux process start-time token before signalling.
+process_token() {
+    case "$1" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$1" -gt 1 ] || return 1
+    stat_line=$(cat "/proc/$1/stat" 2>/dev/null) || return 1
+    stat_fields=${stat_line##*) }
+    set -- $stat_fields
+    [ "$#" -ge 20 ] || return 1
+    shift 19
+    printf '%s\n' "$1"
+}
+
+supervisor_owned() {
+    [ -f "$PIDFILE" ] && [ ! -L "$PIDFILE" ] || return 1
+    public_pid=$(cat "$PIDFILE") || return 1
+    record_state "$IDENTITYFILE" || return 1
+    owner_pid=$record_pid
+    [ "$public_pid" = "$owner_pid" ]
+}
+
+public_pid_valid() {
+    [ ! -L "$PIDFILE" ] || return 1
+    [ -e "$PIDFILE" ] || return 0
+    [ -f "$PIDFILE" ] || return 1
+    public_pid=$(cat "$PIDFILE") || return 1
+    case "$public_pid" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$public_pid" -gt 1 ]
+}
+
+pid_running() {
+    process_token "$1" >/dev/null || { [ -d "/proc/$1" ]; return $?; }
+    stat_line=$(cat "/proc/$1/stat" 2>/dev/null) || return 0
+    stat_fields=${stat_line##*) }; set -- $stat_fields
+    [ "$1" != Z ] && [ "$1" != X ]
+}
+
+# Atomic mkdir provides admission on BusyBox ash without flock. Never steal a
+# lock: dead/missing owners may mean an interrupted fork/publication transition.
+# Recovery requires separately reviewed quiescence, not deletion to force start.
+lifecycle_reset() {
+    LOCK_CREATED=0 LOCK_ACQUIRED=0 LOCK_REMOVING=0
+    LOCK_PID= LOCK_TOKEN= LOCK_INODE=
+    # FD 9 pins our directory inode until authority is discarded. Background
+    # children close their inherited copy; this never closes the parent's FD.
+    exec 9<&-
+}
+
+lifecycle_inode() {
+    [ ! -L "$1" ] || [ "$1" = /proc/self/fd/9 ] || return 1
+    [ -d "$1" ] || return 1
+    lock_listing=$(ls -Ldi "$1" 2>/dev/null) || return 1
+    set -- $lock_listing
+    case "$1" in ''|*[!0-9]*) return 1 ;; esac
+    printf '%s\n' "$1"
+}
+
+lifecycle_local_identity() {
+    read -r lock_actual_pid unused < /proc/self/stat
+    lock_actual_token=$(process_token "$lock_actual_pid") || return 1
+    [ "$lock_actual_pid:$lock_actual_token" = "${LOCK_PID:-}:${LOCK_TOKEN:-}" ]
+}
+
+lifecycle_directory_owned() {
+    [ "${LOCK_CREATED:-0}" -eq 1 ] && lifecycle_local_identity || return 1
+    [ -n "${LOCK_INODE:-}" ] || return 1
+    [ "$(lifecycle_inode /proc/self/fd/9)" = "$LOCK_INODE" ] &&
+        [ "$(lifecycle_inode "$LOCKDIR")" = "$LOCK_INODE" ]
+}
+
+# Called only after validating locally acquired authority and owner content.
+# A missing owner is permissible only during our own interrupted removal phase.
+lifecycle_remove_directory() {
+    LOCK_REMOVING=1
+    if rm -f "$LOCKDIR/owner" && rmdir "$LOCKDIR"; then
+        lifecycle_reset
+        return 0
+    fi
+    # Keep diagnosable identity after a failed rmdir, but never overwrite another
+    # owner's evidence or resurrect a directory that was already removed.
+    if lifecycle_directory_owned &&
+       [ ! -e "$LOCKDIR/owner" ] && [ ! -L "$LOCKDIR/owner" ]; then
+        (umask 077; printf '%s:%s\n' "$LOCK_PID" "$LOCK_TOKEN" > "$LOCKDIR/owner") || :
+    fi
+    log_error 'lifecycle removal failed; lock/evidence retained for review'
+    return 1
+}
+
+# This is rollback of THIS invocation's unsuccessful acquisition, not recovery
+# of a stale lock. Only our pinned directory and our own partial write qualify.
+lifecycle_abort_acquire() {
+    [ "${LOCK_ACQUIRED:-0}" -eq 0 ] && lifecycle_directory_owned || return 1
+    if [ -e "$LOCKDIR/owner" ] || [ -L "$LOCKDIR/owner" ]; then
+        [ -f "$LOCKDIR/owner" ] && [ ! -L "$LOCKDIR/owner" ] || return 1
+        failed_owner=$(cat "$LOCKDIR/owner") || return 1
+        case "$LOCK_PID:$LOCK_TOKEN" in "$failed_owner"*) ;; *) return 1 ;; esac
+    fi
+    lifecycle_remove_directory
+}
+
+lifecycle_acquire() {
+    # Nested acquisition must not destroy authority for an existing local lock.
+    if [ "${LOCK_CREATED:-0}" -eq 1 ] && lifecycle_local_identity; then
+        return 1
+    fi
+    lifecycle_reset
+    read -r LOCK_PID unused < /proc/self/stat
+    LOCK_TOKEN=$(process_token "$LOCK_PID") || return 1
+    (umask 077; mkdir "$LOCKDIR") 2>/dev/null || {
+        echo "Lifecycle busy or interrupted: inspect $LOCKDIR before recovery" >&2
+        return 1
+    }
+    LOCK_CREATED=1
+    # Retain the inode through removal, so an EXIT trap after successful rmdir
+    # cannot mistake a newly created lock for ours, even if the path is reused.
+    exec 9<"$LOCKDIR"
+    LOCK_INODE=$(lifecycle_inode /proc/self/fd/9) || {
+        log_error 'cannot establish lifecycle directory identity; lock retained'
+        return 1
+    }
+    lifecycle_directory_owned || return 1
+    if ! (umask 077; printf '%s:%s\n' "$LOCK_PID" "$LOCK_TOKEN" > "$LOCKDIR/owner") ||
+       [ ! -f "$LOCKDIR/owner" ] || [ -L "$LOCKDIR/owner" ] ||
+       [ "$(cat "$LOCKDIR/owner")" != "$LOCK_PID:$LOCK_TOKEN" ] ||
+       ! lifecycle_directory_owned; then
+        log_error 'cannot publish lifecycle lock owner; attempting local acquisition rollback'
+        lifecycle_abort_acquire || log_error 'lifecycle acquisition rollback unverified; lock retained'
+        return 1
+    fi
+    LOCK_ACQUIRED=1
+}
+
+lifecycle_release() {
+    [ "${LOCK_ACQUIRED:-0}" -eq 1 ] && lifecycle_directory_owned || return 1
+    if [ -e "$LOCKDIR/owner" ] || [ -L "$LOCKDIR/owner" ]; then
+        [ -f "$LOCKDIR/owner" ] && [ ! -L "$LOCKDIR/owner" ] || return 1
+        [ "$(cat "$LOCKDIR/owner")" = "$LOCK_PID:$LOCK_TOKEN" ] || return 1
+    elif [ "${LOCK_REMOVING:-0}" -ne 1 ]; then
+        return 1
+    fi
+    lifecycle_remove_directory
+}
+
+lifecycle_cleanup() {
+    if [ "${LOCK_ACQUIRED:-0}" -eq 1 ]; then
+        lifecycle_release
+    elif [ "${LOCK_CREATED:-0}" -eq 1 ]; then
+        lifecycle_abort_acquire
+    fi
+}
+
+# 0: owned and running; 1: absent/dead (including exited zombies); 2: unsafe or
+# ambiguous. PID reuse is never a signal target and never erased automatically.
+record_state() {
+    record_pid= record_token=
+    [ ! -L "$1" ] || return 2
+    [ -e "$1" ] || return 1
+    [ -f "$1" ] || return 2
+    record=$(cat "$1") || return 2
+    record_pid=${record%%:*}; record_token=${record#*:}
+    case "$record_pid:$record_token" in *[!0-9:]*|:*|*:) return 2 ;; esac
+    [ "$record" = "$record_pid:$record_token" ] || return 2
+    [ "$record_pid" -gt 1 ] || return 2
+    live_token=$(process_token "$record_pid") || {
+        [ ! -d "/proc/$record_pid" ] && return 1
+        return 2
+    }
+    [ "$live_token" = "$record_token" ] || return 2
+    stat_line=$(cat "/proc/$record_pid/stat" 2>/dev/null) || {
+        [ ! -d "/proc/$record_pid" ] && return 1
+        return 2
+    }
+    stat_fields=${stat_line##*) }; set -- $stat_fields
+    [ "$1" != Z ] && [ "$1" != X ] || return 1
+    return 0
+}
+
+# Signal only a matching recorded identity, retain evidence on any uncertainty.
+stop_record() {
+    stop_record_file=$1
+    record_state "$stop_record_file"; state=$?
+    case "$state" in
+        1) rm -f "$stop_record_file"; return $? ;;
+        2) log_error "unverified process: $stop_record_file"; return 1 ;;
+    esac
+    kill "$record_pid" 2>/dev/null || {
+        record_state "$stop_record_file"
+        if [ "$?" -ne 1 ]; then
+            log_error "cannot signal owned process: $stop_record_file"
+            return 1
+        fi
+    }
+    polls=0
+    while [ "$polls" -lt "$STOP_POLLS" ]; do
+        record_state "$stop_record_file"; state=$?
+        case "$state" in
+            1) rm -f "$stop_record_file"; return $? ;;
+            2) log_error "process identity changed: $stop_record_file"; return 1 ;;
+        esac
+        polls=$((polls+1)); sleep 1
+    done
+    log_error "process termination timed out: $stop_record_file"
+    return 1
+}
+
+# Caller holds the lifecycle lock. The child cannot exec before publication;
+# interruption before publication leaves a lock and a non-executing child.
+spawn_owned() {
+    spawn_file=$1; shift
+    [ ! -e "$spawn_file" ] && [ ! -L "$spawn_file" ] || return 1
+    (
+        exec </dev/null >/dev/null 2>&1
+        trap - EXIT INT TERM
+        trap '' HUP
+        lifecycle_reset
+        read -r spawned_pid unused < /proc/self/stat
+        spawned_token=$(process_token "$spawned_pid") || exit 1
+        ready=0
+        while [ "$ready" -lt "$REGISTER_POLLS" ]; do
+            if [ "$(cat "$spawn_file" 2>/dev/null)" = "$spawned_pid:$spawned_token" ]; then
+                [ ! -f "$STOPFILE" ] || exit 1
+                ulimit -c "$CORE_LIMIT"
+                cd "$MIPFLY_MNT" || exit 1
+                exec "$@"
+                exit 127
+            fi
+            ready=$((ready+1)); sleep 1
+        done
+        exit 1
+    ) </dev/null >/dev/null 2>&1 &
+    spawned_child=$!
+    spawned_start=$(process_token "$spawned_child") || return 1
+    (umask 077; printf '%s:%s\n' "$spawned_child" "$spawned_start" > "$spawn_file") || return 1
+}
+
+# All application forks share service admission, including fallback launches.
+run_application() {
+    APP_ADMISSION_FAILED=1
+    attempts=0
+    while ! lifecycle_acquire; do
+        [ ! -f "$STOPFILE" ] && [ ! -e "$ACTIONFILE" ] && [ ! -L "$ACTIONFILE" ] || return 125
+        attempts=$((attempts+1)); [ "$attempts" -lt "$STOP_POLLS" ] || return 125
+        sleep 1
+    done
+    if [ -f "$STOPFILE" ] || [ -e "$ACTIONFILE" ] || [ -L "$ACTIONFILE" ]; then
+        lifecycle_release
+        return 125
+    fi
+    record_state "$APPFILE"; app_state=$?
+    if [ "$app_state" -ne 1 ]; then
+        lifecycle_release
+        return 125
+    fi
+    rm -f "$APPFILE" || { lifecycle_release; return 125; }
+    # Exclude admission contention from the monotonic fast-failure sample.
+    BEFORE=$(now_s)
+    if ! spawn_owned "$APPFILE" "$@"; then
+        lifecycle_release
+        return 125
+    fi
+    application_pid=$spawned_child
+    lifecycle_release || return 125
+    APP_ADMISSION_FAILED=0
+    wait "$application_pid"
+    application_status=$?
+    # Leave ownership evidence for the next locked transition to reconcile.
+    return "$application_status"
+}
+
+# A process cannot prove its own termination from an EXIT trap. Leave PID and
+# child evidence for a later locked start/stop to reconcile against /proc.
+
+supervisor_main() {
+    # Redirections also occur at the fork boundary below. Reassert ownership
+    # here, before any function can print. HUP must not bind us to an SSH caller.
+    exec </dev/null >/dev/null 2>&1
+    trap - EXIT INT TERM
+    trap '' HUP
+    lifecycle_reset
+    read -r SUPERVISOR_PID unused < /proc/self/stat
+    SUPERVISOR_TOKEN=$(process_token "$SUPERVISOR_PID") || return 1
+    # Parent publishes identity before releasing this child into application run.
+    ready=0
+    while [ "$ready" -lt 5 ]; do
+        if [ "$(cat "$PIDFILE" 2>/dev/null)" = "$SUPERVISOR_PID" ] &&
+           [ "$(cat "$IDENTITYFILE" 2>/dev/null)" = "$SUPERVISOR_PID:$SUPERVISOR_TOKEN" ]; then
+            trap 'lifecycle_cleanup 2>/dev/null || :' EXIT
+            trap 'exit 143' TERM
+            run_varioqt
+            return $?
+        fi
+        ready=$((ready+1))
+        sleep 1
+    done
+    log_error 'supervisor PID registration failed'
+    return 1
+}
+
+SCRIPT_SELF="/etc/init.d/S90varioqt"
+SCRIPT_UPG="$MIPFLY_MNT/S90varioqt.upg"
+# Backup and staging live OUTSIDE /etc/init.d on purpose: rcS runs everything
+# matching /etc/init.d/S??*, so a backup kept next to the script would be
+# started by init as a second service — two VarioQt instances at once. /etc is
+# the same filesystem, so the install is still an atomic rename.
+SCRIPT_PREV="/etc/S90varioqt.prev"
+SCRIPT_NEW="/etc/.S90varioqt.new"
+
+# A run shorter than this counts as a fast crash; this many in a row and we start
+# trying the previous binaries.
+MIN_RUN_S=15
+MAX_FAST_FAILS=3
+
+# Core dumps are off by default. Each one is ~120 MB written to the data
+# partition, which delays the respawn by about ten seconds, and there is no gdb
+# on the instrument to read it — the application's own crash report carries the
+# backtrace. Set to "unlimited" to collect cores as well.
+CORE_LIMIT=0
+
+# Monotonic seconds. date +%s is unusable for measuring a run: the clock jumps
+# years forward when NTP or the GPS sets it, minutes after boot, which made every
+# run look like it had lasted for decades.
+now_s() {
+    cut -d. -f1 /proc/uptime
+}
 
 # Mass-storage exit button (PG12 = global 204), libgpiod chardev
 MS_GPIO_CHIP="gpiochip0"
@@ -38,8 +390,11 @@ setup_hardware() {
     # Export Qt platform
     export QT_QPA_PLATFORM=linuxfb
 
-    # Set core dump location
-    echo "$MIPFLY_MNT/core" > /proc/sys/kernel/core_pattern
+    # Core dumps go beside the crash reports, one file per crash rather than a
+    # single "core" that each crash overwrites. prune_crash_dir keeps the size in
+    # check; the text report from the app is usually enough on its own.
+    mkdir -p "$CRASH_DIR"
+    echo "$CRASH_DIR/core-%t-%p" > /proc/sys/kernel/core_pattern
 }
 
 # Mount MipFly partition
@@ -58,8 +413,8 @@ handle_upgrade() {
     if [ -f "$MIPFLY_MNT/VarioQt.upg" ]; then
         echo "Upgrade found, processing..."
 
-        # Find highest numeric version number (filter non-numeric suffixes like .r, .upg)
-        MAX=$(ls "$MIPFLY_MNT"/VarioQt.* 2>/dev/null | cut -d\. -f2 | grep -E '^[0-9]+$' | sort -V | tail -1)
+        # Find highest version number
+        MAX=$(ls "$MIPFLY_MNT"/VarioQt.* 2>/dev/null | cut -d\. -f2 | sort -V | grep -v "Q" | grep -v "u" | tail -1)
         NEXT=$(expr ${MAX:-0} + 1)
 
         echo "Backing up current version as VarioQt.$NEXT"
@@ -70,9 +425,63 @@ handle_upgrade() {
     fi
 }
 
+# Handle an update to this script itself.
+#
+# Replacing a running shell script is only safe by rename. The shell reads the
+# script incrementally through its own file descriptor, so writing over the live
+# inode (cp, or a > redirect) leaves the running shell reading whatever now sits
+# at its saved offset — that is the corruption risk. A rename leaves the running
+# shell holding the old, unlinked inode, which it can finish reading safely; the
+# new text takes effect at the next boot.
+#
+# The rename must happen on the same filesystem as the target, so the staging
+# copy goes to /etc/init.d and not to the data partition.
+install_script_upgrade() {
+    [ -f "$SCRIPT_UPG" ] || return 0
+
+    # Two checks, because neither is sufficient alone: sh -n catches malformed
+    # text, but a file truncated on a statement boundary still parses cleanly —
+    # so the script must also carry its own end marker.
+    if ! sh -n "$SCRIPT_UPG" 2>/dev/null; then
+        echo "Script upgrade REJECTED: syntax error"
+        mv -f "$SCRIPT_UPG" "$MIPFLY_MNT/S90varioqt.rejected"
+        sync
+        return 0
+    fi
+
+    if ! tail -n 1 "$SCRIPT_UPG" | grep -q "END OF S90varioqt"; then
+        echo "Script upgrade REJECTED: truncated (no end marker)"
+        mv -f "$SCRIPT_UPG" "$MIPFLY_MNT/S90varioqt.rejected"
+        sync
+        return 0
+    fi
+
+    # Nothing is written to the rootfs unless the content actually differs.
+    if cmp -s "$SCRIPT_UPG" "$SCRIPT_SELF"; then
+        echo "Script upgrade identical, rootfs untouched"
+        rm -f "$SCRIPT_UPG"
+        sync
+        return 0
+    fi
+
+    echo "Script upgrade differs, installing"
+    cp "$SCRIPT_SELF" "$SCRIPT_PREV"
+    if cp "$SCRIPT_UPG" "$SCRIPT_NEW" && chmod 755 "$SCRIPT_NEW"; then
+        sync
+        mv -f "$SCRIPT_NEW" "$SCRIPT_SELF"
+        sync
+        rm -f "$SCRIPT_UPG"
+        sync
+        echo "Script updated, active from next boot (previous kept at $SCRIPT_PREV)"
+    else
+        echo "Script upgrade FAILED to stage, keeping the running one"
+        rm -f "$SCRIPT_NEW"
+    fi
+}
+
 # Cleanup old versions (keep only 5 most recent)
 cleanup_old_versions() {
-    LISTA=$(ls "$MIPFLY_MNT"/VarioQt.* 2>/dev/null | cut -d\. -f2 | grep -E '^[0-9]+$' | sort -Vr | tail -n +6 | tr '\n' ' ')
+    LISTA=$(ls "$MIPFLY_MNT"/VarioQt.* 2>/dev/null | cut -d\. -f2 | sort -Vr | grep -v "Q" | tail -n +6 | tr '\n' ' ')
     for x in $LISTA; do
         echo "Deleting old version: VarioQt.$x"
         rm -f "$MIPFLY_MNT/VarioQt.$x"
@@ -80,224 +489,407 @@ cleanup_old_versions() {
     sync
 }
 
+# Keep the crash directory bounded: the newest 20 reports and 2 cores.
+prune_crash_dir() {
+    ls -t "$CRASH_DIR"/crash-*.txt 2>/dev/null | tail -n +21 | while read f; do rm -f "$f"; done
+    ls -t "$CRASH_DIR"/core-* 2>/dev/null | tail -n +3 | while read f; do rm -f "$f"; done
+    sync
+}
+
+# One line per exit, whatever the reason. This is the record that survives: the
+# app's own crash report has the backtrace, this says when, how long it had been
+# running and which binary it was.
+log_exit() {
+    code=$1
+    ran=$2
+    # Check every storage step; callers continue the existing shutdown/restart
+    # decision even if persistence is unavailable. stderr is supervisor-owned.
+    if ! mkdir -p "$CRASH_DIR"; then
+        log_error "mkdir; exit=$code ran=${ran}s"
+        return 1
+    fi
+    if [ -e "$CRASH_LOG" ] || [ -L "$CRASH_LOG" ]; then
+        if [ ! -f "$CRASH_LOG" ] || [ -L "$CRASH_LOG" ]; then
+            log_error "not a regular exit log; exit=$code"
+            return 1
+        fi
+        bytes=$(wc -c < "$CRASH_LOG") || {
+            log_error "size; exit=$code"; return 1;
+        }
+        if [ "$bytes" -ge "$EXIT_LOG_LIMIT" ]; then
+            for log_path in "$CRASH_LOG.1" "$CRASH_LOG.next"; do
+                if [ -L "$log_path" ] || { [ -e "$log_path" ] && [ ! -f "$log_path" ]; }; then
+                    log_error "not a regular rotation target; exit=$code"
+                    return 1
+                fi
+            done
+            # Bound even a legacy log that was already oversized. One bounded
+            # staging file; rename over the previous generation, then truncate.
+            if ! tail -c "$EXIT_LOG_LIMIT" "$CRASH_LOG" > "$CRASH_LOG.next" ||
+               ! mv -f "$CRASH_LOG.next" "$CRASH_LOG.1" ||
+               ! : > "$CRASH_LOG"; then
+                log_error "rotation; exit=$code"; return 1
+            fi
+        fi
+    fi
+    # Capture before launching, not while handing off shutdown or after a
+    # fallback has changed the active pathname. This is a pathname snapshot.
+    BINSUM=${RUN_BINSUM:-unknown}
+    [ -n "$BINSUM" ] || BINSUM="unknown"
+    if ! printf '%s exit=%s ran=%ss bin=%s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$code" "$ran" "$BINSUM" >> "$CRASH_LOG"; then
+        log_error "append; exit=$code ran=${ran}s"
+        return 1
+    fi
+    return 0
+}
+
 # Start MipFlyLogger
 start_logger() {
-    if [ -f "$LOGGER_BIN" ]; then
-        echo "Starting MipFlyLogger..."
-        (cd "$MIPFLY_MNT" ; "$LOGGER_BIN" > /dev/null 2>&1 &)
-        sleep 2
-    fi
+    [ -x "$LOGGER_BIN" ] || { log_error 'logger missing or not executable'; return 1; }
+    record_state "$LOGGERFILE"; logger_state=$?
+    [ "$logger_state" -eq 1 ] || return 1
+    rm -f "$LOGGERFILE" || return 1
+    spawn_owned "$LOGGERFILE" "$LOGGER_BIN" || return 1
+    sleep 2
+    # Liveness only, not proof of sensor readiness or recording durability.
+    record_state "$LOGGERFILE"
 }
 
-# Stop MipFlyLogger, wait for it to actually exit before returning
 stop_logger() {
-    killall MipFlyLogger 2>/dev/null || true
-    local i=0
-    while killall -0 MipFlyLogger 2>/dev/null && [ $i -lt 5 ]; do
+    stop_record "$LOGGERFILE"
+}
+
+# A returned OS request is not physical completion. Keep a small overwritten
+# status and the stop marker, even after this supervisor generation exits.
+action_state() {
+    if [ -L "$ACTIONFILE" ] || { [ -e "$ACTIONFILE" ] && [ ! -f "$ACTIONFILE" ]; }; then
+        log_error 'unsafe action state destination'
+        return 1
+    fi
+    (umask 077; printf '%s\n' "$*" > "$ACTIONFILE") || {
+        log_error 'cannot record action state'
+        return 1
+    }
+}
+
+inhibit_action() {
+    if [ -L "$STOPFILE" ] || { [ -e "$STOPFILE" ] && [ ! -f "$STOPFILE" ]; }; then
+        log_error 'unsafe stop marker destination'
+        return 1
+    fi
+    # Ordinary service stop still uses an empty marker. A nonempty action
+    # marker survives start/restart even when the separate status write fails.
+    (umask 077; printf 'action=%s inhibited\n' "$1" > "$STOPFILE") || {
+        log_error 'cannot inhibit action'
+        return 1
+    }
+}
+
+# Return protocol shared by main and fallback: 0=ordinary/resumable,
+# 20=terminal request delivered (not completed), 21=failed/uncertain; inhibit.
+dispatch_action() {
+    [ ! -f "$STOPFILE" ] && [ ! -e "$ACTIONFILE" ] && [ ! -L "$ACTIONFILE" ] || return 21
+    case "$1" in
+        10|11)
+            inhibit_action "$1" || {
+                action_state "action=$1 phase=inhibited reason=stop-marker-failed" || :
+                return 21
+            }
+            action_state "action=$1 phase=prepared" || return 21
+            # Preserve the data-integrity flush; no pruning/version cleanup here.
+            # sync and ordinary filesystem I/O have no guaranteed time bound.
+            if ! sync; then
+                action_state "action=$1 phase=inhibited reason=flush-failed" || :
+                return 21
+            fi
+            action_state "action=$1 phase=dispatching" || :
+            case "$1" in
+                10) poweroff; request_status=$? ;;
+                11) reboot; request_status=$? ;;
+            esac
+            if [ "$request_status" -eq 0 ]; then
+                action_state "action=$1 phase=pending status=0 completion=unverified" || :
+                return 20
+            fi
+            action_state "action=$1 phase=uncertain status=$request_status completion=unverified" || :
+            log_error "OS request failed; action=$1 status=$request_status"
+            return 21
+            ;;
+        140)
+            action_state 'action=140 phase=usb-transition' || {
+                inhibit_action 140 || :
+                return 21
+            }
+            if enter_mass_storage; then
+                # Resume only after the existing protocol reports all boundaries
+                # succeeded. This is not proof of host safe-eject or durability.
+                rm -f "$ACTIONFILE" || return 21
+                [ ! -f "$STOPFILE" ] || return 21
+                return 0
+            fi
+            action_state 'action=140 phase=uncertain storage=unverified' || :
+            inhibit_action 140 || :
+            return 21
+            ;;
+    esac
+    return 0
+}
+
+# USB mass-storage mode, requested by the application with exit code 140.
+enter_mass_storage() {
+    echo "Entering mass storage mode..."
+    lifecycle_acquire || return 1
+    stop_logger
+    usb_logger_result=$?
+    lifecycle_release || return 1
+    [ "$usb_logger_result" -eq 0 ] || return 1
+    killall adb 2>/dev/null || true
+
+    BUBU=-1
+    while [ "$BUBU" -ne 0 ]; do
+        [ ! -f "$STOPFILE" ] || return 1
+        umount "$MIPFLY_MNT"
+        BUBU=$?
+        echo "Attempting to unmount..."
         sleep 1
-        i=$((i+1))
     done
-    # Force-kill if still alive after 5 s
-    killall -KILL MipFlyLogger 2>/dev/null || true
+    echo "Unmounted successfully"
+
+    modprobe g_mass_storage file="$MIPFLY_DEV" removable=y || return 1
+
+    # Wait for button release on PG12 via libgpiod
+    if gpio_get >/dev/null 2>&1; then
+        while [ "$(gpio_get)" = "1" ]; do
+            [ ! -f "$STOPFILE" ] || return 1
+            echo "Waiting for button release..."
+            sleep 1
+        done
+    else
+        echo "WARN: GPIO $MS_GPIO_LINE unreadable via libgpiod, using timeout"
+        sleep 5
+    fi
+
+    rmmod g_mass_storage || return 1
+    mount -t ntfs3 -o rw,noatime,force "$MIPFLY_DEV" "$MIPFLY_MNT" || return 1
+
+    lifecycle_acquire || return 1
+    if [ -f "$STOPFILE" ]; then
+        lifecycle_release
+        return 1
+    fi
+    start_logger
+    usb_logger_result=$?
+    lifecycle_release || return 1
+    return "$usb_logger_result"
 }
 
-# Run VarioQt and handle exit codes
-run_varioqt() {
-    local BEFORE=$(date +%s)
-
-    echo "Running VarioQt..."
-    (ulimit -c unlimited ; cd "$MIPFLY_MNT" ; "$VARIOQT_BIN" confirmTurnOn > /dev/null 2>&1)
-    local exitcode=$?
-
-    local AFTER=$(date +%s)
-    local DIFFERE=$(expr $AFTER - $BEFORE)
-
-    echo "VarioQt exited with code: $exitcode (ran for ${DIFFERE}s)"
-
-    # Handle exit codes
-    case $exitcode in
-        10)
-            # Shutdown requested
-            echo "Exit code 10: Shutdown requested"
-            cleanup_old_versions
-            sync
-            poweroff
-            ;;
-        11)
-            # Reboot requested
-            echo "Exit code 11: Reboot requested"
-            cleanup_old_versions
-            sync
-            reboot
-            ;;
-        139|140)
-            # Crash or mass storage mode
-            echo "Exit code $exitcode: Crash detected"
-            handle_crash $exitcode
-            ;;
-        *)
-            # Check if crashed within 15 seconds
-            if [ "$DIFFERE" -lt 15 ]; then
-                echo "Crashed within 15 seconds, trying fallback versions..."
-                run_fallback_versions
-            else
-                echo "Normal exit or killed by user"
-            fi
-            ;;
-    esac
-
-    return $exitcode
-}
-
-# Handle crash and mass storage mode
-handle_crash() {
-    local exitcode=$1
-
-    while [ $exitcode -eq 139 ] || [ $exitcode -eq 140 ]; do
-        if [ $exitcode -eq 140 ]; then
-            echo "Entering mass storage mode..."
-
-            # Stop services and flush all pending writes before unmounting
-            stop_logger
-            killall adb 2>/dev/null || true
-            sync
-
-            # Unmount partition
-            local BUBU=-1
-            while [ "$BUBU" -ne 0 ]; do
-                umount "$MIPFLY_MNT"
-                BUBU=$?
-                echo "Attempting to unmount..."
-                sleep 1
-            done
-            echo "Unmounted successfully"
-
-            # Enable mass storage mode
-            modprobe g_mass_storage file="$MIPFLY_DEV" removable=y
-
-            # Wait for button release on PG12 via libgpiod
-            if gpio_get >/dev/null 2>&1; then
-                while [ "$(gpio_get)" = "1" ]; do
-                    echo "Waiting for button release..."
-                    sleep 1
-                done
-            else
-                echo "WARN: GPIO $MS_GPIO_LINE unreadable via libgpiod, using timeout"
-                sleep 5
-            fi
-
-            # Disable mass storage and remount
-            rmmod g_mass_storage
-            mount -t ntfs3 -o rw,noatime,force "$MIPFLY_DEV" "$MIPFLY_MNT"
-
-            # Restart services
-            start_logger
-        fi
-
-        # Try running again
-        (ulimit -c unlimited ; cd "$MIPFLY_MNT" ; "$VARIOQT_BIN" > /dev/null 2>&1)
-        exitcode=$?
-        echo "VarioQt retry exited with: $exitcode"
-    done
-
-    # Check final exit code after crash recovery
-    case $exitcode in
-        10)
-            cleanup_old_versions
-            sync
-            poweroff
-            ;;
-        11)
-            cleanup_old_versions
-            sync
-            poweroff --reboot
-            ;;
-    esac
-}
-
-# Run fallback versions if main version crashes quickly
+# Try the previous binaries after repeated fast crashes, and keep the one that
+# survives: without this a bad upgrade would crash-loop for ever.
 run_fallback_versions() {
     echo "Running fallback versions..."
 
-    # Mark current version as broken
     if [ -f "$VARIOQT_BIN" ]; then
         cp "$VARIOQT_BIN" "$MIPFLY_MNT/VarioQt.r"
         sync
     fi
 
-    # Try older numeric versions in reverse order (exclude .r and .upg)
-    LISTA=$(ls "$MIPFLY_MNT"/VarioQt.* 2>/dev/null | cut -d\. -f2 | grep -E '^[0-9]+$' | sort -Vr | tr '\n' ' ')
+    LISTA=$(ls "$MIPFLY_MNT"/VarioQt.* 2>/dev/null | cut -d\. -f2 | sort -Vr | grep -v "Q" | grep -v "upg" | grep -v "r" | tr '\n' ' ')
     for x in $LISTA; do
+        [ ! -f "$STOPFILE" ] && [ ! -e "$ACTIONFILE" ] && [ ! -L "$ACTIONFILE" ] || return 21
         echo "Trying fallback version: VarioQt.$x"
-        (ulimit -c unlimited ; cd "$MIPFLY_MNT" ; "$MIPFLY_MNT/VarioQt.$x" > /dev/null 2>&1)
+        RUN_BINSUM=$(md5sum "$MIPFLY_MNT/VarioQt.$x" 2>/dev/null | cut -c1-8)
+        BEFORE=$(now_s)
+        run_application "$MIPFLY_MNT/VarioQt.$x"
         retcode=$?
+        [ "$APP_ADMISSION_FAILED" -eq 0 ] || return 21
+        RAN=$(expr $(now_s) - $BEFORE)
+        log_exit "$retcode (fallback .$x)" "$RAN" || :
 
-        if [ "$retcode" -eq 10 ]; then
+        [ ! -f "$STOPFILE" ] || return 21
+        dispatch_action "$retcode"
+        action_result=$?
+        [ "$action_result" -eq 0 ] || return "$action_result"
+        # A completed USB transition is not a fallback quality/promotion sample.
+        [ "$retcode" -ne 140 ] || return 0
+
+        # Survived long enough to be usable: promote it and carry on with it.
+        if [ "$RAN" -ge "$MIN_RUN_S" ]; then
+            echo "Fallback version $x works, promoting it"
+            cp "$MIPFLY_MNT/VarioQt.$x" "$VARIOQT_BIN"
             sync
-            poweroff
-        elif [ "$retcode" -eq 11 ]; then
-            sync
-            poweroff --reboot
-        elif [ "$retcode" -ne 139 ] && [ "$retcode" -ne 140 ]; then
-            # Version worked, use it
-            echo "Fallback version $x worked!"
-            break
+            return
+        fi
+    done
+    echo "No fallback version survived"
+}
+
+# Run VarioQt, and keep it running. Any exit that is not an explicit request to
+# power off, reboot or enter mass storage is treated as a crash and respawned —
+# the old script only recovered from 139/140 and left the instrument dead for
+# every other signal (an assert, SIGBUS, the OOM killer, or a plain non-zero
+# exit) until the pilot power-cycled it.
+run_varioqt() {
+    FAILS=0
+
+    while : ; do
+        if [ -f "$STOPFILE" ] || [ -e "$ACTIONFILE" ] || [ -L "$ACTIONFILE" ]; then
+            echo "Stop requested, not restarting"
+            return 0
+        fi
+
+        RUN_BINSUM=$(md5sum "$VARIOQT_BIN" 2>/dev/null | cut -c1-8)
+        BEFORE=$(now_s)
+        echo "Running VarioQt..."
+        run_application "$VARIOQT_BIN" confirmTurnOn
+        exitcode=$?
+        [ "$APP_ADMISSION_FAILED" -eq 0 ] || return 1
+        RAN=$(expr $(now_s) - $BEFORE)
+
+        log_exit "$exitcode" "$RAN" || :
+        echo "VarioQt exited with code: $exitcode (ran for ${RAN}s)"
+
+        if [ -f "$STOPFILE" ]; then
+            echo "Stopped by request"
+            return 0
+        fi
+
+        dispatch_action "$exitcode"
+        case $? in
+            20) return 0 ;;
+            21) return 1 ;;
+        esac
+        [ "$exitcode" -ne 140 ] || continue
+        prune_crash_dir
+
+        # Anything else is a crash. Respawn, but if it keeps dying immediately
+        # fall back to an older binary rather than looping on a broken one.
+        if [ "$RAN" -lt "$MIN_RUN_S" ]; then
+            FAILS=$(expr $FAILS + 1)
+            echo "Fast exit ($FAILS/$MAX_FAST_FAILS)"
+            if [ "$FAILS" -ge "$MAX_FAST_FAILS" ]; then
+                run_fallback_versions
+                case $? in
+                    20) return 0 ;;
+                    21) return 1 ;;
+                esac
+                FAILS=0
+            fi
+            sleep 2
+        else
+            FAILS=0
         fi
     done
 }
 
-start() {
+start_locked() {
+    [ ! -L "$STOPFILE" ] && { [ ! -e "$STOPFILE" ] || [ -f "$STOPFILE" ]; } || return 1
+    if [ -e "$ACTIONFILE" ] || [ -L "$ACTIONFILE" ] || [ -s "$STOPFILE" ]; then
+        echo "VarioQt inhibited: inspect $ACTIONFILE, $STOPFILE and system/storage state before recovery"
+        return 1
+    fi
+    public_pid_valid || return 1
+    if supervisor_owned; then
+        echo "VarioQt supervisor already running"
+        return 1
+    fi
+    if [ -f "$PIDFILE" ] && pid_running "$(cat "$PIDFILE")"; then
+        echo "Live PID with unverified supervisor identity; refusing duplicate start"
+        return 1
+    fi
+    # Refuse ambiguous supervisor evidence even when its public PID is absent.
+    record_state "$IDENTITYFILE"; prior_state=$?
+    [ "$prior_state" -eq 1 ] || return 1
+    for prior_file in "$APPFILE" "$LOGGERFILE"; do
+        record_state "$prior_file"; prior_state=$?
+        [ "$prior_state" -eq 1 ] || {
+            echo "Earlier owned process live or ambiguous: $prior_file" >&2
+            return 1
+        }
+    done
+    rm -f "$PIDFILE" "$IDENTITYFILE" "$APPFILE" "$LOGGERFILE" || return 1
     printf "Starting $DAEMON: "
 
-    # Setup hardware
+    rm -f "$STOPFILE"
+
     setup_hardware
 
-    # Mount partition
     mount_mipfly || {
         echo "FAIL"
         return 1
     }
 
-    # Handle any pending upgrade
+    # Before anything else runs from the data partition.
+    install_script_upgrade
     handle_upgrade
 
-    # Start logger
-    start_logger
+    start_logger || return 1
 
-    # Wait a moment for everything to settle
     sleep 3
 
-    # Run VarioQt (this will handle its own loop and exit codes)
-    run_varioqt &
-    echo $! > "$PIDFILE"
-
-    echo "OK"
-}
-
-stop() {
-    printf "Stopping $DAEMON: "
-
-    # Kill VarioQt
-    if [ -f "$PIDFILE" ]; then
-        kill $(cat "$PIDFILE") 2>/dev/null || true
-        rm -f "$PIDFILE"
+    supervisor_main </dev/null >/dev/null 2>&1 &
+    child_pid=$!
+    child_token=$(process_token "$child_pid") || return 1
+    if ! (umask 077; printf '%s:%s\n' "$child_pid" "$child_token" > "$IDENTITYFILE" &&
+          printf '%s\n' "$child_pid" > "$PIDFILE"); then
+        log_error 'cannot publish supervisor identity'
+        return 1
     fi
-    killall VarioQt 2>/dev/null || true
-
-    # Stop logger
-    stop_logger
-
-    # Sync before unmounting
-    sync
 
     echo "OK"
 }
 
-restart() {
-    stop
-    sleep 2
-    start
+stop_locked() {
+    printf "Stopping $DAEMON: "
+    # Never truncate terminal inhibition, or follow an unsafe marker path.
+    [ ! -L "$STOPFILE" ] && { [ ! -e "$STOPFILE" ] || [ -f "$STOPFILE" ]; } || return 1
+    (umask 077; touch "$STOPFILE") || return 1
+    public_pid_valid || return 1
+    stop_failed=0
+    # Stop admission first, then join application before stopping its data source.
+    # TERM may be deferred by ash/dash; never remove the supervisor record here.
+    if supervisor_owned; then
+        kill "$owner_pid" 2>/dev/null || :
+    elif [ -f "$PIDFILE" ] && pid_running "$(cat "$PIDFILE")"; then
+        log_error 'unverified live supervisor; stop refused'
+        return 1
+    fi
+    stop_record "$APPFILE" || stop_failed=1
+    # Only stop the logger after the application is proved quiescent.
+    if [ "$stop_failed" -eq 0 ]; then
+        stop_logger || stop_failed=1
+    fi
+    stop_record "$IDENTITYFILE" || stop_failed=1
+    if [ "$stop_failed" -ne 0 ]; then
+        echo "FAIL: ownership retained; start inhibited" >&2
+        return 1
+    fi
+    rm -f "$PIDFILE" || return 1
+    sync || return 1
+    echo "OK"
 }
+
+# A restart is a single transition; a failed stop never falls through to start.
+lifecycle_transition() {
+    # Cover acquisition/publication too; cleanup still requires local proof.
+    trap 'lifecycle_cleanup 2>/dev/null || :' EXIT
+    trap 'exit 1' HUP INT TERM
+    if ! lifecycle_acquire; then
+        trap - EXIT HUP INT TERM
+        return 1
+    fi
+    case "$1" in
+        start) start_locked; transition_result=$? ;;
+        stop) stop_locked; transition_result=$? ;;
+        restart) stop_locked && start_locked; transition_result=$? ;;
+    esac
+    lifecycle_release || transition_result=1
+    trap - EXIT HUP INT TERM
+    return "$transition_result"
+}
+
+start() { lifecycle_transition start; }
+stop() { lifecycle_transition stop; }
+restart() { lifecycle_transition restart; }
 
 case "$1" in
     start)
@@ -315,3 +907,5 @@ case "$1" in
 esac
 
 exit $?
+
+# --- END OF S90varioqt (integrity marker, do not remove) ---
