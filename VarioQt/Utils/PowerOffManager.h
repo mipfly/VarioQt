@@ -24,13 +24,20 @@ class PowerOffManager : public QObject
 {
     Q_OBJECT
 public:
-    PowerOffManager();
-    void exitProgram();
-    void powerOff();
-    void reboot();
-    void massStorageActivate();
+    enum class Intent { None, Exit, PowerOff, Reboot, MassStorage };
+    static PowerOffManager &instance();
+    // UI-thread only. A rejected request must not display a success message.
+    bool canRequest() const;
+    Intent intent() const { return mIntent; }
+    bool exitProgram();
+    bool powerOff();
+    bool reboot();
+    bool massStorageActivate();
 
 private:
+    PowerOffManager();
+    bool request(Intent intent);
+    Intent mIntent = Intent::None;
     void releaseHardware();
 
 private slots:

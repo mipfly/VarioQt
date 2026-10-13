@@ -135,9 +135,10 @@ void ConnectivityMenu::execAtIndex(int index, MenuDialog &menuDialog)
         }
         else
         {
-            PowerOffManager *p = new PowerOffManager();
-            p->massStorageActivate();
-            Warning::showWarning(tr("MASS STORAGE MODE"), tr("HOLD F TO EXIT"), 5);
+            if (PowerOffManager::instance().massStorageActivate())
+                Warning::showWarning(tr("MASS STORAGE MODE"), tr("HOLD F TO EXIT"), 5);
+            else
+                Warning::showWarning(tr("Unavailable"), tr("Flying or exiting"), 5);
         }
         break;
     }
