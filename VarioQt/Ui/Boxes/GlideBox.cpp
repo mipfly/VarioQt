@@ -7,6 +7,7 @@
 
 GlideBox::GlideBox(UiElementDescriptor uiDescriptor,QWidget *parent = nullptr) : MagicBox(uiDescriptor,parent)
 {
+    enableNumericTypography();
     watchFlightSourceInvalidation();
     connect(&mRefreshTimer,&QTimer::timeout,this,&GlideBox::refreshTimerTick);
     mRefreshTimer.start(500);

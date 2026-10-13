@@ -2,9 +2,11 @@
 #define MAGICBOX_H
 
 #include <QWidget>
+#include <memory>
 
 #include "Ui/Utils/UiElementDescriptor.h"
 #include "Ui/BasicUiElement.h"
+class BoxTypographyRenderer;
 
 class MagicBox : public BasicUiElement
 {
@@ -12,6 +14,8 @@ class MagicBox : public BasicUiElement
 public:
     explicit MagicBox(UiElementDescriptor uiDescriptor, QWidget *parent = nullptr);
     explicit MagicBox(QWidget *parent = nullptr);
+    ~MagicBox() override;
+    void setTypography(UiElementDescriptor::NumericFont font, UiElementDescriptor::ValueLayout layout);
 
     bool border() const;
     void setBorder(bool border);
@@ -36,11 +40,19 @@ public:
     void setUnitHeight(int unitHeight);
 
 protected:
+    // Positive classification: called only by numeric base/glide constructors.
+    void enableNumericTypography();
+    std::unique_ptr<BoxTypographyRenderer> mTypography;
     void watchFlightSourceInvalidation();
     UiElementDescriptor mUiElementDescriptor;
     QString mValue;
 
     virtual void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
+
+private:
+    void paintLegacy(QPaintEvent *event);
+    void paintCenteredDecoration(QPainter &painter);
+    bool mTypographyWarned = false;
 
 signals:
 

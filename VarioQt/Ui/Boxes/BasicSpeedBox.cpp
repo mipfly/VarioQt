@@ -2,6 +2,7 @@
 
 BasicSpeedBox::BasicSpeedBox(UiElementDescriptor uiDescriptor, QWidget *parent) : MagicBox(uiDescriptor,parent)
 {
+    enableNumericTypography();
 
 }
 

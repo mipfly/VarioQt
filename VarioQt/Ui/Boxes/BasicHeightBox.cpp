@@ -2,6 +2,7 @@
 
 BasicHeightBox::BasicHeightBox(UiElementDescriptor uiDescriptor, QWidget *parent) : MagicBox(uiDescriptor,parent)
 {
+    enableNumericTypography();
 
 }
 void BasicHeightBox::setHeight(Height height)

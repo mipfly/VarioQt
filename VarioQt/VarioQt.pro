@@ -111,6 +111,8 @@ SOURCES += \
     Ui/Boxes/BasicSpeedBoxXc.cpp \
     Avionics/GroundSpeedAverage.cpp \
     Ui/Utils/UiElementDescriptor.cpp \
+    Ui/Utils/BoxTypographyFonts.cpp \
+    Ui/Utils/BoxTypographyRenderer.cpp \
     Avionics/VarioAverage.cpp \
     Utils/CircularBuffer.cpp \
     Avionics/VarioAverageManager.cpp \
@@ -402,6 +404,8 @@ HEADERS += \
     Ui/Boxes/AvgGndSpeedBox.h \
     Avionics/GroundSpeedAverage.h \
     Ui/Utils/UiElementDescriptor.h \
+    Ui/Utils/BoxTypographyFonts.h \
+    Ui/Utils/BoxTypographyRenderer.h \
     Avionics/VarioAverage.h \
     Utils/CircularBuffer.h \
     Avionics/VarioAverageManager.h \

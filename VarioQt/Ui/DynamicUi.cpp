@@ -3,6 +3,7 @@
 #include "Application/VarioQSettings.h"
 #include <QFile>
 #include <QXmlStreamReader>
+#include <QDebug>
 
 #include "Ui/Utils/UiElementDescriptor.h"
 
@@ -29,6 +30,29 @@
 #include "Ui/AltitudePlot.h"
 #include "Ui/Gpsstat.h"
 #include "Application/ApplicationManager.h"
+
+namespace {
+bool parseBoxTypography(UiElementDescriptor &descriptor, const QString &fontId, const QString &layoutId)
+{
+    using Font = UiElementDescriptor::NumericFont;
+    using Layout = UiElementDescriptor::ValueLayout;
+    Font font = Font::Legacy;
+    if (fontId == "roboto-condensed-bold") font = Font::RobotoCondensedBold;
+    else if (fontId == "barlow-condensed-bold") font = Font::BarlowCondensedBold;
+    else if (fontId == "dejavu-condensed-bold") font = Font::DejaVuCondensedBold;
+    else if (fontId != "legacy") return false;
+
+    Layout layout = Layout::Legacy;
+    if (layoutId == "centered-inline-unit") layout = Layout::CenteredInlineUnit;
+    else if (layoutId != "legacy") return false;
+
+    if (font != Font::Legacy && layout == Layout::Legacy) return false;
+    // Assign both only after validation; invalid input retains complete legacy defaults.
+    descriptor.numericFont = font;
+    descriptor.valueLayout = layout;
+    return true;
+}
+}
 
 DynamicUi::DynamicUi(QWidget* parentWidget, QObject *parent) : QObject(parent)
 {
@@ -393,7 +417,9 @@ void DynamicUi::showPage(int pageNumber)
                                             attribs.value("unit").toString(),
                                             attribs.value("hideUnit").toInt(),
                                             attribs.value("extra1").toString(),
-                                            attribs.value("extra2").toString()
+                                            attribs.value("extra2").toString(),
+                                            attribs.hasAttribute("numericFont") ? attribs.value("numericFont").toString() : QStringLiteral("legacy"),
+                                            attribs.hasAttribute("valueLayout") ? attribs.value("valueLayout").toString() : QStringLiteral("legacy")
                                             );
                             }
                         }
@@ -444,7 +470,8 @@ void DynamicUi::setUiFile(QString uiFileName)
     settings.setValue("Ui/uiFileName",uiFileName);
 }
 
-void DynamicUi::showElement(QString type, int x, int y, int width, int height, int zoom, QString title, bool border, int size, QString unit, int hideUnit, QString extra1, QString extra2)
+void DynamicUi::showElement(QString type, int x, int y, int width, int height, int zoom, QString title, bool border, int size, QString unit, int hideUnit, QString extra1, QString extra2,
+                            QString numericFont, QString valueLayout)
 {
     Q_UNUSED ( zoom )
     Q_UNUSED ( extra1 )
@@ -462,6 +489,11 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     descriptor.hideUnit = hideUnit;
     descriptor.extra1 = extra1;
     descriptor.extra2 = extra2;
+
+    if (!parseBoxTypography(descriptor, numericFont, valueLayout) && mTypographyWarnings < 8) {
+        ++mTypographyWarnings;
+        qWarning("DynamicUi: invalid Box typography; using legacy font/layout (at most 8 warnings per DynamicUi instance)");
+    }
 
     BasicUiElement *el = nullptr;
 

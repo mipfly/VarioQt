@@ -2,6 +2,8 @@
 #include "Avionics/FlightDataRouter.h"
 
 #include <QPainter>
+#include <QDebug>
+#include "Ui/Utils/BoxTypographyRenderer.h"
 #include "Ui/Utils/ChamferUtils.h"
 #include "Ui/Utils/PixelStr.h"
 #include "Ui/Utils/UiElementDescriptor.h"
@@ -19,6 +21,90 @@ MagicBox::MagicBox(QWidget *parent) : BasicUiElement(parent)
 
 }
 
+MagicBox::~MagicBox() = default;
+
+void MagicBox::enableNumericTypography()
+{
+    mTypography.reset(new BoxTypographyRenderer);
+    setTypography(mUiElementDescriptor.numericFont, mUiElementDescriptor.valueLayout);
+}
+
+void MagicBox::setTypography(UiElementDescriptor::NumericFont font, UiElementDescriptor::ValueLayout layout)
+{
+    using Font = UiElementDescriptor::NumericFont;
+    using Layout = UiElementDescriptor::ValueLayout;
+    const bool knownFont = font == Font::Legacy || font == Font::RobotoCondensedBold
+        || font == Font::BarlowCondensedBold || font == Font::DejaVuCondensedBold;
+    if (!knownFont || (layout != Layout::Legacy && layout != Layout::CenteredInlineUnit)
+        || (layout == Layout::Legacy && font != Font::Legacy)) {
+        font = Font::Legacy; layout = Layout::Legacy;
+        if (!mTypographyWarned) {
+            qWarning("MagicBox: invalid typography identifiers; using complete legacy configuration");
+            mTypographyWarned = true;
+        }
+    }
+    mUiElementDescriptor.numericFont = font; mUiElementDescriptor.valueLayout = layout;
+    if (mTypography && layout == Layout::CenteredInlineUnit)
+        mTypography->configure(font, mUiElementDescriptor.valueHeight);
+    update();
+}
+
+void MagicBox::paintCenteredDecoration(QPainter &painter)
+{
+    const int W = width(), H = height();
+    const auto lc = ChamferUtils::computeLocalChamfers(pos().x(), pos().y(), W, H,
+                            ApplicationManager::instance().landscapeMode());
+    if (!lc.isEmpty()) ChamferUtils::applyClipPath(painter, W, H, lc);
+    painter.setPen(Qt::black);
+    if (mUiElementDescriptor.border) {
+        if (!lc.isEmpty()) ChamferUtils::drawChamferedBorder(painter, W, H, lc);
+        else {
+            painter.drawLine(0, 0, W - 1, 0); painter.drawLine(W - 1, 0, W - 1, H - 1);
+            painter.drawLine(0, H - 1, W - 1, H - 1); painter.drawLine(0, 0, 0, H - 1);
+        }
+    }
+    if (!mUiElementDescriptor.caption.isEmpty()) {
+        const bool wc = mUiElementDescriptor.extra2 == "wc";
+        if (!wc) painter.fillRect(0, 0, W - 1, 14, Qt::black);
+        painter.setPen(wc ? Qt::black : Qt::white);
+        const int left = lc.isEmpty() ? 2 : qMax(2, ChamferUtils::minLeftX(lc, 0, 14, H));
+        PixelStr::drawStr(left, 0, mUiElementDescriptor.caption, 14, painter, Qt::AlignLeft);
+    }
+    painter.setPen(Qt::black);
+}
+
+void MagicBox::paintEvent(QPaintEvent *event)
+{
+    if (mTypography && mUiElementDescriptor.valueLayout == UiElementDescriptor::ValueLayout::CenteredInlineUnit) {
+        const QString unit = mUiElementDescriptor.hideUnit ? QString() : mUiElementDescriptor.unit;
+        if (mTypography->configured(mUiElementDescriptor.numericFont, mUiElementDescriptor.valueHeight)
+            && mTypography->prepare(mValue, unit)) {
+            QPainter painter(this); paintCenteredDecoration(painter);
+            mTypography->draw(painter, mTypography->placement(width(), height(), !caption().isEmpty()));
+            return;
+        }
+        if (!mTypographyWarned) {
+            qWarning() << "MagicBox: typography unavailable; legacy fallback, or -- marker if unsafe; reason"
+                       << int(mTypography->failure()) << "(once per Box)";
+            mTypographyWarned = true;
+        }
+        // A complete original fallback is safe only with valid original bitmap
+        // sizes and printable bounded input. Never call PixelStr's unsafe size
+        // default, silently replace Unicode with '?', or truncate at embedded NUL.
+        const bool safe = BoxTypographyRenderer::bitmapSize(mUiElementDescriptor.valueHeight)
+            && mValue.size() <= 256 && BoxTypographyRenderer::printableBitmap(mValue)
+            && unit.size() <= 256 && BoxTypographyRenderer::printableBitmap(unit)
+            && (!caption().isEmpty() || unit.isEmpty() || BoxTypographyRenderer::bitmapSize(mUiElementDescriptor.unitHeight));
+        if (!safe) {
+            QPainter painter(this); paintCenteredDecoration(painter);
+            PixelStr::drawStr(width() / 2, (height() + (caption().isEmpty() ? 0 : 14) - 14) / 2,
+                              QStringLiteral("--"), 14, painter, Qt::AlignHCenter);
+            return;
+        }
+    }
+    paintLegacy(event);
+}
+
 bool MagicBox::border() const
 {
     return mUiElementDescriptor.border;
@@ -27,6 +113,7 @@ bool MagicBox::border() const
 void MagicBox::setBorder(bool border)
 {
     mUiElementDescriptor.border = border;
+    if (mTypography && mUiElementDescriptor.valueLayout == UiElementDescriptor::ValueLayout::CenteredInlineUnit) update();
 }
 
 QString MagicBox::caption() const
@@ -37,6 +124,7 @@ QString MagicBox::caption() const
 void MagicBox::setCaption(const QString &caption)
 {
     mUiElementDescriptor.caption = caption;
+    if (mTypography && mUiElementDescriptor.valueLayout == UiElementDescriptor::ValueLayout::CenteredInlineUnit) update();
 }
 
 int MagicBox::width() const
@@ -64,6 +152,7 @@ void MagicBox::setHeight(int height)
 void MagicBox::setUnit(const QString &unit)
 {
     mUiElementDescriptor.unit = unit;
+    if (mTypography && mUiElementDescriptor.valueLayout == UiElementDescriptor::ValueLayout::CenteredInlineUnit) update();
 }
 
 void MagicBox::setValue(const QString &value)
@@ -75,19 +164,24 @@ void MagicBox::setValue(const QString &value)
 void MagicBox::setHideUnit(bool hideUnit)
 {
     mUiElementDescriptor.hideUnit = hideUnit;
+    if (mTypography && mUiElementDescriptor.valueLayout == UiElementDescriptor::ValueLayout::CenteredInlineUnit) update();
 }
 
 void MagicBox::setValueHeight(int valueHeight)
 {
     mUiElementDescriptor.valueHeight = valueHeight;
+    if (mTypography && mUiElementDescriptor.valueLayout == UiElementDescriptor::ValueLayout::CenteredInlineUnit) {
+        mTypography->configure(mUiElementDescriptor.numericFont, valueHeight); update();
+    }
 }
 
 void MagicBox::setUnitHeight(int unitHeight)
 {
     mUiElementDescriptor.unitHeight = unitHeight;
+    if (mTypography && mUiElementDescriptor.valueLayout == UiElementDescriptor::ValueLayout::CenteredInlineUnit) update();
 }
 
-void MagicBox::paintEvent(QPaintEvent *event)
+void MagicBox::paintLegacy(QPaintEvent *event)
 {
     Q_UNUSED( event )
     QPainter painter(this);
