@@ -3,6 +3,7 @@
 #include "Connectivity/NetUtils.h"
 #include "Connectivity/NetStatsManager.h"
 #include "Application/VarioQSettings.h"
+#include "Utils/PowerOffManager.h"
 
 UpdateManager::UpdateManager(QObject *parent) : QObject(parent)
 {
@@ -27,12 +28,20 @@ UpdateManager::~UpdateManager()
 
 void UpdateManager::forceUpdate()
 {
+    if (!PowerOffManager::instance().canRequest()) {
+        emit newMessage(tr("Update unavailable"), tr("Flying or exiting"));
+        return;
+    }
     mForceUpdate = true;
     checkForUpdate();
 }
 
 void UpdateManager::update()
 {
+    if (!PowerOffManager::instance().canRequest()) {
+        emit newMessage(tr("Update unavailable"), tr("Flying or exiting"));
+        return;
+    }
 #ifdef VARIOQT_DESKTOP
     emit newMessage(tr("Update"), tr("Unavailable on desktop"));
 #else
@@ -126,6 +135,12 @@ void UpdateManager::managerFinished(QNetworkReply *reply)
 
 void UpdateManager::internetAvailable(bool connected)
 {
+    // Eligibility may have changed while the network request was in flight.
+    if (!PowerOffManager::instance().canRequest()) {
+        mTimer.stop();
+        emit newMessage(tr("Update deferred"), tr("Flying or exiting"));
+        return;
+    }
     if(connected)
     {
         mTimer.start();
@@ -141,6 +156,12 @@ void UpdateManager::internetAvailable(bool connected)
 
 void UpdateManager::updateGrabResult(bool scs)
 {
+    // Eligibility may have changed while the network request was in flight.
+    if (!PowerOffManager::instance().canRequest()) {
+        mTimer.stop();
+        emit newMessage(tr("Update deferred"), tr("Flying or exiting"));
+        return;
+    }
     if(scs)
     {
         mUpdater.deploy();

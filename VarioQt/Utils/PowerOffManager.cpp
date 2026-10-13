@@ -18,8 +18,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "PowerOffManager.h"
 #include "Hardware/HardwareManager.h"
+#include "Avionics/AircraftManager.h"
 #include <QApplication>
 #include <QTimer>
+#include <QThread>
 #ifdef __ARMEL__
 #include <cstdlib>
 #include <unistd.h>
@@ -30,25 +32,40 @@ PowerOffManager::PowerOffManager()
 
 }
 
-void PowerOffManager::exitProgram()
+PowerOffManager &PowerOffManager::instance()
 {
-    QTimer::singleShot(500, this, SLOT(doExitProgram()));
+    static PowerOffManager manager;
+    return manager;
 }
 
-void PowerOffManager::powerOff()
+bool PowerOffManager::canRequest() const
 {
-    QTimer::singleShot(500, this, SLOT(doPowerOff()));
+    return QThread::currentThread() == thread() && mIntent == Intent::None
+            && !AircraftManager::instance().flying();
 }
 
-void PowerOffManager::reboot()
+bool PowerOffManager::request(Intent intent)
 {
-    QTimer::singleShot(500, this, SLOT(doReboot()));
+    if (!canRequest() || intent == Intent::None) return false;
+    mIntent = intent;
+    // One process-lifetime intent. Qt exit still waits for application cleanup;
+    // this timer does not impose a cleanup deadline or request OS shutdown.
+    QTimer::singleShot(500, this, [this]() {
+        switch (mIntent) {
+        case Intent::Exit: doExitProgram(); break;
+        case Intent::PowerOff: doPowerOff(); break;
+        case Intent::Reboot: doReboot(); break;
+        case Intent::MassStorage: doMassStorageActivate(); break;
+        case Intent::None: break;
+        }
+    });
+    return true;
 }
 
-void PowerOffManager::massStorageActivate()
-{
-    QTimer::singleShot(500, this, SLOT(doMassStorageActivate()));
-}
+bool PowerOffManager::exitProgram() { return request(Intent::Exit); }
+bool PowerOffManager::powerOff() { return request(Intent::PowerOff); }
+bool PowerOffManager::reboot() { return request(Intent::Reboot); }
+bool PowerOffManager::massStorageActivate() { return request(Intent::MassStorage); }
 
 void PowerOffManager::doExitProgram()
 {

@@ -145,15 +145,15 @@ void MainMenu::execAtIndex(int index, MenuDialog &menuDialog)
         if(ci->choice()==1)
         {
 #ifndef __ARMEL__
-            PowerOffManager *p = new PowerOffManager();
-            p->exitProgram();
-            Warning::showWarning(tr("INFO"), tr("Exiting"), 5);
+            if (PowerOffManager::instance().exitProgram())
+                Warning::showWarning(tr("INFO"), tr("Exiting"), 5);
+            else
+                Warning::showWarning(tr("Unavailable"), tr("Flying or exiting"), 5);
 #else
-            PowerOffManager *p = new PowerOffManager();
-            p->powerOff();
-            //workarround for shutdown not happening bug.
-            system("shutdown -P 2");
-            Warning::showWarning(tr("INFO"), tr("Powering Off!"), 5);
+            if (PowerOffManager::instance().powerOff())
+                Warning::showWarning(tr("INFO"), tr("Powering Off!"), 5);
+            else
+                Warning::showWarning(tr("Unavailable"), tr("Flying or exiting"), 5);
 #endif
         }
         if(ci->choice()==2)
@@ -161,11 +161,10 @@ void MainMenu::execAtIndex(int index, MenuDialog &menuDialog)
 #ifndef __ARMEL__
 
 #else
-            PowerOffManager *p = new PowerOffManager();
-            p->reboot();
-            //workarround for shutdown not happening bug.
-            //system("shutdown -r -P 2");
-            Warning::showWarning(tr("INFO"), tr("Restarting!"), 5);
+            if (PowerOffManager::instance().reboot())
+                Warning::showWarning(tr("INFO"), tr("Restarting!"), 5);
+            else
+                Warning::showWarning(tr("Unavailable"), tr("Flying or exiting"), 5);
 #endif
         }
         break;
