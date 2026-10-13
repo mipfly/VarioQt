@@ -1,4 +1,13 @@
 <RCC>
+    <qresource prefix="/box-typography/fonts">
+        <file alias="RobotoCondensed-Bold.ttf">rescpy/resources/fonts/box-typography/RobotoCondensed-Bold.ttf</file>
+        <file alias="BarlowCondensed-Bold.ttf">rescpy/resources/fonts/box-typography/BarlowCondensed-Bold.ttf</file>
+        <file alias="DejaVuSansCondensed-Bold.ttf">rescpy/resources/fonts/box-typography/DejaVuSansCondensed-Bold.ttf</file>
+        <file alias="RobotoCondensed-LICENSE.txt">rescpy/resources/fonts/box-typography/RobotoCondensed-LICENSE.txt</file>
+        <file alias="BarlowCondensed-OFL.txt">rescpy/resources/fonts/box-typography/BarlowCondensed-OFL.txt</file>
+        <file alias="DejaVu-copyright.txt">rescpy/resources/fonts/box-typography/DejaVu-copyright.txt</file>
+        <file alias="PROVENANCE.md">rescpy/resources/fonts/box-typography/PROVENANCE.md</file>
+    </qresource>
     <qresource prefix="/analytics/fonts">
         <file alias="DejaVuSans.ttf">rescpy/resources/fonts/analytics/DejaVuSans.ttf</file>
         <file alias="LICENSE">rescpy/resources/fonts/analytics/LICENSE</file>

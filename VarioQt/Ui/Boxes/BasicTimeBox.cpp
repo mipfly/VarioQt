@@ -2,6 +2,7 @@
 
 BasicTimeBox::BasicTimeBox(UiElementDescriptor uiDescriptor,QWidget *parent) : MagicBox(uiDescriptor,parent)
 {
+    enableNumericTypography();
     mUiElementDescriptor = uiDescriptor;
 }
 

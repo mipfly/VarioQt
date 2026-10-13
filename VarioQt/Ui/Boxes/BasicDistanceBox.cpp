@@ -2,6 +2,7 @@
 
 BasicDistanceBox::BasicDistanceBox(UiElementDescriptor uiDescriptor, QWidget *parent) : MagicBox(uiDescriptor,parent)
 {
+    enableNumericTypography();
 
 }
 
