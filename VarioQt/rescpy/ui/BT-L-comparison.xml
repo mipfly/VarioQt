@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Standalone shared ARM/PC typography comparison. Pages are indexed by order. -->
+<uiitems>
+	<head>
+		<pages>10</pages>
+		<version>1</version>
+		<device>400x300</device>
+	</head>
+
+	<!-- 1. legacy: ten-widget grid; source BT-L-legacy.xml page 8. -->
+	<page>
+		<ui type="BoxGndSpeed" x="0" y="0" width="200" height="60" size="24" unit="km/h" title="Speed" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxAltitude" x="200" y="0" width="200" height="60" size="24" unit="m" title="GPS alt" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="MslHeightBox" x="0" y="60" width="200" height="60" size="24" unit="m" title="Baro" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxAvgClimb" x="200" y="60" width="200" height="60" size="24" unit="m/s" title="Vario" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="AvgGndSpeedBox" x="0" y="120" width="200" height="60" size="24" unit="km/h" title="Avg30" border="1" hideUnit="0" extra2="wc" extra1="30" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="CBoxGlide" x="200" y="120" width="200" height="60" size="24" unit="" title="Glide" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxCrtTime" x="0" y="180" width="200" height="60" size="24" unit="" title="Now" border="1" hideUnit="0" extra2="wc" extra1="HH:mm:ss" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxElapsed" x="200" y="180" width="200" height="60" size="24" unit="" title="Flight" border="1" hideUnit="0" extra2="wc" extra1="HH:mm:ss" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="LblDistStart" x="0" y="240" width="200" height="60" size="24" unit="km" title="D.start" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="LblDistThermal" x="200" y="240" width="200" height="60" size="24" unit="km" title="D.lift" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+	</page>
+
+	<!-- 2. legacy: four large widgets; source BT-L-legacy.xml page 9. -->
+	<page>
+		<ui type="BoxAvgClimb" x="0" y="0" width="400" height="75" size="37" unit="m/s" title="Large vario" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxGndSpeed" x="0" y="75" width="400" height="75" size="32" unit="knots" title="" border="1" hideUnit="0" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxCrtTime" x="0" y="150" width="400" height="75" size="29" unit="" title="Time black" border="1" hideUnit="0" extra1="HH:mm:ss" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxAltitude" x="0" y="225" width="400" height="75" size="14" unit="ft" title="Unit hidden" border="0" hideUnit="1" numericFont="legacy" valueLayout="legacy"/>
+	</page>
+
+	<!-- 3. centered-bitmap: ten-widget grid; source BT-L-centered-bitmap.xml page 8. -->
+	<page>
+		<ui type="BoxGndSpeed" x="0" y="0" width="200" height="60" size="24" unit="km/h" title="Speed" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="centered-inline-unit"/>
+		<ui type="BoxAltitude" x="200" y="0" width="200" height="60" size="24" unit="m" title="GPS alt" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="centered-inline-unit"/>
+		<ui type="MslHeightBox" x="0" y="60" width="200" height="60" size="24" unit="m" title="Baro" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="centered-inline-unit"/>
+		<ui type="BoxAvgClimb" x="200" y="60" width="200" height="60" size="24" unit="m/s" title="Vario" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="centered-inline-unit"/>
+		<ui type="AvgGndSpeedBox" x="0" y="120" width="200" height="60" size="24" unit="km/h" title="Avg30" border="1" hideUnit="0" extra2="wc" extra1="30" numericFont="legacy" valueLayout="centered-inline-unit"/>
+		<ui type="CBoxGlide" x="200" y="120" width="200" height="60" size="24" unit="" title="Glide" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="centered-inline-unit"/>
+		<ui type="BoxCrtTime" x="0" y="180" width="200" height="60" size="24" unit="" title="Now" border="1" hideUnit="0" extra2="wc" extra1="HH:mm:ss" numericFont="legacy" valueLayout="centered-inline-unit"/>
+		<ui type="BoxElapsed" x="200" y="180" width="200" height="60" size="24" unit="" title="Flight" border="1" hideUnit="0" extra2="wc" extra1="HH:mm:ss" numericFont="legacy" valueLayout="centered-inline-unit"/>
+		<ui type="LblDistStart" x="0" y="240" width="200" height="60" size="24" unit="km" title="D.start" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="centered-inline-unit"/>
+		<ui type="LblDistThermal" x="200" y="240" width="200" height="60" size="24" unit="km" title="D.lift" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="centered-inline-unit"/>
+	</page>
+
+	<!-- 4. centered-bitmap: four large widgets; source BT-L-centered-bitmap.xml page 9. -->
+	<page>
+		<ui type="BoxAvgClimb" x="0" y="0" width="400" height="75" size="37" unit="m/s" title="Large vario" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="centered-inline-unit"/>
+		<ui type="BoxGndSpeed" x="0" y="75" width="400" height="75" size="32" unit="knots" title="" border="1" hideUnit="0" numericFont="legacy" valueLayout="centered-inline-unit"/>
+		<ui type="BoxCrtTime" x="0" y="150" width="400" height="75" size="29" unit="" title="Time black" border="1" hideUnit="0" extra1="HH:mm:ss" numericFont="legacy" valueLayout="centered-inline-unit"/>
+		<ui type="BoxAltitude" x="0" y="225" width="400" height="75" size="14" unit="ft" title="Unit hidden" border="0" hideUnit="1" numericFont="legacy" valueLayout="centered-inline-unit"/>
+	</page>
+
+	<!-- 5. roboto: ten-widget grid; source BT-L-roboto.xml page 8. -->
+	<page>
+		<ui type="BoxGndSpeed" x="0" y="0" width="200" height="60" size="24" unit="km/h" title="Speed" border="1" hideUnit="0" extra2="wc" numericFont="roboto-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxAltitude" x="200" y="0" width="200" height="60" size="24" unit="m" title="GPS alt" border="1" hideUnit="0" extra2="wc" numericFont="roboto-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="MslHeightBox" x="0" y="60" width="200" height="60" size="24" unit="m" title="Baro" border="1" hideUnit="0" extra2="wc" numericFont="roboto-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxAvgClimb" x="200" y="60" width="200" height="60" size="24" unit="m/s" title="Vario" border="1" hideUnit="0" extra2="wc" numericFont="roboto-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="AvgGndSpeedBox" x="0" y="120" width="200" height="60" size="24" unit="km/h" title="Avg30" border="1" hideUnit="0" extra2="wc" extra1="30" numericFont="roboto-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="CBoxGlide" x="200" y="120" width="200" height="60" size="24" unit="" title="Glide" border="1" hideUnit="0" extra2="wc" numericFont="roboto-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxCrtTime" x="0" y="180" width="200" height="60" size="24" unit="" title="Now" border="1" hideUnit="0" extra2="wc" extra1="HH:mm:ss" numericFont="roboto-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxElapsed" x="200" y="180" width="200" height="60" size="24" unit="" title="Flight" border="1" hideUnit="0" extra2="wc" extra1="HH:mm:ss" numericFont="roboto-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="LblDistStart" x="0" y="240" width="200" height="60" size="24" unit="km" title="D.start" border="1" hideUnit="0" extra2="wc" numericFont="roboto-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="LblDistThermal" x="200" y="240" width="200" height="60" size="24" unit="km" title="D.lift" border="1" hideUnit="0" extra2="wc" numericFont="roboto-condensed-bold" valueLayout="centered-inline-unit"/>
+	</page>
+
+	<!-- 6. roboto: four large widgets; source BT-L-roboto.xml page 9. -->
+	<page>
+		<ui type="BoxAvgClimb" x="0" y="0" width="400" height="75" size="37" unit="m/s" title="Large vario" border="1" hideUnit="0" extra2="wc" numericFont="roboto-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxGndSpeed" x="0" y="75" width="400" height="75" size="32" unit="knots" title="" border="1" hideUnit="0" numericFont="roboto-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxCrtTime" x="0" y="150" width="400" height="75" size="29" unit="" title="Time black" border="1" hideUnit="0" extra1="HH:mm:ss" numericFont="roboto-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxAltitude" x="0" y="225" width="400" height="75" size="14" unit="ft" title="Unit hidden" border="0" hideUnit="1" numericFont="roboto-condensed-bold" valueLayout="centered-inline-unit"/>
+	</page>
+
+	<!-- 7. barlow: ten-widget grid; source BT-L-barlow.xml page 8. -->
+	<page>
+		<ui type="BoxGndSpeed" x="0" y="0" width="200" height="60" size="24" unit="km/h" title="Speed" border="1" hideUnit="0" extra2="wc" numericFont="barlow-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxAltitude" x="200" y="0" width="200" height="60" size="24" unit="m" title="GPS alt" border="1" hideUnit="0" extra2="wc" numericFont="barlow-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="MslHeightBox" x="0" y="60" width="200" height="60" size="24" unit="m" title="Baro" border="1" hideUnit="0" extra2="wc" numericFont="barlow-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxAvgClimb" x="200" y="60" width="200" height="60" size="24" unit="m/s" title="Vario" border="1" hideUnit="0" extra2="wc" numericFont="barlow-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="AvgGndSpeedBox" x="0" y="120" width="200" height="60" size="24" unit="km/h" title="Avg30" border="1" hideUnit="0" extra2="wc" extra1="30" numericFont="barlow-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="CBoxGlide" x="200" y="120" width="200" height="60" size="24" unit="" title="Glide" border="1" hideUnit="0" extra2="wc" numericFont="barlow-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxCrtTime" x="0" y="180" width="200" height="60" size="24" unit="" title="Now" border="1" hideUnit="0" extra2="wc" extra1="HH:mm:ss" numericFont="barlow-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxElapsed" x="200" y="180" width="200" height="60" size="24" unit="" title="Flight" border="1" hideUnit="0" extra2="wc" extra1="HH:mm:ss" numericFont="barlow-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="LblDistStart" x="0" y="240" width="200" height="60" size="24" unit="km" title="D.start" border="1" hideUnit="0" extra2="wc" numericFont="barlow-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="LblDistThermal" x="200" y="240" width="200" height="60" size="24" unit="km" title="D.lift" border="1" hideUnit="0" extra2="wc" numericFont="barlow-condensed-bold" valueLayout="centered-inline-unit"/>
+	</page>
+
+	<!-- 8. barlow: four large widgets; source BT-L-barlow.xml page 9. -->
+	<page>
+		<ui type="BoxAvgClimb" x="0" y="0" width="400" height="75" size="37" unit="m/s" title="Large vario" border="1" hideUnit="0" extra2="wc" numericFont="barlow-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxGndSpeed" x="0" y="75" width="400" height="75" size="32" unit="knots" title="" border="1" hideUnit="0" numericFont="barlow-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxCrtTime" x="0" y="150" width="400" height="75" size="29" unit="" title="Time black" border="1" hideUnit="0" extra1="HH:mm:ss" numericFont="barlow-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxAltitude" x="0" y="225" width="400" height="75" size="14" unit="ft" title="Unit hidden" border="0" hideUnit="1" numericFont="barlow-condensed-bold" valueLayout="centered-inline-unit"/>
+	</page>
+
+	<!-- 9. dejavu: ten-widget grid; source BT-L-dejavu.xml page 8. -->
+	<page>
+		<ui type="BoxGndSpeed" x="0" y="0" width="200" height="60" size="24" unit="km/h" title="Speed" border="1" hideUnit="0" extra2="wc" numericFont="dejavu-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxAltitude" x="200" y="0" width="200" height="60" size="24" unit="m" title="GPS alt" border="1" hideUnit="0" extra2="wc" numericFont="dejavu-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="MslHeightBox" x="0" y="60" width="200" height="60" size="24" unit="m" title="Baro" border="1" hideUnit="0" extra2="wc" numericFont="dejavu-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxAvgClimb" x="200" y="60" width="200" height="60" size="24" unit="m/s" title="Vario" border="1" hideUnit="0" extra2="wc" numericFont="dejavu-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="AvgGndSpeedBox" x="0" y="120" width="200" height="60" size="24" unit="km/h" title="Avg30" border="1" hideUnit="0" extra2="wc" extra1="30" numericFont="dejavu-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="CBoxGlide" x="200" y="120" width="200" height="60" size="24" unit="" title="Glide" border="1" hideUnit="0" extra2="wc" numericFont="dejavu-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxCrtTime" x="0" y="180" width="200" height="60" size="24" unit="" title="Now" border="1" hideUnit="0" extra2="wc" extra1="HH:mm:ss" numericFont="dejavu-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxElapsed" x="200" y="180" width="200" height="60" size="24" unit="" title="Flight" border="1" hideUnit="0" extra2="wc" extra1="HH:mm:ss" numericFont="dejavu-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="LblDistStart" x="0" y="240" width="200" height="60" size="24" unit="km" title="D.start" border="1" hideUnit="0" extra2="wc" numericFont="dejavu-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="LblDistThermal" x="200" y="240" width="200" height="60" size="24" unit="km" title="D.lift" border="1" hideUnit="0" extra2="wc" numericFont="dejavu-condensed-bold" valueLayout="centered-inline-unit"/>
+	</page>
+
+	<!-- 10. dejavu: four large widgets; source BT-L-dejavu.xml page 9. -->
+	<page>
+		<ui type="BoxAvgClimb" x="0" y="0" width="400" height="75" size="37" unit="m/s" title="Large vario" border="1" hideUnit="0" extra2="wc" numericFont="dejavu-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxGndSpeed" x="0" y="75" width="400" height="75" size="32" unit="knots" title="" border="1" hideUnit="0" numericFont="dejavu-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxCrtTime" x="0" y="150" width="400" height="75" size="29" unit="" title="Time black" border="1" hideUnit="0" extra1="HH:mm:ss" numericFont="dejavu-condensed-bold" valueLayout="centered-inline-unit"/>
+		<ui type="BoxAltitude" x="0" y="225" width="400" height="75" size="14" unit="ft" title="Unit hidden" border="0" hideUnit="1" numericFont="dejavu-condensed-bold" valueLayout="centered-inline-unit"/>
+	</page>
+</uiitems>

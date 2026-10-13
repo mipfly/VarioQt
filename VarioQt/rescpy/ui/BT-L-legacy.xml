@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Horizontal (landscape) layout, 400x300.
+
+  The <device>400x300</device> tag is what puts the instrument in landscape:
+  DynamicUi compares it literally, so it must stay exactly that string.
+
+  Geometry rules this file obeys:
+    - a titled box spends its top 14 px on the caption bar (unit is drawn
+      right-aligned inside it), so height >= 14 + size, with a few px to spare
+    - size must be one of the bitmap faces: 14 15 16 18 19 22 24 29 32 34 37
+    - pages tile the full 400x300 with no gaps and no overlaps
+-->
+<uiitems>
+	<head>
+		<pages>9</pages>
+		<version>1</version>
+		<device>400x300</device>
+	</head>
+
+	<!-- 1. Flight: vario down the right edge, compass top-left, numbers filling the rest -->
+	<page>
+		<ui type="Vario" x="300" y="0" width="100" height="300"/>
+		<ui type="Compass" x="0" y="0" width="150" height="150"/>
+		<ui type="GPSBox" x="8" y="150" width="30" height="30"/>
+		<ui type="BNEPBox" x="48" y="150" width="30" height="30"/>
+		<ui type="Battery" x="96" y="157" width="44" height="16"/>
+		<ui type="CBoxAGL" x="150" y="0" width="150" height="60" size="29" unit="m" title="AGL" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="CBoxGlide" x="150" y="60" width="150" height="60" size="29" title="Glide" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="CBoxHDiff" x="150" y="120" width="150" height="60" size="29" unit="m" title="H diff" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxGndSpeed" x="0" y="180" width="150" height="60" size="32" unit="km/h" title="Speed" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxAltitude" x="150" y="180" width="150" height="60" size="32" unit="m" title="Alt" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxCrtTime" x="0" y="240" width="150" height="60" size="29" title="Time" border="1" extra1="HH:mm:ss" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxElapsed" x="150" y="240" width="150" height="60" size="29" title="Flight" border="1" extra1="HH:mm:ss" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+	</page>
+
+	<!-- 2. Thermal assistant: top view takes the 300x300 square. The left strip is
+	     only 100 px wide, so the height trace is given depth instead — same two
+	     numbers as the vertical page, nothing else competing for the space. -->
+	<page>
+		<ui type="BoxAvgClimb" x="0" y="0" width="100" height="60" size="29" unit="m/s" title="Avg" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxAltitude" x="0" y="60" width="100" height="60" size="29" unit="m" title="Alt" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="VerticalPlotUI" x="0" y="120" width="100" height="180"/>
+		<ui type="ThermalPlot" x="100" y="0" width="300" height="300"/>
+	</page>
+
+	<!-- 3. Airspace -->
+	<page>
+		<ui type="AirSpacePlot" x="0" y="0" width="400" height="300" extra1="side"/>
+	</page>
+
+	<!-- 4. FAI / OLC triangle -->
+	<page>
+		<ui type="TrianglePlot" x="0" y="0" width="260" height="300"/>
+		<ui type="dist3Tp" x="260" y="0" width="140" height="60" size="29" unit="km" title="D.3Tp" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxElapsed" x="260" y="60" width="140" height="60" size="29" title="Flight" border="1" extra1="HH:mm" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxGndSpeed" x="260" y="120" width="140" height="60" size="29" unit="km/h" title="Speed" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxAltitude" x="260" y="180" width="140" height="60" size="29" unit="m" title="Alt" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="CBoxGlide" x="260" y="240" width="140" height="60" size="29" title="Glide" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+	</page>
+
+	<!-- 5. Task: next turnpoint over goal -->
+	<page>
+		<ui type="TaskPlot" x="0" y="0" width="300" height="300"/>
+		<ui type="distWp" x="300" y="0" width="100" height="50" size="24" unit="km" title="D.wp" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="glideWp" x="300" y="50" width="100" height="50" size="24" title="G.wp" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="heightWp" x="300" y="100" width="100" height="50" size="24" unit="m" title="H.wp" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="distGoal" x="300" y="150" width="100" height="50" size="24" unit="km" title="D.goal" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="glideGoal" x="300" y="200" width="100" height="50" size="24" title="G.goal" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="heightGoal" x="300" y="250" width="100" height="50" size="24" unit="m" title="H.goal" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+	</page>
+
+	<!-- 6. Task: the clock-facing numbers -->
+	<page>
+		<ui type="TaskPlot" x="0" y="0" width="300" height="300"/>
+		<ui type="timeGate" x="300" y="0" width="100" height="50" size="24" title="Gate" border="1" extra1="HH:mm" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="elapsedTime" x="300" y="50" width="100" height="50" size="24" title="Elaps" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="distTFlown" x="300" y="100" width="100" height="50" size="24" unit="km" title="Flown" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxCrtTime" x="300" y="150" width="100" height="50" size="24" title="Now" border="1" extra1="HH:mm" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="avgTSpeed" x="300" y="200" width="100" height="50" size="24" unit="km/h" title="A.Sp" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="CBoxGlide" x="300" y="250" width="100" height="50" size="24" title="Glide" border="1" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+	</page>
+
+	<!-- 7. Map -->
+	<page>
+		<ui type="MapPlot" x="0" y="0" width="400" height="300" zoom="11"/>
+	</page>
+
+	<!-- Box Typography: L / legacy. Shared ARM and PC XML; originals preserved. -->
+	<!-- 8. Numeric comparison grid. -->
+	<page>
+		<ui type="BoxGndSpeed" x="0" y="0" width="200" height="60" size="24" unit="km/h" title="Speed" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxAltitude" x="200" y="0" width="200" height="60" size="24" unit="m" title="GPS alt" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="MslHeightBox" x="0" y="60" width="200" height="60" size="24" unit="m" title="Baro" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxAvgClimb" x="200" y="60" width="200" height="60" size="24" unit="m/s" title="Vario" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="AvgGndSpeedBox" x="0" y="120" width="200" height="60" size="24" unit="km/h" title="Avg30" border="1" hideUnit="0" extra2="wc" extra1="30" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="CBoxGlide" x="200" y="120" width="200" height="60" size="24" unit="" title="Glide" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxCrtTime" x="0" y="180" width="200" height="60" size="24" unit="" title="Now" border="1" hideUnit="0" extra2="wc" extra1="HH:mm:ss" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxElapsed" x="200" y="180" width="200" height="60" size="24" unit="" title="Flight" border="1" hideUnit="0" extra2="wc" extra1="HH:mm:ss" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="LblDistStart" x="0" y="240" width="200" height="60" size="24" unit="km" title="D.start" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="LblDistThermal" x="200" y="240" width="200" height="60" size="24" unit="km" title="D.lift" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+	</page>
+
+	<!-- 9. Large, captionless, black-caption and hidden-unit tests. -->
+	<page>
+		<ui type="BoxAvgClimb" x="0" y="0" width="400" height="75" size="37" unit="m/s" title="Large vario" border="1" hideUnit="0" extra2="wc" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxGndSpeed" x="0" y="75" width="400" height="75" size="32" unit="knots" title="" border="1" hideUnit="0" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxCrtTime" x="0" y="150" width="400" height="75" size="29" unit="" title="Time black" border="1" hideUnit="0" extra1="HH:mm:ss" numericFont="legacy" valueLayout="legacy"/>
+		<ui type="BoxAltitude" x="0" y="225" width="400" height="75" size="14" unit="ft" title="Unit hidden" border="0" hideUnit="1" numericFont="legacy" valueLayout="legacy"/>
+	</page>
+</uiitems>
