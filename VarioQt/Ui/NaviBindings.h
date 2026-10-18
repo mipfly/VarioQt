@@ -1,7 +1,7 @@
 #ifndef NAVI_BINDINGS_H
 #define NAVI_BINDINGS_H
 
-// Internal B1 seam, not a navigation service or an alternative renderer.
+// Internal runtime seam, not a navigation service or an alternative renderer.
 #include "Navi.h"
 #include "NavigationUtils/Coord.h"
 #include <QObject>
@@ -24,7 +24,9 @@ struct Context {
 struct Inputs {
     double trackDegrees = 0;
     bool fix = false, course = false, speedCourse = false;
-    Coord position, waypoint, lift;
+    Coord position, waypoint, optimized, lift;
+    QString optimizedTarget;
+    bool optimizedAvailable = false;
     bool positionAvailable = false, waypointAvailable = false, liftAvailable = false;
 };
 struct Reader {

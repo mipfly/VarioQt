@@ -28,6 +28,10 @@ class TaskOptimiser
 public:
     TaskOptimiser();
     void resetSourceState();
+#ifdef TASKOPTIMISER_TESTING
+    // Fixed millisecond clock for deterministic cache tests; absent in production.
+    void setCacheTimeForTest(qint64 milliseconds) { mTestTime = milliseconds; }
+#endif
     bool ownshipCacheAvailable() const { return mCacheAvailable; }
 
     void setPTurnPoints(QList<TurnPoint> *value);
@@ -63,11 +67,22 @@ private:
     qint64 cacheTimestamp    = 0;
     bool optimumStart        = false;
 
-    float cachedDistanceGoal;
-    float cachedDistanceTarget;
+    quint64 mRevision = 0, mCachedRevision = 0;
+    QByteArray mRouteDefinition;
+    bool mRouteReady = false;
+    Coord mCachedLocation;
+    int mCachedTarget = -1;
+#ifdef TASKOPTIMISER_TESTING
+    qint64 mTestTime = -1;
+#endif
+    float cachedDistanceGoal = 0;
+    float cachedDistanceTarget = 0;
     Coord cachedTargetCoord;
 
     void cacheValues(Coord location, int targetId);
+    void invalidateCache();
+    QByteArray routeDefinition(bool &valid) const;
+    void ensureRoute();
 };
 
 #endif // TASKOPTIMISER_H

@@ -3,8 +3,53 @@
 #include "Avionics/FlightDataRouter.h"
 #include "NavigationWaypoint/TaskManager.h"
 #include <memory>
+#include <QDataStream>
+#include <QCryptographicHash>
+#include <cmath>
 
 namespace NaviRuntime {
+namespace {
+bool qualified(const Coord &c)
+{
+    return c.isValid() && std::isfinite(c.getLat().toDouble()) && std::isfinite(c.getLon().toDouble())
+        && std::abs(c.getLat().toDouble()) <= 90 && std::abs(c.getLon().toDouble()) <= 180;
+}
+bool samePosition(const Coord &a, const Coord &b)
+{
+    return qualified(a) && qualified(b) && a.getLat().toDouble() == b.getLat().toDouble()
+        && a.getLon().toDouble() == b.getLon().toDouble();
+}
+void definition(QDataStream &out, const TurnPoint &point)
+{
+    const auto wp = point.getWaypoint(); const auto c = wp.coordonate();
+    out << c.isValid() << c.getLat().toDouble() << c.getLon().toDouble() << wp.name()
+        << double(wp.height()) << qint32(point.getGoal()) << double(point.getRadiusLengthMeters())
+        << point.getGoalLinePerpendicular();
+}
+QString targetIdentity(Task &task)
+{
+    QByteArray bytes;
+    QDataStream out(&bytes, QIODevice::WriteOnly);
+    out.setVersion(QDataStream::Qt_5_0);
+    out.setByteOrder(QDataStream::BigEndian);
+    out.setFloatingPointPrecision(QDataStream::DoublePrecision);
+    const int mode = task.getNavToSpecial() ? (task.getNavToOptimisedFai() ? 2 : 1) : 0;
+    out << qint32(1) << qint32(mode); // Versioned semantic encoding; no ownship/aimpoint.
+    if (mode) {
+        // FAI exposes a selected special target, not a normal route aimpoint.
+        // Its raw selected definition is the public replacement identity (I3-A).
+        definition(out, task.getSpecialTurnpoint());
+    } else {
+        const auto points = task.getTurnPoints();
+        out << qint32(task.getNavTargetIndex()) << qint32(task.getSSSIndex())
+            << qint32(task.getESSIndex()) << task.getOptimumStart() << qint32(task.getTaskType())
+            << task.getSSSTime() << task.getTaskDeadline() << task.timeGates << qint32(points.size());
+        for (const auto &point : points) definition(out, point);
+    }
+    return QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex());
+}
+}
+
 Controller *bind(Navi &navi, const Sources &sources)
 {
     if (auto *bound = Controller::existing(navi)) return bound;
@@ -50,6 +95,15 @@ Controller *bind(Navi &navi, const Sources &sources)
                     in.waypointAvailable = true;
                 }
             }
+        }
+        if (task && in.waypointAvailable && in.positionAvailable && qualified(in.position)
+            && qualified(in.waypoint) && !samePosition(in.position, in.waypoint)
+            && (task->getNavToSpecial() || samePosition(in.position, task->getCenter()))) {
+            // The public Task query uses its center internally in normal mode.
+            // Never silently optimize for a retained center from another fix.
+            in.optimized = task->getNextNavTarget();
+            in.optimizedAvailable = qualified(in.optimized);
+            if (in.optimizedAvailable) in.optimizedTarget = targetIdentity(*task);
         }
         if (lift) { in.liftAvailable = lift->available(); in.lift = lift->coordonate(); }
         return in;

@@ -19,25 +19,77 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "TaskOptimiser.h"
 #include <QDebug>
 #include <QDateTime>
+#include <QDataStream>
+#include <cmath>
 #include "NavigationUtils/E6b.h"
 
-TaskOptimiser::TaskOptimiser()
+namespace {
+bool validCoordinate(const Coord &c)
 {
+    return c.isValid() && std::isfinite(c.getLat().toDouble())
+        && std::isfinite(c.getLon().toDouble())
+        && std::abs(c.getLat().toDouble()) <= 90 && std::abs(c.getLon().toDouble()) <= 180;
+}
+bool sameLocation(const Coord &a, const Coord &b)
+{
+    return a.isValid() == b.isValid() && a.getLat().toDouble() == b.getLat().toDouble()
+        && a.getLon().toDouble() == b.getLon().toDouble();
+}
+}
+TaskOptimiser::TaskOptimiser() {}
+
+void TaskOptimiser::invalidateCache()
+{
+    ++mRevision;
+    mCacheAvailable = false;
+    cachedTargetCoord = Coord();
+    cachedDistanceGoal = cachedDistanceTarget = 0;
 }
 
+// Compare the actual pointed-to definitions as well as explicit setters. Task's
+// moveTpUp/Down can mutate this list in place without calling computeTree().
+QByteArray TaskOptimiser::routeDefinition(bool &valid) const
+{
+    QByteArray bytes;
+    QDataStream out(&bytes, QIODevice::WriteOnly);
+    out.setVersion(QDataStream::Qt_5_0);
+    out.setByteOrder(QDataStream::BigEndian);
+    out.setFloatingPointPrecision(QDataStream::DoublePrecision);
+    out << qint32(SSSId) << qint32(ESSId) << bool(optimumStart)
+        << qint32(Coord::globalDistanceMethod()) << qint32(pTurnPoints ? pTurnPoints->size() : 0);
+    valid = pTurnPoints && !pTurnPoints->isEmpty();
+    if (pTurnPoints) for (const auto &tp : *pTurnPoints) {
+        const auto c = tp.getWaypoint().coordonate();
+        const double radius = tp.getRadiusLengthMeters(), perpendicular = tp.getGoalLinePerpendicular();
+        valid = valid && validCoordinate(c) && std::isfinite(radius) && radius >= 0
+            && std::isfinite(perpendicular) && tp.getGoal() >= TurnPoint::Line
+            && tp.getGoal() <= TurnPoint::CylinderExit;
+        out << c.isValid() << c.getLat().toDouble() << c.getLon().toDouble()
+            << qint32(tp.getGoal()) << radius << perpendicular;
+    }
+    return bytes;
+}
 void TaskOptimiser::setPTurnPoints(QList<TurnPoint> *value)
 {
     pTurnPoints = value;
+    mRouteReady = false;
+    invalidateCache();
 }
-
+void TaskOptimiser::ensureRoute()
+{
+    bool valid = false;
+    const auto definition = routeDefinition(valid);
+    if (!mRouteReady || definition != mRouteDefinition) computeTree();
+}
 void TaskOptimiser::computeTree()
 {
-    if (pTurnPoints == nullptr) return;
-
-    continuousOpt.setTurnPoints(pTurnPoints, SSSId);
+    invalidateCache();
+    bool valid = false;
+    mRouteDefinition = routeDefinition(valid);
+    mRouteReady = true;
+    continuousOpt.setTurnPoints(valid ? pTurnPoints : nullptr, SSSId);
     continuousOpt.compute();
-
-    optimisedTaskLength = continuousOpt.getTaskLengthKm();
+    optimisedTaskLength = valid ? continuousOpt.getTaskLengthKm() : -1;
 }
 
 // Returns total remaining distance from location through the optimised route.
@@ -47,25 +99,33 @@ void TaskOptimiser::computeTree()
 float TaskOptimiser::optimiseRoute(Coord location, int targetId,
                                    Coord &target, float &distanceTarget)
 {
-    if (continuousOpt.count() == 0) { distanceTarget = 0; return 0; }
+    target = Coord(); distanceTarget = 0;
+    ensureRoute();
+    if (!validCoordinate(location) || targetId < 0 || targetId >= continuousOpt.count()) return 0;
 
+    float goal = 0;
     if (targetId == SSSId && optimumStart) {
-        target        = continuousOpt.getOptimalPoint(SSSId);
+        target = continuousOpt.getOptimalPoint(SSSId);
         distanceTarget = location.distanceAuto(target).toKiloMeters();
-        return optimisedTaskLength;
+        goal = optimisedTaskLength;
+    } else {
+        goal = continuousOpt.queryFromLocation(location, targetId, target, distanceTarget);
     }
-
-    return continuousOpt.queryFromLocation(location, targetId, target, distanceTarget);
+    if (!validCoordinate(target) || !std::isfinite(goal) || goal < 0
+        || !std::isfinite(distanceTarget) || distanceTarget < 0) {
+        target = Coord(); distanceTarget = 0; return 0;
+    }
+    return goal;
 }
 
 void TaskOptimiser::setSSSId(int value)
 {
-    SSSId = value;
+    if (SSSId != value) { SSSId = value; mRouteReady = false; invalidateCache(); }
 }
 
 void TaskOptimiser::setESSId(int value)
 {
-    ESSId = value;
+    if (ESSId != value) { ESSId = value; mRouteReady = false; invalidateCache(); }
 }
 
 float TaskOptimiser::getOptimisedTaskLength() const
@@ -75,9 +135,6 @@ float TaskOptimiser::getOptimisedTaskLength() const
 
 Coord TaskOptimiser::getTargetCoord(Coord location, int targetId)
 {
-    qint64 currentTimestamp = QDateTime::currentMSecsSinceEpoch() / 100;
-    if (mCacheAvailable && currentTimestamp == cacheTimestamp) return cachedTargetCoord;
-    cacheTimestamp = currentTimestamp;
     cacheValues(location, targetId);
     return cachedTargetCoord;
 }
@@ -89,18 +146,12 @@ Coord TaskOptimiser::getOptimisedLocation(int id) const
 
 float TaskOptimiser::getDistanceGoal(Coord location, int targetId)
 {
-    qint64 currentTimestamp = QDateTime::currentMSecsSinceEpoch() / 100;
-    if (mCacheAvailable && currentTimestamp == cacheTimestamp) return cachedDistanceGoal;
-    cacheTimestamp = currentTimestamp;
     cacheValues(location, targetId);
     return cachedDistanceGoal;
 }
 
 float TaskOptimiser::getDistanceTarget(Coord location, int targetId)
 {
-    qint64 currentTimestamp = QDateTime::currentMSecsSinceEpoch() / 100;
-    if (mCacheAvailable && currentTimestamp == cacheTimestamp) return cachedDistanceTarget;
-    cacheTimestamp = currentTimestamp;
     cacheValues(location, targetId);
     return cachedDistanceTarget;
 }
@@ -154,20 +205,36 @@ bool TaskOptimiser::getOptimumStart() const
 
 void TaskOptimiser::setOptimumStart(bool value)
 {
-    optimumStart = value;
+    if (optimumStart != value) { optimumStart = value; mRouteReady = false; invalidateCache(); }
 }
 
 void TaskOptimiser::cacheValues(Coord location, int targetId)
 {
+    ensureRoute();
+    qint64 milliseconds = QDateTime::currentMSecsSinceEpoch();
+#ifdef TASKOPTIMISER_TESTING
+    if (mTestTime >= 0) milliseconds = mTestTime;
+#endif
+    const qint64 bucket = milliseconds / 100;
+    if (mCacheAvailable && cacheTimestamp == bucket && mCachedRevision == mRevision
+        && mCachedTarget == targetId && sameLocation(mCachedLocation, location)) return;
+    mCacheAvailable = false;
+    cachedTargetCoord = Coord(); cachedDistanceGoal = cachedDistanceTarget = 0;
+    const float goal = optimiseRoute(location, targetId, cachedTargetCoord, cachedDistanceTarget);
+    if (!validCoordinate(cachedTargetCoord) || !std::isfinite(goal) || goal < 0
+        || !std::isfinite(cachedDistanceTarget) || cachedDistanceTarget < 0) {
+        cachedTargetCoord = Coord(); cachedDistanceGoal = cachedDistanceTarget = 0;
+        return;
+    }
+    cachedDistanceGoal = goal;
+    mCachedLocation = location; mCachedTarget = targetId;
+    cacheTimestamp = bucket; mCachedRevision = mRevision;
     mCacheAvailable = true;
-    cachedDistanceGoal = optimiseRoute(location, targetId,
-                                       cachedTargetCoord, cachedDistanceTarget);
 }
 
 void TaskOptimiser::resetSourceState()
 {
-    mCacheAvailable = false; cacheTimestamp = 0;
-    cachedDistanceGoal = cachedDistanceTarget = 0; cachedTargetCoord = Coord();
+    invalidateCache(); cacheTimestamp = 0;
     continuousOpt.setFirstActiveTp(0);
     // Precomputed route belongs to the preserved task definition, not ownship.
 }
