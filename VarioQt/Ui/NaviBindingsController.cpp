@@ -55,7 +55,7 @@ void Controller::clear(int fields, quint64 generation)
     if (fields & Track) { s.trackValid = false; s.track = 0; }
     if (fields & (Position | Waypoint)) { s.rawWaypointValid = false; s.rawWaypoint = 0; }
     if (fields & (Position | Lift)) { s.lastLiftValid = false; s.lastLift = 0; }
-    // B1 can never preserve externally injected optimized/wind values.
+    // Invalidations retire pending optimized history; wind is deferred to B3.
     s.optimizedWaypointValid = s.windFromValid = s.windSpeedValid = false;
     s.optimizedWaypoint = s.windFrom = s.windSpeedMps = 0; s.optimizedTarget.clear();
     s.sourceGeneration = generation;
@@ -110,11 +110,15 @@ void Controller::collect()
     if (s.trackValid) s.track = in.trackDegrees;
     if (in.positionAvailable && valid(in.position)) {
         s.rawWaypointValid = in.waypointAvailable && bearing(in.position, in.waypoint, s.rawWaypoint);
+        s.optimizedWaypointValid = s.rawWaypointValid && in.optimizedAvailable
+            && !in.optimizedTarget.isEmpty() && bearing(in.position, in.optimized, s.optimizedWaypoint);
+        if (s.optimizedWaypointValid) s.optimizedTarget = in.optimizedTarget;
         s.lastLiftValid = in.liftAvailable && bearing(in.position, in.lift, s.lastLift);
     }
     // Invalid scalar storage is deterministic and never a sentinel direction.
     if (!s.rawWaypointValid) s.rawWaypoint = 0;
     if (!s.lastLiftValid) s.lastLift = 0;
+    if (!s.optimizedWaypointValid) s.optimizedWaypoint = 0;
     mNavi->setSnapshot(s);
 }
 }
