@@ -10,7 +10,7 @@
 #include <QMap>
 #endif
 
-// Presentation only. No acquisition, navigation estimators, XML or runtime binding.
+// Presentation core; runtime binding is explicit and separately linked.
 class Navi : public BasicUiElement
 {
     Q_OBJECT
@@ -51,6 +51,7 @@ public:
     void setSnapshot(const Snapshot &snapshot); // Bearings in absolute degrees; speed m/s.
     void resetState(); // Forget history, then re-evaluate the current snapshot.
     Diagnostics diagnostics() const;
+    void bindRuntime(); // Opt-in scalar-LIVE B1 binding; no XML registration.
 
 #ifdef NAVI_TESTING
     // Capture the SAME production drawing path; never part of the production API.

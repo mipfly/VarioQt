@@ -138,6 +138,8 @@ SOURCES += \
     Avionics/WindManager.cpp \
     Ui/Compass.cpp \
     Ui/Navi.cpp \
+    Ui/NaviBindings.cpp \
+    Ui/NaviBindingsController.cpp \
     Avionics/Glide.cpp \
     Avionics/GlideManager.cpp \
     Ui/Boxes/GlideBox.cpp \
@@ -433,6 +435,7 @@ HEADERS += \
     Avionics/WindManager.h \
     Ui/Compass.h \
     Ui/Navi.h \
+    Ui/NaviBindings.h \
     Avionics/Glide.h \
     Avionics/GlideManager.h \
     Ui/Boxes/GlideBox.h \
