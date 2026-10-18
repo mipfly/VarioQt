@@ -4,6 +4,7 @@
 #include "Avionics/FlightDataRouter.h"
 #include "NavigationWaypoint/TaskManager.h"
 #include <memory>
+#include "UnitsUtils/UnitManager.h"
 #include <QDataStream>
 #include <QCryptographicHash>
 #include <cmath>
@@ -62,6 +63,7 @@ Controller *bind(Navi &navi, const Sources &sources)
     // Retain only the last known epoch if the router/session is retired.
     const auto generation = std::make_shared<quint64>(0);
     Reader reader;
+    reader.speedUnit=[] { return SystemSpeed::prefferedUnit(); };
     reader.context = [aircraft, router, generation] {
         Context c; c.generation = *generation;
         if (!router || !router->onOwnerThread()) return c;

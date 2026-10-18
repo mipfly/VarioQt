@@ -1,5 +1,7 @@
 #include "Navi.h"
 #include "Utils/BoxTypographyFonts.h"
+#include "UnitsUtils/UnitConverter.h"
+#include <limits>
 #include <QMap>
 #include <QPainter>
 #include <QPainterPath>
@@ -67,7 +69,8 @@ bool sameSnapshot(const Navi::Snapshot &a, const Navi::Snapshot &b)
 struct Navi::Private {
     FixedSize size;
     Snapshot input;
-    bool showSpeed=false, aligned=false;
+    bool showSpeed=false, aligned=false, unitFallback=false;
+    WindSpeedUnit speedUnit=WindSpeedUnit::Kmh;
     QString target;
     std::array<bool,4> hidden{{false,false,false,false}};
     QRawFont face;
@@ -209,19 +212,32 @@ struct Navi::Private {
         } else if (advanceSuppression) hidden.fill(false);
         if (showSpeed) {
             const int captionH=side==150?9:10,numberH=side==150?10:12;
-            const Sprite caption=text("W SPD",captionH);
+            const QString label=speedUnit==WindSpeedUnit::Knots ? "W kts"
+                : speedUnit==WindSpeedUnit::Mph ? "W mph" : "W SPD";
+            const Sprite caption=text(label,captionH);
             add("label-wspd",[=](QPainter &p){p.drawImage(side-caption.image.width(),0,caption.image);});
             if (input.windSpeedValid && std::isfinite(input.windSpeedMps) && input.windSpeedMps>=0) {
-                const double kmh=input.windSpeedMps*3.6;
-                if (!std::isfinite(kmh)) {
-                    diagnostic.windSpeedNotRepresentable=true; diagnostic.windSpeedOutsideValidatedEnvelope=true;
-                } else {
-                    const QString value=QString::number(kmh,'f',0);const Sprite number=text(value,numberH);
-                    // G6 validated <=3 displayed digits and these maximum ink extents.
-                    diagnostic.windSpeedOutsideValidatedEnvelope=value.size()>3
-                        || number.image.width()>(side==150?20:24) || number.image.height()>numberH;
-                    add("value-wspd",[=](QPainter &p){p.drawImage(side-number.image.width(),caption.image.height()+1,number.image);});
+                // Keep G6's double km/h expression exactly. Other units use
+                // production conversion APIs, whose native contract is float.
+                double value=input.windSpeedMps*3.6;
+                if (speedUnit!=WindSpeedUnit::Kmh) {
+                    if (input.windSpeedMps>std::numeric_limits<float>::max())
+                        value=std::numeric_limits<double>::infinity();
+                    else if (speedUnit==WindSpeedUnit::Knots)
+                        value=UnitConverter::metersPerSecondToKnots(static_cast<float>(input.windSpeedMps));
+                    else value=UnitConverter::metersPerSecondToMilesPerHour(static_cast<float>(input.windSpeedMps));
                 }
+                diagnostic.windSpeedNotRepresentable=!std::isfinite(value);
+                QString formatted=std::isfinite(value) ? QString::number(value,'f',0) : QString();
+                diagnostic.windSpeedOutsideValidatedEnvelope=formatted.isEmpty() || formatted.size()>3;
+                if (diagnostic.windSpeedOutsideValidatedEnvelope) formatted="HI";
+                Sprite number=text(formatted,numberH);
+                if (number.image.width()>(side==150?20:24) || number.image.height()>numberH) {
+                    diagnostic.windSpeedOutsideValidatedEnvelope=true;
+                    formatted="HI"; number=text(formatted,numberH);
+                }
+                diagnostic.windSpeedText=formatted;
+                add("value-wspd",[=](QPainter &p){p.drawImage(side-number.image.width(),caption.image.height()+1,number.image);});
             }
         }
         // G6 black-mask union. Opaque white layer rectangles must never erase ink.
@@ -233,6 +249,7 @@ struct Navi::Private {
     void rebuild(bool advanceSuppression)
     {
         diagnostic=Diagnostics{}; diagnostic.fontAvailable=face.isValid();
+        diagnostic.windSpeedUnitFallback=unitFallback;
         diagnostic.invalidNumericInput=(input.trackValid&&!drawableAngle(input.track))
             || (input.rawWaypointValid&&!drawableAngle(input.rawWaypoint-input.track))
             || (input.optimizedWaypointValid&&!drawableAngle(input.optimizedWaypoint-input.track))
@@ -266,6 +283,16 @@ void Navi::setShowWindSpeed(bool show)
 {
     if (show==d->showSpeed) return;
     d->showSpeed=show; d->rebuild(false); update();
+}
+Navi::WindSpeedUnit Navi::windSpeedUnit() const { return d->speedUnit; }
+void Navi::setWindSpeedUnit(WindSpeedUnit unit, bool preferenceFallback)
+{
+    if (unit!=WindSpeedUnit::Kmh && unit!=WindSpeedUnit::Knots && unit!=WindSpeedUnit::Mph) {
+        unit=WindSpeedUnit::Kmh; preferenceFallback=true;
+    }
+    if (d->speedUnit==unit && d->unitFallback==preferenceFallback) return;
+    d->speedUnit=unit; d->unitFallback=preferenceFallback;
+    d->rebuild(false); update(); // Neither navigation latch advances.
 }
 Navi::Snapshot Navi::snapshot() const { return d->input; }
 void Navi::setSnapshot(const Snapshot &snapshot)
