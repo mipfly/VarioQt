@@ -1,0 +1,76 @@
+#ifndef NAVI_H
+#define NAVI_H
+
+#include "BasicUiElement.h"
+#include <QImage>
+#include <QString>
+#include <array>
+#include <memory>
+#ifdef NAVI_TESTING
+#include <QMap>
+#endif
+
+// Presentation only. No acquisition, navigation estimators, XML or runtime binding.
+class Navi : public BasicUiElement
+{
+    Q_OBJECT
+    Q_PROPERTY(bool showWindSpeed READ showWindSpeed WRITE setShowWindSpeed)
+public:
+    enum class FixedSize { Px150 = 150, Px175 = 175 };
+    struct Snapshot {
+        double track = 0;
+        bool trackValid = false;
+        double rawWaypoint = 0;
+        bool rawWaypointValid = false;
+        double optimizedWaypoint = 0;
+        bool optimizedWaypointValid = false;
+        QString optimizedTarget;
+        double lastLift = 0;
+        bool lastLiftValid = false;
+        double windFrom = 0;
+        bool windFromValid = false;
+        double windSpeedMps = 0;
+        bool windSpeedValid = false;
+        quint64 sourceGeneration = 0;
+    };
+    struct Diagnostics {
+        bool fontAvailable = false;
+        bool invalidNumericInput = false;
+        bool windSpeedOutsideValidatedEnvelope = false;
+        bool windSpeedNotRepresentable = false;
+    };
+
+    explicit Navi(FixedSize size = FixedSize::Px150, QWidget *parent = nullptr);
+    ~Navi() override;
+    static bool supportsSize(const QSize &size);
+    FixedSize fixedSizeSelection() const;
+    bool setFixedSizeSelection(FixedSize size); // Invalid enum: false, unchanged.
+    bool showWindSpeed() const;
+    void setShowWindSpeed(bool show);
+    Snapshot snapshot() const;
+    void setSnapshot(const Snapshot &snapshot); // Bearings in absolute degrees; speed m/s.
+    void resetState(); // Forget history, then re-evaluate the current snapshot.
+    Diagnostics diagnostics() const;
+
+#ifdef NAVI_TESTING
+    // Capture the SAME production drawing path; never part of the production API.
+    struct TestFrame {
+        QImage native, overscan, fullCircle;
+        QMap<QString, QImage> layers, candidates;
+        std::array<bool, 4> hidden;
+        bool aligned;
+        int spriteCacheEntries;
+    };
+    TestFrame captureForTest();
+    void restoreHistoryForTest(bool aligned, const QString &target,
+                               const std::array<bool, 4> &hidden, quint64 generation);
+#endif
+protected:
+    void paintEvent(QPaintEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
+private:
+    struct Private;
+    std::unique_ptr<Private> d;
+};
+
+#endif
