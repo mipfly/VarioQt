@@ -55,9 +55,13 @@ void Controller::clear(int fields, quint64 generation)
     if (fields & Track) { s.trackValid = false; s.track = 0; }
     if (fields & (Position | Waypoint)) { s.rawWaypointValid = false; s.rawWaypoint = 0; }
     if (fields & (Position | Lift)) { s.lastLiftValid = false; s.lastLift = 0; }
-    // Invalidations retire pending optimized history; wind is deferred to B3.
-    s.optimizedWaypointValid = s.windFromValid = s.windSpeedValid = false;
-    s.optimizedWaypoint = s.windFrom = s.windSpeedMps = 0; s.optimizedTarget.clear();
+    if (fields & (Track | Position | Waypoint | Lift)) {
+        s.optimizedWaypointValid = false; s.optimizedWaypoint = 0; s.optimizedTarget.clear();
+    }
+    if (fields & Wind) {
+        s.windFromValid = s.windSpeedValid = false;
+        s.windFrom = s.windSpeedMps = 0;
+    }
     s.sourceGeneration = generation;
     mNavi->setSnapshot(s);
 }
@@ -114,6 +118,15 @@ void Controller::collect()
             && !in.optimizedTarget.isEmpty() && bearing(in.position, in.optimized, s.optimizedWaypoint);
         if (s.optimizedWaypointValid) s.optimizedTarget = in.optimizedTarget;
         s.lastLiftValid = in.liftAvailable && bearing(in.position, in.lift, s.lastLift);
+    }
+    s.windSpeedValid = in.windSpeedAvailable && std::isfinite(in.windSpeedMps) && in.windSpeedMps >= 0;
+    if (s.windSpeedValid) s.windSpeedMps = in.windSpeedMps;
+    // Calm has a real magnitude but no direction; no positive-speed deadband.
+    s.windFromValid = s.windSpeedValid && s.windSpeedMps > 0
+        && in.windDirectionAvailable && std::isfinite(in.windFromDegrees);
+    if (s.windFromValid) {
+        s.windFrom = std::fmod(in.windFromDegrees, 360.);
+        if (s.windFrom < 0) s.windFrom += 360.;
     }
     // Invalid scalar storage is deterministic and never a sentinel direction.
     if (!s.rawWaypointValid) s.rawWaypoint = 0;
