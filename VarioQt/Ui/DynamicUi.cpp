@@ -14,6 +14,7 @@
 
 #include "Ui/VarioScale.h"
 #include "Ui/Compass.h"
+#include "Ui/Navi.h"
 #include "Ui/PpgDial.h"
 #include "Ui/Battery.h"
 #include "GlobalDefines.h"
@@ -404,12 +405,15 @@ void DynamicUi::showPage(int pageNumber)
                             {
                                 //read attributes
                                 QXmlStreamAttributes attribs = xmlReader->attributes();
+                                bool widthOk=false, heightOk=false;
+                                const int width=attribs.value("width").toInt(&widthOk);
+                                const int height=attribs.value("height").toInt(&heightOk);
 
                                 showElement(attribs.value("type").toString(),
                                             attribs.value("x").toInt(),
                                             attribs.value("y").toInt(),
-                                            attribs.value("width").toInt(),
-                                            attribs.value("height").toInt(),
+                                            width,
+                                            height,
                                             attribs.value("zoom").toInt(),
                                             attribs.value("title").toString(),
                                             attribs.value("border").toInt(),
@@ -419,7 +423,9 @@ void DynamicUi::showPage(int pageNumber)
                                             attribs.value("extra1").toString(),
                                             attribs.value("extra2").toString(),
                                             attribs.hasAttribute("numericFont") ? attribs.value("numericFont").toString() : QStringLiteral("legacy"),
-                                            attribs.hasAttribute("valueLayout") ? attribs.value("valueLayout").toString() : QStringLiteral("legacy")
+                                            attribs.hasAttribute("valueLayout") ? attribs.value("valueLayout").toString() : QStringLiteral("legacy"),
+                                            attribs.hasAttribute("showWindSpeed") ? attribs.value("showWindSpeed").toString() : QStringLiteral("false"),
+                                            widthOk && heightOk
                                             );
                             }
                         }
@@ -471,7 +477,7 @@ void DynamicUi::setUiFile(QString uiFileName)
 }
 
 void DynamicUi::showElement(QString type, int x, int y, int width, int height, int zoom, QString title, bool border, int size, QString unit, int hideUnit, QString extra1, QString extra2,
-                            QString numericFont, QString valueLayout)
+                            QString numericFont, QString valueLayout, QString showWindSpeed, bool naviDimensionsParsed)
 {
     Q_UNUSED ( zoom )
     Q_UNUSED ( extra1 )
@@ -514,6 +520,22 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     if(type == "Vario" || type == "VarioScale")
     {
         el = new VarioScale(descriptor,mParent);
+    }
+    if(type == "Navi")
+    {
+        if (!naviDimensionsParsed || !Navi::supportsSize(QSize(width,height))
+            || (showWindSpeed != "false" && showWindSpeed != "true")) {
+            if (mNaviWarnings < 8) {
+                ++mNaviWarnings;
+                qWarning("DynamicUi: invalid Navi dimensions/mode; skipping element (at most 8 warnings per DynamicUi instance)");
+            }
+            return;
+        }
+        auto *navi = new Navi(width==150 ? Navi::FixedSize::Px150 : Navi::FixedSize::Px175,mParent);
+        navi->move(x,y);
+        navi->setShowWindSpeed(showWindSpeed=="true");
+        navi->bindRuntime();
+        el = navi;
     }
     if(type == "Compass")
     {
