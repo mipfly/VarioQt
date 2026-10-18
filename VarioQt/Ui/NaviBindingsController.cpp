@@ -42,9 +42,18 @@ Controller::Controller(Navi &navi, Reader reader)
     : QObject(&navi), mNavi(&navi), mReader(std::move(reader)), mPoll(this)
 {
     setObjectName(bindingName);
-    connect(&mPoll, &QTimer::timeout, this, [this] { request(); });
+    connect(&mPoll, &QTimer::timeout, this, [this] { refreshPresentation(); request(); });
     mPoll.start(100);
+    refreshPresentation();
     collect(); // Accept already-qualified model state; no invented sample age.
+}
+void Controller::refreshPresentation()
+{
+    if (!mNavi || !mReader.speedUnit) return;
+    const QString unit=mReader.speedUnit();
+    const bool known=unit=="kmh" || unit=="kts" || unit=="mph";
+    mNavi->setWindSpeedUnit(unit=="kts" ? Navi::WindSpeedUnit::Knots
+        : unit=="mph" ? Navi::WindSpeedUnit::Mph : Navi::WindSpeedUnit::Kmh, !known);
 }
 void Controller::clear(int fields, quint64 generation)
 {

@@ -17,6 +17,7 @@ class Navi : public BasicUiElement
     Q_PROPERTY(bool showWindSpeed READ showWindSpeed WRITE setShowWindSpeed)
 public:
     enum class FixedSize { Px150 = 150, Px175 = 175 };
+    enum class WindSpeedUnit { Kmh, Knots, Mph }; // Display config, never Snapshot SI.
     struct Snapshot {
         double track = 0;
         bool trackValid = false;
@@ -38,6 +39,8 @@ public:
         bool invalidNumericInput = false;
         bool windSpeedOutsideValidatedEnvelope = false;
         bool windSpeedNotRepresentable = false;
+        bool windSpeedUnitFallback = false;
+        QString windSpeedText; // Empty when unavailable/hidden; bounded numeral or HI.
     };
 
     explicit Navi(FixedSize size = FixedSize::Px150, QWidget *parent = nullptr);
@@ -47,6 +50,8 @@ public:
     bool setFixedSizeSelection(FixedSize size); // Invalid enum: false, unchanged.
     bool showWindSpeed() const;
     void setShowWindSpeed(bool show);
+    WindSpeedUnit windSpeedUnit() const;
+    void setWindSpeedUnit(WindSpeedUnit unit, bool preferenceFallback = false);
     Snapshot snapshot() const;
     void setSnapshot(const Snapshot &snapshot); // Bearings in absolute degrees; speed m/s.
     void resetState(); // Forget history, then re-evaluate the current snapshot.

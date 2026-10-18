@@ -8,6 +8,7 @@
 #include <QPointer>
 #include <QTimer>
 #include <functional>
+#include <utility>
 
 class Aircraft;
 class LastLift;
@@ -35,6 +36,11 @@ struct Inputs {
 struct Reader {
     std::function<Context()> context;
     std::function<Inputs()> inputs;
+    std::function<QString()> speedUnit;
+    Reader() = default;
+    Reader(std::function<Context()> c, std::function<Inputs()> i,
+           std::function<QString()> u = {})
+        : context(std::move(c)), inputs(std::move(i)), speedUnit(std::move(u)) {}
 };
 class Controller : public QObject {
 public:
@@ -47,6 +53,7 @@ private:
     Controller(Navi &navi, Reader reader);
     bool synchronize(Context &context);
     void collect();
+    void refreshPresentation();
     void clear(int fields, quint64 generation);
     QPointer<Navi> mNavi;
     Reader mReader;
