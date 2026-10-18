@@ -55,6 +55,7 @@ private:
     bool mAirspaceFocusable = false;
     // Bound invalid-typography diagnostics across repeated page loads.
     int mTypographyWarnings = 0;
+    int mNaviWarnings = 0;
 
     /* Leaves a page that is not in the layout. Returns true when it did. */
     bool closeSpecialPage();
@@ -65,7 +66,8 @@ private:
     void removeFocusFromElements();
     void focusElement();
     void showElement(QString type, int x, int y, int width, int height, int zoom, QString title, bool border, int size, QString unit, int hideUnit, QString extra1, QString extra2,
-                     QString numericFont = QStringLiteral("legacy"), QString valueLayout = QStringLiteral("legacy"));
+                     QString numericFont = QStringLiteral("legacy"), QString valueLayout = QStringLiteral("legacy"),
+                     QString showWindSpeed = QStringLiteral("false"), bool naviDimensionsParsed = true);
 signals:
     void focus();
     void unFocus();
