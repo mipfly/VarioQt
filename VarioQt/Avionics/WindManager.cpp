@@ -5,6 +5,8 @@
 
 #include "Wind.h"
 #include "Avionics/AircraftManager.h"
+#include "Avionics/FlightDataRouter.h"
+#include <cmath>
 
 WindManager::WindManager(QObject *parent) : QObject(parent)
 {
@@ -14,10 +16,36 @@ WindManager::WindManager(QObject *parent) : QObject(parent)
     wind.setDataSpread(settings.value("WindManager/DataSpread",80).toInt());
     wind.setRmsError(settings.value("WindManager/RmsError",3.5).toFloat());
 
-    if(!connect(&AircraftManager::instance().aircraft,
-            &Aircraft::speedCourseChanged,
-            &wind,
-            &Wind::push))qDebug()<<"Error connecting";
+    auto &aircraft = AircraftManager::instance().aircraft;
+    auto &router = FlightDataRouter::instance();
+    connect(&aircraft, &Aircraft::speedCourseChanged, this,
+            [this, &aircraft, &router](Speed speed, Angle course) {
+        using F = FlightDataRouter::Field;
+        // Read only accepted scalar inputs. Publication is active during this
+        // synchronous signal, so do not reject merely because it is active.
+        const bool qualified = router.publicationOpen() && !router.transitionPending()
+            && router.liveSideEffectsAllowed() && aircraft.legacyFlightOutputsAllowed()
+            && router.available(F::Fix) && router.available(F::Course)
+            && router.available(F::GroundSpeed) && router.available(F::SpeedCourse)
+            && aircraft.available(F::Course) && aircraft.available(F::GroundSpeed)
+            && aircraft.available(F::SpeedCourse) && std::isfinite(speed.value())
+            && speed.value() >= 0 && std::isfinite(course.toRadians());
+        if (qualified) wind.push(speed, course);
+        else resetSourceState();
+    });
+    const auto invalidate = [this](quint64) { resetSourceState(); };
+    connect(&router, &FlightDataRouter::sourceResetRequired, this, invalidate, Qt::DirectConnection);
+    connect(&router, &FlightDataRouter::sourceStateInvalidated, this, invalidate, Qt::DirectConnection);
+    connect(&router, &FlightDataRouter::sourceFieldUnavailable, this, [this](int field) {
+        using F = FlightDataRouter::Field;
+        const auto f = static_cast<F>(field);
+        if (f == F::Fix || f == F::Course || f == F::GroundSpeed || f == F::SpeedCourse)
+            resetSourceState();
+    }, Qt::DirectConnection);
+    connect(&aircraft, &Aircraft::primaryCompatibilityCommitted, this, [this, &aircraft](quint64) {
+        if (!aircraft.legacyFlightOutputsAllowed()) resetSourceState();
+    }, Qt::DirectConnection);
+    connect(&router, &QObject::destroyed, this, [this] { resetSourceState(); });
 
     connect(&wind,
             &Wind::windDirComputeFinish,
@@ -34,6 +62,7 @@ void WindManager::setNumAverage(int avg)
 {
     VarioQSettings settings;
     wind.setNumAverage(avg);
+    emit windInvalidated();
     settings.setValue("WindManager/NumAverage",avg);
 }
 
@@ -46,6 +75,7 @@ void WindManager::setNumReadings(int read)
 {
     VarioQSettings settings;
     wind.setNumReadings(read);
+    emit windInvalidated();
     settings.setValue("WindManager/NumReadings",read);
 }
 
@@ -58,6 +88,7 @@ void WindManager::setRmsError(float error)
 {
     VarioQSettings settings;
     wind.setRmsError(error);
+    emit windInvalidated();
     settings.setValue("WindManager/RmsError",error);
 }
 
@@ -70,6 +101,7 @@ void WindManager::setDataSpread(int spread)
 {
     VarioQSettings settings;
     wind.setDataSpread(spread);
+    emit windInvalidated();
     settings.setValue("WindManager/DataSpread",spread);
 }
 
@@ -92,4 +124,10 @@ bool WindManager::available() const
 {
     return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
         && (wind.available());
+}
+
+void WindManager::resetSourceState()
+{
+    wind.resetSourceState();
+    emit windInvalidated();
 }

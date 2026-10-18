@@ -1,5 +1,6 @@
 #include "NaviBindings.h"
 #include "Avionics/AircraftManager.h"
+#include "Avionics/WindManager.h"
 #include "Avionics/FlightDataRouter.h"
 #include "NavigationWaypoint/TaskManager.h"
 #include <memory>
@@ -57,6 +58,7 @@ Controller *bind(Navi &navi, const Sources &sources)
     const QPointer<Task> task(sources.task);
     const QPointer<LastLift> lift(sources.lastLift);
     const QPointer<FlightDataRouter> router(sources.router);
+    const QPointer<WindManager> wind(sources.wind);
     // Retain only the last known epoch if the router/session is retired.
     const auto generation = std::make_shared<quint64>(0);
     Reader reader;
@@ -72,7 +74,7 @@ Controller *bind(Navi &navi, const Sources &sources)
         c.supported = c.authority == 1 && router->liveSideEffectsAllowed();
         return c;
     };
-    reader.inputs = [aircraft, task, lift, router] {
+    reader.inputs = [aircraft, task, lift, router, wind] {
         Inputs in;
         if (!aircraft || !router) return in;
         using F = FlightDataRouter::Field;
@@ -105,6 +107,12 @@ Controller *bind(Navi &navi, const Sources &sources)
             in.optimizedAvailable = qualified(in.optimized);
             if (in.optimizedAvailable) in.optimizedTarget = targetIdentity(*task);
         }
+        if (wind && wind->available() && in.fix && in.course && in.speedCourse) {
+            // Manager supplies one completed vector, with magnitude in SI m/s.
+            in.windSpeedMps = wind->windSpeed().value();
+            in.windFromDegrees = wind->windDir().toDegrees();
+            in.windSpeedAvailable = in.windDirectionAvailable = true;
+        }
         if (lift) { in.liftAvailable = lift->available(); in.lift = lift->coordonate(); }
         return in;
     };
@@ -126,6 +134,13 @@ Controller *bind(Navi &navi, const Sources &sources)
         QObject::connect(lift, &LastLift::liftDir, controller, refresh);
         QObject::connect(lift, &QObject::destroyed, controller, refresh);
     }
+    if (wind) {
+        QObject::connect(wind, &WindManager::windDirComputeFinish, controller, refresh);
+        QObject::connect(wind, &WindManager::windSpeedComputeFinish, controller, refresh);
+        const auto invalidateWind = [controller] { controller->invalidate(Controller::Wind); };
+        QObject::connect(wind, &WindManager::windInvalidated, controller, invalidateWind, Qt::DirectConnection);
+        QObject::connect(wind, &QObject::destroyed, controller, invalidateWind);
+    }
     if (router) {
         const auto invalidate = [controller](quint64) { controller->invalidate(); };
         QObject::connect(router, &FlightDataRouter::sourceResetRequired, controller, invalidate, Qt::DirectConnection);
@@ -135,7 +150,7 @@ Controller *bind(Navi &navi, const Sources &sources)
             const auto f = static_cast<F>(field);
             if (f == F::Fix) controller->invalidate();
             else if (f == F::Course || f == F::GroundSpeed || f == F::SpeedCourse)
-                controller->invalidate(Controller::Track);
+                controller->invalidate(Controller::Track | Controller::Wind);
             else if (f == F::Coordinate) controller->invalidate(Controller::Position);
         }, Qt::DirectConnection);
         QObject::connect(router, &FlightDataRouter::publicationUnwound, controller, refresh);
@@ -152,5 +167,5 @@ void Navi::bindRuntime()
     if (NaviRuntime::Controller::existing(*this)) return;
     auto &manager = AircraftManager::instance();
     NaviRuntime::bind(*this, {&manager.aircraft, &TaskManager::instance().task,
-                            &manager.lastLift, &FlightDataRouter::instance()});
+                            &manager.lastLift, &FlightDataRouter::instance(), &WindManager::instance()});
 }

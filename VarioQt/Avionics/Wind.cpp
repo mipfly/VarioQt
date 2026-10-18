@@ -27,6 +27,7 @@ void Wind::resetWindSpeed()
 {
     mWindSpeedX = 0;
     mWindSpeedY = 0;
+    mAvailable = false; // Both components were discarded, not a valid calm fit.
 }
 
 float Wind::dataSpreed() const
@@ -59,6 +60,7 @@ void Wind::setDataSpread(int spread) {
 
 void Wind::setNumReadings(int num) {
     mSpeedData.setNum(num);
+    mBufPos = mFreshReadings = 0; // New history storage cannot retain old indices.
     resetWindSpeed();
 }
 

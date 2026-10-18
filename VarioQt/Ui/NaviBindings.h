@@ -13,6 +13,7 @@ class Aircraft;
 class LastLift;
 class Task;
 class FlightDataRouter;
+class WindManager;
 
 namespace NaviRuntime {
 struct Context {
@@ -27,6 +28,8 @@ struct Inputs {
     Coord position, waypoint, optimized, lift;
     QString optimizedTarget;
     bool optimizedAvailable = false;
+    double windFromDegrees = 0, windSpeedMps = 0;
+    bool windDirectionAvailable = false, windSpeedAvailable = false;
     bool positionAvailable = false, waypointAvailable = false, liftAvailable = false;
 };
 struct Reader {
@@ -35,7 +38,7 @@ struct Reader {
 };
 class Controller : public QObject {
 public:
-    enum Invalid { Track = 1, Position = 2, Waypoint = 4, Lift = 8, All = 15 };
+    enum Invalid { Track = 1, Position = 2, Waypoint = 4, Lift = 8, Wind = 16, All = 31 };
     static Controller *existing(Navi &navi);
     static Controller *attach(Navi &navi, Reader reader);
     void request();
@@ -58,6 +61,9 @@ struct Sources {
     Task *task;
     LastLift *lastLift;
     FlightDataRouter *router;
+    WindManager *wind;
+    Sources(Aircraft *a, Task *t, LastLift *l, FlightDataRouter *r, WindManager *w = nullptr)
+        : aircraft(a), task(t), lastLift(l), router(r), wind(w) {}
 };
 Controller *bind(Navi &navi, const Sources &sources);
 }

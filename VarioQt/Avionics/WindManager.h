@@ -30,12 +30,13 @@ public:
     void setDataSpread(int spread);
     int dataSpread();
 
-    void resetSourceState() { wind.resetSourceState(); }
+    void resetSourceState();
     bool available() const;
     Angle windDir();
     Speed windSpeed();
 
 signals:
+    void windInvalidated(); // Availability change, never a fabricated measurement.
     void windDirComputeFinish(Angle dir);
     void windSpeedComputeFinish(Speed speed);
 
