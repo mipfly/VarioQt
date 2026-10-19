@@ -79,6 +79,7 @@ struct Navi::Private {
     QMap<QString,Sprite> sprites;
     QImage frame;
     Diagnostics diagnostic;
+    unsigned textWarnings=0;
     struct Frame { QVector<Layer> layers,candidates; QImage fullCircle,composite; };
 
     explicit Private(FixedSize fixed):size(fixed)
@@ -86,7 +87,9 @@ struct Navi::Private {
         const auto &resolved=BoxTypographyFonts::resolve(UiElementDescriptor::NumericFont::RobotoCondensedBold);
         if (!resolved.useLegacy()) face=resolved.rawFont;
         diagnostic.fontAvailable=face.isValid();
-        if (!diagnostic.fontAvailable) qWarning("Navi: bundled Roboto Condensed Bold unavailable; no substitute used");
+        if (!diagnostic.fontAvailable)
+            qWarning("Navi: bundled font load failed (BoxTypographyFonts reason=%d); text omitted, navigation geometry retained; no substitute used",
+                     int(resolved.failure));
     }
     bool trackValid() const { return input.trackValid && drawableAngle(input.track); }
     bool rawValid() const { return trackValid() && input.rawWaypointValid && drawableAngle(input.rawWaypoint-input.track); }
@@ -105,13 +108,22 @@ struct Navi::Private {
         if (difference<=5.) aligned=true;
         else if (difference>=7.) aligned=false;
     }
+    Sprite textFailure(unsigned flag, const char *reason)
+    {
+        if (!(textWarnings & flag)) {
+            textWarnings |= flag;
+            qWarning("Navi: text rendering failed (%s); affected text omitted, navigation geometry retained", reason);
+        }
+        return {};
+    }
     Sprite text(const QString &value, int targetHeight)
     {
+        if (!face.isValid()) return {};
         const QString key=value+"/"+QString::number(targetHeight);
         auto cached=sprites.constFind(key);
         if (cached!=sprites.constEnd()) return cached.value();
         QRawFont font=face; font.setPixelSize(targetHeight?37:8);
-        for (QChar ch:value) if (!font.supportsCharacter(ch)) { diagnostic.fontAvailable=false; return {}; }
+        for (QChar ch:value) if (!font.supportsCharacter(ch)) return textFailure(1,"missing glyph");
         const auto glyphs=font.glyphIndexesForString(value);
         const auto advances=font.advancesForGlyphIndexes(glyphs);
         QPainterPath path; double x=0;
@@ -120,14 +132,16 @@ struct Navi::Private {
             x+=advances[i].x();
         }
         const QRectF rawBounds=path.boundingRect();
-        if (rawBounds.isEmpty()) { diagnostic.fontAvailable=false; return {}; }
+        if (rawBounds.isEmpty()) return textFailure(2,"empty glyph outline");
         const double scale=targetHeight?targetHeight/rawBounds.height():1;
         path=QTransform::fromScale(scale,scale).map(path); const QRectF b=path.boundingRect();
         QImage scratch(qCeil(b.width())+12,qCeil(b.height())+12,QImage::Format_RGB32); scratch.fill(Qt::white);
+        if (scratch.isNull()) return textFailure(4,"glyph image allocation");
         { QPainter p(&scratch); p.setRenderHint(QPainter::Antialiasing,false);
+          if (!p.isActive()) return textFailure(8,"glyph painter initialization");
           p.translate(6-b.left(),6-b.top()); p.fillPath(path,Qt::black); }
         const QRect actual=bounds(scratch);
-        if (actual.isEmpty()) { diagnostic.fontAvailable=false; return {}; }
+        if (actual.isEmpty()) return textFailure(16,"empty glyph raster");
         Sprite result{scratch.copy(actual)};
         if (sprites.size()>=cacheLimit) sprites.erase(sprites.begin());
         sprites.insert(key,result); return result;
@@ -136,7 +150,6 @@ struct Navi::Private {
     {
         const auto config=configuration(size); const int side=config.side;
         Frame result; result.composite=blank(side+2*margin);
-        if (!face.isValid()) return result;
         const double radius=config.radius,k=config.symbolUnit;
         const QPointF center(config.center,config.center);
         auto paint=[&](const QString &name,const std::function<void(QPainter&)> &drawLayer) {
@@ -149,14 +162,18 @@ struct Navi::Private {
         auto add=[&](const QString &name,const std::function<void(QPainter&)> &drawLayer) {
             result.layers<<paint(name,drawLayer);
         };
-        if (trackValid()) {
+        {
+            // North-up is a visual baseline, never a qualified TRACK sample.
+            const double visualTrack=trackValid()?input.track:0.;
             for (int i=0;i<4;++i) {
                 QString letter=QString("NESW").mid(i,1); Sprite sp=text(letter,i==0?config.north:config.small);
-                QPointF pos=center+ray(i*90-input.track)*radius;
+                QPointF pos=center+ray(i*90-visualTrack)*radius;
                 int x=qRound(pos.x()-(sp.image.width()-1)/2.),y=qRound(pos.y()-(sp.image.height()-1)/2.);
-                result.candidates<<paint("cardinal-"+letter,[=](QPainter &p){p.drawImage(x,y,sp.image);});
+                result.candidates<<paint("cardinal-"+letter,[=](QPainter &p){
+                    if (!sp.image.isNull()) p.drawImage(x,y,sp.image);
+                });
             }
-            QPointF d=ray(norm((windValid()?input.windFrom:input.track)-input.track)),t(-d.y(),d.x());
+            QPointF d=ray(norm(windValid()?input.windFrom-input.track:0.)),t(-d.y(),d.x());
             QPointF tip=center+d*(radius-5*k),base=center+d*(radius+k);
             QPolygonF triangle; triangle<<tip<<base+t*4*k<<base-t*4*k;
             Layer wind=paint("wind-arrow",[=](QPainter &p){
@@ -170,7 +187,8 @@ struct Navi::Private {
                     else if (d2>16) hidden[i]=false;
                 }
             }
-            for (int i=0;i<4;++i) if (!hidden[i]) result.layers<<result.candidates[i];
+            for (int i=0;i<4;++i) if (!hidden[i] && !result.candidates[i].points.isEmpty())
+                result.layers<<result.candidates[i];
             add("circle",[=](QPainter &p){p.drawEllipse(center,radius,radius);});
             result.fullCircle=result.layers.last().im;
             QImage circle=result.fullCircle;
@@ -201,21 +219,23 @@ struct Navi::Private {
                 p.setPen(QPen(Qt::black,2,Qt::SolidLine,Qt::SquareCap,Qt::MiterJoin));
                 p.drawLine(tail+t*half,tip);p.drawLine(tip,tail-t*half);
             });
-            if (input.lastLiftValid && drawableAngle(input.lastLift-input.track)) {
+            if (trackValid() && input.lastLiftValid && drawableAngle(input.lastLift-input.track)) {
                 add("last-lift-enclosure",[=](QPainter &p){p.drawEllipse(center+ray(input.lastLift-input.track)*liftR,5*k,5*k);});
-                add("last-lift-glyph",[=](QPainter &p){
-                    QPointF c=center+ray(input.lastLift-input.track)*liftR;Sprite glyph=text("T",qRound(7*k));
+                const Sprite glyph=text("T",qRound(7*k));
+                if (!glyph.image.isNull()) add("last-lift-glyph",[=](QPainter &p){
+                    QPointF c=center+ray(input.lastLift-input.track)*liftR;
                     p.drawImage(qRound(c.x()-(glyph.image.width()-1)/2.),qRound(c.y()-(glyph.image.height()-1)/2.),glyph.image);
                 });
             }
             if (windValid()) result.layers<<wind;
-        } else if (advanceSuppression) hidden.fill(false);
+        }
         if (showSpeed) {
             const int captionH=side==150?9:10,numberH=side==150?10:12;
             const QString label=speedUnit==WindSpeedUnit::Knots ? "W kts"
                 : speedUnit==WindSpeedUnit::Mph ? "W mph" : "W SPD";
             const Sprite caption=text(label,captionH);
-            add("label-wspd",[=](QPainter &p){p.drawImage(side-caption.image.width(),0,caption.image);});
+            if (!caption.image.isNull())
+                add("label-wspd",[=](QPainter &p){p.drawImage(side-caption.image.width(),0,caption.image);});
             if (input.windSpeedValid && std::isfinite(input.windSpeedMps) && input.windSpeedMps>=0) {
                 // Keep G6's double km/h expression exactly. Other units use
                 // production conversion APIs, whose native contract is float.
@@ -236,14 +256,16 @@ struct Navi::Private {
                     diagnostic.windSpeedOutsideValidatedEnvelope=true;
                     formatted="HI"; number=text(formatted,numberH);
                 }
-                diagnostic.windSpeedText=formatted;
-                add("value-wspd",[=](QPainter &p){p.drawImage(side-number.image.width(),caption.image.height()+1,number.image);});
+                if (!number.image.isNull()) {
+                    diagnostic.windSpeedText=formatted;
+                    const int captionHeight=caption.image.isNull()?captionH:caption.image.height();
+                    add("value-wspd",[=](QPainter &p){p.drawImage(side-number.image.width(),captionHeight+1,number.image);});
+                }
             }
         }
         // G6 black-mask union. Opaque white layer rectangles must never erase ink.
         for (const auto &layer:result.layers) for (QPoint point:layer.points)
             result.composite.setPixel(point,qRgb(0,0,0));
-        if (!diagnostic.fontAvailable) result.composite.fill(Qt::white);
         return result;
     }
     void rebuild(bool advanceSuppression)
