@@ -22,7 +22,18 @@ BatteryRuntime::BatteryRuntime(NmeaParser &parser, FlightDataRouter &router,
     connect(&router, &FlightDataRouter::sourceStateInvalidated, this,
             [this](quint64) {
         if (!mStopped && onOwnerThread()) mProvider.reset(mRouter->liveReceiptNowMs());
+        notifyIfChanged();
     }, Qt::DirectConnection);
+    connect(&router, &FlightDataRouter::sourceResetRequired,
+            this, [this](quint64) { notifyIfChanged(); }, Qt::DirectConnection);
+    connect(&router, &FlightDataRouter::publicationUnwound,
+            this, [this] { notifyIfChanged(); }, Qt::DirectConnection);
+    connect(&router, &FlightDataRouter::transitionRequestResolved,
+            this, [this] { notifyIfChanged(); }, Qt::DirectConnection);
+    connect(&router, &FlightDataRouter::resetAcknowledged,
+            this, [this] { notifyIfChanged(); }, Qt::DirectConnection);
+    connect(&router, &FlightDataRouter::publicationEligibilityChanged,
+            this, [this] { notifyIfChanged(); }, Qt::DirectConnection);
     connect(&parser, &QObject::destroyed, this, [this] { stop(); }, Qt::DirectConnection);
     connect(&router, &QObject::destroyed, this, [this] { stop(); }, Qt::DirectConnection);
     if (QCoreApplication::instance())
@@ -31,8 +42,10 @@ BatteryRuntime::BatteryRuntime(NmeaParser &parser, FlightDataRouter &router,
     // One bounded timer, no catch-up sampling/filter updates, no source reads.
     mExpiryTimer.setInterval(1000);
     connect(&mExpiryTimer, &QTimer::timeout, this, [this] {
-        if (!mStopped && onOwnerThread()) mProvider.expire(mRouter->liveReceiptNowMs());
+        if (!mStopped && onOwnerThread()) expireAt(mRouter->liveReceiptNowMs());
+        else notifyIfChanged();
     }, Qt::DirectConnection);
+    mLastEligible = eligible();
     mExpiryTimer.start();
 }
 
@@ -47,7 +60,7 @@ bool BatteryRuntime::onOwnerThread() const
             && mRouter->thread() == thread() && mRouter->onOwnerThread();
 }
 
-void BatteryRuntime::receive(const QString &line, FlightDataRouter::Token token)
+void BatteryRuntime::receive(const QString &line, FlightDataRouter::Token token, int64_t testNow)
 {
     if (mStopped || !onOwnerThread() || !line.startsWith("$GBAT")) return;
     if (mObservationId == std::numeric_limits<uint64_t>::max()) {
@@ -60,9 +73,19 @@ void BatteryRuntime::receive(const QString &line, FlightDataRouter::Token token)
     if (token.origin != FlightSourceOrigin::Live || !token.receipt
             || token.receipt > mRouter->liveReceiptSequence()
             || mRouter->transitionPending()
-            || !mRouter->accepts(token, FlightDataRouter::Field::Fix)) return;
-    const auto now = mRouter->liveReceiptNowMs();
+            || !mRouter->accepts(token, FlightDataRouter::Field::Fix)) {
+        notifyIfChanged();
+        return;
+    }
+    const auto now = testNow < 0 ? mRouter->liveReceiptNowMs() : testNow;
     mProvider.ingest(line.toUtf8().toStdString(), token.receivedAtMs, now, id);
+    notifyIfChanged(); // ingest may expire fields even when it rejects a sentence
+}
+
+void BatteryRuntime::expireAt(int64_t now)
+{
+    if (!mStopped && onOwnerThread()) mProvider.expire(now);
+    notifyIfChanged();
 }
 
 void BatteryRuntime::stop()
@@ -71,12 +94,41 @@ void BatteryRuntime::stop()
     mStopped = true;
     mExpiryTimer.stop();
     if (onOwnerThread()) mProvider.reset(mRouter->liveReceiptNowMs());
+    notifyIfChanged();
+}
+
+bool BatteryRuntime::eligible() const
+{
+    return onOwnerThread() && !mStopped && !mRouter->transitionPending()
+            && mRouter->publicationOpen()
+            && mRouter->transitionToken().origin == FlightSourceOrigin::Live;
 }
 
 BatteryProvider::Snapshot BatteryRuntime::snapshot() const
 {
-    if (!onOwnerThread() || mStopped || mRouter->transitionPending() || !mRouter->publicationOpen()
-            || mRouter->transitionToken().origin != FlightSourceOrigin::Live)
-        return BatteryProvider::Snapshot();
-    return mProvider.snapshot();
+    return eligible() ? mProvider.snapshot() : BatteryProvider::Snapshot();
+}
+
+void BatteryRuntime::notifyIfChanged()
+{
+    if (QThread::currentThread() != thread()) return;
+    const bool open = eligible();
+    const auto current = snapshot();
+    const auto &last = mLastNotified;
+    const bool equal = open == mLastEligible
+            && current.percentageValid == last.percentageValid
+            && (!current.percentageValid || (current.percentage == last.percentage
+                && current.percentageSource == last.percentageSource))
+            && current.chargingValid == last.chargingValid
+            && (!current.chargingValid || current.charging == last.charging)
+            && current.voltageValid == last.voltageValid
+            && (!current.voltageValid || (current.voltageUv == last.voltageUv
+                && current.smoothedVoltageUv == last.smoothedVoltageUv))
+            && current.reportedLevelValid == last.reportedLevelValid
+            && (!current.reportedLevelValid || current.reportedLevel == last.reportedLevel);
+    if (equal) return;
+    // Store before fan-out. A direct receiver may reenter, stop or delete us.
+    mLastEligible = open;
+    mLastNotified = current;
+    emit batterySnapshotChanged(); // no member access after user callbacks
 }

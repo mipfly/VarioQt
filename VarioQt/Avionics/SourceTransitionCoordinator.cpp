@@ -32,7 +32,9 @@ bool SourceTransitionCoordinator::request(Request next) {
     if (mRouter->publicationActive()) {
         if (mPending != Request::None && mPending != next) return false;
         mPending = next; // identical pending requests coalesce
+        const bool changed = !mRouter->mTransitionQueued;
         mRouter->mTransitionQueued = true;
+        if (changed) emit mRouter->publicationEligibilityChanged();
         return true;
     }
     if (mPending != Request::None) return false;
@@ -65,6 +67,8 @@ bool SourceTransitionCoordinator::execute(Request next) {
     if (next == Request::End) ok = session.generation() != before;
     if (session.generation() != before)
         mRouter->markResetComplete(mRouter->transitionToken());
+    // The eligibility notification can retire either owner during completion.
+    if (!alive || !mRouter) return false;
     emit mRouter->transitionRequestResolved();
     return ok;
 }

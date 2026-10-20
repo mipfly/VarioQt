@@ -128,6 +128,7 @@ bool FlightDataRouter::markResetComplete(Token token)
         if (!mParticipants.contains(name) || !mParticipants[name].owner) return false;
     mResetComplete = true;
     scheduleFreshConfirmation();
+    emit publicationEligibilityChanged(); // no member access after direct fan-out
     return true;
 }
 bool FlightDataRouter::confirmFresh(Token token)

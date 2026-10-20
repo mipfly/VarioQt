@@ -77,6 +77,7 @@ public:
     FanetPlusInterface &fanetPlusInterface();
 
 signals:
+    void batterySnapshotChanged(); // re-read batterySnapshot(); no retained payload
     void gpioPressed(int button);
     void gpioLongPressed(int button);
     void gpioDown(int button);
