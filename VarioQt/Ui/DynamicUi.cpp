@@ -17,6 +17,9 @@
 #include "Ui/Navi.h"
 #include "Ui/PpgDial.h"
 #include "Ui/Battery.h"
+#include "Ui/BatteryGraphic.h"
+#include "Ui/BatteryPercent.h"
+#include "Ui/Utils/BatteryWidgetXml.h"
 #include "GlobalDefines.h"
 #include "Ui/GpsStatus.h"
 #include "Ui/BnepStatus.h"
@@ -64,6 +67,8 @@ void DynamicUi::hideElements()
 {
     foreach(BasicUiElement *el, mUiElements)
     {
+        if (auto *battery = dynamic_cast<BatteryGraphic *>(el)) battery->retire();
+        if (auto *battery = dynamic_cast<BatteryPercent *>(el)) battery->retire();
         el->hide();
         el->deleteLater();
     }
@@ -364,11 +369,18 @@ void DynamicUi::showPage(int pageNumber)
         scanHead();
     }
 
-    QFile* xmlFile = new QFile("ui/"+savedUi);
+    // This load owns its immutable buffer and reader. Do not retain the entire
+    // document after page creation (the old device-backed reader was unowned).
+    QFile pageFile("ui/"+savedUi);
+    QFile* xmlFile = &pageFile;
     if (!xmlFile->open(QIODevice::ReadOnly | QIODevice::Text)) {
         return;
     }
-    QXmlStreamReader* xmlReader = new QXmlStreamReader(xmlFile);
+    const QByteArray xmlBytes = xmlFile->readAll();
+    const auto batteryAdmission = BatteryWidgetXml::inspect(xmlBytes, pageNumber,
+            ApplicationManager::instance().landscapeMode());
+    QXmlStreamReader pageReader(xmlBytes);
+    QXmlStreamReader* xmlReader = &pageReader;
 
     int qmlPageIndex = 0;
     //Parse the XML until we reach end of it
@@ -405,6 +417,33 @@ void DynamicUi::showPage(int pageNumber)
                             {
                                 //read attributes
                                 QXmlStreamAttributes attribs = xmlReader->attributes();
+                                const QString batteryType = attribs.value("type").toString();
+                                if (BatteryWidgetXml::isBatteryType(batteryType)) {
+                                    const auto admitted = batteryAdmission.nodes.constFind(xmlReader->characterOffset());
+                                    if (admitted == batteryAdmission.nodes.constEnd()
+                                            || admitted->type != batteryType
+                                            || !BatteryWidgetSupport::viewportValid(*mParent, admitted->geometry)) {
+                                        if (mBatteryWarnings < 8) {
+                                            ++mBatteryWarnings;
+                                            qWarning() << "Battery XML widget rejected" << batteryType;
+                                        }
+                                        continue;
+                                    }
+                                    BasicUiElement *element = nullptr;
+                                    if (batteryType == QLatin1String("BatteryGraphic")) {
+                                        auto *battery = new BatteryGraphic(mParent);
+                                        battery->move(admitted->geometry.topLeft());
+                                        battery->bindRuntime();
+                                        element = battery;
+                                    } else {
+                                        auto *battery = new BatteryPercent(mParent);
+                                        battery->move(admitted->geometry.topLeft());
+                                        battery->bindRuntime();
+                                        element = battery;
+                                    }
+                                    mUiElements.append(element);
+                                    continue;
+                                }
                                 bool widthOk=false, heightOk=false;
                                 const int width=attribs.value("width").toInt(&widthOk);
                                 const int height=attribs.value("height").toInt(&heightOk);
