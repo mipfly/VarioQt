@@ -168,6 +168,7 @@ SOURCES += \
     Hardware/BatteryProvider.cpp \
     Hardware/BatteryRuntime.cpp \
     Ui/Utils/BatteryPresentationBinding.cpp \
+    Ui/Utils/BatteryRasterRenderer.cpp \
     Hardware/VarioPower.cpp \
     Ui/Boxes/BasicTimeBox.cpp \
     Ui/Boxes/CurrentTimeBox.cpp \
@@ -467,6 +468,8 @@ HEADERS += \
     Hardware/BatteryProvider.h \
     Hardware/BatteryRuntime.h \
     Ui/Utils/BatteryPresentationBinding.h \
+    Ui/Utils/BatteryRasterRenderer.h \
+    Ui/Utils/BatteryRasterData/Glyphs.h \
     Hardware/BatterySoc.h \
     Hardware/VarioPower.h \
     Ui/Boxes/BasicTimeBox.h \
@@ -684,7 +687,7 @@ docshooter {
     HEADERS += Doc/DocShooter.h
 }
 
-RESOURCES += resources.qrc
+RESOURCES += resources.qrc Ui/Utils/BatteryRasterData/licenses.qrc
 
 TRANSLATIONS = french.ts swedish.ts italian.ts german.ts turkish.ts spanish.ts
 
