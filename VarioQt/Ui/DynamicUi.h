@@ -56,6 +56,7 @@ private:
     // Bound invalid-typography diagnostics across repeated page loads.
     int mTypographyWarnings = 0;
     int mNaviWarnings = 0;
+    unsigned mBatteryWarnings = 0;
 
     /* Leaves a page that is not in the layout. Returns true when it did. */
     bool closeSpecialPage();

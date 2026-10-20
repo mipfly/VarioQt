@@ -169,6 +169,10 @@ SOURCES += \
     Hardware/BatteryRuntime.cpp \
     Ui/Utils/BatteryPresentationBinding.cpp \
     Ui/Utils/BatteryRasterRenderer.cpp \
+    Ui/BatteryGraphic.cpp \
+    Ui/BatteryPercent.cpp \
+    Ui/Utils/BatteryWidgetRuntime.cpp \
+    Ui/Utils/BatteryWidgetXml.cpp \
     Hardware/VarioPower.cpp \
     Ui/Boxes/BasicTimeBox.cpp \
     Ui/Boxes/CurrentTimeBox.cpp \
@@ -469,6 +473,10 @@ HEADERS += \
     Hardware/BatteryRuntime.h \
     Ui/Utils/BatteryPresentationBinding.h \
     Ui/Utils/BatteryRasterRenderer.h \
+    Ui/BatteryGraphic.h \
+    Ui/BatteryPercent.h \
+    Ui/Utils/BatteryWidgetSupport.h \
+    Ui/Utils/BatteryWidgetXml.h \
     Ui/Utils/BatteryRasterData/Glyphs.h \
     Hardware/BatterySoc.h \
     Hardware/VarioPower.h \
