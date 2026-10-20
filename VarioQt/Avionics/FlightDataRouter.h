@@ -124,6 +124,9 @@ public:
     QDateTime sourceUtc() const;
 
 signals:
+    // Notification only; does not authorize/acknowledge a transition. Exposes
+    // the otherwise silent pending-close and completed-reset eligibility edges.
+    void publicationEligibilityChanged();
     // Independent of speed, widgets and typed historical frame publication.
     // Invalid/duplicate observations are explicit; inadmissible source tokens
     // never reach this signal. Consumers must retain the original epoch.

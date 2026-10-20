@@ -167,6 +167,7 @@ SOURCES += \
     Ui/Battery.cpp \
     Hardware/BatteryProvider.cpp \
     Hardware/BatteryRuntime.cpp \
+    Ui/Utils/BatteryPresentationBinding.cpp \
     Hardware/VarioPower.cpp \
     Ui/Boxes/BasicTimeBox.cpp \
     Ui/Boxes/CurrentTimeBox.cpp \
@@ -465,6 +466,7 @@ HEADERS += \
     Ui/Battery.h \
     Hardware/BatteryProvider.h \
     Hardware/BatteryRuntime.h \
+    Ui/Utils/BatteryPresentationBinding.h \
     Hardware/BatterySoc.h \
     Hardware/VarioPower.h \
     Ui/Boxes/BasicTimeBox.h \

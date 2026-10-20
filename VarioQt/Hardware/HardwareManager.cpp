@@ -295,6 +295,8 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
 
     mBatteryRuntime.reset(new BatteryRuntime(NmeaParserManager::instance().parser,
                                              FlightDataRouter::instance()));
+    connect(mBatteryRuntime.get(), &BatteryRuntime::batterySnapshotChanged,
+            this, &HardwareManager::batterySnapshotChanged);
 
     //connect $GBAT battery signals to VarioPower====================================================
     connect(&NmeaParserManager::instance().parser,
