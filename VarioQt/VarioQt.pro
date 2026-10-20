@@ -165,6 +165,8 @@ SOURCES += \
     Ui/LetterChooser.cpp \
     Ui/CoordInput.cpp \
     Ui/Battery.cpp \
+    Hardware/BatteryProvider.cpp \
+    Hardware/BatteryRuntime.cpp \
     Hardware/VarioPower.cpp \
     Ui/Boxes/BasicTimeBox.cpp \
     Ui/Boxes/CurrentTimeBox.cpp \
@@ -461,6 +463,9 @@ HEADERS += \
     Ui/LetterChooser.h \
     Ui/CoordInput.h \
     Ui/Battery.h \
+    Hardware/BatteryProvider.h \
+    Hardware/BatteryRuntime.h \
+    Hardware/BatterySoc.h \
     Hardware/VarioPower.h \
     Ui/Boxes/BasicTimeBox.h \
     Ui/Boxes/CurrentTimeBox.h \

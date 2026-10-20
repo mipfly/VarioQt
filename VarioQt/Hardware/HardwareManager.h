@@ -2,6 +2,9 @@
 #define HARDWAREMANAGER_H
 
 #include <QObject>
+#include <memory>
+#include "Hardware/BatteryProvider.h"
+class BatteryRuntime;
 
 #include "SysGpio.h"
 #include "GpioEmulator.h"
@@ -27,6 +30,7 @@ private:
     SysGpio btnPower;
     BleCentralHub *mBleCentral = nullptr;
 
+    std::unique_ptr<BatteryRuntime> mBatteryRuntime;
     void connectTakeoffSignals();
     void connectAirspaceThreadSignals();
 
@@ -55,6 +59,9 @@ public:
 
     /* Leave no pin driven. Called on the way to power off or reboot. */
     void releaseAllGpio();
+
+    // Cached detached snapshot; application-thread consumers only.
+    BatteryProvider::Snapshot batterySnapshot() const;
 
     void enableReceive();
     void disableReceive();

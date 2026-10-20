@@ -26,6 +26,7 @@
 #include "Connectivity/Ble/BleUuids.h"
 #include <Eigen/Geometry>
 #include "Hardware/VarioPower.h"
+#include "Hardware/BatteryRuntime.h"
 
 
 HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
@@ -292,6 +293,9 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &AircraftManager::instance().flightTrail,
             &FlightTrail::pushVerticalSpeed, Qt::DirectConnection);
 
+    mBatteryRuntime.reset(new BatteryRuntime(NmeaParserManager::instance().parser,
+                                             FlightDataRouter::instance()));
+
     //connect $GBAT battery signals to VarioPower====================================================
     connect(&NmeaParserManager::instance().parser,
             &NmeaParser::batteryVoltageReceived,
@@ -461,8 +465,14 @@ void HardwareManager::releaseAllGpio()
     btnPower.deassert();
 }
 
+BatteryProvider::Snapshot HardwareManager::batterySnapshot() const
+{
+    return mBatteryRuntime ? mBatteryRuntime->snapshot() : BatteryProvider::Snapshot();
+}
+
 HardwareManager::~HardwareManager()
 {
+    mBatteryRuntime.reset(); // retire battery callbacks before other runtime teardown
     inputThread.stop();
     inputThread.wait();
 #ifdef __ARMEL__

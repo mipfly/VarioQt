@@ -112,6 +112,8 @@ public:
     // Receiver receipt is LIVE-only and independent of fix/sample validity.
     bool noteLiveGpsReceipt(Token token);
     qint64 nowMs() const;
+    // Ingress clock remains monotonic across source resets and Replay timelines.
+    qint64 liveReceiptNowMs() const { return onOwnerThread() ? mLiveClock.elapsed() : -1; }
     // Completes ONLY a matching active transition with all registered mandatory
     // participants acknowledged. Production Replay capability remains disabled.
     bool markResetComplete(Token token);
