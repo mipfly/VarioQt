@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/licenses/battery">
+    <file alias="PixelOperator-OFL.txt">PixelOperator-LICENSE.txt</file>
+    <file alias="PixelOperator-PROVENANCE.md">PROVENANCE.md</file>
+  </qresource>
+</RCC>
