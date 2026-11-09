@@ -208,7 +208,7 @@ struct Navi::Private {
                 for(QPointF q:{QPointF(0,-7),{1.4,-2},{7.5,1},{7.5,3},{1.4,1},{1.4,4},{4,5.5},{4,7},{0,5.5},{-4,7},{-4,5.5},{-1.4,4},{-1.4,1},{-7.5,3},{-7.5,1},{-1.4,-2}}) shape<<center+q*k;
                 p.setPen(Qt::NoPen);p.setBrush(Qt::black);p.drawPolygon(shape);
             });
-            const double rawR=31.5*k,optR=26*k,liftR=15*k;
+            const double rawR=31.5*k,optR=26*k,liftR=0.70*radius;
             if (rawValid()) add("raw-waypoint",[=](QPainter &p){
                 p.setPen(Qt::NoPen);p.setBrush(Qt::black);
                 p.drawEllipse(center+ray(input.rawWaypoint-input.track)*rawR,2.25*k,2.25*k);
