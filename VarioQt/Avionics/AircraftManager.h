@@ -15,6 +15,19 @@ class AircraftManager : public QObject
     bool mFlying = false;
     bool mTakeoffExists;
     Coord mLivePersistenceCoord;
+    QPointer<FlightDataRouter> mHistoryRouter;
+    QList<QMetaObject::Connection> mHistoryConnections;
+    quint64 mHistoryCommit = 0;
+    qint64 mHistoryTimeMs = -1, mVarioObservedMs = -1;
+    quint64 mHistorySegmentCommit = 0;
+    bool mHistoryTyped = false;
+    QPointer<FlightDataRouter> mTemporalRouter;
+    QList<QMetaObject::Connection> mTemporalConnections;
+    void resetSelectedHistory();
+    void resetPositionHistory();
+    bool prepareHistoryTime(qint64 timestampMs, bool typed, bool discontinuity = false);
+    void processHistoryPosition(Coord position, Height altitude, bool altitudeAvailable,
+                                FlightDataFrame::AltitudeReference reference, qint64 timestampMs, bool varioAvailable);
 public:
     static AircraftManager & instance()
     {
@@ -27,6 +40,8 @@ public:
     FlightTrail flightTrail;
 
     bool flying() const;
+    bool bindFlightProcessing(FlightDataRouter &router);
+    bool bindTemporalProcessing(FlightDataRouter &router);
     void resetSourceState();
 
     bool takeoffExists() const;

@@ -4,6 +4,25 @@
 #include <cmath>
 #include <limits>
 
+namespace {
+quint64 primaryFieldCommit(const FlightDataRouter::FrameState &state, FlightDataRouter::Field field)
+{
+    quint64 commit = 0;
+    using F = FlightDataRouter::Field;
+    switch (field) {
+    case F::Coordinate: commit = state.position.stamp.commitId; break;
+    case F::Fix: commit = state.fixStamp.commitId; break;
+    case F::GroundSpeed: commit = state.groundSpeed.stamp.commitId; break;
+    case F::Course: commit = state.course.stamp.commitId; break;
+    case F::GpsAltitude: commit = state.gpsAltitude.stamp.commitId; break;
+    case F::BarometricAltitude: commit = state.barometricAltitude.stamp.commitId; break;
+    case F::VerticalSpeed: commit = state.rawVerticalSpeed.stamp.commitId; break;
+    default: return 0;
+    }
+    return commit;
+}
+}
+
 Aircraft::Aircraft(QObject *parent) : QObject(parent)
 {
 
@@ -16,8 +35,9 @@ Coord Aircraft::coord() const
 
 void Aircraft::setCoord(const Coord &coord)
 {
-    mCoord = coord;
-    mAvailable[static_cast<int>(FlightDataRouter::Field::Coordinate)] = coord.isValid();
+    FlightDataRouter::Delivery observation;
+    observation.field = FlightDataRouter::Field::Coordinate; observation.coordinate = coord;
+    processPrimaryObservation(observation, false);
     emit coordChanged(mCoord);
 }
 
@@ -28,8 +48,9 @@ Speed Aircraft::speed() const
 
 void Aircraft::setSpeed(const Speed &speed)
 {
-    mSpeed = speed;
-    mAvailable[static_cast<int>(FlightDataRouter::Field::GroundSpeed)] = true;
+    FlightDataRouter::Delivery observation;
+    observation.field = FlightDataRouter::Field::GroundSpeed; observation.speed = speed;
+    processPrimaryObservation(observation, false);
     emit speedChanged(mSpeed);
 }
 
@@ -40,8 +61,9 @@ Angle Aircraft::course() const
 
 void Aircraft::setCourse(const Angle &course)
 {
-    mCourse = course;
-    mAvailable[static_cast<int>(FlightDataRouter::Field::Course)] = true;
+    FlightDataRouter::Delivery observation;
+    observation.field = FlightDataRouter::Field::Course; observation.course = course;
+    processPrimaryObservation(observation, false);
     emit courseChanged(mCourse);
 }
 
@@ -52,10 +74,9 @@ Height Aircraft::gpsHeight() const
 
 void Aircraft::setGpsHeight(const Height &gpsHeight)
 {
-    mGpsHeight = gpsHeight;
-    mAvailable[static_cast<int>(FlightDataRouter::Field::GpsAltitude)] = true;
-    if ((mSourceWasReset && !mMaxGpsHeightAvailable) || mMaxGpsHeight < mGpsHeight) mMaxGpsHeight = mGpsHeight;
-    mMaxGpsHeightAvailable = true;
+    FlightDataRouter::Delivery observation;
+    observation.field = FlightDataRouter::Field::GpsAltitude; observation.height = gpsHeight;
+    processPrimaryObservation(observation, false);
     emit gpsHeightChanged(mGpsHeight);
 }
 
@@ -66,8 +87,9 @@ Height Aircraft::mslHeight() const
 
 void Aircraft::setMslHeight(const Height &mslHeight)
 {
-    mMslHeight = mslHeight;
-    mAvailable[static_cast<int>(FlightDataRouter::Field::BarometricAltitude)] = true;
+    FlightDataRouter::Delivery observation;
+    observation.field = FlightDataRouter::Field::BarometricAltitude; observation.height = mslHeight;
+    processPrimaryObservation(observation, false);
     emit mslHeightChanged(mMslHeight);
 }
 
@@ -103,13 +125,37 @@ Height Aircraft::maxGpsHeight() const
 
 void Aircraft::setVerticalSpeed(const Speed &verticalSpeed)
 {
-    //qDebug()<<"vhVar="<<airSpeed.vhVar()<<"\tVspped="<<mVerticalSpeed.value() * 100;
-    mVerticalSpeed = verticalSpeed - Speed(airSpeed.vhVar()/100.0);
-    mAvailable[static_cast<int>(FlightDataRouter::Field::VerticalSpeed)] = true;
-    //mVerticalSpeed = verticalSpeed;
+    FlightDataRouter::Delivery observation;
+    observation.field = FlightDataRouter::Field::VerticalSpeed; observation.speed = verticalSpeed;
+    processPrimaryObservation(observation, true);
     emit verticalSpeedChanged(mVerticalSpeed);
     int cmps = static_cast<int>(mVerticalSpeed.value() * 100);
     emit cmpsChanged(cmps);
+}
+
+// Shared numerical entry. Publication and physical/persistent effects belong
+// to the caller: scalar LIVE retains its signals; typed commits stay atomic.
+void Aircraft::processPrimaryObservation(const FlightDataRouter::Delivery &observation, bool compensateVario)
+{
+    using F = FlightDataRouter::Field;
+    switch (observation.field) {
+    case F::Coordinate: mCoord = observation.coordinate; break;
+    case F::GroundSpeed: mSpeed = observation.speed; break;
+    case F::Course: mCourse = observation.course; break;
+    case F::GpsAltitude:
+        mGpsHeight = observation.height;
+        if ((mSourceWasReset && !mMaxGpsHeightAvailable) || mMaxGpsHeight < mGpsHeight)
+            mMaxGpsHeight = mGpsHeight;
+        mMaxGpsHeightAvailable = true;
+        break;
+    case F::BarometricAltitude: mMslHeight = observation.height; break;
+    case F::VerticalSpeed:
+        if (compensateVario) mVerticalSpeed = observation.speed - Speed(airSpeed.vhVar()/100.0);
+        else mVerticalSpeed = observation.speed;
+        break;
+    default: return;
+    }
+    mAvailable[int(observation.field)] = observation.field != F::Coordinate || mCoord.isValid();
 }
 
 void Aircraft::doTakeoff()
@@ -194,7 +240,20 @@ bool Aircraft::primaryCompatibilityCurrent() const
 {
     if (!usingTypedCompatibility() || !mPrimaryRouter || !mPrimaryRouter->onOwnerThread()
             || !mPrimaryRouter->publicationOpen()) return false;
-    return mPrimaryRouter->frameState().lastCommit.commitId != 0;
+    const auto stamp = mPrimaryRouter->frameState().lastCommit;
+    return stamp.commitId != 0 && mPrimaryRouter->flightProcessingAllowed(stamp.source);
+}
+
+bool Aircraft::flightProcessingAllowed() const
+{
+    return usingTypedCompatibility() ? primaryCompatibilityCurrent() : legacyFlightOutputsAllowed();
+}
+
+bool Aircraft::primaryObservationChanged(FlightDataRouter::Field field) const
+{
+    if (!primaryCompatibilityCurrent()) return false;
+    const auto state = mPrimaryRouter->frameState();
+    return primaryFieldCommit(state, field) == state.lastCommit.commitId;
 }
 
 FlightDataRouter::FrameState Aircraft::primaryCompatibilityState() const
@@ -236,7 +295,8 @@ void Aircraft::applyPrimaryCompatibility(const FlightDataRouter::FrameState &sta
     const auto *baro = state.barometricAltitude.data.value();
     const auto *speed = state.groundSpeed.data.value();
     const auto *course = state.course.data.value();
-    // No public setters, filters, extrema or signals during installation.
+    // No public setters or signals during installation. Carried values may be
+    // projected again after fix recovery, but never re-enter calculations.
     for (bool &value : mAvailable) value = false;
     mCoord = Coord();
     if (position && fix) { mCoord.setLat(position->latitudeDegrees); mCoord.setLon(position->longitudeDegrees); }
@@ -253,11 +313,32 @@ void Aircraft::applyPrimaryCompatibility(const FlightDataRouter::FrameState &sta
     mCourse = mAvailable[int(F::Course)] ? Angle::fromRadians(*course) : Angle();
     mGpsHeight = mAvailable[int(F::GpsAltitude)] ? Height(Distance::fromMeters(gps->meters)) : Height();
     mMslHeight = mAvailable[int(F::BarometricAltitude)] ? Height(Distance::fromMeters(baro->meters)) : Height();
-    // Effective/TEC vario and physical outputs remain unsupported. Raw vario,
-    // pressure, HDOP and geoid are readable only through the qualified raw state.
-    mVerticalSpeed = Speed();
+    // Typed input exposes raw vario, never stale LIVE TEC/TAS. Its provenance
+    // and interval remain available in the router-owned observation stamp.
+    const bool demo = state.lastCommit.source.origin == FlightSourceOrigin::Demo;
+    const auto *vario = state.rawVerticalSpeed.data.value();
+    mAvailable[int(F::VerticalSpeed)] = vario && speedRepresentable(*vario);
+    mAvailable[int(F::SpeedCourse)] = mAvailable[int(F::GroundSpeed)] && mAvailable[int(F::Course)];
+    mVerticalSpeed = mAvailable[int(F::VerticalSpeed)] ? Speed(*vario) : Speed();
     airSpeed.invalidateOutputs();
-    mMaxGpsHeightAvailable = mTakeoffMetadataAvailable = mLandingMetadataAvailable = false;
+    // DEMO retains its existing read-only projection. LIVE and REPLAY enter
+    // the same primary calculation routines, once per newly stamped field.
+    if (!demo) {
+        if (state.lastCommit.source.origin == FlightSourceOrigin::Replay && !usingTypedCompatibility()) {
+            mMaxGpsHeight = Height(); mMaxGpsHeightAvailable = false;
+        }
+        for (F field : {F::Coordinate, F::GroundSpeed, F::Course, F::GpsAltitude,
+                       F::BarometricAltitude, F::VerticalSpeed}) {
+            if (primaryFieldCommit(state, field) != state.lastCommit.commitId || !mAvailable[int(field)]) continue;
+            FlightDataRouter::Delivery observation;
+            observation.field = field; observation.coordinate = mCoord;
+            observation.speed = field == F::VerticalSpeed ? Speed(*vario) : mSpeed;
+            observation.course = mCourse;
+            observation.height = field == F::GpsAltitude ? mGpsHeight : mMslHeight;
+            processPrimaryObservation(observation, false);
+        }
+    } else mMaxGpsHeightAvailable = false;
+    mTakeoffMetadataAvailable = mLandingMetadataAvailable = false;
     mTakeoffCoordAvailable = mTakeoffHeightAvailable = false;
     mCompatibilityAuthority = CompatibilityAuthority::Typed;
     emit primaryCompatibilityCommitted(state.lastCommit.commitId);

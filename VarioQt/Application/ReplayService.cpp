@@ -91,6 +91,7 @@ ReplayService::ReplayService(FlightDataRouter &router, SourceTransitionCoordinat
         && router.replayCapability() == FlightDataRouter::ReplayPublication::IsolatedTestOnly;
     mProduction = matching && capability == Capability::Production
         && router.replayCapability() == FlightDataRouter::ReplayPublication::Production;
+    configurePlatformPlayback(capability, matching, router);
     connect(&router,&FlightDataRouter::liveRestored,this,[this](quint64 generation) {
         if (!mShutdown && mProduction && mWantStop && mExpectedGeneration != std::numeric_limits<quint64>::max()
             && generation == mExpectedGeneration+1 && live() && !mJob) {
@@ -151,6 +152,7 @@ bool ReplayService::entryIntentValid() const {
     return mWantPlay && !mWantStop && preparedForEntry(mPreparedPath);
 }
 bool ReplayService::stepRate(bool increase) {
+    if (platformFixedRates()) return false;
     if (mShutdown || !ownerThread() || (mState != State::Playing && mState != State::Paused)) return false;
     static const int rates[] = {1,2,4,16};
     int i = 0;
@@ -165,9 +167,26 @@ bool ReplayService::ownerThread() const {
     return QThread::currentThread() == thread() && mRouter && mRouter->onOwnerThread();
 }
 bool ReplayService::live() const {
-    return ownerThread() && mRouter->liveSideEffectsAllowed() && !mRouter->transitionPending();
+    if (!ownerThread() || mRouter->transitionPending()) return false;
+    if (platformNoDataReady()) return true;
+    return mRouter->liveSideEffectsAllowed();
 }
 void ReplayService::fail(Error error, const QString &detail) {
+    // Error publication must never leave a live historical admission window.
+    // Retirement is immediate; rollback uses the existing Stop/reset/fresh-LIVE
+    // protocol, never an assignment to LIVE or an invented acknowledgement.
+    retireReplayWork();
+    mScheduler.stop(); mSnapshot.reset(); mPendingPath.clear(); mPreparedPath.clear();
+    mWantPlay = false;
+    if (mJob) mJob->canceled.store(true);
+    mWantStop = false;
+    if (mOwnReplay && ownerThread() && mCoordinator && mRouter->coordinates(mCoordinator)) {
+        const auto token = mRouter->transitionToken();
+        mWantStop = (token.origin == FlightSourceOrigin::Replay && token.generation == mExpectedGeneration)
+            || (mRouter->transitionPending() && token.origin == FlightSourceOrigin::Live
+                && token.generation != std::numeric_limits<quint64>::max() && token.generation+1 == mExpectedGeneration);
+    }
+    if (mWantStop) mTimer.start();
     mError = error; mDetail = detail.left(512); mState = State::Error; notifyStatus();
 }
 bool ReplayService::load(const QString &path) {
@@ -230,6 +249,7 @@ void ReplayService::stop() {
         if (!alive || mShutdown) return;
         if (mRouter && mRouter->transitionToken().origin == FlightSourceOrigin::Live
             && !mRouter->transitionPending()) {
+            if (mRouter->resetFailed()) { fail(Error::Transition,"LIVE restoration participant failed"); return; }
             mState = live() ? State::Idle : State::WaitingForLive; mOwnReplay = false;
             if (mState == State::Idle) mWantStop = false;
         }
@@ -274,6 +294,9 @@ void ReplayService::tick() {
             }
         }
         if (mWantStop) {
+            if (mRouter->transitionToken().origin == FlightSourceOrigin::Live && mRouter->resetFailed()) {
+                fail(Error::Transition,"LIVE restoration participant failed"); return;
+            }
             if (mRouter->transitionPending()) return; // pending Begin must settle, then retire it
             if (mRouter->transitionToken().origin == FlightSourceOrigin::Replay) {
                 if (!mOwnReplay || mRouter->transitionToken().generation != mExpectedGeneration) {
@@ -282,6 +305,7 @@ void ReplayService::tick() {
                 mCoordinator->requestEndReplay(); // may be refused while entry/publication unwinds
                 if (!alive || mShutdown) return;
                 if (!mRouter || mRouter->transitionToken().origin == FlightSourceOrigin::Replay) return;
+                if (mRouter->resetFailed()) { fail(Error::Transition,"LIVE restoration participant failed"); return; }
                 mState = live() ? State::Idle : State::WaitingForLive; mOwnReplay = false;
                 if (mState == State::Idle) mWantStop = false;
             } else if (live() && !mJob) { mState = State::Idle; mOwnReplay = mWantStop = false; }
@@ -294,8 +318,12 @@ void ReplayService::tick() {
             if (token.origin != FlightSourceOrigin::Replay || token.generation != mExpectedGeneration) {
                 fail(Error::Transition,"Entry did not establish the reserved generation"); return;
             }
+            if (mRouter->resetFailed()) { fail(Error::Transition,"Source reset participant failed"); return; }
             if (!mRouter->publicationOpen()) return;
             if (!mScheduler.prepare(mSnapshot,token) || !mScheduler.play()) { fail(Error::Publication,"Scheduler rejected recording"); return; }
+            if (!applyPlatformRate()) {
+                fail(Error::Publication,"Desktop playback rate rejected"); return;
+            }
             mWantPlay = false; mState = State::Playing;
         }
         if (mState == State::Playing || mState == State::Paused || mState == State::Ended) {
@@ -322,5 +350,6 @@ void ReplayService::tick() {
     if (!alive) return;
     mTicking = false;
     if (mState != previousState) notifyStatus();
-    if (!mJob && (mState == State::Idle || mState == State::Ready || mState == State::Error || mState == State::WaitingForLive)) mTimer.stop();
+    if (!mJob && (mState == State::Idle || mState == State::Ready
+            || (mState == State::Error && !mWantStop) || mState == State::WaitingForLive)) mTimer.stop();
 }

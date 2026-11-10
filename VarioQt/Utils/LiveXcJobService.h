@@ -60,6 +60,17 @@ public:
     void activate(LiveXcEpoch epoch); // a DIFFERENT epoch also resets the startup breaker
     quint64 submit(LiveXcSnapshot snapshot); // 0 = disabled/invalid/allocation failure
     void cancel();
+    // Owner-thread retirement fence. Qt5 finished/wait does not establish
+    // native TLS exit on this backend. Expose work completion independently;
+    // full completion stays unsatisfied once a worker has been dispatched.
+    struct Quiescence {
+        quint64 request = 0;
+        LiveXcEpoch epoch;
+        bool held = false, workComplete = false, nativeExitVerified = false, complete = false;
+    };
+    bool requestQuiescence(quint64 request);
+    Quiescence quiescence() const;
+    bool releaseQuiescence(quint64 request);
     void shutdown(); // cancellation + deterministic join; needs no owner-loop work
     bool active() const { return !mWorker.isNull(); } // occupied slot, including unconfirmed startup/retirement
     bool startupBlocked() const { return mConsecutiveStartupFailures>=2; }
@@ -69,6 +80,7 @@ public:
     static bool validLimits(const XcOptimization::Limits &);
 signals:
     void resultReady(LiveXcCompletion result);
+    void quiescenceChanged();
 private:
     struct Request;
     void schedule();
@@ -85,6 +97,8 @@ private:
     Counters mCounters;
     unsigned mConsecutiveStartupFailures=0;
     quint64 mLastId=0, mLatest=0;
+    Quiescence mQuiescence;
+    bool mNativeExitUnverified=false;
     bool mEnabled=false, mStopping=false, mScheduled=false;
 };
 #endif

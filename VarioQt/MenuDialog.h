@@ -30,6 +30,7 @@ public:
     void presentEmbeddedDialog(QDialog *dialog);
     ~MenuDialog();
 
+    void requestDemo() { emit demoRequested(); }
     void goBack();
     void resetToRoot();
     void checkDescAtLastIndex();
@@ -43,6 +44,8 @@ public:
     void applyMenuFont();
 
     void updateOrientation() override;
+signals:
+    void demoRequested();
 public slots:
 
     void gpioPressed(int btn);

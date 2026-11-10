@@ -7,6 +7,8 @@
 #include "MenuDialog.h"
 #include "Ui/DynamicUi.h"
 #include "RotatableWidget.h"
+#include "Demo/DemoUiController.h"
+#include "Demo/DemoIndicator.h"
 
 namespace Ui {
 class mainui;
@@ -24,11 +26,16 @@ public:
     void showGpsStatusPage();
 
     ~mainui();
+#ifdef VARIOQT_DESKTOP_IGC
+    DynamicUi &desktopReplayPages() { return mDynamicUi; }
+#endif
 
 public slots:
     void gpioPressed(int btn);
     void gpioLongPressed(int btn);
     void gpioDown(int btn);
+    void gpioReleased(int btn);
+    void startDemo();
 
     void displayMessage(QString caption, QString message);
     void updateAvailableProcess();
@@ -41,8 +48,12 @@ private:
     MenuDialog menuDialog;
     Ui::mainui *ui;
     DynamicUi mDynamicUi;
+    DemoUiController *mDemo = nullptr;
+    DemoIndicator *mDemoIndicator = nullptr;
+    void placeDemoIndicator();
 
 protected:
+    void resizeEvent(QResizeEvent *event) override;
     bool eventFilter( QObject *o, QEvent *e )Q_DECL_OVERRIDE;
 };
 

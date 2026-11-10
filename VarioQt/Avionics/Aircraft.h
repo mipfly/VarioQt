@@ -36,7 +36,7 @@ public:
     void resetSourceState(); // silent: no measurement/event signals
     void invalidateSourceField(int field);
     bool available(FlightDataRouter::Field field) const;
-    bool maxGpsHeightAvailable() const { return mMaxGpsHeightAvailable; }
+    bool maxGpsHeightAvailable() const { return mMaxGpsHeightAvailable && flightProcessingAllowed(); }
     bool takeoffMetadataAvailable() const { return mTakeoffMetadataAvailable; }
     bool takeoffCoordAvailable() const { return mTakeoffCoordAvailable; }
     bool takeoffHeightAvailable() const { return mTakeoffHeightAvailable; }
@@ -44,12 +44,18 @@ public:
     bool bindPrimaryCompatibility(FlightDataRouter &router);
     bool usingTypedCompatibility() const { return mCompatibilityAuthority == CompatibilityAuthority::Typed; }
     bool legacyFlightOutputsAllowed() const;
+    bool flightProcessingAllowed() const;
+    FlightDataRouter *flightDataRouter() const { return mPrimaryRouter.data(); }
+    // For consumers of primaryCompatibilityCommitted: includes explicit
+    // unavailability, excludes carried fields. Metadata lives in FrameState.
+    bool primaryObservationChanged(FlightDataRouter::Field field) const;
     // Raw metadata remains router-owned. Invalid/unknown fix can retain
     // diagnostic measurements here, without qualifying legacy navigation.
     FlightDataRouter::FrameState primaryCompatibilityState() const;
     bool gpsMslHeightAvailable() const;
 
 private:
+    void processPrimaryObservation(const FlightDataRouter::Delivery &observation, bool compensateVario);
     void applyPrimaryCompatibility(const FlightDataRouter::FrameState &state);
     bool primaryCompatibilityCurrent() const;
     QPointer<FlightDataRouter> mPrimaryRouter;
@@ -75,8 +81,8 @@ private:
     QTime mLandTime;
 
 signals:
-    // Only display/read-only primary consumers subscribe. Legacy measurement,
-    // algorithm and effect signals are deliberately silent for typed input.
+    // Atomic selected-source notification. Field stamps distinguish new data
+    // from carry; legacy measurement/effect signals stay silent for typed input.
     void primaryCompatibilityCommitted(quint64 commitId);
     void coordChanged(Coord coord);
     void speedChanged(Speed speed);

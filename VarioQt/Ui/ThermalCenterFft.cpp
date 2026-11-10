@@ -18,8 +18,19 @@ const double MinFullScale = 0.5;
 ThermalCenterFft::ThermalCenterFft(UiElementDescriptor uiDescriptor, QWidget *parent)
     : BasicUiElement(parent)
 {
-    connect(&FlightDataRouter::instance(), &FlightDataRouter::sourceStateInvalidated,
-            this, [this](quint64) { mWindFx = mWindFy = 0; mWindInit = false; update(); }, Qt::DirectConnection);
+    auto &aircraft = AircraftManager::instance().aircraft;
+    mSourceRouter = aircraft.flightDataRouter();
+    if (mSourceRouter) {
+        connect(mSourceRouter, &FlightDataRouter::sourceResetRequired, this,
+                [this](quint64) { mWind.reset(); update(); }, Qt::DirectConnection);
+        connect(mSourceRouter, &QObject::destroyed, this,
+                [this] { mWind.reset(); update(); }, Qt::DirectConnection);
+    }
+    connect(&aircraft, &Aircraft::coordChanged, this, [this](Coord) { refreshSource(); });
+    connect(&aircraft, &Aircraft::courseChanged, this, [this](Angle) { refreshSource(); });
+    connect(&aircraft, &Aircraft::verticalSpeedChanged, this, [this](Speed) { refreshSource(); });
+    connect(&aircraft, &Aircraft::primaryCompatibilityCommitted, this,
+            [this](quint64) { refreshSource(); }, Qt::DirectConnection);
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);
     resize(mUiElementDescriptor.with, mUiElementDescriptor.height);
@@ -27,23 +38,21 @@ ThermalCenterFft::ThermalCenterFft(UiElementDescriptor uiDescriptor, QWidget *pa
     // Faster than the memory band: it swings with the turn while centering.
     connect(&mRefresh, &QTimer::timeout, this, [this] { update(); });
     mRefresh.start(250);
+    refreshSource();
 
     update();
 }
 
 void ThermalCenterFft::paintEvent(QPaintEvent *event)
 {
-    const Aircraft &sourceAircraft = AircraftManager::instance().aircraft;
-    if (!sourceAircraft.legacyFlightOutputsAllowed()) {
-        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
-    }
-    if (sourceAircraft.sourceStateWasReset() &&
-        (!sourceAircraft.available(FlightDataRouter::Field::Course) || !sourceAircraft.available(FlightDataRouter::Field::Coordinate)
-         || (ApplicationManager::instance().termalCenteringUiSettings.windCompensation() && !WindManager::instance().available()))) {
-        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
-    }
     Q_UNUSED(event)
     QPainter painter(this);
+    const Aircraft &sourceAircraft = AircraftManager::instance().aircraft;
+    using F = FlightDataRouter::Field;
+    if (!sourceAircraft.flightProcessingAllowed() || !sourceAircraft.available(F::Coordinate)
+            || !sourceAircraft.available(F::Course) || ThermalMap::instance().rawSamples().isEmpty()) {
+        painter.drawText(rect(), Qt::AlignCenter, "--"); return;
+    }
 
     const int w = width();
     const int h = height();
@@ -66,19 +75,10 @@ void ThermalCenterFft::paintEvent(QPaintEvent *event)
     const double courseDeg = AircraftManager::instance().aircraft.course().toDegrees();
 
     // Air flows toward windDir + 180 deg (windDir is the meteorological "from").
-    const bool windComp = ApplicationManager::instance().termalCenteringUiSettings.windCompensation();
-
-    // Ease the wind used for advection (as a vector) so a new estimate doesn't
-    // snap the whole band to a new position.
-    {
-        const double ws = WindManager::instance().windSpeed().value();
-        const double fb = WindManager::instance().windDir().toRadians() + M_PI;
-        const double fx = ws * cos(fb), fy = ws * sin(fb);
-        if(!mWindInit) { mWindFx = fx; mWindFy = fy; mWindInit = true; }
-        else { const double a = 0.12; mWindFx += a*(fx-mWindFx); mWindFy += a*(fy-mWindFy); }
-    }
-    const double windSpeed   = sqrt(mWindFx*mWindFx + mWindFy*mWindFy); // m/s (smoothed)
-    const double flowBearing = atan2(mWindFy, mWindFx);                 // rad (smoothed)
+    const bool windComp = WindManager::instance().available()
+        && ApplicationManager::instance().termalCenteringUiSettings.windCompensation();
+    const double windSpeed = std::hypot(mWind.x, mWind.y);
+    const double flowBearing = std::atan2(mWind.y, mWind.x);
 
     double sum[Sectors]   = {0.0};
     int    count[Sectors] = {0};
@@ -86,6 +86,7 @@ void ThermalCenterFft::paintEvent(QPaintEvent *event)
     const qint64 now = ThermalMap::instance().elapsedMs();
     const QList<RawSample> &raw = ThermalMap::instance().rawSamples();
     for (const RawSample &s : raw) {
+        if (s.tMs < 0 || s.tMs > now || now - s.tMs > 45000) continue;
         // Advect this fix downwind by its own age: where that air (and its lift)
         // is now, relative to me. In calm air this is a no-op.
         const double ageSec = (now - s.tMs) / 1000.0;
@@ -141,4 +142,20 @@ void ThermalCenterFft::paintEvent(QPaintEvent *event)
         if (colH[x] > 0)
             painter.drawLine(x, baseY - colH[x], x, baseY);
     }
+}
+
+void ThermalCenterFft::refreshSource()
+{
+    const auto &aircraft = AircraftManager::instance().aircraft;
+    using F = FlightDataRouter::Field;
+    const auto &map = ThermalMap::instance();
+    if (!aircraft.flightProcessingAllowed() || !aircraft.available(F::Coordinate)
+            || !aircraft.available(F::Course) || map.rawSamples().isEmpty()) mWind.reset();
+    else {
+        if (mWind.atMs >= 0 && map.rawSamples().first().tMs > mWind.atMs) mWind.reset();
+        const bool available = WindManager::instance().available();
+        mWind.observe(map.elapsedMs(), available, available ? WindManager::instance().windSpeed().value() : 0,
+            available ? WindManager::instance().windDir().toRadians() : 0, 250);
+    }
+    update();
 }

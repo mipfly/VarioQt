@@ -1,4 +1,5 @@
-include($$PWD/VarioQt.pro)
+VARIOQT_ARM_RELEASE = true
+include($$PWD/build/onex-app.pri)
 
 DEFINES -= FAKE_SOUND
 DEFINES -= FAKE_GPS

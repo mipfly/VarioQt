@@ -74,7 +74,9 @@ AirSpaceThread::~AirSpaceThread()
 
 void AirSpaceThread::setCenter(Coord coord)
 {
+    const auto producer=FlightWarningToken::capture();
     if (accessible.tryLock()) {
+        mCenterProducer=producer;
         mapCenter = coord;
         accessible.unlock();
     }
@@ -82,7 +84,9 @@ void AirSpaceThread::setCenter(Coord coord)
 
 void AirSpaceThread::setAltitude(Height h)
 {
+    const auto producer=FlightWarningToken::capture();
     if (accessible.tryLock()) {
+        mAltitudeProducer=producer;
         altitudeMeters = h.toMeters();
         accessible.unlock();
     }
@@ -229,7 +233,7 @@ void AirSpaceThread::clearIgnoredAirspaces()
 QList<AirspaceViolation> AirSpaceThread::violatedAirspaces()
 {
     QMutexLocker lock(&mIgnoreMutex);
-    return mViolations;
+    return mViolationProducer.current() ? mViolations : QList<AirspaceViolation>();
 }
 
 bool AirSpaceThread::isIgnored(const AirSpace &as) const
@@ -252,7 +256,7 @@ void AirSpaceThread::reset()
 // process() — called every 10 s while holding accessible
 // ──────────────────────────────────────────────────────────────────────────────
 
-void AirSpaceThread::process()
+void AirSpaceThread::calculate()
 {
     VarioQSettings settings;
 
@@ -360,6 +364,7 @@ void AirSpaceThread::process()
         }
         QMutexLocker lock(&mIgnoreMutex);
         mViolations = violations;
+        mViolationProducer=mWorkProducer;
     }
 
     // ── Play warning sounds ──────────────────────────────────────────────────
@@ -367,17 +372,17 @@ void AirSpaceThread::process()
     // drowning the pilot if they linger near / inside airspace.
     bool shouldAlert = (soundCooldown <= 0);
 
-    if (violationLevel != AirSpaceDistanceType::OK) {
+    if (mWorkProducer.current() && violationLevel != AirSpaceDistanceType::OK) {
         if (shouldAlert) {
             switch (violationLevel) {
             case AirSpaceDistanceType::NEAR:
-                SoundManager::instance().playFile("airspaceNear.wav");
+                SoundManager::instance().playFlightFile("airspaceNear.wav",mWorkProducer);
                 break;
             case AirSpaceDistanceType::VERYNEAR:
-                SoundManager::instance().playFile("airspaceVeryNear.wav");
+                SoundManager::instance().playFlightFile("airspaceVeryNear.wav",mWorkProducer);
                 break;
             case AirSpaceDistanceType::VIOLATED:
-                SoundManager::instance().playFile("airspaceViolated.wav");
+                SoundManager::instance().playFlightFile("airspaceViolated.wav",mWorkProducer);
                 break;
             default: break;
             }
@@ -457,4 +462,42 @@ void AirSpaceThread::assessConflicts(int idx, const QPainterPath &local, bool dr
     // hasn't changed since last cycle, so sustained incursions keep alerting.
     if (violation > violationLevel)
         violationLevel = violation;
+}
+
+void AirSpaceThread::process() {
+    // accessible serializes the existing input/parser geometry. The lightweight
+    // work mutex lets an entry owner request retirement without waiting for it.
+    {
+        QMutexLocker lock(&mWorkMutex);
+        if (mQuiescence.held) return;
+        mWorkInFlight=true;
+    }
+    mWorkProducer=mCenterProducer;
+    mWorkProducer.valid=mWorkProducer.valid && mAltitudeProducer.valid
+        && mWorkProducer.generation==mAltitudeProducer.generation;
+    calculate();
+    {
+        QMutexLocker lock(&mWorkMutex);
+        mWorkInFlight=false; // all synchronous publications/callbacks returned
+    }
+}
+bool AirSpaceThread::requestQuiescence(quint64 request) {
+    QMutexLocker lock(&mWorkMutex);
+    if (!request || request<mQuiescence.request) return false;
+    const auto generation=FlightDataSession::instance().generation();
+    if (request==mQuiescence.request)
+        return mQuiescence.held && mQuiescence.generation==generation;
+    mQuiescence.request=request; mQuiescence.generation=generation; mQuiescence.held=true;
+    return true;
+}
+AirSpaceThread::Quiescence AirSpaceThread::quiescence() const {
+    QMutexLocker lock(&mWorkMutex);
+    auto q=mQuiescence; q.complete=q.held && !mWorkInFlight; return q;
+}
+bool AirSpaceThread::releaseQuiescence(quint64 request) {
+    QMutexLocker lock(&mWorkMutex);
+    if (!request || request!=mQuiescence.request || !mQuiescence.held || mWorkInFlight
+            || mQuiescence.generation!=FlightDataSession::instance().generation()
+            || !FlightDataSession::instance().allowsFlightSideEffects()) return false;
+    mQuiescence.held=false; return true;
 }

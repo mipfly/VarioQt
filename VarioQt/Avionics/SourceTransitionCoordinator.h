@@ -12,8 +12,11 @@ public:
     // Conflicting/nested requests fail; no nested event-loop execution.
     bool requestBeginReplay();
     bool requestEndReplay();
+    bool requestBeginDemo();
+    bool requestResetDemo(); // loop/seek: full ACK barrier, never an in-place epoch swap
+    bool requestEndDemo();
 private:
-    enum class Request { None, Begin, End };
+    enum class Request { None, Begin, End, BeginDemo, ResetDemo, EndDemo };
     bool request(Request request);
     void schedule();
     bool execute(Request request);

@@ -7,7 +7,9 @@
 #include <QTimer>
 
 FlightDataRouter::FlightDataRouter(FlightDataSession &session, QObject *parent, ReplayPublication replay)
-    : QObject(parent), mReplayPublication(replay == ReplayPublication::Production
+    : QObject(parent), mReplayPublication(
+        platformReplayPublication(replay) ||
+        replay == ReplayPublication::Production
         || (replay == ReplayPublication::IsolatedTestOnly && &session != &FlightDataSession::instance())),
         mReplayCapability(mReplayPublication ? replay : ReplayPublication::Disabled),
         mSession(session), mSessionLifetime(session.mLifetime)
@@ -37,7 +39,8 @@ FlightDataRouter::~FlightDataRouter() {
 }
 FlightDataRouter &FlightDataRouter::instance()
 {
-    static FlightDataRouter *router = new FlightDataRouter(FlightDataSession::instance());
+    static FlightDataRouter *router = new FlightDataRouter(FlightDataSession::instance(), nullptr,
+                                                         platformSingletonPublication());
     return *router;
 }
 bool FlightDataRouter::accepts(Token token, Field field) const
@@ -53,8 +56,8 @@ bool FlightDataRouter::accepts(Token token, Field field) const
             || field == Field::Geoid;
     if (token.origin == Origin::Replay)
         return mReplayPublication && mSession.isReplay() && !physical;
-    // Physical measurements stay real but pressure must not change replay TAS.
-    return !mSession.isReplay();
+    if (token.origin == Origin::Demo) return mSession.isDemo();
+    return token.origin == Origin::Live && !mSession.isReplay() && !mSession.isDemo();
 }
 bool FlightDataRouter::noteLiveGpsReceipt(Token token)
 {
@@ -68,10 +71,14 @@ bool FlightDataRouter::liveSideEffectsAllowed() const
 {
     return onOwnerThread() && publicationOpen() && mSession.allowsFlightSideEffects();
 }
+bool FlightDataRouter::flightProcessingAllowed(Token source) const
+{
+    return accepts(source, Field::Fix);
+}
 qint64 FlightDataRouter::nowMs() const
 {
     if (!mOwnsSession || mSessionLifetime.expired()) return -1;
-    return mSession.isReplay() ? mSourceNow : mLiveClock.elapsed();
+    return (mSession.isReplay() || mSession.isDemo()) ? mSourceNow : mLiveClock.elapsed();
 }
 QDateTime FlightDataRouter::sourceUtc() const
 {
@@ -96,6 +103,8 @@ void FlightDataRouter::reset(quint64 generation)
     mPositionReceiptHigh = 0; mPositionReceiptMs = -1;
     mFixSequenceMs = -1; mFixTimeOfDayMs = -1;
     mSourceUtc = QDateTime();
+    mDemoRestore = mDemoRestore || mSession.isDemo();
+    mDemoSeen = mDemoSeen || mSession.isDemo();
     mFrameState = FrameState();
     mPendingFrames.clear(); // retire queued observations before reset fan-out
     mResetComplete = false;
@@ -150,7 +159,7 @@ bool FlightDataRouter::confirmFresh(Token token)
     mFreshAuthorized = true;
     const bool confirmed = mSession.confirmFreshLiveData(token.generation);
     mFreshAuthorized = false;
-    if (confirmed) emit liveRestored(token.generation);
+    if (confirmed) { mDemoRestore = false; emit liveRestored(token.generation); }
     return confirmed;
 }
 bool FlightDataRouter::submit(Token token, const Delivery &d)
@@ -161,7 +170,7 @@ bool FlightDataRouter::submit(Token token, const Delivery &d)
     if (mPrimaryApply && mFrameDispatching) return false;
     // A bound compatibility graph only accepts typed historical data. The old
     // isolated scalar Replay harness remains available on unbound routers.
-    if (token.origin == Origin::Replay && mPrimaryApply) return false;
+    if (token.origin == Origin::Demo || (token.origin == Origin::Replay && mPrimaryApply)) return false;
     PublicationScope scope(*this);
     const QPointer<FlightDataRouter> alive(this);
     if (token.origin == Origin::Live && mResumeLiveScalar) {
@@ -316,7 +325,7 @@ FlightDataRouter::Token FlightDataRouter::captureLiveReceipt() {
 }
 FlightDataRouter::Token FlightDataRouter::transitionToken() const {
     if (!onOwnerThread()) return {Origin::Live, std::numeric_limits<quint64>::max()};
-    return {mSession.isReplay() ? Origin::Replay : Origin::Live, mSession.generation()};
+    return {mSession.isDemo() ? Origin::Demo : mSession.isReplay() ? Origin::Replay : Origin::Live, mSession.generation()};
 }
 bool FlightDataRouter::registerResetParticipant(const QString &name, QObject *owner,
                                                std::function<void(Token)> prepare) {
@@ -377,7 +386,7 @@ bool FlightDataRouter::bindPrimaryCompatibility(QObject *owner,
 bool FlightDataRouter::acceptsFrame(const FlightDataFrame &frame, bool includePending) const
 {
     using F = FlightDataFrame;
-    if (!frame.isValid() || !accepts(frame.source(), Field::Fix) || transitionPending()
+    if (!frame.isValid() || !flightProcessingAllowed(frame.source()) || transitionPending()
             || (mPrimaryApply && (!mPrimaryOwner
                 || (frame.source().origin == Origin::Live && !liveSideEffectsAllowed())))
             || mCommitSequence == std::numeric_limits<quint64>::max()) return false;
@@ -391,11 +400,11 @@ bool FlightDataRouter::acceptsFrame(const FlightDataFrame &frame, bool includePe
     if (includePending && !mPendingFrames.isEmpty()) {
         const F &tail = mPendingFrames.back();
         lastId = tail.observationId();
-        if (tail.source().origin == Origin::Replay)
+        if (tail.source().origin != Origin::Live)
             previousTime = std::max(previousTime, tail.time().sourceElapsedTimeMs);
     }
     if (frame.observationId() <= lastId) return false;
-    if (frame.source().origin == Origin::Replay) {
+    if (frame.source().origin != Origin::Live) {
         const qint64 next = frame.time().sourceElapsedTimeMs;
         if (previousTime >= 0 && next < previousTime) return false;
         // Interval endpoints belong to the producer's measurement window, not
@@ -443,7 +452,21 @@ bool FlightDataRouter::commitFrame(const FlightDataFrame &frame)
     PublicationScope publication(*this);
     mFrameState = candidate;
     mCommitSequence = stamp.commitId;
-    if (frame.source().origin == Origin::Replay) mSourceNow = frame.time().sourceElapsedTimeMs;
+    if (frame.source().origin != Origin::Live) mSourceNow = frame.time().sourceElapsedTimeMs;
+    if (frame.source().origin == Origin::Demo) {
+        const bool fix = candidate.fix.supplied && candidate.fix.state == FlightDataFrame::FixState::Valid;
+        mAvailable[int(Field::Fix)] = fix;
+        mAvailable[int(Field::Coordinate)] = fix && candidate.position.data.value();
+        mAvailable[int(Field::GroundSpeed)] = fix && candidate.groundSpeed.data.value();
+        mAvailable[int(Field::Course)] = fix && candidate.course.data.value();
+        mAvailable[int(Field::SpeedCourse)] = mAvailable[int(Field::GroundSpeed)] && mAvailable[int(Field::Course)];
+        mAvailable[int(Field::GpsAltitude)] = fix && candidate.gpsAltitude.data.value();
+        mAvailable[int(Field::BarometricAltitude)] = candidate.barometricAltitude.data.value();
+        mAvailable[int(Field::VerticalSpeed)] = candidate.rawVerticalSpeed.data.value();
+        mAvailable[int(Field::DynamicPressure)] = candidate.dynamicPressure.data.value();
+        mAvailable[int(Field::Hdop)] = fix && candidate.hdop.data.value();
+        mAvailable[int(Field::Geoid)] = fix && candidate.geoidSeparation.data.value();
+    }
     mSourceUtc = frame.time().hasSourceUtc ? frame.time().sourceUtc : QDateTime();
     mAvailable[static_cast<int>(Field::Utc)] = frame.time().hasSourceUtc;
     mNavigationEvidenceValid = false; // typed input never supplies scalar LIVE navigation evidence
@@ -457,6 +480,7 @@ bool FlightDataRouter::submitFrame(const FlightDataFrame &frame)
 {
     if (!acceptsFrame(frame, true)) return false;
     if (publicationActive() || mFrameDispatching || !mPendingFrames.isEmpty()) {
+        if (frame.source().origin == Origin::Demo && mPendingFrames.size() >= 64) return false;
         mPendingFrames.enqueue(frame); // own the immutable value, never restamp
         scheduleFrameDrain();
         return true;
@@ -498,7 +522,7 @@ void FlightDataRouter::drainFrames()
 void FlightDataRouter::scheduleFreshConfirmation() {
     // Explicit production wiring only. Isolated tests retain manual confirmation
     // and intentionally withheld barriers; the application singleton is Disabled.
-    if (mReplayCapability != ReplayPublication::Production || !onOwnerThread() || !mCoordinator
+    if ((mReplayCapability != ReplayPublication::Production && !mDemoRestore) || !onOwnerThread() || !mCoordinator
         || mFreshConfirmationScheduled || !mResetComplete || !mNavigationEvidenceValid
         || mSession.state() != FlightDataSession::State::LiveWaitingForFreshData) return;
     mFreshConfirmationScheduled = true;
@@ -514,4 +538,17 @@ void FlightDataRouter::scheduleFreshConfirmation() {
         }
         confirmFresh(mNavigationEvidence);
     });
+}
+
+bool FlightDataRouter::demoPresentationActive() const
+{
+    return onOwnerThread() && mSession.isDemo() && publicationOpen() && !transitionPending();
+}
+bool FlightDataRouter::retireDemoGeneration(Token token)
+{
+    if (!onOwnerThread() || token.origin != Origin::Demo || !mSession.isDemo()
+            || token.generation != mSession.generation()) return false;
+    mReplayRetired = true; // shared publication fence, reset by a real boundary only
+    mPendingFrames.clear();
+    return true;
 }

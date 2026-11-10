@@ -38,7 +38,8 @@ private:
         Flights,
         Avionics,
         About,
-        TurnOff
+        TurnOff,
+        Demo
     };
 };
 

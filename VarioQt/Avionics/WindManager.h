@@ -11,6 +11,7 @@ class WindManager : public QObject
     explicit WindManager(QObject *parent = nullptr);
     virtual ~WindManager() {}
     Wind wind;
+    qint64 mLastObservationMs = -1;
 public:
     static WindManager & instance()
     {
@@ -32,6 +33,7 @@ public:
 
     void resetSourceState();
     bool available() const;
+    void pushObservation(Speed speed, Angle course, qint64 timestampMs);
     Angle windDir();
     Speed windSpeed();
 

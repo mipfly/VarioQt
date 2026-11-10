@@ -1,3 +1,4 @@
+#include "Hardware/ButtonInputTrace.h"
 /*
 VarioQt
 Copyright (C) 2019  SC TechSwarm SRL
@@ -123,6 +124,7 @@ void InputThread::init()
     if ((fd = open (device, O_RDONLY)) == -1){
         qDebug()<<device<<" is not a vaild device.";
     }
+    ONEX_INPUT_EVENT("device","evdev","open",0,fd<0?-errno:fd);
 #endif
 }
 
@@ -134,6 +136,7 @@ void InputThread::run()
     while (!done){
         if ((rd = read (fd, ev, size * 64)) < size)
         {
+            ONEX_INPUT_EVENT("device","evdev","read-error",0,errno);
             qDebug()<<"Error reading input";
             QThread::msleep(10000);
             //try to reinitialise
@@ -141,6 +144,19 @@ void InputThread::run()
             continue;
         }
 
+#ifdef VARIOQT_INPUT_TRACE
+        // Observe recognized raw edges only. Do NOT repair or change legacy
+        // ev[1] admission/classification, emit releases or log arbitrary keys.
+        for (int i=0;i<rd/size && i<64;++i) {
+            if (ev[i].type!=EV_KEY) continue;
+            const int code=ev[i].code;
+            const int button=(code==keyShortPress1 || code==keyLongPress1)?1:
+                (code==keyShortPress2 || code==keyLongPress2)?2:
+                (code==keyShortPress3 || code==keyLongPress3)?3:0;
+            if (button) ONEX_INPUT_EVENT("raw","evdev",ev[i].value==0?"RawReleased":
+                ev[i].value==1?"RawDown":"RawRepeat",button,code);
+        }
+#endif
         value = ev[0].value;
 
 
@@ -151,13 +167,13 @@ void InputThread::run()
 
             if(emitKeypress == true)
             {
-                if(ev[1].code == keyShortPress1)emit pressed(1);
-                if(ev[1].code == keyShortPress2)emit pressed(2);
-                if(ev[1].code == keyShortPress3)emit pressed(3);
+                if(ev[1].code == keyShortPress1) { ONEX_INPUT_EVENT("ingress","evdev","Short",1,ev[1].code); emit pressed(1); }
+                if(ev[1].code == keyShortPress2) { ONEX_INPUT_EVENT("ingress","evdev","Short",2,ev[1].code); emit pressed(2); }
+                if(ev[1].code == keyShortPress3) { ONEX_INPUT_EVENT("ingress","evdev","Short",3,ev[1].code); emit pressed(3); }
 
-                if(ev[1].code == keyLongPress1)emit longPressed(1);
-                if(ev[1].code == keyLongPress2)emit longPressed(2);
-                if(ev[1].code == keyLongPress3)emit longPressed(3);
+                if(ev[1].code == keyLongPress1) { ONEX_INPUT_EVENT("ingress","evdev","Long",1,ev[1].code); emit longPressed(1); }
+                if(ev[1].code == keyLongPress2) { ONEX_INPUT_EVENT("ingress","evdev","Long",2,ev[1].code); emit longPressed(2); }
+                if(ev[1].code == keyLongPress3) { ONEX_INPUT_EVENT("ingress","evdev","Long",3,ev[1].code); emit longPressed(3); }
             }
         }
     }

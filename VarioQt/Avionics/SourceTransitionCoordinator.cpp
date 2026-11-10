@@ -14,6 +14,7 @@ SourceTransitionCoordinator::~SourceTransitionCoordinator() {
         // Dropping a pending End must never reopen queued historical work.
         // In LIVE this is a no-op; no source transition or freshness is invented.
         mRouter->retireReplayGeneration(mRouter->transitionToken());
+        mRouter->retireDemoGeneration(mRouter->transitionToken());
         mRouter->mTransitionAuthorized = false;
         mRouter->mCoordinator = nullptr;
         mRouter->mTransitionQueued = false;
@@ -26,6 +27,9 @@ SourceTransitionCoordinator &SourceTransitionCoordinator::instance() {
 }
 bool SourceTransitionCoordinator::requestBeginReplay() { return request(Request::Begin); }
 bool SourceTransitionCoordinator::requestEndReplay() { return request(Request::End); }
+bool SourceTransitionCoordinator::requestBeginDemo() { return request(Request::BeginDemo); }
+bool SourceTransitionCoordinator::requestResetDemo() { return request(Request::ResetDemo); }
+bool SourceTransitionCoordinator::requestEndDemo() { return request(Request::EndDemo); }
 bool SourceTransitionCoordinator::request(Request next) {
     if (QThread::currentThread() != thread()) return false;
     if (!mOwnsBoundary || !mRouter || !mRouter->onOwnerThread() || mBusy) return false;
@@ -57,7 +61,10 @@ bool SourceTransitionCoordinator::execute(Request next) {
     const quint64 before = session.generation();
     bool ok = false;
     if (next == Request::Begin) ok = session.enterReplay();
-    else session.leaveReplay();
+    else if (next == Request::End) session.leaveReplay();
+    else if (next == Request::BeginDemo) ok = session.enterDemo();
+    else if (next == Request::ResetDemo) ok = session.resetDemo();
+    else if (next == Request::EndDemo) ok = session.leaveDemo();
     // A reset participant can destroy the router while the session call runs.
     if (!alive) return false;
     mBusy = false;

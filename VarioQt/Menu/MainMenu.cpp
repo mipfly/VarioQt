@@ -1,4 +1,5 @@
 #include "MainMenu.h"
+#include "MenuDialog.h"
 #include "Utils/PowerOffManager.h"
 #include "Ui/ChooseInput.h"
 #include "Ui/Warning.h"
@@ -23,13 +24,15 @@ MainMenu::MainMenu(const MenuDialog &menuDialog,
 int MainMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 8;
+    return 9;
 }
 
 const QString MainMenu::captionForIndex(int index) const
 {
     switch(index)
     {
+    case Demo:
+        return QStringLiteral("DEMO");
     case Sound:
         return QString(tr("Sound"));
     case General:
@@ -57,6 +60,7 @@ MenuListModel::MenuType MainMenu::typeForIndex(int index) const
     {
     case About:
     case TurnOff:
+    case Demo:
         return Choice;
     default:
         return List;
@@ -91,6 +95,8 @@ MenuListModel* MainMenu::modelForIndex(int index)
 const QString MainMenu::descAtIndex(int index) const
 {
     switch(index) {
+    case Demo:
+        return tr("Recorded raw.log demonstration; no recording or transmission");
     case Sound:
         return QString(tr("Sound options"));
     case General:
@@ -128,6 +134,9 @@ void MainMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
     Q_UNUSED ( menuDialog )
     switch (index) {
+    case Demo:
+        menuDialog.requestDemo();
+        break;
     case About:
         ChangeLog::showNotes();
         break;

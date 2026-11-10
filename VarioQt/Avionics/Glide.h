@@ -2,6 +2,7 @@
 #define GLIDE_H
 
 #include <QObject>
+#include "TemporalAverage.h"
 
 #include "Utils/CircularBuffer.h"
 #include "UnitsUtils/Speed.h"
@@ -10,6 +11,8 @@ class Glide : public QObject
 {
     Q_OBJECT
 private:
+    TemporalAverage mTemporalClimb, mTemporalSpeed;
+    bool mTemporalActive = false;
     CircularBuffer mClimbBuffer;
     CircularBuffer mSpeedBuffer;
     Speed mGndSpeed = 0;
@@ -23,7 +26,9 @@ public:
 
     float value() const;
     void resetSourceState();
+    void pushObservation(Speed ground, Speed vertical, qint64 timeMs, qint64 intervalStartMs = -1);
     bool available() const { return mAvailable; }
+    bool temporalActive() const { return mTemporalActive; }
     bool speedAvailable() const { return mSpeedAvailable; }
 
 signals:

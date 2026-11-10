@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "Ui/Utils/ButtonHints.h"
 #include "TrianglePlot.h"
+#include "Demo/DemoService.h"
 #include <QPainter>
 #include <QDebug>
 #include <QtMath>
@@ -30,8 +31,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 double TrianglePlot::_metersToPixels = 0.05;
 
-TrianglePlot::TrianglePlot(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiElement(parent)
+TrianglePlot::TrianglePlot(UiElementDescriptor uiDescriptor, QWidget *parent, DemoFlightHistory *history) : BasicUiElement(parent)
 {
+    mDemoHistory = history ? history : &DemoService::instance().history();
+    connect(mDemoHistory, &DemoFlightHistory::changed, this, [this] { update(); });
     setObjectName("TrianglePlot");
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);
@@ -87,12 +90,14 @@ void TrianglePlot::shortPress(int btn)
 
 void TrianglePlot::zoomToExtent()
 {
+    if (mDemoHistory && mDemoHistory->demoActive()) return; // no recorded task extent
     if(pFac->getMaxDistToTrianglePoint()!=0)_metersToPixels = min(width()/2,height()/2) / pFac->getMaxDistToTrianglePoint();
 }
 
 void TrianglePlot::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED ( event )
+    if (mDemoHistory && mDemoHistory->demoActive()) { paintDemo(); return; }
     QPainter painter(this);
     if (!AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()) {
         painter.drawText(rect(), Qt::AlignCenter, "--"); return;
@@ -267,4 +272,40 @@ void TrianglePlot::paintEvent(QPaintEvent *event)
     // In zoom mode the two buttons that change the scale label themselves.
     if (gotFocus)
         ButtonHints::drawZoomHints(this, painter2);
+}
+
+void TrianglePlot::paintDemo()
+{
+    const auto s=mDemoHistory->snapshot();
+    QPainter painter(this); painter.fillRect(rect(),Qt::white);
+    if (!s.positionValid) { painter.drawText(rect(),Qt::AlignCenter,"--"); return; }
+    Coord center; center.setLat(s.latitude); center.setLon(s.longitude);
+    QPolygonF poly;
+    if (s.olcAvailable) {
+        for (const auto &point : s.olcPoints) {
+            Coord coord; coord.setLat(point.latitude); coord.setLon(point.longitude);
+            const double distance=center.distanceSphere(coord).toMeters()*_metersToPixels;
+            const double bearing=center.bearingTo(coord);
+            poly<<QPointF(width()/2+distance*sin(bearing),height()/2-distance*cos(bearing));
+        }
+        // Same optimized 3TP polyline and contrast pens as the LIVE widget.
+        painter.setPen(QPen(Qt::white,4)); painter.drawPolyline(poly);
+        painter.setPen(QPen(Qt::black,2)); painter.drawPolyline(poly);
+        painter.drawText(5,16,"OLC 3TP "+QString::number(s.olcDistanceM/1000,'f',2)+"km");
+    } else painter.drawText(5,16,"OLC 3TP --");
+    painter.drawText(5,32,"Task / FAI guidance --");
+    painter.setPen(QPen(Qt::black,2)); painter.setBrush(Qt::white);
+    painter.drawEllipse(QPoint(width()/2,height()/2),9,9);
+    if (s.courseValid) {
+        double angle=s.courseDegrees*M_PI/180;
+        painter.drawLine(QPointF(width()/2,height()/2),
+            QPointF(width()/2+600*sin(angle),height()/2-600*cos(angle)));
+        QPolygonF arrow; arrow<<QPointF(0,-6)<<QPointF(-5,6)<<QPointF(0,2)<<QPointF(5,6);
+        QTransform t; t.translate(width()/2,height()/2); t.rotate(s.courseDegrees);
+        painter.drawPolygon(t.map(arrow));
+    } else painter.drawText(5,48,"Heading --");
+    if (gotFocus) ButtonHints::drawZoomHints(this,painter);
+    painter.end();
+    MapScaleIndicator mapScale(this); mapScale.setMetersToPixels(_metersToPixels);
+    mapScale.setTargetWidth(50); mapScale.paint(5,height()-14);
 }

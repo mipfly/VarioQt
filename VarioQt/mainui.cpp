@@ -1,3 +1,4 @@
+#include "Hardware/ButtonInputTrace.h"
 #include "Ui/ChangeLog.h"
 #include <QTimer>
 #include <QTimer>
@@ -16,6 +17,9 @@
 #include "Application/UpdateManager.h"
 #include "Avionics/AircraftManager.h"
 #include "Utils/PowerOffManager.h"
+#include "Application/VarioQSettings.h"
+#include <QResizeEvent>
+#include <QFontMetrics>
 
 mainui::mainui(QWidget *parent) :
     QWidget(parent),
@@ -30,6 +34,32 @@ mainui::mainui(QWidget *parent) :
 
     connect(&HardwareManager::instance(),&HardwareManager::gpioDown,this,&mainui::gpioDown);
 
+    connect(&HardwareManager::instance(),&HardwareManager::gpioReleased,this,&mainui::gpioReleased);
+    mDemoIndicator = new DemoIndicator(this);
+    DemoUiController::Hooks demo;
+    demo.canEnter = [] {
+        auto &session = FlightDataSession::instance();
+        return session.state() == FlightDataSession::State::Live && !session.recordingRequested()
+            && !AircraftManager::instance().flying() && FlightDataRouter::instance().liveSideEffectsAllowed()
+            && !FlightDataRouter::instance().transitionPending()
+            && PowerOffManager::instance().intent() == PowerOffManager::Intent::None;
+    };
+    demo.shutdownRequested = [] { return PowerOffManager::instance().intent() != PowerOffManager::Intent::None; };
+    demo.navigate = [this](int button) {
+        if (button == 2) mDynamicUi.keyPrew(); else mDynamicUi.keyNext();
+        placeDemoIndicator();
+    };
+    demo.changed = [this](const QString &text) {
+        mDemoIndicator->setCounter(text);
+    };
+    demo.returned = [this](const QString &error) {
+        menuDialog.setProperty("demoRetiredButtons",mDemo->heldButtons() & ((1u<<2)|(1u<<3)));
+        if (PowerOffManager::instance().intent() != PowerOffManager::Intent::None) return;
+        menuDialog.show(); // preserve current menu model/index; no reset-to-root
+        if (!error.isEmpty()) Warning::showWarning(tr("DEMO"),error,5);
+    };
+    mDemo = new DemoUiController(DemoService::instance(),std::move(demo),this);
+    connect(&menuDialog,&MenuDialog::demoRequested,this,&mainui::startDemo);
     mDynamicUi.showPage(1);
 
     // Release notes, once, on the first start after an update — after the
@@ -64,12 +94,20 @@ void mainui::showGpsStatusPage()
 
 mainui::~mainui()
 {
+    delete mDemo; mDemo = nullptr; // stop/fence before child widgets and menu retire
     delete ui;
     qDebug()<<"Closing mainUi";
 }
 
 void mainui::gpioPressed(int btn)
 {
+#ifdef VARIOQT_INPUT_TRACE
+    auto inputContext=mDemo?mDemo->inputTraceContext():ButtonInputTrace::Context();
+    inputContext.active=ApplicationManager::instance().isActiveWidget(this);
+    ButtonInputTrace::event("ui.admit","bus","Short",btn,0,inputContext);
+#endif
+    if (ApplicationManager::instance().isActiveWidget(this) && mDemo
+            && mDemo->button(btn,DemoUiController::Event::Short)) return;
     if(ApplicationManager::instance().isActiveWidget(this))
     {
         if(btn==2)
@@ -93,6 +131,13 @@ void mainui::gpioPressed(int btn)
 
 void mainui::gpioLongPressed(int btn)
 {
+#ifdef VARIOQT_INPUT_TRACE
+    auto inputContext=mDemo?mDemo->inputTraceContext():ButtonInputTrace::Context();
+    inputContext.active=ApplicationManager::instance().isActiveWidget(this);
+    ButtonInputTrace::event("ui.admit","bus","Long",btn,0,inputContext);
+#endif
+    if (ApplicationManager::instance().isActiveWidget(this) && mDemo
+            && mDemo->button(btn,DemoUiController::Event::Long)) return;
     if(ApplicationManager::instance().isActiveWidget(this))
     {
         if(btn == 1)
@@ -148,7 +193,43 @@ void mainui::gpioLongPressed(int btn)
 
 void mainui::gpioDown(int btn)
 {
-
+#ifdef VARIOQT_INPUT_TRACE
+    auto inputContext=mDemo?mDemo->inputTraceContext():ButtonInputTrace::Context();
+    inputContext.active=ApplicationManager::instance().isActiveWidget(this);
+    ButtonInputTrace::event("ui.admit","bus","Down",btn,0,inputContext);
+#endif
+    if (ApplicationManager::instance().isActiveWidget(this) && mDemo)
+        mDemo->button(btn,DemoUiController::Event::Down);
+}
+void mainui::gpioReleased(int btn)
+{
+#ifdef VARIOQT_INPUT_TRACE
+    auto inputContext=mDemo?mDemo->inputTraceContext():ButtonInputTrace::Context();
+    inputContext.active=ApplicationManager::instance().isActiveWidget(this);
+    ButtonInputTrace::event("ui.admit","bus","Released",btn,0,inputContext);
+#endif
+    if (mDemo) mDemo->button(btn,DemoUiController::Event::Released);
+    if (btn >= 1 && btn <= 3)
+        menuDialog.setProperty("demoRetiredButtons",menuDialog.property("demoRetiredButtons").toUInt() & ~(1u<<btn));
+}
+void mainui::startDemo()
+{
+    if (!ApplicationManager::instance().isActiveWidget(&menuDialog)) return;
+    VarioQSettings settings;
+    const QString path = settings.value("Demo/RawLogPath",QStringLiteral("/mnt/mipfly/demo/raw.log")).toString();
+    if (!mDemo->launch(path,ApplicationManager::instance().getUpButton())) {
+        Warning::showWarning(tr("DEMO"),tr("Unavailable: flight, recording, source, shutdown or recording path"),5);
+        return;
+    }
+    menuDialog.hide();
+}
+void mainui::placeDemoIndicator()
+{
+    if (mDemoIndicator) mDemoIndicator->place();
+}
+void mainui::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event); placeDemoIndicator();
 }
 
 void mainui::displayMessage(QString caption, QString message)

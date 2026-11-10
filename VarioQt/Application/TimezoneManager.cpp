@@ -17,9 +17,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "TimezoneManager.h"
+#include "Application/PlatformServices.h"
 
 #include <QTimeZone>
-#include <QFile>
 #include <QDebug>
 
 #include <ctime>      // tzset()
@@ -29,7 +29,6 @@ QStringList TimezoneManager::Sregions    = QStringList();
 QStringList TimezoneManager::Ssubregions = QStringList();
 QString     TimezoneManager::SregionName = QString();
 
-static const QString kZoneinfoBase = QStringLiteral("/usr/share/zoneinfo/posix/");
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -130,16 +129,6 @@ void TimezoneManager::setTimezone(QString tzName)
     setSystemTimezone(tzName);
 }
 
-// Called at startup to restore the previously saved timezone.
-void TimezoneManager::setTiemzone()   // original typo preserved for ABI compatibility
-{
-#if defined(__ARMEL__) || defined(VARIOQT_DESKTOP)
-    VarioQSettings settings;
-    const QString tzName = settings.value("TimezoneManager/TimezoneName", "UTC").toString();
-    setSystemTimezone(tzName);
-#endif
-}
-
 void TimezoneManager::setSystemTimezone(QString tzName)
 {
     // Validate against Qt's database before touching the filesystem.
@@ -148,18 +137,8 @@ void TimezoneManager::setSystemTimezone(QString tzName)
         return;
     }
 
-#ifndef VARIOQT_DESKTOP
-    // 1. Persist across reboots: symlink /etc/localtime → zoneinfo file.
-    const QString zoneFile = kZoneinfoBase + tzName;
-    if (!QFile::exists(zoneFile)) {
-        qWarning() << "TimezoneManager: zoneinfo file not found:" << zoneFile;
-        return;
-    }
-    QFile::remove("/etc/localtime");
-    if (!QFile::link(zoneFile, "/etc/localtime"))
-        qWarning() << "TimezoneManager: failed to symlink /etc/localtime ->" << zoneFile;
+    if (!PlatformServices::prepareTimezone(tzName)) return;
 
-#endif
     // Desktop persists only private QSettings and the process-local TZ.
     // 2. Apply immediately to this process (no reboot / re-exec needed).
     setenv("TZ", tzName.toUtf8().constData(), 1 /*overwrite*/);

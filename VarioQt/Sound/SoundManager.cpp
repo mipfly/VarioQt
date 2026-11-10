@@ -1,7 +1,11 @@
+#ifdef VARIOQT_DESKTOP_IGC
+#include "Desktop/DesktopIgc.h"
+#endif
 #include "Avionics/FlightDataSession.h"
 #include <QDebug>
 #include <QTimer>
 #include "SoundManager.h"
+#include "DemoAudioAdapter.h"
 
 #include "Application/VarioQSettings.h"
 #include <QString>
@@ -30,6 +34,7 @@ SoundManager::SoundManager(QObject *parent) : QObject(parent),
     // Volume is applied as a software gain inside VarioSound (the ALSA softvol
     // control is locked while the PCM is open — see VarioSound::setVolumePercent).
     mVarioSound.setVolumePercent(mVolumePercentage);
+    mVarioSound.audioInput().setDemoVolume(mVolumePercentage);
 
     doSilentOrFlyingChanged();
 
@@ -39,7 +44,10 @@ SoundManager::SoundManager(QObject *parent) : QObject(parent),
     mTesting = false;
     mTestCmps = 0;
     mVarioSound.setCmps(0);
-    mVarioSound.start();
+#ifdef VARIOQT_DESKTOP_IGC
+    if (!DesktopIgc::requested())
+#endif
+        mVarioSound.start();
 #endif
 }
 
@@ -117,7 +125,7 @@ void SoundManager::setTasCompensation(float tasCompensation)
 
 void SoundManager::playFile(QString filename)
 {
-    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
+    if (!mVarioSound.systemAudioAllowed()) return;
     mVarioSound.playFile("resources/sounds/"+filename);
 }
 
@@ -162,6 +170,7 @@ void SoundManager::setSquare(bool square)
 
 SoundManager::~SoundManager()
 {
+    mDemoAudio.reset();
     mVarioSound.stop();
     mVarioSound.wait();
 }
@@ -177,9 +186,25 @@ void SoundManager::setVolumePercentage(int volumePercentage)
     VarioQSettings settings;
     settings.setValue("SoundManager/volume",volumePercentage);
     mVarioSound.setVolumePercent(volumePercentage);
+    mVarioSound.audioInput().setDemoVolume(volumePercentage);
 
     // There is no amplifier enable to toggle here: the MAX98357A's SD_MODE is
     // strapped to VBAT through R38, so the part is powered whenever the battery
     // is. Volume 0 simply produces silence, and VarioSound then stops the PCM,
     // which is what actually lets the amplifier idle.
 }
+
+bool SoundManager::bindDemoAudio(DemoService &service, FlightDataRouter &router) {
+    if (mDemoAudio) return false;
+    mDemoAudio.reset(new DemoAudioAdapter(service,router,mVarioSound.audioInput()));
+    return mDemoAudio->bound();
+}
+
+void SoundManager::playFlightFile(QString filename, FlightWarningToken producer)
+{
+    mVarioSound.playFlightFile("resources/sounds/"+filename,producer);
+}
+
+bool SoundManager::requestReplayAudioQuiescence(quint64 request) { return mVarioSound.requestReplayQuiescence(request); }
+AudioQuiescence SoundManager::replayAudioQuiescence() { return mVarioSound.replayQuiescence(); }
+bool SoundManager::releaseReplayAudioQuiescence(quint64 request) { return mVarioSound.releaseReplayQuiescence(request); }

@@ -24,6 +24,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Airspace/OpenAirParser.h"
 #include "Threads/AirspaceThread.h"
 #include "BasicUiElement.h"
+#include "Demo/DemoFlightHistory.h"
 #include "Utils/UiElementDescriptor.h"
 
 class AirSpacePlot : public BasicUiElement
@@ -35,6 +36,8 @@ private:
     Coord mapCenter;
     //double _metersToPixels = 0.005;
     static double _metersToPixels;
+    QPointer<DemoFlightHistory> mDemoHistory;
+    void paintDemo();
     OpenAirParser *_p = nullptr;
     QString oldAirspaceFile;
     bool gotFocus = false;
@@ -53,7 +56,7 @@ protected:
     void timerEvent(QTimerEvent *event) Q_DECL_OVERRIDE;
 
 public:
-    AirSpacePlot(UiElementDescriptor descriptor, QWidget *parent);
+    AirSpacePlot(UiElementDescriptor descriptor, QWidget *parent, DemoFlightHistory *history = nullptr);
 
     QString getUnit() const;
     void setUnit(const QString &value);

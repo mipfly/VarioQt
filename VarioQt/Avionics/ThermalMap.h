@@ -3,10 +3,10 @@
 
 #include <QObject>
 #include <QList>
-#include <QTimer>
 #include <QElapsedTimer>
 
 #include "NavigationUtils/Coord.h"
+#include "UnitsUtils/Speed.h"
 
 /* One 5-second aggregate of the flight path: the mean position over the
    interval and the mean vertical speed there. This is the compact unit the
@@ -42,6 +42,8 @@ public:
     }
 
     void resetSourceState();
+    void pushObservation(Coord coord, Speed vario, qint64 timestampMs);
+    void advanceTo(qint64 timestampMs);
     bool available() const { return !mRaw.isEmpty() || !mCells.isEmpty(); }
 
     const QList<ThermalCell> &cells() const { return mCells; }
@@ -50,7 +52,7 @@ public:
     const QList<RawSample> &rawSamples() const { return mRaw; }
 
     // Current value of the manager clock, so callers can age raw samples.
-    qint64 elapsedMs() const { return mClock.elapsed(); }
+    qint64 elapsedMs() const { return mNowMs < 0 ? 0 : mNowMs; }
 
 private slots:
     void onCoord(Coord coord);
@@ -63,8 +65,8 @@ private:
     static const int WindowMs     = 15 * 60 * 1000;  // 15 min rolling window
     static const int RawWindowMs  = 45 * 1000;       // short raw window (centering)
 
-    QTimer        mFlushTimer;
-    QElapsedTimer mClock;
+    QElapsedTimer mClock; // standalone legacy caller fallback
+    qint64 mNowMs = -1, mBucketStartMs = -1, mLastSampleMs = -1;
 
     // Accumulation for the current 5-second interval.
     double mSumLat = 0.0, mSumLon = 0.0, mSumClimb = 0.0;

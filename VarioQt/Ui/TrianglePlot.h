@@ -6,13 +6,14 @@
 #include "NavigationUtils/FaiAssistCompute.h"
 #include "LK8000OLC/olc.h"
 #include "BasicUiElement.h"
+#include "Demo/DemoFlightHistory.h"
 #include "Utils/UiElementDescriptor.h"
 
 class TrianglePlot : public BasicUiElement
 {
     Q_OBJECT
 public:
-    explicit TrianglePlot(UiElementDescriptor uiDescriptor, QWidget *parent = nullptr);
+    explicit TrianglePlot(UiElementDescriptor uiDescriptor, QWidget *parent = nullptr, DemoFlightHistory *history = nullptr);
 
     void zoomIn();
     void zoomOut();
@@ -37,6 +38,8 @@ private:
     void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
 
     static double _metersToPixels;
+    QPointer<DemoFlightHistory> mDemoHistory;
+    void paintDemo();
     bool gotFocus = false;
 };
 

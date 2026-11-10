@@ -27,14 +27,15 @@ private:
     Speed mAverage;
     Speed mAverageMax;
     Speed mAverageMin;
-    int mCmps;
-    int mStart;
+    int mCmps = 0;
+    int mStart = 0;
 
 protected:
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE;
     void moveEvent(QMoveEvent *event) Q_DECL_OVERRIDE;
     void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
 
+    virtual bool optionalStatisticsAvailable() const { return true; }
     virtual Speed passAverage()=0;
     virtual Speed passAverageMax()=0;
     virtual Speed passAverageMin()=0;

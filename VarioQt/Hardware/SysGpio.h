@@ -57,6 +57,7 @@ signals:
     void gpioLongPressed(int buttonNumber);
     void gpioRepeatPressed(int button);
     void gpioDown(int buttonNumber);
+    void gpioReleased(int buttonNumber);
 
 private slots:
     void poolTimerTick();

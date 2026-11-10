@@ -18,6 +18,7 @@ public:
         return instance;
     }
 
+    void pushObservation(Speed ground, Speed vertical, qint64 timeMs, qint64 intervalStartMs = -1) { mGlide.pushObservation(ground, vertical, timeMs, intervalStartMs); }
     int averageSeconds() const;
     void setAverageSeconds(int averageSeconds);
     float glide();
