@@ -102,7 +102,7 @@ void LiveXcJobService::cancel() {
 }
 quint64 LiveXcJobService::submit(LiveXcSnapshot snapshot) {
     Q_ASSERT(QThread::currentThread()==thread());
-    if (!mEnabled || mStopping || startupBlocked() || !snapshot.epoch.flight || snapshot.epoch!=mEpoch || !snapshot.points
+    if (!mEnabled || mStopping || mQuiescence.held || startupBlocked() || !snapshot.epoch.flight || snapshot.epoch!=mEpoch || !snapshot.points
         || !validLimits(snapshot.limits) || snapshot.points->size()>snapshot.limits.maximumInputPoints
         || snapshot.points->capacity()>snapshot.limits.maximumInputPoints
         || mLastId==std::numeric_limits<quint64>::max()) return 0;
@@ -124,10 +124,14 @@ quint64 LiveXcJobService::submit(LiveXcSnapshot snapshot) {
 void LiveXcJobService::schedule() {
     if (!mEnabled || mStopping || mWorker || !mPending || mScheduled) return;
     mScheduled=true;
-    QTimer::singleShot(0,this,[this] { mScheduled=false; start(); });
+    QTimer::singleShot(0,this,[this] {
+        const QPointer<LiveXcJobService> alive(this);
+        mScheduled=false; start();
+        if (alive && mQuiescence.held) emit quiescenceChanged();
+    });
 }
 void LiveXcJobService::start() {
-    if (mStopping || mWorker || !mPending) return;
+    if (mStopping || mQuiescence.held || mWorker || !mPending) return;
     mActive=std::move(mPending);
     // Already accepted latest pending input receives an explicit failure, not
     // silent abandonment, when the second refusal trips the epoch breaker.
@@ -142,6 +146,7 @@ void LiveXcJobService::start() {
     connect(worker,&QThread::finished,this,[this,guard] {
         if (!mStopping && guard && mWorker==guard) finished(guard.data());
     },Qt::QueuedConnection);
+    mNativeExitUnverified=true; // Qt5 has no reliable native-exit ACK here
     mStartupTimer.start(); worker->start();
 }
 void LiveXcJobService::checkStartup() {
@@ -167,6 +172,9 @@ LiveXcCompletion LiveXcJobService::failedAttempt(bool startup) const {
     return r;
 }
 void LiveXcJobService::finished(LiveXcWorker *worker, bool joined) {
+    // This callback establishes work/result completion only. Qt5 may report
+    // wait(0) success before native TLS cleanup; it cannot satisfy the full
+    // source-quiescence barrier. Preserve the existing LIVE delivery lifecycle.
     mStartupTimer.stop();
     auto result=mActive->startupFailed ? failedAttempt(true) : worker->result();
     if (!mActive->startupFailed && mActive->snapshot.epoch==mEpoch) mConsecutiveStartupFailures=0;
@@ -176,6 +184,7 @@ void LiveXcJobService::finished(LiveXcWorker *worker, bool joined) {
     else worker->deleteLater();
     if (!alive) return;
     complete(std::move(result));
+    if (alive && mQuiescence.held) emit quiescenceChanged();
 }
 void LiveXcJobService::complete(LiveXcCompletion result) {
     const bool deliver=mActive && mActive->id==mLatest && mActive->snapshot.epoch==mEpoch
@@ -205,4 +214,29 @@ void LiveXcJobService::shutdown() {
     pending.reset(); active.reset();
     // Worker owns its cancellation flag/input and never needs owner callbacks.
     if (worker) worker->wait();
+}
+
+bool LiveXcJobService::requestQuiescence(quint64 request) {
+    Q_ASSERT(QThread::currentThread()==thread());
+    if (!request || mStopping || request < mQuiescence.request) return false;
+    if (request == mQuiescence.request) return mQuiescence.held && mQuiescence.epoch == mEpoch;
+    mQuiescence.request=request; mQuiescence.epoch=mEpoch; mQuiescence.held=true;
+    cancel();
+    emit quiescenceChanged();
+    return true;
+}
+LiveXcJobService::Quiescence LiveXcJobService::quiescence() const {
+    Q_ASSERT(QThread::currentThread()==thread());
+    auto q=mQuiescence;
+    q.workComplete=q.held && !mWorker && !mActive && !mPending && !mScheduled;
+    q.nativeExitVerified=!mNativeExitUnverified;
+    q.complete=q.workComplete && q.nativeExitVerified;
+    return q;
+}
+bool LiveXcJobService::releaseQuiescence(quint64 request) {
+    Q_ASSERT(QThread::currentThread()==thread());
+    const auto q=quiescence();
+    if (!request || request!=q.request || !q.complete || q.epoch!=mEpoch || mStopping) return false;
+    mQuiescence.held=false;
+    return true;
 }

@@ -46,7 +46,11 @@ public:
     };
     // Explicit graph capabilities; neither supplies flight-entry policy.
     // The application singleton remains Disabled until separately wired.
-    enum class ReplayPublication { Disabled, IsolatedTestOnly, Production };
+    enum class ReplayPublication { Disabled, IsolatedTestOnly, Production
+#ifdef VARIOQT_DESKTOP_IGC
+        , DesktopDevelopment
+#endif
+    };
     explicit FlightDataRouter(FlightDataSession &session, QObject *parent = nullptr,
         ReplayPublication replay = ReplayPublication::Disabled);
     ~FlightDataRouter();
@@ -64,12 +68,20 @@ public:
     bool requireResetParticipants(const QStringList &names);
     bool acknowledgeReset(const QString &name, Token token, bool success = true);
     bool publicationOpen() const;
+    bool resetFailed() const { return !onOwnerThread() || mResetFailed; }
+    bool replayRestorationPending() const { return !onOwnerThread() || mSession.replayRestorationPending(); }
     bool replayDeliveryEnabled() const { return mReplayPublication; }
     ReplayPublication replayCapability() const { return mReplayCapability; }
     bool coordinates(const SourceTransitionCoordinator *coordinator) const {
         return onOwnerThread() && coordinator && mCoordinator == coordinator;
     }
     bool liveSideEffectsAllowed() const;
+#ifdef VARIOQT_DESKTOP_IGC
+    // Native no-acquisition readiness, not a LIVE freshness/effect grant.
+    bool desktopNoDataReady() const;
+#endif
+    // Calculation permission is source-qualified; it grants no LIVE effects.
+    bool flightProcessingAllowed(Token source) const;
     bool submit(Token token, const Delivery &data);
     // true = committed OR retained for deferred, revalidated execution. Typed
     // work never emits scalar data signals or supplies provisional LIVE freshness.
@@ -78,6 +90,9 @@ public:
     // and discard its queued frames. Idempotent; no transition/acknowledgement.
     // Only a real source reset clears the latch; old tokens stay inadmissible.
     bool retireReplayGeneration(Token token);
+    bool retireDemoGeneration(Token token);
+    bool demoPresentationActive() const;
+    bool hasDemoHistory() const { return onOwnerThread() && mDemoSeen; }
     struct ObservationStamp {
         Token source;
         quint64 observationId = 0;
@@ -153,7 +168,10 @@ signals:
     void fixGeoidSeparationReceived(float meters);
     void speedSamplePending(qint64 timestampMs, Speed speed);
 private:
+    static bool platformReplayPublication(ReplayPublication replay);
+    static ReplayPublication platformSingletonPublication();
     friend class SourceTransitionCoordinator;
+    friend class DemoService;
     friend class PublicationScope;
     bool enterPublication();
     LiveGpsObservation qualifyLivePosition(Token token, const Delivery &data, bool good);
@@ -185,6 +203,8 @@ private:
     ReplayPublication mReplayCapability = ReplayPublication::Disabled;
     bool mFreshConfirmationScheduled = false;
     bool mReplayRetired = false;
+    bool mDemoRestore = false;
+    bool mDemoSeen = false;
     int mPublicationDepth = 0;
     quint64 mReceiptSequence = 0, mBoundaryReceipt = 0;
     quint64 mLivePositionSequence = 0, mPositionReceiptHigh = 0;

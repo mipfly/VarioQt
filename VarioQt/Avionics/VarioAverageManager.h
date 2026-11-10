@@ -18,6 +18,7 @@ public:
         return instance;
     }
 
+    void pushObservation(Speed speed, qint64 timeMs, qint64 intervalStartMs = -1);
     void setAverageSeconds(int seconds);
     int averageSeconds();
 
@@ -34,6 +35,7 @@ public:
     Speed averageClimb();
     Speed averageSink();
 private:
+    void updateExtrema();
     VarioAverage mVarioAverage;
     int mAverageSeconds;
     bool mExtremaAvailable = false;

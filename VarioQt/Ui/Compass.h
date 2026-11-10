@@ -20,6 +20,15 @@ public slots:
     void setThermalDir(Angle dir);
 private:
     UiElementDescriptor mUiElementDescriptor;
+#ifdef VARIOQT_DESKTOP_IGC
+    bool desktopReplayContext() const;
+    void refreshDesktopReplay();
+    bool mDesktopWaypointAvailable = false, mDesktopOptimizedAvailable = false;
+    bool mDesktopLiftAvailable = false, mDesktopWindDirectionAvailable = false;
+#endif
+    bool waypointAvailable(bool optimized = false) const;
+    bool liftAvailable() const;
+    bool windDirectionAvailable() const;
 
     Angle mWaypointDirection = Angle::fromDegrees(90);
     Angle mWaypointDirectionOptimised = Angle::fromDegrees(90);

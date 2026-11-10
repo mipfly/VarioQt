@@ -1,4 +1,8 @@
 #include "Compass.h"
+#ifdef VARIOQT_DESKTOP_IGC
+#include "Desktop/DesktopIgc.h"
+#include <cmath>
+#endif
 
 #include <QPainter>
 #include <QtMath>
@@ -39,6 +43,95 @@ Compass::Compass(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiEle
     setCourse(AircraftManager::instance().aircraft.course());
     setWindDir(WindManager::instance().windDir());
     setWindSpeed(WindManager::instance().windSpeed());
+#ifdef VARIOQT_DESKTOP_IGC
+    connect(&AircraftManager::instance().aircraft, &Aircraft::primaryCompatibilityCommitted,
+            this, [this](quint64) { refreshDesktopReplay(); }, Qt::DirectConnection);
+    connect(&WindManager::instance(), &WindManager::windInvalidated,
+            this, [this] { refreshDesktopReplay(); }, Qt::DirectConnection);
+    connect(&FlightDataRouter::instance(), &FlightDataRouter::sourceStateInvalidated,
+            this, [this](quint64) { refreshDesktopReplay(); }, Qt::DirectConnection);
+    refreshDesktopReplay(); // A page may be constructed after observations arrived.
+#endif
+}
+
+#ifdef VARIOQT_DESKTOP_IGC
+bool Compass::desktopReplayContext() const {
+    const auto &aircraft = AircraftManager::instance().aircraft;
+    return DesktopIgc::requested()
+        && FlightDataRouter::instance().transitionToken().origin == FlightSourceOrigin::Replay
+        && aircraft.usingTypedCompatibility() && aircraft.flightProcessingAllowed();
+}
+void Compass::refreshDesktopReplay() {
+    if (!DesktopIgc::requested()) return;
+    mDesktopWaypointAvailable = mDesktopOptimizedAvailable = false;
+    mDesktopLiftAvailable = mDesktopWindDirectionAvailable = false;
+    mWindDirectionStr = "---"; mWindSpeedStr = "--";
+    auto &manager = AircraftManager::instance(); auto &aircraft = manager.aircraft;
+    using F = FlightDataRouter::Field;
+    const bool ready = desktopReplayContext() && aircraft.available(F::Fix)
+        && aircraft.available(F::Course) && aircraft.available(F::Coordinate);
+    if (!ready) { mCourseStr = "--"; update(); return; }
+    setCourse(aircraft.course()); // Original TRACK conversion and repaint path.
+    auto &wind = WindManager::instance();
+    if (wind.available()) {
+        setWindSpeed(wind.windSpeed());
+        mDesktopWindDirectionAvailable = wind.windSpeed().value() > 0;
+        if (mDesktopWindDirectionAvailable) setWindDir(wind.windDir());
+    }
+    const auto own = aircraft.coord();
+    const auto bearingAvailable = [&own](const Coord &target) {
+        return target.isValid() && std::isfinite(target.getLat().toDouble())
+            && std::isfinite(target.getLon().toDouble())
+            && std::abs(target.getLat().toDouble()) <= 90 && std::abs(target.getLon().toDouble()) <= 180
+            && (own.getLat().toDouble() != target.getLat().toDouble()
+                || own.getLon().toDouble() != target.getLon().toDouble());
+    };
+    if (manager.lastLift.available() && bearingAvailable(manager.lastLift.coordonate())) {
+        setThermalDir(Angle::fromRadians(own.bearingTo(manager.lastLift.coordonate())));
+        mDesktopLiftAvailable = true;
+    }
+    auto &task = TaskManager::instance().task;
+    const auto navigation = task.selectedNavigation(); // Qualified R2-E geometry, no task progress.
+    if (navigation.available) {
+        Coord raw;
+        if (task.getNavToSpecial()) raw = task.getSpecialTurnpoint().getWaypoint().coordonate();
+        else {
+            const auto points = task.getTurnPoints(); const int index = task.getNavTargetIndex();
+            if (index >= 0 && index < points.size()) raw = points.at(index).getWaypoint().coordonate();
+        }
+        if (bearingAvailable(raw)) {
+            mWaypointDirection = Angle::fromRadians(task.getCourseToWp());
+            mDesktopWaypointAvailable = true;
+        }
+        if (bearingAvailable(navigation.target)) {
+            mWaypointDirectionOptimised = Angle::fromRadians(navigation.bearingRadians);
+            mDesktopOptimizedAvailable = true;
+        }
+    }
+}
+#endif
+bool Compass::waypointAvailable(bool optimized) const {
+#ifdef VARIOQT_DESKTOP_IGC
+    if (DesktopIgc::requested()) return desktopReplayContext()
+        && (optimized ? mDesktopOptimizedAvailable : mDesktopWaypointAvailable);
+#else
+    Q_UNUSED(optimized)
+#endif
+    return !AircraftManager::instance().aircraft.sourceStateWasReset()
+        || TaskManager::instance().task.navigationAvailable();
+}
+bool Compass::liftAvailable() const {
+#ifdef VARIOQT_DESKTOP_IGC
+    if (DesktopIgc::requested()) return desktopReplayContext() && mDesktopLiftAvailable;
+#endif
+    return !AircraftManager::instance().aircraft.sourceStateWasReset()
+        || AircraftManager::instance().lastLift.available();
+}
+bool Compass::windDirectionAvailable() const {
+#ifdef VARIOQT_DESKTOP_IGC
+    if (DesktopIgc::requested()) return desktopReplayContext() && mDesktopWindDirectionAvailable;
+#endif
+    return !AircraftManager::instance().aircraft.sourceStateWasReset() || WindManager::instance().available();
 }
 
 void Compass::resizeEvent(QResizeEvent *event) {
@@ -181,7 +274,16 @@ void Compass::setThermalDir(Angle dir) {
 
 void Compass::paintEvent(QPaintEvent *event) {
     const Aircraft &sourceAircraft = AircraftManager::instance().aircraft;
-    if (sourceAircraft.usingTypedCompatibility()) {
+    const bool recorded =
+#ifdef VARIOQT_DESKTOP_IGC
+        desktopReplayContext();
+    if (DesktopIgc::requested() && !recorded) {
+        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
+    }
+#else
+        false;
+#endif
+    if (sourceAircraft.usingTypedCompatibility() && !recorded) {
         QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
     }
     if (sourceAircraft.sourceStateWasReset() &&
@@ -275,17 +377,17 @@ void Compass::drawLetters(QPainter &painter, const QVector<LocalChamfer> &lc) {
     PixelStr::drawStr(xW, yW-8, "W", mFontSizeSmallText, painter,Qt::AlignHCenter);
     PixelStr::drawStr(xS, yS-8, "S", mFontSizeSmallText, painter,Qt::AlignHCenter);
 
-    if (!AircraftManager::instance().aircraft.sourceStateWasReset() || AircraftManager::instance().lastLift.available())
+    if (liftAvailable())
         PixelStr::drawStr(xT, yT-8, "T", mFontSizeSmallText, painter,Qt::AlignHCenter);
 
     painter.setBrush(Qt::black);
-    if (!AircraftManager::instance().aircraft.sourceStateWasReset() || TaskManager::instance().task.navigationAvailable())
+    if (waypointAvailable())
         painter.drawEllipse(xWp-4,yWp-4,8,8);
     painter.setBrush(Qt::transparent);
 }
 
 void Compass::drawArrow(QPainter &painter) {
-    if (AircraftManager::instance().aircraft.sourceStateWasReset() && !WindManager::instance().available()) return;
+    if (!windDirectionAvailable()) return;
     int h1 = 20, h2 = 7 ,h3 = 18, wd = 16;
     QPoint arrPts[] { {_xc, _yc-h1}, {_xc-wd, _yc+h3}, {_xc, _yc+h2}, {_xc+wd, _yc+h3} };
     float angle = mWindDirectionRad - mHeadingRad + M_PI;
@@ -307,7 +409,7 @@ void Compass::drawArrow(QPainter &painter) {
 
 void Compass::drawTaskArrow(QPainter &painter)
 {
-    if (AircraftManager::instance().aircraft.sourceStateWasReset() && !TaskManager::instance().task.navigationAvailable()) return;
+    if (!waypointAvailable(true)) return;
     int h1 = -30, h3 = +20, wd = 10;
 
     /* Make some scaling */

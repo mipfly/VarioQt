@@ -1,3 +1,4 @@
+#include "Hardware/ButtonInputTrace.h"
 #include "SysGpio.h"
 #include <QString>
 #include <QTimer>
@@ -40,12 +41,14 @@ SysGpio::~SysGpio()
 
 bool SysGpio::initGpio()
 {
+    ONEX_INPUT_EVENT("device","sysgpio","init",mButtonNumber,mGpioPin);
     qDebug() << "Initializing gpio" << mGpioPin << "as btn" << mButtonNumber;
 
 #ifdef __ARMEL__
     // Open GPIO chip
     mChip = gpiod_chip_open_by_name(mChipName.toUtf8().constData());
     if (!mChip) {
+        ONEX_INPUT_EVENT("device","sysgpio","chip-failed",mButtonNumber,errno);
         qWarning() << "Failed to open GPIO chip:" << mChipName;
         return false;
     }
@@ -53,11 +56,13 @@ bool SysGpio::initGpio()
     // Get GPIO line
     mLine = gpiod_chip_get_line(mChip, mGpioPin);
     if (!mLine) {
+        ONEX_INPUT_EVENT("device","sysgpio","line-failed",mButtonNumber,errno);
         qWarning() << "Failed to get GPIO line:" << mGpioPin;
         cleanup();
         return false;
     }
 
+    ONEX_INPUT_EVENT("device","sysgpio","line-ready",mButtonNumber,mGpioPin);
     return true;
 #else
     qDebug() << "Running on desktop - GPIO simulation mode";
@@ -172,10 +177,12 @@ void SysGpio::setDirection(SysGpio::PinDirection dir)
         // Request line as input
         ret = gpiod_line_request_input(mLine, "SysGpio");
         if (ret < 0) {
+            ONEX_INPUT_EVENT("device","sysgpio","input-failed",mButtonNumber,errno);
             qWarning() << "Failed to request GPIO line as input";
             return;
         }
 
+        ONEX_INPUT_EVENT("device","sysgpio","input-ready",mButtonNumber,mGpioPin);
         mPoolTimer.setInterval(mPoolInterval);
         mPoolTimer.start();
     }
@@ -210,6 +217,7 @@ void SysGpio::poolTimerTick()
 {
     if (readPin() == 0) {
         if (mPressTime == 0) {
+            ONEX_INPUT_EVENT("ingress","sysgpio","Down",mButtonNumber,0);
             emit gpioDown(mButtonNumber);
         }
         if (mPressTime >= 0) {
@@ -223,23 +231,28 @@ void SysGpio::poolTimerTick()
             if (mEmitPressedCount > 3000) mEmitPostscaleLimit = 3;
             if (mEmitPostscale++ > mEmitPostscaleLimit) {
                 mEmitPostscale = 0;
+                ONEX_INPUT_EVENT("ingress","sysgpio","Repeat",mButtonNumber,0);
                 emit gpioRepeatPressed(mButtonNumber);
             }
         }
     }
     else {
+        const bool released = mPressTime != 0;
         if (mPressTime > 0) {
             qDebug() << "BTN pressed:" << mButtonNumber;
+            ONEX_INPUT_EVENT("ingress","sysgpio","Short",mButtonNumber,0);
             emit gpioPressed(mButtonNumber);
             mPressTime = 0;
         }
         else {
             mPressTime = 0;
         }
+        if (released) { ONEX_INPUT_EVENT("ingress","sysgpio","Released",mButtonNumber,0); emit gpioReleased(mButtonNumber); }
     }
 
     if (mPressTime > mLongPressTimeout) {
         qDebug() << "BTN long pressed:" << mButtonNumber;
+        ONEX_INPUT_EVENT("ingress","sysgpio","Long",mButtonNumber,0);
         emit gpioLongPressed(mButtonNumber);
         mPressTime = -1;
         mEmitPressedCount = 0;

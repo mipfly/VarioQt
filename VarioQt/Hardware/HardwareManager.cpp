@@ -1,16 +1,18 @@
+#include "Application/FlightModelBindings.h"
+#include "Hardware/ButtonInputTrace.h"
 #include "Avionics/FlightDataRouter.h"
 #include "Avionics/FlightSourceStateReset.h"
 #include "Avionics/FlightDataSession.h"
 #include "Application/TakeoffLocationService.h"
 #include "HardwareManager.h"
 #include "Avionics/SourceTransitionCoordinator.h"
+#include "Demo/DemoService.h"
 
 #include "MipFlyOne.h"
 #include "Threads/Fb2SPIThread.h"
 #include "Nmea/NmeaParserManager.h"
 #include "Hardware/SysGpio.h"
 #include "Avionics/AircraftManager.h"
-#include "Avionics/TermalingDetectorManager.h"
 #include "Avionics/PpgManager.h"
 #include "Avionics/VarioAverageManager.h"
 #include "Avionics/GlideManager.h"
@@ -20,7 +22,6 @@
 #include "IGC/Igc.h"
 #include "Avionics/FlightLogManager.h"
 #include "Airspace/AirspaceManager.h"
-#include "LK8000OLC/OlcManager.h"
 #include "NavigationWaypoint/TaskManager.h"
 #include "Connectivity/BtServerManager.h"
 #include "Connectivity/Ble/BleUuids.h"
@@ -39,18 +40,7 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     varioServ("/tmp/MipFlyLoggerServerVario"),
     loggerServ("/tmp/MipFlyLoggerServerCmd")
 {
-#ifdef __ARMEL__
-    btn1.setDirection(SysGpio::PinDirection::Input);
-    btn2.setDirection(SysGpio::PinDirection::Input);
-    btn3.setDirection(SysGpio::PinDirection::Input);
-    btnPower.setDirection(SysGpio::PinDirection::Input);
-
-    btn1.setLongPressTimeout(300,25);
-    btn2.setLongPressTimeout(300,25);
-    btn3.setLongPressTimeout(300,25);
-    btnPower.setLongPressTimeout(250,50);
-    fbThread.start();
-#endif
+    initializePlatformHardware();
 
     // External BLE serial sensors. Adding a peripheral is one addProfile() call
     // (id, advertised name, service UUID, notify characteristic). Scanning is
@@ -69,11 +59,11 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     connect(&inputThread,
             &InputThread::pressed,
             this,
-            &HardwareManager::gpioPressed);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioPressed,"evdev","Short"));
     connect(&inputThread,
             &InputThread::longPressed,
             this,
-            &HardwareManager::gpioLongPressed);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioLongPressed,"evdev","Long"));
 
     /* Queued, exactly as the real buttons below are, and for the same reason:
        these are raised from a timer that polls the pins. A press can open a
@@ -86,68 +76,73 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     connect(&gpioEmulator,
             &GpioEmulator::gpioPressed,
             this,
-            &HardwareManager::gpioPressed, Qt::QueuedConnection);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioPressed,"emulator","Short"), Qt::QueuedConnection);
     connect(&gpioEmulator,
             &GpioEmulator::gpioLongPressed,
             this,
-            &HardwareManager::gpioLongPressed, Qt::QueuedConnection);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioLongPressed,"emulator","Long"), Qt::QueuedConnection);
     connect(&gpioEmulator,
             &GpioEmulator::gpioRepeatPressed,
             this,
-            &HardwareManager::gpioRepeatedPressed, Qt::QueuedConnection);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioRepeatedPressed,"emulator","Repeat"), Qt::QueuedConnection);
 
+    // Complete physical edge stream for DEMO. Existing short/long timing is unchanged.
+    for (SysGpio *button : {&btn1, &btn2, &btn3}) {
+        connect(button,&SysGpio::gpioDown,this,ONEX_INPUT_FORWARD(&HardwareManager::gpioDown,"sysgpio","Down"),Qt::QueuedConnection);
+        connect(button,&SysGpio::gpioReleased,this,ONEX_INPUT_FORWARD(&HardwareManager::gpioReleased,"sysgpio","Released"),Qt::QueuedConnection);
+    }
     //connect SysGpio signals to HM signals========================================================
     connect(&btn1,
             &SysGpio::gpioPressed,
             this,
-            &HardwareManager::gpioPressed,Qt::QueuedConnection);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioPressed,"sysgpio","Short"),Qt::QueuedConnection);
     connect(&btn1,
             &SysGpio::gpioLongPressed,
             this,
-            &HardwareManager::gpioLongPressed,Qt::QueuedConnection);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioLongPressed,"sysgpio","Long"),Qt::QueuedConnection);
     connect(&btn1,
             &SysGpio::gpioRepeatPressed,
             this,
-            &HardwareManager::gpioRepeatedPressed,Qt::QueuedConnection);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioRepeatedPressed,"sysgpio","Repeat"),Qt::QueuedConnection);
 
     connect(&btn2,
             &SysGpio::gpioPressed,
             this,
-            &HardwareManager::gpioPressed,Qt::QueuedConnection);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioPressed,"sysgpio","Short"),Qt::QueuedConnection);
     connect(&btn2,
             &SysGpio::gpioLongPressed,
             this,
-            &HardwareManager::gpioLongPressed,Qt::QueuedConnection);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioLongPressed,"sysgpio","Long"),Qt::QueuedConnection);
     connect(&btn2,
             &SysGpio::gpioRepeatPressed,
             this,
-            &HardwareManager::gpioRepeatedPressed,Qt::QueuedConnection);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioRepeatedPressed,"sysgpio","Repeat"),Qt::QueuedConnection);
 
     connect(&btn3,
             &SysGpio::gpioPressed,
             this,
-            &HardwareManager::gpioPressed,Qt::QueuedConnection);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioPressed,"sysgpio","Short"),Qt::QueuedConnection);
     connect(&btn3,
             &SysGpio::gpioLongPressed,
             this,
-            &HardwareManager::gpioLongPressed,Qt::QueuedConnection);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioLongPressed,"sysgpio","Long"),Qt::QueuedConnection);
     connect(&btn3,
             &SysGpio::gpioRepeatPressed,
             this,
-            &HardwareManager::gpioRepeatedPressed,Qt::QueuedConnection);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioRepeatedPressed,"sysgpio","Repeat"),Qt::QueuedConnection);
 
     connect(&btnPower,
             &SysGpio::gpioPressed,
             this,
-            &HardwareManager::gpioPressed,Qt::QueuedConnection);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioPressed,"sysgpio","Short"),Qt::QueuedConnection);
     connect(&btnPower,
             &SysGpio::gpioLongPressed,
             this,
-            &HardwareManager::gpioLongPressed,Qt::QueuedConnection);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioLongPressed,"sysgpio","Long"),Qt::QueuedConnection);
     connect(&btnPower,
             &SysGpio::gpioDown,
             this,
-            &HardwareManager::gpioDown,Qt::QueuedConnection);
+            ONEX_INPUT_FORWARD(&HardwareManager::gpioDown,"sysgpio","Down"),Qt::QueuedConnection);
 
 
     //connect localServer signals to parser========================================================
@@ -205,61 +200,7 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &PpgManager::instance().ppg,
             &Ppg::setFuelConsumption);
 
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::varioDinamicPressureChanged,
-            &AircraftManager::instance().aircraft.airSpeed,
-            &AirSpeed::dinamicPressureReceived, Qt::DirectConnection);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::fixSpeedReceived,
-            &AircraftManager::instance().aircraft,
-            &Aircraft::setSpeed, Qt::DirectConnection);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::varioVerticalSpeedChanged,
-            &AircraftManager::instance().aircraft,
-            &Aircraft::setVerticalSpeed, Qt::DirectConnection);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::fixSpeedCourseReceived,
-            &AircraftManager::instance().aircraft,
-            &Aircraft::setSpeedCourse, Qt::DirectConnection);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::fixCourseReceived,
-            &AircraftManager::instance().aircraft,
-            &Aircraft::setCourse, Qt::DirectConnection);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::fixHeightReceived,
-            &AircraftManager::instance().aircraft,
-            &Aircraft::setGpsHeight, Qt::DirectConnection);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::varioMslHeightChanged,
-            &AircraftManager::instance().aircraft,
-            &Aircraft::setMslHeight, Qt::DirectConnection);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::varioVerticalSpeedChanged,
-            &VarioAverageManager::instance(),
-            &VarioAverageManager::pushValue, Qt::DirectConnection);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::varioVerticalSpeedChanged,
-            &GlideManager::instance(),
-            &GlideManager::setVerticalSpeed, Qt::DirectConnection);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::fixSpeedReceived,
-            &GlideManager::instance(),
-            &GlideManager::setSpeed, Qt::DirectConnection);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::fixCoordonateReceived,
-            &AircraftManager::instance().aircraft,
-            &Aircraft::setCoord, Qt::DirectConnection);
-
+    FlightModelBindings::installAircraftBindings();
     connect(&FlightDataRouter::instance(),
             &FlightDataRouter::fixDateTimeStrReceived,
             &TimeManager::instance(),
@@ -277,21 +218,6 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &FlightDataRouter::fixGeoidSeparationReceived,
             &mFanetPlusInterface,
             &FanetPlusInterface::setGeoidSeparation, Qt::DirectConnection);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::fixCoordonateReceived,
-            &AircraftManager::instance().flightTrail,
-            &FlightTrail::pushPossition, Qt::DirectConnection);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::fixHeightReceived,
-            &AircraftManager::instance().flightTrail,
-            &FlightTrail::pushHeight, Qt::DirectConnection);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::varioVerticalSpeedChanged,
-            &AircraftManager::instance().flightTrail,
-            &FlightTrail::pushVerticalSpeed, Qt::DirectConnection);
 
     mBatteryRuntime.reset(new BatteryRuntime(NmeaParserManager::instance().parser,
                                              FlightDataRouter::instance()));
@@ -334,46 +260,7 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &SoundManager::instance(),
             &SoundManager::land);
 
-    //connect aircraft signals to termaling engine=====================================================
-    connect(&AircraftManager::instance().aircraft,
-            &Aircraft::courseChanged,
-            &TermalingDetectorManager::instance(),
-            &TermalingDetectorManager::doHeadingPush
-            );
-
-    //connect task and OLC signals ================================================================
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::fixCoordonateReceived,
-            &OlcManager::instance().olc,
-            &OLC::processGpsCoord, Qt::DirectConnection);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::fixCoordonateReceived,
-            &TaskManager::instance().task,
-            &Task::setCenter, Qt::DirectConnection);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::fixCourseReceived,
-            &TaskManager::instance().task,
-            &Task::setCourse, Qt::DirectConnection);
-
-    connect(&AircraftManager::instance().takeoffDetect,
-            &TakeoffDetect::takeoff,
-            &TaskManager::instance().task,
-            &Task::doTakeoff);
-
-    connect(&AircraftManager::instance().takeoffDetect,
-            &TakeoffDetect::landed,
-            &TaskManager::instance().task,
-            &Task::doLand);
-
-    connect(&FlightDataRouter::instance(),
-            &FlightDataRouter::fixCoordonateReceived,
-            &TaskManager::instance().faiAssistCompute,
-            &FaiAssistCompute::doPushTaskPoint, Qt::DirectConnection);
-
-
+    FlightModelBindings::installNavigationBindings();
     connect(&gpsServ,
             &LocalServerConnection::dataReady,
             &mRawLogger,
@@ -414,10 +301,7 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
                 );
     }
 
-    connect(&FlightDataRouter::instance(), &FlightDataRouter::sourceFieldUnavailable,
-            &AircraftManager::instance().aircraft, &Aircraft::invalidateSourceField, Qt::DirectConnection);
-    auto &sourceRouter = FlightDataRouter::instance();
-    AircraftManager::instance().aircraft.bindPrimaryCompatibility(sourceRouter);
+    auto &sourceRouter = FlightModelBindings::installSourceProcessingBindings();
     sourceRouter.registerResetParticipant("synchronous-model-subset", this,
             [this, &sourceRouter](FlightDataRouter::Token token) {
         resetSynchronousFlightSourceState();
@@ -433,12 +317,12 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     if (mBleCentral) sourceRouter.requireResetParticipants({"ble-ingress"});
     GroundSpeedAverage::instance(); // mandatory registration independent of pages
     SourceTransitionCoordinator::instance();
+    if (!SoundManager::instance().bindDemoAudio(DemoService::instance(),sourceRouter))
+        qWarning() << "DEMO audio binding unavailable; DEMO tones remain inhibited";
     connectTakeoffSignals();
     connectAirspaceThreadSignals();
 
-#ifndef VARIOQT_DESKTOP
-    inputThread.start();
-#endif
+    startPlatformInput();
 
     qDebug()<<"Request SN after 2000 msec...";
     QTimer::singleShot(2000, [=](){

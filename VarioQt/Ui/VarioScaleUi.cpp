@@ -310,6 +310,13 @@ void VarioScaleUi::drawBar(QPainter &painter) {
         return;
     }
 
+    if (!optionalStatisticsAvailable()) {
+        PixelStr::drawStr(x-1,mMaxTextY,"--",mFontSizeLargeText,painter,Qt::AlignRight);
+        PixelStr::drawStr(x-1,height()/2,"--",mFontSizeAverage,painter,Qt::AlignRight);
+        PixelStr::drawStr(x-1,mMinTextEndY-mFontSizeLargeText,"--",mFontSizeLargeText,painter,Qt::AlignRight);
+        return;
+    }
+
     // ── Text labels and triangles (standard mode only) ────────────────────
 
     PixelStr::drawStr(x-1, mMaxTextY,                        QString::number(mAverageMax.value(),'f',1), mFontSizeLargeText, painter, Qt::AlignRight);

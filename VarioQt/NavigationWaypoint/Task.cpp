@@ -73,6 +73,7 @@ Task::TaskType Task::getTaskType() const
 
 void Task::setTaskType(const TaskType &value)
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     taskType = value;
     saveMTKFile(taskFilename);
     prepareFlight();
@@ -85,6 +86,7 @@ QTime Task::getSSSTime() const
 
 void Task::setSSSTime(const QTime &value)
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     SSSTime = value;
     saveMTKFile(taskFilename);
     prepareFlight();
@@ -97,6 +99,7 @@ QTime Task::getTaskDeadline() const
 
 void Task::setTaskDeadline(const QTime &value)
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     taskDeadline = value;
     saveMTKFile(taskFilename);
     prepareFlight();
@@ -104,6 +107,7 @@ void Task::setTaskDeadline(const QTime &value)
 
 void Task::loatMTKFile(QString filename)
 {
+    if (!configurationMutable()) return;
     QFile file(filename);
     if(!file.open(QIODevice::ReadOnly))
         return;
@@ -116,7 +120,7 @@ void Task::loatMTKFile(QString filename)
 
 void Task::saveMTKFile(QString filename)
 {
-    if(loadingFromFile)
+    if(loadingFromFile || !configurationMutable())
         return;
 
     QFile file(filename);
@@ -134,6 +138,7 @@ void Task::saveMTKFileDefault()
 
 void Task::moveTpUp(int index)
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     if(index>0)
     {
         TurnPoint tp = turnPoints.at(index);
@@ -144,6 +149,7 @@ void Task::moveTpUp(int index)
 
 void Task::moveTpDown(int index)
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     if(index<turnPoints.count()-1)
     {
         TurnPoint tp = turnPoints.at(index);
@@ -159,6 +165,7 @@ int Task::getSSSIndex() const
 
 void Task::setSSSIndex(int value)
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     SSSIndex = value;
     if(turnPoints.count()>=4)computeSetIDs();
     saveMTKFile(taskFilename);
@@ -172,6 +179,7 @@ int Task::getESSIndex() const
 
 void Task::setESSIndex(int value)
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     ESSIndex = value;
     if(turnPoints.count()>=4)computeSetIDs();
     saveMTKFile(taskFilename);
@@ -220,6 +228,7 @@ QList<TurnPoint> Task::getTurnPoints() const
 
 void Task::setTurnPoints(const QList<TurnPoint> &value)
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     turnPoints = value;
     saveMTKFile(taskFilename);
     prepareFlight();
@@ -227,11 +236,13 @@ void Task::setTurnPoints(const QList<TurnPoint> &value)
 
 void Task::setSSSTimeGates(const QList<QTime> &gates)
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     timeGates = gates;
 }
 
 void Task::clear()
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     timeGates.clear();
     turnPoints.clear();
     if(turnPoints.count()>=4)computeIDs();
@@ -241,6 +252,7 @@ void Task::clear()
 
 void Task::addTurnpoint(TurnPoint tp)
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     turnPoints.append(tp);
     if(turnPoints.count()>=4)computeIDs();
     saveMTKFile(taskFilename);
@@ -249,6 +261,7 @@ void Task::addTurnpoint(TurnPoint tp)
 
 void Task::saveTurnpoint(TurnPoint tp, int tpId)
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     if(tpId<turnPoints.count())
     {
         turnPoints[tpId]=tp;
@@ -259,6 +272,7 @@ void Task::saveTurnpoint(TurnPoint tp, int tpId)
 
 void Task::deleteTurnpoint(int tpId)
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     if(tpId<turnPoints.count())
     {
         turnPoints.removeAt(tpId);
@@ -270,6 +284,7 @@ void Task::deleteTurnpoint(int tpId)
 
 void Task::clearTurnpoints()
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     turnPoints.clear();
     computeIDs();
     saveMTKFile(taskFilename);
@@ -278,6 +293,7 @@ void Task::clearTurnpoints()
 
 void Task::computeIDs()
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     if(turnPoints.count()==0)
     {
         SSSIndex = -1;
@@ -314,6 +330,7 @@ void Task::computeIDs()
 
 void Task::computeSetIDs()
 {
+    if (!loadingFromFile && !configurationMutable()) return;
     if(ESSIndex<0 || SSSIndex<0)return;
     if(SSSIndex>=ESSIndex)SSSIndex = ESSIndex-1;
 }
@@ -354,12 +371,18 @@ double Task::getNextTargetRadius()
 
 void Task::setCenter(Coord value)
 {
+    mPositionTime = -1;
+    if (mProcessingRouter && mProcessingRouter->publicationActive()
+            && AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+            && mProcessingRouter->available(FlightDataRouter::Field::Coordinate))
+        mPositionTime = mProcessingRouter->nowMs();
     center = value;
     mCenterAvailable = value.isValid();
 }
 
 void Task::doTakeoff()
 {
+    if (!configurationMutable()) return;
     prepareFlight();
     //check if there is a task defined and if there is one set navtospecial to false
     if(turnPoints.count()>0)navToSpecial = false;
@@ -368,6 +391,7 @@ void Task::doTakeoff()
 
 void Task::doLand()
 {
+    if (!configurationMutable()) return;
     flying = false;
 }
 
@@ -444,6 +468,7 @@ float Task::getDistWp(bool getCenter)
 
 float Task::getSpeedToSSS()
 {
+    if (!taskFlightOutputsAllowed()) return 0;
     if(navTargetIndex!=SSSIndex)return 0;
     QTime now = QTime::currentTime();
     if(now >= SSSTime)return 0;
@@ -998,6 +1023,7 @@ QDataStream &operator>>(QDataStream &in, Task &task)
 
 void Task::resetSourceState()
 {
+    mProcessingTime = mPositionTime = -1; mProcessingSegment = 0; mTypedGeometry = false;
     center = Coord(); course = Angle();
     mCenterAvailable = mCourseAvailable = mStartAvailable = false;
     flying = false;
@@ -1013,4 +1039,111 @@ void Task::resetSourceState()
     taskOptimiser.resetSourceState();
     // Preserve manual/special/FAI navigation selection and configuration.
     // Its target remains unavailable until current-source results exist.
+}
+
+bool Task::bindFlightProcessing(FlightDataRouter &router)
+{
+    using R = FlightDataRouter;
+    using F = FlightDataFrame;
+    auto &aircraft = AircraftManager::instance().aircraft;
+    if (!router.onOwnerThread() || thread() != router.thread() || aircraft.flightDataRouter() != &router) return false;
+    if (mProcessingRouter == &router) return true;
+    for (const auto &connection : mProcessingConnections) disconnect(connection);
+    mProcessingConnections.clear();
+    if (mProcessingRouter || router.transitionToken().origin != FlightSourceOrigin::Live) resetSourceState();
+    // Initial LIVE attachment preserves the configured target/progress. Only a
+    // fresh routed position may qualify the new timestamped geometry API.
+    mPositionTime = mProcessingTime = -1; mProcessingSegment = mProcessingCommit = 0;
+    mTypedGeometry = false; mProcessingRouter = &router;
+    mReplayConfigurationLocked = router.transitionToken().origin == FlightSourceOrigin::Replay
+        || router.replayRestorationPending();
+    // Scalar position/course stay on their existing LIVE connections.
+    mProcessingConnections << connect(&aircraft, &Aircraft::primaryCompatibilityCommitted, this,
+        [this, &aircraft](quint64 commit) {
+            if (!mProcessingRouter || !aircraft.flightProcessingAllowed()) return;
+            const auto state = aircraft.primaryCompatibilityState();
+            if (state.lastCommit.commitId != commit || commit <= mProcessingCommit) return;
+            mProcessingCommit = commit;
+            mReplayConfigurationLocked = state.lastCommit.source.origin == FlightSourceOrigin::Replay;
+            if (state.lastCommit.source.origin == FlightSourceOrigin::Demo) { resetSourceState(); return; }
+            const auto &clock = state.lastCommit.time;
+            const qint64 time = state.lastCommit.source.origin == FlightSourceOrigin::Live
+                ? (clock.hasMeasurementTime ? clock.measurementTimeMs : -1)
+                : (clock.hasSourceElapsedTime ? clock.sourceElapsedTimeMs : -1);
+            const auto continuity = state.lastCommit.continuity;
+            if (!mTypedGeometry || continuity == F::Continuity::Break || continuity == F::Continuity::NoPredecessor
+                    || (mProcessingTime >= 0 && (time < mProcessingTime || time - mProcessingTime > 5000)))
+                resetSourceState();
+            if (time < 0 || !aircraft.available(R::Field::Fix) || !aircraft.available(R::Field::Coordinate)) {
+                resetSourceState(); return;
+            }
+            if (!mProcessingSegment) mProcessingSegment = commit;
+            mProcessingTime = time; mTypedGeometry = true;
+            if (state.position.stamp.commitId < mProcessingSegment) { mCenterAvailable = false; return; }
+            if (aircraft.primaryObservationChanged(R::Field::Coordinate) && time != mPositionTime) {
+                setCenter(aircraft.coord()); mPositionTime = time;
+            }
+            if (!aircraft.available(R::Field::Course) || state.course.stamp.commitId < mProcessingSegment)
+                mCourseAvailable = false;
+            else if (aircraft.primaryObservationChanged(R::Field::Course)) setCourse(aircraft.course());
+            // No checkProgress/doTakeoff or tasktp here. IGC supplies no task
+            // association or flight-event evidence to authorize progression.
+        }, Qt::DirectConnection);
+    mProcessingConnections << connect(&router, &R::sourceResetRequired, this, [this](quint64) {
+        if (mProcessingRouter) mReplayConfigurationLocked = mReplayConfigurationLocked
+            || mProcessingRouter->transitionToken().origin == FlightSourceOrigin::Replay
+            || mProcessingRouter->replayRestorationPending();
+        resetSourceState();
+    }, Qt::DirectConnection);
+    mProcessingConnections << connect(&router, &R::liveRestored, this, [this](quint64) {
+        if (mProcessingRouter && mProcessingRouter->liveSideEffectsAllowed()
+                && !mProcessingRouter->replayRestorationPending()) mReplayConfigurationLocked = false;
+    }, Qt::DirectConnection);
+    mProcessingConnections << connect(&router, &R::sourceFieldUnavailable, this, [this](int field) {
+        if (field == int(R::Field::Coordinate) || field == int(R::Field::Fix)) resetSourceState();
+        else if (field == int(R::Field::Course)) mCourseAvailable = false;
+    }, Qt::DirectConnection);
+    mProcessingConnections << connect(&router, &QObject::destroyed, this, [this] { resetSourceState(); }, Qt::DirectConnection);
+    return true;
+}
+
+Task::SelectedNavigation Task::selectedNavigation()
+{
+    SelectedNavigation result;
+    auto &aircraft = AircraftManager::instance().aircraft;
+    if (!mCenterAvailable || !aircraft.flightProcessingAllowed()) return result;
+    if (aircraft.usingTypedCompatibility()) {
+        if (!mTypedGeometry || !mProcessingRouter || aircraft.flightDataRouter() != mProcessingRouter
+                || mPositionTime < 0 || mProcessingTime - mPositionTime > 5000) return result;
+        result.sourceTimeMs = mPositionTime;
+    } else {
+        if (!navigationAvailable() || !mProcessingRouter || mPositionTime < 0) return result;
+        const qint64 now = mProcessingRouter->nowMs();
+        if (now < mPositionTime || now - mPositionTime > 5000) return result;
+        result.sourceTimeMs = mPositionTime;
+    }
+    if (navToSpecial) {
+        if (navToOptimisedFai && !mPFAC->targetAvailable()) return result;
+    } else if (navTargetIndex < 0 || navTargetIndex >= turnPoints.count()) return result;
+    result.target = getNextNavTarget();
+    if (!result.target.isValid() || !std::isfinite(result.target.getLat().toDouble())
+            || !std::isfinite(result.target.getLon().toDouble())
+            || std::abs(result.target.getLat().toDouble()) > 90
+            || std::abs(result.target.getLon().toDouble()) > 180) return result;
+    result.distanceWpKm = getDistWp();
+    result.distanceGoalKm = navToSpecial ? result.distanceWpKm : getDistGoal();
+    result.bearingRadians = center.bearingTo(result.target);
+    result.available = std::isfinite(result.distanceWpKm) && result.distanceWpKm >= 0
+        && std::isfinite(result.distanceGoalKm) && result.distanceGoalKm >= 0 && std::isfinite(result.bearingRadians);
+    return result;
+}
+
+bool Task::configurationMutable() const
+{
+    // Retain the lock if a Replay router is destroyed before this Task. Do not
+    // consult another singleton model during static destruction.
+    return !mReplayConfigurationLocked && !FlightDataSession::instance().isReplay()
+        && !FlightDataSession::instance().replayRestorationPending()
+        && (!mProcessingRouter || (mProcessingRouter->transitionToken().origin != FlightSourceOrigin::Replay
+            && !mProcessingRouter->replayRestorationPending()));
 }

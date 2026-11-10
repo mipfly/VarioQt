@@ -29,16 +29,14 @@ ThermalFft::ThermalFft(UiElementDescriptor uiDescriptor, QWidget *parent)
 
 void ThermalFft::paintEvent(QPaintEvent *event)
 {
-    const Aircraft &sourceAircraft = AircraftManager::instance().aircraft;
-    if (!sourceAircraft.legacyFlightOutputsAllowed()) {
-        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
-    }
-    if (sourceAircraft.sourceStateWasReset() &&
-        (!sourceAircraft.available(FlightDataRouter::Field::Course) || !sourceAircraft.available(FlightDataRouter::Field::Coordinate))) {
-        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
-    }
     Q_UNUSED(event)
     QPainter painter(this);
+    const Aircraft &sourceAircraft = AircraftManager::instance().aircraft;
+    using F = FlightDataRouter::Field;
+    if (!sourceAircraft.flightProcessingAllowed() || !sourceAircraft.available(F::Coordinate)
+            || !sourceAircraft.available(F::Course) || ThermalMap::instance().cells().isEmpty()) {
+        painter.drawText(rect(), Qt::AlignCenter, "--"); return;
+    }
 
     const int w = width();
     const int h = height();
@@ -69,7 +67,9 @@ void ThermalFft::paintEvent(QPaintEvent *event)
     // Bin every remembered cell by its bearing relative to the current heading,
     // penalising far cells and counting lift only.
     const QList<ThermalCell> &cells = ThermalMap::instance().cells();
+    const qint64 now = ThermalMap::instance().elapsedMs();
     for (const ThermalCell &c : cells) {
+        if (c.tMs < 0 || c.tMs > now || now - c.tMs > 900000) continue;
         const double d = me.distanceSphere(c.coord).toMeters();
         if (d < 1.0)
             continue;   // essentially "here": no meaningful direction

@@ -16,46 +16,14 @@ WindManager::WindManager(QObject *parent) : QObject(parent)
     wind.setDataSpread(settings.value("WindManager/DataSpread",80).toInt());
     wind.setRmsError(settings.value("WindManager/RmsError",3.5).toFloat());
 
-    auto &aircraft = AircraftManager::instance().aircraft;
-    auto &router = FlightDataRouter::instance();
-    connect(&aircraft, &Aircraft::speedCourseChanged, this,
-            [this, &aircraft, &router](Speed speed, Angle course) {
-        using F = FlightDataRouter::Field;
-        // Read only accepted scalar inputs. Publication is active during this
-        // synchronous signal, so do not reject merely because it is active.
-        const bool qualified = router.publicationOpen() && !router.transitionPending()
-            && router.liveSideEffectsAllowed() && aircraft.legacyFlightOutputsAllowed()
-            && router.available(F::Fix) && router.available(F::Course)
-            && router.available(F::GroundSpeed) && router.available(F::SpeedCourse)
-            && aircraft.available(F::Course) && aircraft.available(F::GroundSpeed)
-            && aircraft.available(F::SpeedCourse) && std::isfinite(speed.value())
-            && speed.value() >= 0 && std::isfinite(course.toRadians());
-        if (qualified) wind.push(speed, course);
-        else resetSourceState();
+    // Source qualification and reset binding belong to AircraftManager's
+    // existing scalar/typed entry. Keep the estimator and publication API.
+    connect(&wind, &Wind::windDirComputeFinish, this, [this](Angle dir) {
+        if (available()) emit windDirComputeFinish(dir);
     });
-    const auto invalidate = [this](quint64) { resetSourceState(); };
-    connect(&router, &FlightDataRouter::sourceResetRequired, this, invalidate, Qt::DirectConnection);
-    connect(&router, &FlightDataRouter::sourceStateInvalidated, this, invalidate, Qt::DirectConnection);
-    connect(&router, &FlightDataRouter::sourceFieldUnavailable, this, [this](int field) {
-        using F = FlightDataRouter::Field;
-        const auto f = static_cast<F>(field);
-        if (f == F::Fix || f == F::Course || f == F::GroundSpeed || f == F::SpeedCourse)
-            resetSourceState();
-    }, Qt::DirectConnection);
-    connect(&aircraft, &Aircraft::primaryCompatibilityCommitted, this, [this, &aircraft](quint64) {
-        if (!aircraft.legacyFlightOutputsAllowed()) resetSourceState();
-    }, Qt::DirectConnection);
-    connect(&router, &QObject::destroyed, this, [this] { resetSourceState(); });
-
-    connect(&wind,
-            &Wind::windDirComputeFinish,
-            this,
-            &WindManager::windDirComputeFinish);
-
-    connect(&wind,
-            &Wind::windSpeedComputeFinish,
-            this,
-            &WindManager::windSpeedComputeFinish);
+    connect(&wind, &Wind::windSpeedComputeFinish, this, [this](Speed speed) {
+        if (available()) emit windSpeedComputeFinish(speed);
+    });
 }
 
 void WindManager::setNumAverage(int avg)
@@ -122,12 +90,22 @@ Speed WindManager::windSpeed()
 
 bool WindManager::available() const
 {
-    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+    return AircraftManager::instance().aircraft.flightProcessingAllowed()
         && (wind.available());
 }
 
 void WindManager::resetSourceState()
 {
+    mLastObservationMs = -1;
     wind.resetSourceState();
     emit windInvalidated();
+}
+
+void WindManager::pushObservation(Speed speed, Angle course, qint64 timestampMs)
+{
+    if (timestampMs < 0 || timestampMs < mLastObservationMs
+            || !std::isfinite(speed.value()) || speed.value() < 0
+            || !std::isfinite(course.toRadians())) return;
+    mLastObservationMs = timestampMs;
+    wind.push(speed, course);
 }

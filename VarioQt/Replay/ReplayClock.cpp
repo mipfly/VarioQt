@@ -1,4 +1,5 @@
 #include "ReplayClock.h"
+#include "Application/PlaybackPolicy.h"
 #include <limits>
 ReplayClock::ReplayClock(Now now) : mNow(std::move(now)) {
     mTimer.start();
@@ -30,7 +31,8 @@ bool ReplayClock::finish(qint64 ms) {
 }
 
 bool ReplayClock::setRate(int rate) {
-    if (!mStarted || mFinished || (rate != 1 && rate != 2 && rate != 4 && rate != 16)) return false;
+    const bool allowed = PlaybackPolicy::clockRateAllowed(rate);
+    if (!mStarted || mFinished || !allowed) return false;
     if (mRunning) {
         // Read the monotonic clock once: settle the old slope, then reanchor.
         const qint64 now = mNow();

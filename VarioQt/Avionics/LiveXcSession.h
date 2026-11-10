@@ -44,6 +44,9 @@ public:
     LiveXcJobService::Counters jobCounters() const { return mJobs.counters(); }
     bool jobActive() const { return mJobs.active(); }
     bool jobPending() const { return mJobs.pending(); }
+    bool requestSourceQuiescence(quint64 request) { return mJobs.requestQuiescence(request); }
+    LiveXcJobService::Quiescence sourceQuiescence() const { return mJobs.quiescence(); }
+    bool releaseSourceQuiescence(quint64 request) { return mJobs.releaseQuiescence(request); }
     void shutdown();
 signals:
     void updated();

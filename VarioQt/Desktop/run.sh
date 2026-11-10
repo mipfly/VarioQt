@@ -3,15 +3,22 @@
 set -euo pipefail
 umask 077
 prepare_only=false
-if [[ ${1:-} == --prepare-only ]]; then
-    prepare_only=true
-    shift
-fi
-if [[ $# != 1 ]]; then
-    echo "Usage: $0 [--prepare-only] /absolute/path/to/VarioQtDesktop" >&2
+layout_source=''
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --prepare-only) prepare_only=true; shift ;;
+        --layout)
+            [[ $# -ge 2 && -f "$2" ]] || { echo 'Missing local XML layout' >&2; exit 2; }
+            layout_source=$(realpath -- "$2"); shift 2 ;;
+        *) break ;;
+    esac
+done
+if [[ $# -lt 1 ]]; then
+    echo "Usage: $0 [--prepare-only] [--layout local.xml] /absolute/path/to/VarioQtDesktop [application arguments]" >&2
     exit 2
 fi
 binary=$(realpath -- "$1")
+shift
 if [[ ! -x "$binary" || $(basename -- "$binary") != VarioQtDesktop ]]; then
     echo "Expected the executable built by VarioQt_Desktop.pro: VarioQtDesktop" >&2
     exit 2
@@ -31,6 +38,11 @@ uiFileName=HDefault.xml
 [ApplicationManager]
 landscapeMode=true
 CONFIG
+if [[ -n "$layout_source" ]]; then
+    # Copy bytes unchanged; the existing Qt XML loader remains authoritative.
+    cp -- "$layout_source" "$runtime/ui/desktop-selected.xml"
+    sed -i 's/^uiFileName=.*/uiFileName=desktop-selected.xml/' "$runtime/config/Techswarm/VarioQtDesktop.conf"
+fi
 : > "$runtime/.varioqt-desktop-runtime"
 # printf %q keeps paths literal even if the workspace/binary path contains spaces.
 {
@@ -46,9 +58,11 @@ CONFIG
     printf 'export HOME=%q XDG_CONFIG_HOME=%q\n' "$runtime/home" "$runtime/config"
     printf 'export XDG_CACHE_HOME=%q XDG_DATA_HOME=%q XDG_RUNTIME_DIR=%q\n' \
            "$runtime/cache" "$runtime/data" "$runtime/xdg"
-    printf 'export QT_QPA_PLATFORM=xcb QT_QPA_FONTDIR=%q\n' "$runtime/resources/fonts"
+    printf 'export QT_QPA_PLATFORM=%q QT_QPA_FONTDIR=%q\n' "${QT_QPA_PLATFORM:-xcb}" "$runtime/resources/fonts"
     printf 'export QT_SCALE_FACTOR=1 QT_SCREEN_SCALE_FACTORS=1 QT_AUTO_SCREEN_SCALE_FACTOR=0 QT_ENABLE_HIGHDPI_SCALING=0 QT_FONT_DPI=96\n'
-    printf 'cd -- %q\nexec %q\n' "$runtime" "$binary"
+    printf 'cd -- %q\nexec %q' "$runtime" "$binary"
+    if [[ $# -gt 0 ]]; then printf ' %q' "$@"; fi
+    printf '\n'
 } > "$runtime/launch.sh"
 chmod 700 "$runtime/launch.sh"
 echo "Private desktop runtime: $runtime"

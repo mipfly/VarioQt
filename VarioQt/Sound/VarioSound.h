@@ -2,17 +2,18 @@
 #define VARIOSOUND_H
 
 #include "Threads/StoppableThread.h"
+#include "VarioAudioInput.h"
+#include "AudioQuiescence.h"
+#include "Avionics/FlightWarningToken.h"
 
 #include <alsa/asoundlib.h>
 #include <alsa/pcm.h>
 
 #include <QHash>
 #include <QVector>
-#ifdef VARIOQT_DESKTOP
 #include <atomic>
 #include <QMutex>
 #include <QElapsedTimer>
-#endif
 
 #include "VarioMixerFile.h"
 #include "UnitsUtils/Speed.h"
@@ -23,10 +24,16 @@ class VarioSound : public StoppableThread
 public:
     VarioSound(QString varioMixerFile = "soundm/default.txt");
     ~VarioSound();
-#ifdef VARIOQT_DESKTOP
-    void stop() { mDesktopStop.store(true); }
-#endif
+    void stop() { mStopRequested.store(true); mAudioInput.shutdown(); }
+    VarioAudioInput &audioInput() { return mAudioInput; }
+    bool systemAudioAllowed() const;
     void playFile(const QString filenameToPlay);
+    void playFlightFile(const QString &filename, FlightWarningToken producer);
+    using DropState = AudioQuiescence::State;
+    using Quiescence = AudioQuiescence;
+    bool requestReplayQuiescence(quint64 request);
+    Quiescence replayQuiescence();
+    bool releaseReplayQuiescence(quint64 request);
     void setSilent(bool silent);
 
     // Output level 0..100, applied as a software gain on the generated samples.
@@ -47,6 +54,20 @@ protected:
 
 private:
     VarioMixerFile mVmf;
+    VarioAudioInput mAudioInput;
+    VarioAudioInput::Snapshot mAudioTicket;
+    quint64 mToneRevision = 0;
+    std::atomic<quint64> mLiveReplayRevision{0};
+    quint64 mAlertReplayRevision = 0;
+    FlightWarningToken mAlertProducer;
+    bool mFlightAlert = false;
+    Quiescence mQuiescence;
+    std::atomic<bool> mQuiescenceHeld{false};
+    bool serviceReplayQuiescence(QMutexLocker *lock);
+    void discardRetiredReplayAlerts();
+    bool mDemoTone = false;
+    bool toneAllowed() const;
+    bool writeAudio(int samples, bool tone, QMutexLocker *lock);
 
     static const int BUFFER_LEN = 48000;
     static const int _1MS_LEN = (BUFFER_LEN / 1000);
@@ -65,7 +86,7 @@ private:
     const float ENVELOPE_SUSTAIN_LEVEL = 0.95f;
 
     signed int mCmps = 0;
-    int mConfigFileComputedFreq;
+    int mConfigFileComputedFreq = 0;
 
     char const *mDevice = (char*)"default";
     snd_output_t* output = NULL;
@@ -77,16 +98,13 @@ private:
     // the mixer output to a FIFO instead of a sound card.
     bool mPcmIsFile = false;
 
-#ifdef VARIOQT_DESKTOP
     snd_pcm_t* handle = nullptr;
     // Serialize setters, mixer configuration, waveform and alert handoff.
-    QMutex mDesktopStateMutex;
-    std::atomic<bool> mDesktopStop{false};
+    QMutex mStateMutex;
+    std::atomic<bool> mStopRequested{false};
     QElapsedTimer mDesktopCycleTimer;
     void paceDesktopAudio(int samples);
-#else
-    snd_pcm_t* handle;
-#endif
+
     snd_pcm_sframes_t frames;
 
     // Output level as a gain (0..1) applied to generated samples. Written from
@@ -112,10 +130,10 @@ private:
 
     bool mSquare;
     bool mSilent = false;
-    bool mSilentZone;
+    bool mSilentZone = false;
 
-    int mSinkCmpsOverride;
-    int mClimbCmpsOverride;
+    int mSinkCmpsOverride = 0;
+    int mClimbCmpsOverride = 0;
 
     int mReinitPostscale = 0;
 
@@ -138,11 +156,7 @@ private:
 
     void computeSineWave1Hz(bool square);
     float getEnvelopeAmplitude(int sampleIndex, int toneEndSample, int totalSamples);
-    void generateCompleteBeep(int frequency, int toneMs, int totalMs
-#ifdef VARIOQT_DESKTOP
-                              , QMutexLocker *stateLock
-#endif
-                              );
+    void generateCompleteBeep(int frequency, int toneMs, int totalMs, QMutexLocker *stateLock);
     void idleStream();
     void resumeStream();
     void varioSoundInit();

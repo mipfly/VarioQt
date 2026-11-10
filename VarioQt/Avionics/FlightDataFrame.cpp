@@ -19,7 +19,7 @@ template<class T> bool validField(const FlightDataFrame::Field<T> &field,
                 || (!complete && field.state() == State::NotSupplied))
                 && field.provenance() == Provenance::None;
     return (field.provenance() == Provenance::LiveSensor && origin == FlightSourceOrigin::Live)
-            || (field.provenance() == Provenance::Recorded && origin == FlightSourceOrigin::Replay)
+            || (field.provenance() == Provenance::Recorded && (origin == FlightSourceOrigin::Replay || origin == FlightSourceOrigin::Demo))
             || (field.provenance() == Provenance::IntervalDerived && mayDerive);
 }
 
@@ -50,7 +50,8 @@ FlightDataFrame::FlightDataFrame(const FlightSourceToken &source, quint64 observ
 
 QString FlightDataFrame::validate() const
 {
-    if ((mSource.origin != FlightSourceOrigin::Live && mSource.origin != FlightSourceOrigin::Replay)
+    if ((mSource.origin != FlightSourceOrigin::Live && mSource.origin != FlightSourceOrigin::Replay
+         && mSource.origin != FlightSourceOrigin::Demo)
             || mSource.receivedAtMs < -1 || !mObservationId)
         return QStringLiteral("Invalid source/observation identity");
     if (mShape != Shape::Partial && mShape != Shape::CompleteOwnship)
@@ -98,7 +99,7 @@ QString FlightDataFrame::validate() const
             || (!mTime.hasMeasurementTime && mTime.measurementTimeMs != 0)
             || (mTime.hasSourceElapsedTime && mTime.sourceElapsedTimeMs < 0)
             || (!mTime.hasSourceElapsedTime && mTime.sourceElapsedTimeMs != 0)
-            || (mSource.origin == FlightSourceOrigin::Replay && !mTime.hasSourceElapsedTime)
+            || (mSource.origin != FlightSourceOrigin::Live && !mTime.hasSourceElapsedTime)
             || (!mTime.hasSourceUtc && mTime.sourceUtc.isValid())
             || (mTime.hasSourceUtc && (!mTime.sourceUtc.isValid() || mTime.sourceUtc.timeSpec() != Qt::UTC)))
         return QStringLiteral("Invalid or missing source time");
@@ -113,7 +114,7 @@ QString FlightDataFrame::validate() const
     if (!mInterval.supplied && (mInterval.startMs != 0 || mInterval.endMs != 0))
         return QStringLiteral("Unexpected unsupplied interval endpoints");
     if (mInterval.supplied) {
-        const bool historical = mSource.origin == FlightSourceOrigin::Replay;
+        const bool historical = mSource.origin != FlightSourceOrigin::Live;
         if (mContinuity != Continuity::Continuous || mInterval.startMs < 0
                 || mInterval.endMs <= mInterval.startMs
                 || (!historical && !mTime.hasMeasurementTime)

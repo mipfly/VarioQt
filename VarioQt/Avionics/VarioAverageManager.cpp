@@ -47,6 +47,11 @@ void VarioAverageManager::resetMinMax()
 void VarioAverageManager::pushValue(Speed speed)
 {
     mVarioAverage.pushValue(speed);
+    updateExtrema();
+}
+
+void VarioAverageManager::updateExtrema()
+{
     if(!mVarioAverage.isDataValid())return;
     mExtremaAvailable = true;
     Speed avgSpeed = mVarioAverage.getAverageSpeed();
@@ -80,24 +85,34 @@ void VarioAverageManager::resetSourceState()
 
 bool VarioAverageManager::available()
 {
-    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+    return (AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        || (mVarioAverage.temporalActive() && AircraftManager::instance().aircraft.flightProcessingAllowed()))
         && (mVarioAverage.isDataValid());
 }
 
 bool VarioAverageManager::extremaAvailable() const
 {
-    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+    return (AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        || (mVarioAverage.temporalActive() && AircraftManager::instance().aircraft.flightProcessingAllowed()))
         && (mExtremaAvailable);
 }
 
 bool VarioAverageManager::climbAvailable() const
 {
-    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+    return (AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        || (mVarioAverage.temporalActive() && AircraftManager::instance().aircraft.flightProcessingAllowed()))
         && (mVarioAverage.climbAvailable());
 }
 
 bool VarioAverageManager::sinkAvailable() const
 {
-    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+    return (AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        || (mVarioAverage.temporalActive() && AircraftManager::instance().aircraft.flightProcessingAllowed()))
         && (mVarioAverage.sinkAvailable());
+}
+
+void VarioAverageManager::pushObservation(Speed speed, qint64 timeMs, qint64 intervalStartMs)
+{
+    mVarioAverage.pushObservation(speed, timeMs, intervalStartMs);
+    updateExtrema();
 }

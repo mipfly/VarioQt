@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "Ui/Utils/ButtonHints.h"
 #include "AirspacePlot.h"
+#include "Demo/DemoService.h"
 #include "Airspace/OpenAirParser.h"
 #include <QWidget>
 #include <QPainter>
@@ -40,8 +41,10 @@ using namespace std;
 
 double AirSpacePlot::_metersToPixels = 0.0025;
 
-AirSpacePlot::AirSpacePlot(UiElementDescriptor uiDescriptor, QWidget *parent):BasicUiElement(parent)
+AirSpacePlot::AirSpacePlot(UiElementDescriptor uiDescriptor, QWidget *parent, DemoFlightHistory *history):BasicUiElement(parent)
 {
+    mDemoHistory = history ? history : &DemoService::instance().history();
+    connect(mDemoHistory, &DemoFlightHistory::changed, this, [this] { requestRepaint(); });
     VarioQSettings settings;
 
     mUiElementDescriptor = uiDescriptor;
@@ -118,6 +121,7 @@ void AirSpacePlot::timerEvent(QTimerEvent *event)
 void AirSpacePlot::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED ( event )
+    if (mDemoHistory && mDemoHistory->demoActive()) { paintDemo(); return; }
     if (!AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()) {
         QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
     }
@@ -532,4 +536,88 @@ QString AirSpacePlot::getUnit() const
 void AirSpacePlot::setUnit(const QString &value)
 {
     unit = value;
+}
+
+// DEMO shares immutable OpenAir geometry/configuration, never the worker's
+// LIVE-derived drawable/distance/path/sideView caches or warning side effects.
+void AirSpacePlot::paintDemo()
+{
+    const auto s = mDemoHistory->snapshot();
+    QPainter painter(this);
+    painter.fillRect(rect(),Qt::white);
+    if (!s.positionValid) { painter.drawText(rect(),Qt::AlignCenter,"--"); return; }
+    Coord center; center.setLat(s.latitude); center.setLon(s.longitude);
+    if (!airSpaceThreadP->accessible.tryLock()) {
+        painter.drawText(rect(),Qt::AlignCenter,"Airspace --"); return;
+    }
+    // Copy-on-write snapshot before releasing the worker lock. No LIVE path
+    // mutation and no waiting for its potentially long processing cycle.
+    const bool loaded = airSpaceThreadP->_p != nullptr;
+    const QList<AirSpace> spaces = loaded ? airSpaceThreadP->_p->airSpaceUnits : QList<AirSpace>();
+    airSpaceThreadP->accessible.unlock();
+    const bool frontUp = airSpaceThreadP->getAirspaceFrontUp() && s.courseValid;
+    const double ceiling = airSpaceThreadP->getDrawHLimit();
+    QTransform rotation;
+    if (frontUp) rotation.rotate(-s.courseDegrees);
+    const int bandPx = 10;
+    QVector<QRectF> sections;
+    for (AirSpace space : spaces) {
+        if (airSpaceThreadP->getIgnoreClass(space.aClass)
+                || airSpaceThreadP->isIgnored(space.aFile,space.aName)
+                || space.getALowMeters() > ceiling) continue;
+        space.computePath(center,_metersToPixels); // existing pure projection
+        const auto path = rotation.map(space.path).translated(width()/2,height()/2);
+        painter.save(); painter.setClipPath(path);
+        QPen band(Qt::black,bandPx,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin);
+        band.setBrush(QBrush(Qt::black,Qt::Dense4Pattern));
+        painter.setPen(band); painter.setBrush(Qt::NoBrush); painter.drawPath(path);
+        painter.restore(); painter.setPen(QPen(Qt::black,3)); painter.drawPath(path);
+        // Equivalent course-line cross section, computed from this recorded
+        // position. GND-relative limits require terrain and remain unavailable.
+        if (display=="side" && s.courseValid && ceiling>0
+                && space.getALowType()!=GND && space.getAHiType()!=GND
+                && space.getALowType()!=NotSet && space.getAHiType()!=NotSet) {
+            QPainterPath line; line.addRect(-100,0,600,1);
+            QTransform along; along.rotate(s.courseDegrees-90);
+            QTransform back; back.rotate(90-s.courseDegrees);
+            const auto cut=back.map(along.map(line).intersected(space.path));
+            for (const auto &part : cut.toSubpathPolygons()) {
+                const QRectF bounds=part.boundingRect();
+                const double top=qBound(0.0,space.getAHiMeters()/ceiling*80,80.0);
+                const double bottom=qBound(0.0,space.getALowMeters()/ceiling*80,80.0);
+                sections.append(QRectF(bounds.left()+10,height()-top,bounds.width(),top-bottom));
+            }
+        }
+    }
+    if (display=="side") {
+        painter.fillRect(0,height()-80,width(),80,Qt::white);
+        painter.setPen(QPen(Qt::black,2));
+        for (const auto &section : sections) painter.drawRect(section);
+    }
+    // Heading line/ownship have the same semantics as LIVE, not a raw trail.
+    painter.setPen(QPen(Qt::black,2)); painter.setBrush(Qt::white);
+    painter.drawEllipse(QPoint(width()/2,height()/2),9,9);
+    if (s.courseValid) {
+        const double radians=(frontUp ? 0 : s.courseDegrees)*M_PI/180;
+        painter.drawLine(QPointF(width()/2,height()/2),
+            QPointF(width()/2+600*sin(radians),height()/2-600*cos(radians)));
+        QPolygonF arrow; arrow<<QPointF(0,-6)<<QPointF(-5,6)<<QPointF(0,2)<<QPointF(5,6);
+        QTransform own; own.translate(width()/2,height()/2); own.rotate(frontUp?0:s.courseDegrees);
+        painter.drawPolygon(own.map(arrow));
+    }
+    if (display=="side") {
+        // GGA gives GPS MSL altitude; no LIVE baro/glide or terrain substitution.
+        if (s.gpsAltitudeValid && ceiling>0) {
+            double y=height()-qBound(0.0,s.gpsAltitudeM/ceiling*80,80.0);
+            painter.drawLine(QPointF(0,y),QPointF(10,y));
+        }
+        painter.drawText(12,height()-4,"GPS altitude / glide -- / AGL --");
+    }
+    if (!loaded) painter.drawText(5,30,"Airspace --");
+    if (!s.courseValid) painter.drawText(5,45,"Heading --");
+    if (display=="violated") painter.drawText(5,height()-20,"Warnings --");
+    if (gotFocus) ButtonHints::drawZoomHints(this,painter);
+    painter.end();
+    MapScaleIndicator mapScale(this); mapScale.setMetersToPixels(_metersToPixels);
+    mapScale.setUnit(unit); mapScale.setTargetWidth(50); mapScale.paint(5,0);
 }

@@ -21,13 +21,23 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QtDebug>
 
 #include "Hardware/VarioPower.h"
+#include "Hardware/HardwareManager.h"
+#include "Avionics/FlightDataRouter.h"
 
 Battery::Battery(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiElement(parent)
 {
     move(uiDescriptor.possition);
     resize(24,8);
-    mStatus = mPower.GetBatteryStatus();
-    mValue = mPower.GetBatteryCapacityPercent();
+    auto &router = FlightDataRouter::instance();
+    mAfterDemo = router.hasDemoHistory();
+    if (!mAfterDemo) {
+        mStatus = mPower.GetBatteryStatus();
+        mValue = mPower.GetBatteryCapacityPercent();
+    }
+    connect(&router, &FlightDataRouter::sourceResetRequired, this, [this, &router](quint64) {
+        if (router.transitionToken().origin == FlightSourceOrigin::Demo) mAfterDemo = true;
+        update();
+    }, Qt::DirectConnection);
     startTimer(200);
     show();
     repaint();
@@ -37,6 +47,17 @@ Battery::Battery(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiEle
 void Battery::paintEvent(QPaintEvent *event) {
     Q_UNUSED ( event )
     QPainter painter(this);
+    if (mAfterDemo) {
+        // Keep the power-control backend untouched. DEMO never displays sysfs
+        // or its retained NMEA shadow; returning LIVE requires fresh GBAT data.
+        const auto battery = FlightDataRouter::instance().liveSideEffectsAllowed()
+            ? HardwareManager::instance().batterySnapshot() : BatteryProvider::Snapshot();
+        painter.setPen(Qt::black);
+        painter.drawRect(0,0,width()-3,height()-1);
+        if (!battery.percentageValid) painter.drawText(rect(),Qt::AlignCenter,"?");
+        else painter.fillRect(1,1,(width()-5)*battery.percentage/100,height()-2,Qt::black);
+        return;
+    }
 
     int head = width() - 1 - 2;
 
@@ -67,6 +88,7 @@ void Battery::paintEvent(QPaintEvent *event) {
 
 void Battery::timerEvent(QTimerEvent *event) {
     Q_UNUSED ( event )
+    if (mAfterDemo) { update(); return; }
     if(mUpdateStatusPostscale++%10==0)
     {
         newVal = mPower.GetBatteryCapacityPercent();

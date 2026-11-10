@@ -20,6 +20,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define AIRSPACETHREAD_H
 #include <QWidget>
 #include "StoppableThread.h"
+#include "Avionics/FlightWarningToken.h"
 #include "NavigationUtils/Coord.h"
 #include "Airspace/OpenAirParser.h"
 #include "UnitsUtils/Height.h"
@@ -88,6 +89,13 @@ public:
     QList<AirspaceViolation> violatedAirspaces();
 
     void reset();
+    struct Quiescence {
+        quint64 request=0, generation=0;
+        bool held=false, complete=false;
+    };
+    bool requestQuiescence(quint64 request);
+    Quiescence quiescence() const;
+    bool releaseQuiescence(quint64 request);
 
 public slots:
     void setCenter(Coord coord);
@@ -96,6 +104,11 @@ public slots:
 protected:
     void run() Q_DECL_OVERRIDE;
 private:
+    void calculate();
+    mutable QMutex mWorkMutex;
+    Quiescence mQuiescence;
+    bool mWorkInFlight=false;
+    FlightWarningToken mCenterProducer, mAltitudeProducer, mWorkProducer, mViolationProducer;
     QPainterPath pathNear;
     QPainterPath pathVeryNear;
     QPainterPath pathDrawDistance;

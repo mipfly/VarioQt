@@ -24,6 +24,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QList>
 #include "Turnpoint.h"
 #include <QTimer>
+#include "Avionics/FlightDataRouter.h"
 #include "TaskOptimiser.h"
 #include "Avionics/Glider.h"
 #include "Avionics/WindManager.h"
@@ -125,6 +126,16 @@ public:
     bool courseAvailable() const { return mCourseAvailable; }
     bool startAvailable() const { return mStartAvailable; }
     bool navigationAvailable() const;
+    // Geometry for the CURRENT configured task/target, not evidence of the
+    // recorded flight's task, takeoff, start or progress. Legacy UI gates remain.
+    struct SelectedNavigation {
+        bool available = false;
+        qint64 sourceTimeMs = -1;
+        Coord target;
+        double distanceWpKm = 0, distanceGoalKm = 0, bearingRadians = 0;
+    };
+    bool bindFlightProcessing(FlightDataRouter &router);
+    SelectedNavigation selectedNavigation();
 
 
     bool getNavToSpecial() const;
@@ -198,12 +209,18 @@ private:
 
     QList<TurnPoint> turnPoints;
     TurnPoint specialTurnpoint;
-    bool navToSpecial;
+    bool navToSpecial = false;
     bool optimumStart = false;
     bool mTurnPointNearWarningActive = false;
 
     bool flying = false;
 
+    QPointer<FlightDataRouter> mProcessingRouter;
+    QList<QMetaObject::Connection> mProcessingConnections;
+    quint64 mProcessingCommit = 0, mProcessingSegment = 0;
+    qint64 mProcessingTime = -1, mPositionTime = -1;
+    bool mTypedGeometry = false, mReplayConfigurationLocked = false;
+    bool configurationMutable() const;
     bool mCenterAvailable = false, mCourseAvailable = false, mStartAvailable = false;
     Coord center;
     Angle course;
@@ -214,7 +231,7 @@ private:
 
     QTimer taskProgressionTimer;
 
-    bool _zoom;
+    bool _zoom = false;
 
     const int taskFileVersion = 100;
     bool loadingFromFile = false; // suppresses mid-load saves triggered by setters

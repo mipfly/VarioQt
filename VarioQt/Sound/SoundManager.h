@@ -6,6 +6,10 @@
 #include <QString>
 
 #include "VarioSound.h"
+#include <memory>
+class DemoAudioAdapter;
+class DemoService;
+class FlightDataRouter;
 
 
 class SoundManager : public QObject
@@ -21,6 +25,7 @@ public:
         return instance;
     }
 
+    bool bindDemoAudio(DemoService &service, FlightDataRouter &router);
     int volumePercentage() const;
     void setVolumePercentage(int volumePercentage);
 
@@ -37,6 +42,10 @@ public:
     void setTasCompensation(float tasCompensation);
 
     void playFile(QString filename);
+    void playFlightFile(QString filename, FlightWarningToken producer);
+    bool requestReplayAudioQuiescence(quint64 request);
+    AudioQuiescence replayAudioQuiescence();
+    bool releaseReplayAudioQuiescence(quint64 request);
 
     int sinkCmpsOverride() const;
     void setSinkCmpsOverride(int newSinkCmpsOverride);
@@ -47,6 +56,7 @@ public:
 private:
     explicit SoundManager(QObject *parent = nullptr);
     VarioSound mVarioSound;
+    std::unique_ptr<DemoAudioAdapter> mDemoAudio;
 
 
     const QString mConfigFilePath;

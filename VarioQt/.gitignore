@@ -1,5 +1,11 @@
 build/
 
+# qmake manifests live here; generated build output stays ignored.
+!/build/
+/build/*
+!/build/*.pri
+!/build/onex-release-guard.h
+
 # Pilot's manual: produced by Manual/tools, not authored. capture.sh writes the
 # screenshots, mkwidgets.py the widget cards, build.py the HTML and PDF -- all
 # reproducible from source, so none of it is worth versioning.

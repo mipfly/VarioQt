@@ -31,6 +31,8 @@ private:
     BleCentralHub *mBleCentral = nullptr;
 
     std::unique_ptr<BatteryRuntime> mBatteryRuntime;
+    void initializePlatformHardware();
+    void startPlatformInput();
     void connectTakeoffSignals();
     void connectAirspaceThreadSignals();
 
@@ -81,6 +83,7 @@ signals:
     void gpioPressed(int button);
     void gpioLongPressed(int button);
     void gpioDown(int button);
+    void gpioReleased(int button);
     void gpioRepeatedPressed(int button);
 
 private slots:

@@ -5,6 +5,8 @@
 #include "Ui/Utils/UiElementDescriptor.h"
 
 #include <QTimer>
+#include "Avionics/FlightDataRouter.h"
+#include "Ui/Utils/ThermalRenderingState.h"
 
 /* Real-time thermal-centering band. Like ThermalFft, but built from the raw
    un-merged fixes of the last ~45 s, one bar per degree, and each fix is
@@ -22,8 +24,9 @@ private:
     QTimer              mRefresh;
 
     // Smoothed wind flow vector (north,east m/s) so estimate changes ease in.
-    double mWindFx = 0.0, mWindFy = 0.0;
-    bool   mWindInit = false;
+    ThermalWindFlow mWind;
+    QPointer<FlightDataRouter> mSourceRouter;
+    void refreshSource();
 
     void paintEvent(QPaintEvent *event) override;
 };

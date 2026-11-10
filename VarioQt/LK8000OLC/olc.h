@@ -23,6 +23,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "ContestMgr.h"
 #include "NavigationUtils/Coord.h"
 #include <QTime>
+#include "Avionics/FlightDataRouter.h"
 #include "PointGPS.h"
 #include <QList>
 
@@ -32,6 +33,7 @@ class OLC : public QObject
 public:
     explicit OLC(int handicap, int altLoss, QObject *parent = nullptr);
 
+    bool bindFlightProcessing(FlightDataRouter &router);
     void resetSourceState();
     bool available() const;
     bool resultAvailable(CContestMgr::TType type) const;
@@ -44,6 +46,15 @@ public slots:
     void processGpsCoord(Coord coord);
 
 private:
+    void pushObservation(Coord position, double altitude, qint64 timeMs,
+                         FlightDataFrame::AltitudeReference reference);
+    void addKernelPoint(unsigned seconds, Coord position, short altitude);
+    QPointer<FlightDataRouter> mRouter;
+    QList<QMetaObject::Connection> mConnections;
+    quint64 mCommit = 0;
+    qint64 mObservedMs = -1, mAdmittedMs = -1, mSegmentStartMs = -1;
+    FlightDataFrame::AltitudeReference mReference = FlightDataFrame::AltitudeReference::Unknown;
+    bool mTemporal = false, mExhausted = false, mTypedInput = false;
     CContestMgr contest;
     QTime lastPush;
     bool mAvailable = false;

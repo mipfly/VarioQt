@@ -37,6 +37,7 @@ protected:
     void timerEvent(QTimerEvent *event) Q_DECL_OVERRIDE;
 
 private:
+    bool mAfterDemo = false; // after the first DEMO boundary, use only the fresh admitted provider
     QTimer mTimerRedraw;
     int mValue =-1;
     int mBarAnimationLevel;

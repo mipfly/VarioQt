@@ -6,7 +6,7 @@
 #include <QObject>
 
 // Value identity captured at ingress, never reconstructed by a queued consumer.
-enum class FlightSourceOrigin { Live, Replay };
+enum class FlightSourceOrigin { Live, Replay, Demo };
 struct FlightSourceToken {
     FlightSourceOrigin origin;
     quint64 generation;

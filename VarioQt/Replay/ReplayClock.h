@@ -15,7 +15,7 @@ public:
     bool pause();
     bool resume();
     void stop();
-    bool setRate(int rate); // exactly 1, 2, 4, 16; started playback only, no change after EOF
+    bool setRate(int rate); // legacy 1/2/4/16, native Desktop additionally 5/10; started only, not after EOF
     int rate() const { return mRate; }
     bool finish(qint64 sourceTimeMs);
     qint64 elapsedMs() const; // -1 on a bad injected clock/overflow

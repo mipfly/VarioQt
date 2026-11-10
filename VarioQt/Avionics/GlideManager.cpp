@@ -41,6 +41,7 @@ void GlideManager::setVerticalSpeed(Speed speed)
 
 bool GlideManager::available() const
 {
-    return AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+    return (AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()
+        || (mGlide.temporalActive() && AircraftManager::instance().aircraft.flightProcessingAllowed()))
         && (mGlide.available());
 }

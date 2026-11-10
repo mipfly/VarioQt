@@ -18,7 +18,7 @@ AvgGndSpeedBox::AvgGndSpeedBox(UiElementDescriptor descriptor, QWidget *parent)
 
 void AvgGndSpeedBox::refreshTimerTick()
 {
-    if (!AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()) { setValue("--"); return; }
+    if (!AircraftManager::instance().aircraft.flightProcessingAllowed()) { setValue("--"); return; }
     GroundSpeedAverage &history = GroundSpeedAverage::instance();
     const GroundSpeedAverage::Result result = history.average(mWindowMs);
     if (result.valid)

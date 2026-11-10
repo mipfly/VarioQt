@@ -14,7 +14,11 @@ class ReplayLoadJob;
 class ReplayService : public QObject {
     Q_OBJECT
 public:
-    enum class Capability { Disabled, IsolatedTestOnly, Production };
+    enum class Capability { Disabled, IsolatedTestOnly, Production
+#ifdef VARIOQT_DESKTOP_IGC
+        , DesktopDevelopment
+#endif
+    };
     enum class State { Idle, Loading, Ready, Entering, Playing, Paused, Ended,
                        Stopping, WaitingForLive, Error };
     enum class Error { None, Path, Open, Identity, Nonregular, Changed, Canceled,
@@ -42,7 +46,16 @@ public:
     void stop();
     bool increaseRate();
     bool decreaseRate();
-    int rate() const { return mScheduler.rate(); }
+#ifdef VARIOQT_DESKTOP_IGC
+    // Native developer selection only; no production capability is granted.
+    bool setDesktopRate(int rate);
+#endif
+    int rate() const {
+#ifdef VARIOQT_DESKTOP_IGC
+        if (mDesktopCapability) return mDesktopRate;
+#endif
+        return mScheduler.rate();
+    }
     QString preparedPath() const { return mPreparedPath; }
     // Read-only checks for a future caller's captured file and deferred EntryCheck.
     // These are current local facts, not an eligibility ticket or flight policy.
@@ -62,6 +75,10 @@ signals:
     // No synchronous UI callbacks inside publication/transition mutation.
     void statusChanged();
 private:
+    void configurePlatformPlayback(Capability capability, bool matching, FlightDataRouter &router);
+    bool platformNoDataReady() const;
+    bool platformFixedRates() const;
+    bool applyPlatformRate();
     void notifyStatus();
     bool stepRate(bool increase);
     bool ownerThread() const;
@@ -82,6 +99,10 @@ private:
     State mState = State::Idle;
     Error mError = Error::None;
     quint64 mExpectedGeneration = 0, mPreparedGeneration = 0;
+#ifdef VARIOQT_DESKTOP_IGC
+    bool mDesktopCapability = false;
+    int mDesktopRate = 1;
+#endif
     bool mProduction = false, mShutdown = false, mStatusScheduled = false;
     bool mOwnReplay = false, mIsolated = false, mWantPlay = false, mWantStop = false, mTicking = false;
 };

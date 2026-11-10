@@ -347,6 +347,7 @@ void MenuDialog::goToAirspace()
 
 void MenuDialog::gpioPressed(int btn)
 {
+    if (btn >= 1 && btn <= 3 && (property("demoRetiredButtons").toUInt() & (1u << btn))) return;
     if(!ApplicationManager::instance().isActiveWidget(this))return;
 
     int row = ui->listView->currentIndex().row();
