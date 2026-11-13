@@ -29,7 +29,6 @@ USB_SERIAL_MODULE="/sys/module/g_serial"
 USB_STORAGE_MODULE="/sys/module/g_mass_storage"
 USB_TTY="/dev/ttyGS0"
 USB_MOUNTS="/proc/mounts"
-USB_CONTROL_TIMEOUT=17
 
 CRASH_DIR="$MIPFLY_MNT/crash"
 CRASH_LOG="$CRASH_DIR/crashes.log"
@@ -677,9 +676,9 @@ usb_owner_matches() {
 }
 
 usb_control() {
-    # The M6-K.2 client bounds its own reply wait to 15 s. This outer deadline
-    # also covers a stuck/missing executable; never retry an ambiguous request.
-    usb_reply=$(timeout -s TERM -k 2 "$USB_CONTROL_TIMEOUT" "$USB_SERVICE" "$1") || return 1
+    # Native helper watchdog: 15 s reply wait, 17 s worker deadline, then
+    # TERM / 2 s / KILL / 2 s bounded reap. No external timeout or shell fallback.
+    usb_reply=$("$USB_SERVICE" bounded-control "$1") || return 1
     [ "$usb_reply" = "OK $2" ] && usb_owner_matches
 }
 
