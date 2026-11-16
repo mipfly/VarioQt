@@ -475,6 +475,7 @@ HEADERS += \
     Avionics/WindManager.h \
     Ui/Compass.h \
     Ui/Navi.h \
+    Ui/NaviCenterSymbolGeometry.h \
     Ui/NaviBindings.h \
     Avionics/Glide.h \
     Avionics/GlideManager.h \

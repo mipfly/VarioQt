@@ -1,4 +1,5 @@
 #include "Navi.h"
+#include "NaviCenterSymbolGeometry.h"
 #include "Utils/BoxTypographyFonts.h"
 #include "UnitsUtils/UnitConverter.h"
 #include <limits>
@@ -69,6 +70,7 @@ bool sameSnapshot(const Navi::Snapshot &a, const Navi::Snapshot &b)
 struct Navi::Private {
     FixedSize size;
     Snapshot input;
+    QString centerSymbol=QStringLiteral("current");
     bool showSpeed=false, aligned=false, unitFallback=false;
     WindSpeedUnit speedUnit=WindSpeedUnit::Kmh;
     QString target;
@@ -204,6 +206,16 @@ struct Navi::Private {
             }
             result.layers.last()=makeLayer("circle",circle);
             add("aircraft",[=](QPainter &p){
+                if (centerSymbol!="current") {
+                    // Preserve each reference's size and placement relative to its compass circle.
+                    p.translate(center);
+                    const bool aircraft=centerSymbol=="aircraft";
+                    p.scale(radius/(aircraft?420.:159.),radius/(aircraft?420.:159.));
+                    p.translate(aircraft?-723.:-352.,aircraft?-524.:-240.);
+                    p.setPen(Qt::NoPen);p.setBrush(Qt::black);
+                    p.drawPath(aircraft?NaviCenterSymbolGeometry::aircraft():NaviCenterSymbolGeometry::compass0());
+                    return;
+                }
                 QPolygonF shape;
                 for(QPointF q:{QPointF(0,-7),{1.4,-2},{7.5,1},{7.5,3},{1.4,1},{1.4,4},{4,5.5},{4,7},{0,5.5},{-4,7},{-4,5.5},{-1.4,4},{-1.4,1},{-7.5,3},{-7.5,1},{-1.4,-2}}) shape<<center+q*k;
                 p.setPen(Qt::NoPen);p.setBrush(Qt::black);p.drawPolygon(shape);
@@ -299,6 +311,14 @@ bool Navi::setFixedSizeSelection(FixedSize size)
     d->size=size; d->hidden.fill(false);
     const auto config=configuration(size); QWidget::setFixedSize(config.side,config.side);
     d->rebuild(true); update(); return true;
+}
+bool Navi::supportsCenterSymbol(const QString &symbol)
+{ return symbol=="current" || symbol=="aircraft" || symbol=="compass0"; }
+QString Navi::centerSymbol() const { return d->centerSymbol; }
+void Navi::setCenterSymbol(const QString &symbol)
+{
+    if (!supportsCenterSymbol(symbol) || symbol==d->centerSymbol) return;
+    d->centerSymbol=symbol; d->rebuild(false); update(); // Preserve navigation history.
 }
 bool Navi::showWindSpeed() const { return d->showSpeed; }
 void Navi::setShowWindSpeed(bool show)
