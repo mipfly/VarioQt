@@ -14,6 +14,7 @@
 class Navi : public BasicUiElement
 {
     Q_OBJECT
+    Q_PROPERTY(QString centerSymbol READ centerSymbol WRITE setCenterSymbol)
     Q_PROPERTY(bool showWindSpeed READ showWindSpeed WRITE setShowWindSpeed)
 public:
     enum class FixedSize { Px150 = 150, Px175 = 175 };
@@ -48,6 +49,9 @@ public:
     static bool supportsSize(const QSize &size);
     FixedSize fixedSizeSelection() const;
     bool setFixedSizeSelection(FixedSize size); // Invalid enum: false, unchanged.
+    static bool supportsCenterSymbol(const QString &symbol);
+    QString centerSymbol() const;
+    void setCenterSymbol(const QString &symbol); // Invalid value: unchanged.
     bool showWindSpeed() const;
     void setShowWindSpeed(bool show);
     WindSpeedUnit windSpeedUnit() const;

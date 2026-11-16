@@ -68,7 +68,7 @@ private:
     void focusElement();
     void showElement(QString type, int x, int y, int width, int height, int zoom, QString title, bool border, int size, QString unit, int hideUnit, QString extra1, QString extra2,
                      QString numericFont = QStringLiteral("legacy"), QString valueLayout = QStringLiteral("legacy"),
-                     QString showWindSpeed = QStringLiteral("false"), bool naviDimensionsParsed = true);
+                     QString showWindSpeed = QStringLiteral("false"), bool naviDimensionsParsed = true, QString centerSymbol = QStringLiteral("current"));
 signals:
     void focus();
     void unFocus();
