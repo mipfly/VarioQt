@@ -20,15 +20,6 @@ MIPFLY_DEV="/dev/mmcblk0p3"
 MIPFLY_MNT="/mnt/mipfly"
 VARIOQT_BIN="$MIPFLY_MNT/VarioQt"
 LOGGER_BIN="$MIPFLY_MNT/MipFlyLogger"
-# M6-K.3: rootfs USB owner; never activate via the VarioQt TTY menu.
-USB_SERVICE="/usr/libexec/onex-usb-service"
-USB_OWNER_LOCK="/var/run/onex-usb/lock"
-USB_TRANSITION_LOCK="/var/run/varioqt.usb-transition"
-USB_FUNCTION="/sys/class/udc/musb-hdrc.2.auto/function"
-USB_SERIAL_MODULE="/sys/module/g_serial"
-USB_STORAGE_MODULE="/sys/module/g_mass_storage"
-USB_TTY="/dev/ttyGS0"
-USB_MOUNTS="/proc/mounts"
 
 CRASH_DIR="$MIPFLY_MNT/crash"
 CRASH_LOG="$CRASH_DIR/crashes.log"
@@ -644,91 +635,9 @@ dispatch_action() {
     return 0
 }
 
-# Identify the live flock holder, not a PID file or the control socket pathname.
-# Inode matches in /proc/locks are also checked against the holder's actual FD
-# (same device AND inode), executable and start time. Ambiguity refuses export.
-usb_owner_identity() {
-    [ -f "$USB_OWNER_LOCK" ] && [ ! -L "$USB_OWNER_LOCK" ] || return 1
-    usb_listing=$(ls -di "$USB_OWNER_LOCK") || return 1
-    set -- $usb_listing
-    usb_inode=$1 usb_identity=
-    while read -r usb_number usb_kind usb_advisory usb_mode usb_pid usb_resource usb_rest; do
-        [ "$usb_kind:$usb_advisory:$usb_mode" = FLOCK:ADVISORY:WRITE ] || continue
-        case "$usb_resource" in *:"$usb_inode") ;; *) continue ;; esac
-        case "$usb_pid" in ''|*[!0-9]*) return 1 ;; esac
-        [ "/proc/$usb_pid/exe" -ef "$USB_SERVICE" ] || continue
-        for usb_fd in /proc/"$usb_pid"/fd/*; do
-            [ "$usb_fd" -ef "$USB_OWNER_LOCK" ] || continue
-            [ -z "$usb_identity" ] || return 1
-            usb_token=$(process_token "$usb_pid") || return 1
-            pid_running "$usb_pid" || return 1
-            usb_identity=$usb_pid:$usb_token
-            break
-        done
-    done < /proc/locks
-    [ -n "$usb_identity" ] || return 1
-    printf '%s\n' "$usb_identity"
-}
-
-usb_owner_matches() {
-    [ -n "${USB_EXPECTED_OWNER:-}" ] &&
-        [ "$(usb_owner_identity)" = "$USB_EXPECTED_OWNER" ]
-}
-
-usb_control() {
-    # Native helper watchdog: 15 s reply wait, 17 s worker deadline, then
-    # TERM / 2 s / KILL / 2 s bounded reap. No external timeout or shell fallback.
-    usb_reply=$("$USB_SERVICE" bounded-control "$1") || return 1
-    [ "$usb_reply" = "OK $2" ] && usb_owner_matches
-}
-
-usb_gadget_released() {
-    usb_function=$(cat "$USB_FUNCTION") || return 1
-    [ -z "$usb_function" ] &&
-        [ ! -e "$USB_SERIAL_MODULE" ] && [ ! -L "$USB_SERIAL_MODULE" ] &&
-        [ ! -e "$USB_STORAGE_MODULE" ] && [ ! -L "$USB_STORAGE_MODULE" ] &&
-        [ ! -e "$USB_TTY" ] && [ ! -L "$USB_TTY" ]
-}
-
-usb_suspended() {
-    usb_owner_matches && usb_control status SUSPENDED
-}
-
-usb_remount_verified() {
-    while read -r usb_device usb_mount usb_type usb_options usb_rest; do
-        [ "$usb_device:$usb_mount:$usb_type" = "$MIPFLY_DEV:$MIPFLY_MNT:ntfs3" ] || continue
-        case ",$usb_options," in *,rw,*) return 0 ;; esac
-    done < "$USB_MOUNTS"
-    return 1
-}
-
-# Serialize USB transitions without holding the ordinary lifecycle lock during
-# the host/button wait: service stop must still be able to set STOPFILE. Reuse
-# the existing generation/inode-safe lock code in isolated shell contexts.
-enter_mass_storage() {
-    (
-        usb_lifecycle_lock=$LOCKDIR
-        LOCKDIR=$USB_TRANSITION_LOCK
-        lifecycle_reset
-        trap 'lifecycle_cleanup 2>/dev/null || :' EXIT
-        trap 'exit 1' INT TERM
-        lifecycle_acquire || exit 1
-        (
-            lifecycle_reset
-            LOCKDIR=$usb_lifecycle_lock
-            mass_storage_transition
-        )
-        usb_transition_result=$?
-        lifecycle_release || usb_transition_result=1
-        exit "$usb_transition_result"
-    )
-}
-
 # USB mass-storage mode, requested by the application with exit code 140.
-mass_storage_transition() {
+enter_mass_storage() {
     echo "Entering mass storage mode..."
-    USB_EXPECTED_OWNER=$(usb_owner_identity) || return 1
-    usb_control suspend SUSPENDED && usb_suspended && usb_gadget_released || return 1
     lifecycle_acquire || return 1
     stop_logger
     usb_logger_result=$?
@@ -739,7 +648,6 @@ mass_storage_transition() {
     BUBU=-1
     while [ "$BUBU" -ne 0 ]; do
         [ ! -f "$STOPFILE" ] || return 1
-        usb_suspended && usb_gadget_released || return 1
         umount "$MIPFLY_MNT"
         BUBU=$?
         echo "Attempting to unmount..."
@@ -747,14 +655,12 @@ mass_storage_transition() {
     done
     echo "Unmounted successfully"
 
-    usb_suspended && usb_gadget_released || return 1
     modprobe g_mass_storage file="$MIPFLY_DEV" removable=y || return 1
 
     # Wait for button release on PG12 via libgpiod
     if gpio_get >/dev/null 2>&1; then
         while [ "$(gpio_get)" = "1" ]; do
             [ ! -f "$STOPFILE" ] || return 1
-            usb_suspended || return 1
             echo "Waiting for button release..."
             sleep 1
         done
@@ -763,13 +669,8 @@ mass_storage_transition() {
         sleep 5
     fi
 
-    usb_suspended || return 1
     rmmod g_mass_storage || return 1
-    usb_suspended && usb_gadget_released || return 1
     mount -t ntfs3 -o rw,noatime,force "$MIPFLY_DEV" "$MIPFLY_MNT" || return 1
-    usb_remount_verified && usb_suspended && usb_gadget_released || return 1
-    [ ! -f "$STOPFILE" ] || return 1
-    usb_control resume READY || return 1
 
     lifecycle_acquire || return 1
     if [ -f "$STOPFILE" ]; then
