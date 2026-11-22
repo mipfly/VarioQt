@@ -1,5 +1,6 @@
 #include "Navi.h"
 #include "NaviCenterSymbolGeometry.h"
+#include "NaviWindIndicatorGeometry.h"
 #include "Utils/BoxTypographyFonts.h"
 #include "UnitsUtils/UnitConverter.h"
 #include <limits>
@@ -71,6 +72,7 @@ struct Navi::Private {
     FixedSize size;
     Snapshot input;
     QString centerSymbol=QStringLiteral("current");
+    QString windIndicator; // Empty: attribute absent, original wind arrow.
     bool showSpeed=false, aligned=false, unitFallback=false;
     WindSpeedUnit speedUnit=WindSpeedUnit::Kmh;
     QString target;
@@ -148,6 +150,32 @@ struct Navi::Private {
         if (sprites.size()>=cacheLimit) sprites.erase(sprites.begin());
         sprites.insert(key,result); return result;
     }
+    // Shared W SPD numeral: unavailable input yields a null sprite.
+    Sprite windSpeedNumber(int numberH, int maxWidth)
+    {
+        if (!(input.windSpeedValid && std::isfinite(input.windSpeedMps) && input.windSpeedMps>=0)) return {};
+        // Keep G6's double km/h expression exactly. Other units use
+        // production conversion APIs, whose native contract is float.
+        double value=input.windSpeedMps*3.6;
+        if (speedUnit!=WindSpeedUnit::Kmh) {
+            if (input.windSpeedMps>std::numeric_limits<float>::max())
+                value=std::numeric_limits<double>::infinity();
+            else if (speedUnit==WindSpeedUnit::Knots)
+                value=UnitConverter::metersPerSecondToKnots(static_cast<float>(input.windSpeedMps));
+            else value=UnitConverter::metersPerSecondToMilesPerHour(static_cast<float>(input.windSpeedMps));
+        }
+        diagnostic.windSpeedNotRepresentable=!std::isfinite(value);
+        QString formatted=std::isfinite(value) ? QString::number(value,'f',0) : QString();
+        diagnostic.windSpeedOutsideValidatedEnvelope=formatted.isEmpty() || formatted.size()>3;
+        if (diagnostic.windSpeedOutsideValidatedEnvelope) formatted="HI";
+        Sprite number=text(formatted,numberH);
+        if (number.image.width()>maxWidth || number.image.height()>numberH) {
+            diagnostic.windSpeedOutsideValidatedEnvelope=true;
+            formatted="HI"; number=text(formatted,numberH);
+        }
+        if (!number.image.isNull()) diagnostic.windSpeedText=formatted;
+        return number;
+    }
     Frame draw(int margin, bool advanceSuppression)
     {
         const auto config=configuration(size); const int side=config.side;
@@ -178,8 +206,20 @@ struct Navi::Private {
             QPointF d=ray(norm(windValid()?input.windFrom-input.track:0.)),t(-d.y(),d.x());
             QPointF tip=center+d*(radius-5*k),base=center+d*(radius+k);
             QPolygonF triangle; triangle<<tip<<base+t*4*k<<base-t*4*k;
+            const auto windSpec=NaviWindIndicatorGeometry::spec(side);
             Layer wind=paint("wind-arrow",[=](QPainter &p){
-                if (windValid()) {p.setPen(Qt::NoPen);p.setBrush(Qt::black);p.drawPolygon(triangle);}
+                if (!windValid()) return;
+                if (windIndicator=="outline") {
+                    p.drawPolygon(NaviWindIndicatorGeometry::outline(center,radius,d,windSpec));
+                    return;
+                }
+                p.setPen(Qt::NoPen);p.setBrush(Qt::black);
+                if (windIndicator=="pennant") {
+                    p.drawPolygon(NaviWindIndicatorGeometry::pennantTriangle(center,radius,d,windSpec));
+                    p.drawPolygon(NaviWindIndicatorGeometry::pennantTail(center,radius,d,windSpec));
+                    return;
+                }
+                p.drawPolygon(triangle);
             });
             if (advanceSuppression) for (int i=0;i<4;++i) {
                 if (!windValid()) hidden[i]=false;
@@ -240,6 +280,30 @@ struct Navi::Private {
                 });
             }
             if (windValid()) result.layers<<wind;
+            if (windValid() && !windIndicator.isEmpty()) {
+                // Same source, unit, format and bounds as W SPD; horizontal digits.
+                const int numberH=side==150?10:12;
+                const Sprite number=windSpeedNumber(numberH,side==150?20:24);
+                if (!number.image.isNull()) {
+                    const QPointF tip=NaviWindIndicatorGeometry::tip(center,radius,d,windSpec,windIndicator=="pennant");
+                    const int w=number.image.width(),h=number.image.height();
+                    const QPointF anchor=NaviWindIndicatorGeometry::numberCenter(tip,d,windSpec,w,h);
+                    // Avoid other ink where possible: nudge sideways, else keep the anchor.
+                    Layer chosen;
+                    for (double shift:{0.,1.,-1.,2.,-2.}) {
+                        const QPointF c=anchor+t*shift*(h+2);
+                        const int x=qRound(c.x()-(w-1)/2.),y=qRound(c.y()-(h-1)/2.);
+                        Layer candidate=paint("wind-speed-tip",[=](QPainter &p){p.drawImage(x,y,number.image);});
+                        if (shift==0.) chosen=candidate;
+                        bool clear=true;
+                        // The tip clearance is geometric; test all other ink.
+                        for (const auto &l:result.layers)
+                            if (l.name!="wind-arrow" && distanceSquared(candidate,l)<=2) {clear=false;break;}
+                        if (clear) {chosen=candidate;break;}
+                    }
+                    result.layers<<chosen;
+                }
+            }
         }
         if (showSpeed) {
             const int captionH=side==150?9:10,numberH=side==150?10:12;
@@ -248,31 +312,10 @@ struct Navi::Private {
             const Sprite caption=text(label,captionH);
             if (!caption.image.isNull())
                 add("label-wspd",[=](QPainter &p){p.drawImage(side-caption.image.width(),0,caption.image);});
-            if (input.windSpeedValid && std::isfinite(input.windSpeedMps) && input.windSpeedMps>=0) {
-                // Keep G6's double km/h expression exactly. Other units use
-                // production conversion APIs, whose native contract is float.
-                double value=input.windSpeedMps*3.6;
-                if (speedUnit!=WindSpeedUnit::Kmh) {
-                    if (input.windSpeedMps>std::numeric_limits<float>::max())
-                        value=std::numeric_limits<double>::infinity();
-                    else if (speedUnit==WindSpeedUnit::Knots)
-                        value=UnitConverter::metersPerSecondToKnots(static_cast<float>(input.windSpeedMps));
-                    else value=UnitConverter::metersPerSecondToMilesPerHour(static_cast<float>(input.windSpeedMps));
-                }
-                diagnostic.windSpeedNotRepresentable=!std::isfinite(value);
-                QString formatted=std::isfinite(value) ? QString::number(value,'f',0) : QString();
-                diagnostic.windSpeedOutsideValidatedEnvelope=formatted.isEmpty() || formatted.size()>3;
-                if (diagnostic.windSpeedOutsideValidatedEnvelope) formatted="HI";
-                Sprite number=text(formatted,numberH);
-                if (number.image.width()>(side==150?20:24) || number.image.height()>numberH) {
-                    diagnostic.windSpeedOutsideValidatedEnvelope=true;
-                    formatted="HI"; number=text(formatted,numberH);
-                }
-                if (!number.image.isNull()) {
-                    diagnostic.windSpeedText=formatted;
-                    const int captionHeight=caption.image.isNull()?captionH:caption.image.height();
-                    add("value-wspd",[=](QPainter &p){p.drawImage(side-number.image.width(),captionHeight+1,number.image);});
-                }
+            const Sprite number=windSpeedNumber(numberH,side==150?20:24);
+            if (!number.image.isNull()) {
+                const int captionHeight=caption.image.isNull()?captionH:caption.image.height();
+                add("value-wspd",[=](QPainter &p){p.drawImage(side-number.image.width(),captionHeight+1,number.image);});
             }
         }
         // G6 black-mask union. Opaque white layer rectangles must never erase ink.
@@ -319,6 +362,15 @@ void Navi::setCenterSymbol(const QString &symbol)
 {
     if (!supportsCenterSymbol(symbol) || symbol==d->centerSymbol) return;
     d->centerSymbol=symbol; d->rebuild(false); update(); // Preserve navigation history.
+}
+bool Navi::supportsWindIndicator(const QString &indicator)
+{ return indicator=="outline" || indicator=="pennant"; }
+QString Navi::windIndicator() const { return d->windIndicator; }
+void Navi::setWindIndicator(const QString &indicator)
+{
+    if ((!indicator.isEmpty() && !supportsWindIndicator(indicator)) || indicator==d->windIndicator) return;
+    d->windIndicator=indicator; d->hidden.fill(false);
+    d->rebuild(true); update(); // Re-evaluate cardinal suppression; waypoint alignment is untouched.
 }
 bool Navi::showWindSpeed() const { return d->showSpeed; }
 void Navi::setShowWindSpeed(bool show)

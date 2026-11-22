@@ -16,6 +16,7 @@ class Navi : public BasicUiElement
     Q_OBJECT
     Q_PROPERTY(QString centerSymbol READ centerSymbol WRITE setCenterSymbol)
     Q_PROPERTY(bool showWindSpeed READ showWindSpeed WRITE setShowWindSpeed)
+    Q_PROPERTY(QString windIndicator READ windIndicator WRITE setWindIndicator)
 public:
     enum class FixedSize { Px150 = 150, Px175 = 175 };
     enum class WindSpeedUnit { Kmh, Knots, Mph }; // Display config, never Snapshot SI.
@@ -52,6 +53,11 @@ public:
     static bool supportsCenterSymbol(const QString &symbol);
     QString centerSymbol() const;
     void setCenterSymbol(const QString &symbol); // Invalid value: unchanged.
+    // XML windIndicator: "outline" or "pennant". Empty means attribute absent:
+    // the original wind-arrow rendering, without the tip wind-speed numeral.
+    static bool supportsWindIndicator(const QString &indicator);
+    QString windIndicator() const;
+    void setWindIndicator(const QString &indicator); // Invalid value: unchanged.
     bool showWindSpeed() const;
     void setShowWindSpeed(bool show);
     WindSpeedUnit windSpeedUnit() const;

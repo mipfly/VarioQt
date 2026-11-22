@@ -465,7 +465,8 @@ void DynamicUi::showPage(int pageNumber)
                                             attribs.hasAttribute("valueLayout") ? attribs.value("valueLayout").toString() : QStringLiteral("legacy"),
                                             attribs.hasAttribute("showWindSpeed") ? attribs.value("showWindSpeed").toString() : QStringLiteral("false"),
                                             widthOk && heightOk,
-                                            attribs.hasAttribute("centerSymbol") ? attribs.value("centerSymbol").toString() : QStringLiteral("current")
+                                            attribs.hasAttribute("centerSymbol") ? attribs.value("centerSymbol").toString() : QStringLiteral("current"),
+                                            attribs.hasAttribute("windIndicator"), attribs.value("windIndicator").toString()
                                             );
                             }
                         }
@@ -517,7 +518,8 @@ void DynamicUi::setUiFile(QString uiFileName)
 }
 
 void DynamicUi::showElement(QString type, int x, int y, int width, int height, int zoom, QString title, bool border, int size, QString unit, int hideUnit, QString extra1, QString extra2,
-                            QString numericFont, QString valueLayout, QString showWindSpeed, bool naviDimensionsParsed, QString centerSymbol)
+                            QString numericFont, QString valueLayout, QString showWindSpeed, bool naviDimensionsParsed, QString centerSymbol,
+                            bool windIndicatorPresent, QString windIndicator)
 {
     Q_UNUSED ( zoom )
     Q_UNUSED ( extra1 )
@@ -563,7 +565,8 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     }
     if(type == "Navi")
     {
-        if (!Navi::supportsCenterSymbol(centerSymbol) || !naviDimensionsParsed || !Navi::supportsSize(QSize(width,height))
+        if (!Navi::supportsCenterSymbol(centerSymbol) || (windIndicatorPresent && !Navi::supportsWindIndicator(windIndicator))
+            || !naviDimensionsParsed || !Navi::supportsSize(QSize(width,height))
             || (showWindSpeed != "false" && showWindSpeed != "true")) {
             if (mNaviWarnings < 8) {
                 ++mNaviWarnings;
@@ -575,6 +578,7 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
         navi->move(x,y);
         navi->setShowWindSpeed(showWindSpeed=="true");
         navi->setCenterSymbol(centerSymbol);
+        if (windIndicatorPresent) navi->setWindIndicator(windIndicator);
         navi->bindRuntime();
         el = navi;
     }
