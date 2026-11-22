@@ -32,7 +32,7 @@ QString Version::firmwareType = "Unknown";
 
 QString Version::VarioQTVersion()
 {
-    return "V2.2.2-dev.1";
+    return "V2.2.2-dev.2";
 }
 
 QString Version::OSVersion()
