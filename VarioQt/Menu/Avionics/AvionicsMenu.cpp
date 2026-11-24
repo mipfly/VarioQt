@@ -61,9 +61,11 @@ void AvionicsMenu::execAtIndex(int index, MenuDialog &menuDialog)
     switch (index) {
     case RawNmeaLog:
         s.setRawNmeaLog(!s.rawNmeaLog());
+        emit dataChanged(this->index(index, 0), this->index(index, 0), {Qt::DisplayRole});
         break;
     case BatteryLog:
         s.setBatteryLog(!s.batteryLog());
+        emit dataChanged(this->index(index, 0), this->index(index, 0), {Qt::DisplayRole});
         break;
     default:
         break;
