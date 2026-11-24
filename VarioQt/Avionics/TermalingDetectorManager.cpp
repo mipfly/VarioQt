@@ -88,6 +88,8 @@ bool TermalingDetectorManager::termalingActiveDetectEnable() const
 
 void TermalingDetectorManager::setTermalingActiveDetectEnable(bool termalingActiveDetectEnable)
 {
+    // Both transitions start clean, without a stop signal that would page the UI.
+    if (_termalingActiveDetectEnable != termalingActiveDetectEnable) resetSourceState();
     _termalingActiveDetectEnable = termalingActiveDetectEnable;
     VarioQSettings settings;
     settings.setValue("termaling/termalActiveDetect",termalingActiveDetectEnable);
@@ -97,8 +99,8 @@ void TermalingDetectorManager::doHeadingPush(Angle heading)
 {
     if(!_termalingActiveDetectEnable)return;
     const Aircraft &aircraft = AircraftManager::instance().aircraft;
-    if (aircraft.sourceStateWasReset() && (!aircraft.available(FlightDataRouter::Field::GroundSpeed)
-                                         || !VarioAverageManager::instance().available())) return;
+    if (!aircraft.available(FlightDataRouter::Field::GroundSpeed)
+            || !VarioAverageManager::instance().available()) return;
     if (!mHeadingAvailable) {
         mLastCourse = heading.toDegrees(); mHeadingAvailable = true; return;
     }

@@ -37,7 +37,7 @@ private:
     explicit TermalingDetectorManager(QObject *parent = nullptr);
 
     float mLastCourse = 0;
-    bool mHeadingAvailable = true; // boot LIVE compatibility; reset removes anchor
+    bool mHeadingAvailable = false;
     float mAbsTurnIntegral = 0;
 
     int mTurnIntegralSaturation = 150;
