@@ -55,6 +55,7 @@ public:
     void setLandscapeMode(bool newLandscapeMode);
 
 signals:
+    void activeWidgetChanged();
 
 public slots:
 };
