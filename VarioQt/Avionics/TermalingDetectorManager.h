@@ -51,6 +51,8 @@ private:
     bool _termalingActiveDetectEnable = true;
 
 signals:
+    // Lifecycle invalidation, never a navigation-producing thermal stop.
+    void automaticPageStateInvalidated();
     void termalingStart();
     void termalingStop();
 

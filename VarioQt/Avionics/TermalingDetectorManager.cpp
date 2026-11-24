@@ -134,4 +134,5 @@ void TermalingDetectorManager::resetSourceState()
 {
     mLastCourse = 0; mHeadingAvailable = false;
     mAbsTurnIntegral = 0; mTermalingActive = false;
+    emit automaticPageStateInvalidated();
 }

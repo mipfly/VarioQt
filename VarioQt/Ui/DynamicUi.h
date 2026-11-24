@@ -3,7 +3,9 @@
 
 #include <QObject>
 #include <QList>
+#include <QPointer>
 #include "Ui/BasicUiElement.h"
+class TermalingDetectorManager;
 
 class DynamicUi : public QObject
 {
@@ -16,6 +18,7 @@ public:
     explicit DynamicUi(QWidget *parentWidget, QObject *parent = nullptr);
     int actualPage() const;
     void setActualPage(int actualPage);
+    void bindThermalDetector(TermalingDetectorManager &detector);
 
     void keyNext();
     void keyPrew();
@@ -38,8 +41,15 @@ private:
     int mActualPage = 1;
     bool mFunctionSet = false;
 
-    int mPageBeforeAutoChange;
+    int mPageBeforeAutoChange = 1;
     bool mReturnToPageBefore = false;
+    QPointer<TermalingDetectorManager> mThermalDetector;
+    bool mThermalActive = false;
+    bool mManualThermalOverride = false;
+    bool mPendingThermalEntry = false;
+    bool mPendingThermalReturn = false;
+    int mAutomaticThermalPage = -1;
+    void cancelAutomaticThermalNavigation();
 
     // Page to come back to when a special page is closed with button 4.
     int mPageBeforeSpecial = 1;
@@ -80,6 +90,8 @@ signals:
     void showAirspaceMenu();
 
 public slots:
+    void clearThermalPageState();
+    void reconcileThermalPage();
     void activateTermal();
     void deactivateTermal();
 

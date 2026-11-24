@@ -34,6 +34,7 @@
 #include "Ui/AltitudePlot.h"
 #include "Ui/Gpsstat.h"
 #include "Application/ApplicationManager.h"
+#include "Avionics/TermalingDetectorManager.h"
 
 namespace {
 bool parseBoxTypography(UiElementDescriptor &descriptor, const QString &fontId, const QString &layoutId)
@@ -85,34 +86,63 @@ int DynamicUi::actualPage() const
 }
 
 void DynamicUi::setActualPage(int actualPage) {
+    cancelAutomaticThermalNavigation();
     mActualPage = actualPage;
 }
 
+void DynamicUi::bindThermalDetector(TermalingDetectorManager &detector)
+{
+    if (mThermalDetector == &detector) return;
+    if (mThermalDetector) disconnect(mThermalDetector, nullptr, this, nullptr);
+    clearThermalPageState();
+    mThermalDetector = &detector;
+    connect(&detector, &TermalingDetectorManager::termalingStart, this, &DynamicUi::activateTermal);
+    connect(&detector, &TermalingDetectorManager::termalingStop, this, &DynamicUi::deactivateTermal);
+    connect(&detector, &TermalingDetectorManager::automaticPageStateInvalidated,
+            this, &DynamicUi::clearThermalPageState);
+    connect(&detector, &QObject::destroyed, this, [this] {
+        mThermalDetector = nullptr;
+        clearThermalPageState();
+    });
+    if (detector.termalingActiveDetectEnable() && detector.active()) activateTermal();
+}
+
+void DynamicUi::clearThermalPageState()
+{
+    mThermalActive = false;
+    mManualThermalOverride = false;
+    mPendingThermalEntry = false;
+    mPendingThermalReturn = false;
+    mReturnToPageBefore = false;
+    mAutomaticThermalPage = -1;
+}
+
+void DynamicUi::cancelAutomaticThermalNavigation()
+{
+    mManualThermalOverride = true;
+    mPendingThermalEntry = false;
+    mPendingThermalReturn = false;
+    mReturnToPageBefore = false;
+    mAutomaticThermalPage = -1;
+}
 
 void DynamicUi::activateTermal()
 {
-    // The assistant page used to be hard-coded to 2, which silently did the wrong
-    // thing for any layout that puts the thermal plot elsewhere. Ask the layout.
-    if(!mHeadScanned)
-        scanHead();
-
-    if(mTermalPage < 1)
-        return;                     // no thermal plot in this layout: stay put
-
-    if(mTermalPage == mActualPage)
-    {
-        // Already looking at it — and nothing to come back to afterwards.
-        mReturnToPageBefore = false;
+    if (!mThermalDetector || !mThermalDetector->termalingActiveDetectEnable()
+            || !mThermalDetector->active()) return;
+    if (!mThermalActive) {
+        mThermalActive = true;
+        mManualThermalOverride = false;
+    }
+    mPendingThermalReturn = false;
+    if (mManualThermalOverride) return;
+    // Re-entry before a deferred return retains the original owner/page.
+    if (mReturnToPageBefore && mActualPage == mAutomaticThermalPage) {
+        mPendingThermalEntry = false;
         return;
     }
-
-    if(!mFunctionSet && ApplicationManager::instance().isActiveWidget(mParent))
-    {
-        mPageBeforeAutoChange = mActualPage;
-        mReturnToPageBefore = true;
-        mActualPage = mTermalPage;
-        showPage(mTermalPage);
-    }
+    mPendingThermalEntry = true;
+    reconcileThermalPage();
 }
 
 /* The satellite view is not part of any layout, so paging cannot reach it and
@@ -120,6 +150,7 @@ void DynamicUi::activateTermal()
    page it came from. */
 void DynamicUi::activateGpsStatus()
 {
+    cancelAutomaticThermalNavigation();
     if(mActualPage < 100)
         mPageBeforeSpecial = mActualPage;
 
@@ -129,11 +160,42 @@ void DynamicUi::activateGpsStatus()
 
 void DynamicUi::deactivateTermal()
 {
-    if(mReturnToPageBefore && !mFunctionSet)
-    {
-        mReturnToPageBefore = false;
+    if (mThermalDetector && mThermalDetector->active()) return; // obsolete stop cannot end a newer cycle
+    mThermalActive = false;
+    mPendingThermalEntry = false;
+    if (mReturnToPageBefore && !mManualThermalOverride) mPendingThermalReturn = true;
+    reconcileThermalPage();
+}
+
+void DynamicUi::reconcileThermalPage()
+{
+    if (!mThermalDetector || !mThermalDetector->termalingActiveDetectEnable()) {
+        clearThermalPageState();
+        return;
+    }
+    if (!mThermalDetector->active()) mPendingThermalEntry = false;
+    else mPendingThermalReturn = false;
+    if (mManualThermalOverride || (!mPendingThermalEntry && !mPendingThermalReturn)) return;
+    if (mFunctionSet || !ApplicationManager::instance().isActiveWidget(mParent) || mActualPage >= 100) return;
+    if (mPendingThermalEntry) {
+        scanHead();
+        mPendingThermalEntry = false;
+        if (mTermalPage < 1 || mActualPage == mTermalPage) return;
+        mPageBeforeAutoChange = mActualPage;
+        mAutomaticThermalPage = mTermalPage;
+        mReturnToPageBefore = true;
+        mActualPage = mTermalPage;
+        showPage(mActualPage);
+        return;
+    }
+    mPendingThermalReturn = false;
+    const bool ownsReturn = mReturnToPageBefore && mActualPage == mAutomaticThermalPage;
+    mReturnToPageBefore = false;
+    mAutomaticThermalPage = -1;
+    if (ownsReturn && mPageBeforeAutoChange >= 1 && mPageBeforeAutoChange <= mPages
+            && mActualPage != mPageBeforeAutoChange) {
         mActualPage = mPageBeforeAutoChange;
-        showPage(mPageBeforeAutoChange);
+        showPage(mActualPage);
     }
 }
 
@@ -220,8 +282,9 @@ void DynamicUi::scanHead()
 
 void DynamicUi::removeFocusFromElements()
 {
-    emit unFocus();
     mFunctionSet = false;
+    emit unFocus();
+    reconcileThermalPage();
 }
 
 void DynamicUi::focusElement()
@@ -244,6 +307,7 @@ void DynamicUi::keyNext()
 
     if(!mFunctionSet)
     {
+        cancelAutomaticThermalNavigation();
         scanHead();
         mActualPage++;
         if(mActualPage>mPages)
@@ -262,6 +326,7 @@ void DynamicUi::keyPrew()
 
     if(!mFunctionSet)
     {
+        cancelAutomaticThermalNavigation();
         scanHead();
         mActualPage--;
         if(mActualPage<=0)
@@ -283,6 +348,7 @@ bool DynamicUi::closeSpecialPage()
     if(mActualPage < 100)
         return false;
 
+    cancelAutomaticThermalNavigation();
     mActualPage = (mPageBeforeSpecial >= 1 && mPageBeforeSpecial <= mPages)
                   ? mPageBeforeSpecial : 1;
     showPage(mActualPage);

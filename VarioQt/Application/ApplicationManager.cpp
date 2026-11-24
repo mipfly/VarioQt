@@ -201,11 +201,14 @@ void ApplicationManager::setLanguage(QString language)
 
 void ApplicationManager::pushNewWidget(QWidget *wdg)
 {
+    QWidget *previous = mOrderedWindgetList.isEmpty() ? nullptr : mOrderedWindgetList.last();
     mOrderedWindgetList.append(wdg);
+    if (previous != wdg) emit activeWidgetChanged();
 }
 
 void ApplicationManager::deleteWidget(QWidget *wdg)
 {
+    QWidget *previous = mOrderedWindgetList.isEmpty() ? nullptr : mOrderedWindgetList.last();
     for(int i=0;i<mOrderedWindgetList.count();i++)
     {
         if(mOrderedWindgetList.at(i) == wdg)
@@ -214,6 +217,8 @@ void ApplicationManager::deleteWidget(QWidget *wdg)
             break;
         }
     }
+    QWidget *current = mOrderedWindgetList.isEmpty() ? nullptr : mOrderedWindgetList.last();
+    if (previous != current) emit activeWidgetChanged();
 }
 
 QWidget *ApplicationManager::getLastWidget()
@@ -223,6 +228,5 @@ QWidget *ApplicationManager::getLastWidget()
 
 bool ApplicationManager::isActiveWidget(QWidget *wdg)
 {
-    if(wdg == mOrderedWindgetList.last())return true;
-    return false;
+    return !mOrderedWindgetList.isEmpty() && wdg == mOrderedWindgetList.last();
 }

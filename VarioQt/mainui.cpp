@@ -72,8 +72,10 @@ mainui::mainui(QWidget *parent) :
     connect(&UpdateManager::instance(),&UpdateManager::newMessage,this,&mainui::displayMessage);
     connect(&UpdateManager::instance(),&UpdateManager::success,this,&mainui::updateSuccessfullProcess);
 
-    connect(&TermalingDetectorManager::instance(),&TermalingDetectorManager::termalingStart,&mDynamicUi,&DynamicUi::activateTermal);
-    connect(&TermalingDetectorManager::instance(),&TermalingDetectorManager::termalingStop,&mDynamicUi,&DynamicUi::deactivateTermal);
+    mDynamicUi.bindThermalDetector(TermalingDetectorManager::instance());
+    // Reconcile after menu/dialog registration has settled, without polling.
+    connect(&ApplicationManager::instance(), &ApplicationManager::activeWidgetChanged,
+            &mDynamicUi, &DynamicUi::reconcileThermalPage, Qt::QueuedConnection);
 
     connect(&mDynamicUi,SIGNAL(showNavMenu(BasicUiElement*)),this,SLOT(showNavMenu(BasicUiElement*)));
     connect(&mDynamicUi,SIGNAL(showFAIMenu(BasicUiElement*)),this,SLOT(showFAIMenu(BasicUiElement*)));
