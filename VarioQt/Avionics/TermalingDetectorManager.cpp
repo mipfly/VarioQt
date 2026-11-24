@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include <QDebug>
+#include <cmath>
 #include "TermalingDetectorManager.h"
 #include "Application/VarioQSettings.h"
 #include "AircraftManager.h"
@@ -101,9 +102,10 @@ void TermalingDetectorManager::doHeadingPush(Angle heading)
     if (!mHeadingAvailable) {
         mLastCourse = heading.toDegrees(); mHeadingAvailable = true; return;
     }
-    int diff = mLastCourse - heading.toDegrees();
-    mLastCourse = heading.toDegrees();
-    diff = abs(diff);
+    const float course = heading.toDegrees();
+    // Keep fractional turns and wrap at North before rejecting large jumps.
+    const float diff = std::fabs(std::remainder(course - mLastCourse, 360.0f));
+    mLastCourse = course;
     if(diff<90)
     {
         mAbsTurnIntegral+=diff;
