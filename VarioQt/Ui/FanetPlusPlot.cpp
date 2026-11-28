@@ -3,6 +3,7 @@
 #include <QtMath>
 
 #include "Ui/Utils/PixelStr.h"
+#include "Ui/Utils/DisplayColors.h"
 #include "Ui/MapScaleIndicator.h"
 
 #include "Avionics/AircraftManager.h"
@@ -50,7 +51,9 @@ void FanetPlusPlot::paintEvent(QPaintEvent *event)
                   trackedCraft.course(),
                   trackedCraft.mslHeight(),
                   trackedCraft.verticalSpeed(),
-                  trackedCraft.mslHeight().toMeters() > myHeightMeters ? Qt::black : Qt::white
+                  trackedCraft.mslHeight().toMeters() > myHeightMeters
+                      ? (DisplayColors::displayHasRed() ? DisplayColors::alertColor() : QColor(Qt::black))
+                      : QColor(Qt::white) // M7D (BRW): traffic above is red on RBW
                   );
     }
 

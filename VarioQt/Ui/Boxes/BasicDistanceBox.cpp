@@ -20,6 +20,7 @@ void BasicDistanceBox::setDistance(Distance dist)
         if(distanceMi < 0.01) value = QString::number(distanceMi, 'f', 3);
         else if(distanceMi < 0.1) value = QString::number(distanceMi, 'f', 2);
         else value = QString::number(distanceMi, 'f', 1);
+        setNumericState(distanceMi);
         setValue(value);
         return;
     }
@@ -29,6 +30,7 @@ void BasicDistanceBox::setDistance(Distance dist)
         float distanceKm = dist.toKiloMeters();
         if(distanceKm < 0.1) value = QString::number(distanceKm, 'f', 2);
         else value = QString::number(distanceKm, 'f', 1);
+        setNumericState(distanceKm);
         setValue(value);
         setUnit("km");
         return;

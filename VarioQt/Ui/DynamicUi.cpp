@@ -36,6 +36,7 @@
 #include "Application/ApplicationManager.h"
 #include "Avionics/TermalingDetectorManager.h"
 #include "Ui/Utils/BoxColourScheme.h"
+#include "Ui/Utils/NumericTrigger.h"
 
 namespace {
 bool parseBoxTypography(UiElementDescriptor &descriptor, const QString &fontId, const QString &layoutId)
@@ -59,8 +60,11 @@ bool parseBoxTypography(UiElementDescriptor &descriptor, const QString &fontId, 
     return true;
 }
 
-// M7D.1 MagicBox colour attributes, in UiElementDescriptor order.
-const char *const BoxColourAttributes[] = {"captionFg", "captionBg", "valueFg", "valueBg"};
+// M7D.1 MagicBox colour attributes, in UiElementDescriptor order, followed by
+// the M7D numeric trigger attributes (indices 4-9).
+const char *const BoxColourAttributes[] = {"captionFg", "captionBg", "valueFg", "valueBg",
+                                           "trigger", "triggerThreshold",
+                                           "triggerCaptionFg", "triggerCaptionBg", "triggerValueFg", "triggerValueBg"};
 
 // Attribute values as read (null when absent).
 QStringList boxColourAttributes(const QXmlStreamAttributes &attribs)
@@ -73,18 +77,49 @@ QStringList boxColourAttributes(const QXmlStreamAttributes &attribs)
 
 // Valid names set their role; absent or invalid ones leave it Unset.
 // Returns false when a present value is not one of the four names.
-bool parseBoxColours(UiElementDescriptor &descriptor, const QStringList &values)
+bool parseColourRoles(UiElementDescriptor::BoxColour *const roles[4], const QStringList &values, int first, bool &any)
 {
-    UiElementDescriptor::BoxColour *roles[] = {&descriptor.captionFg, &descriptor.captionBg,
-                                               &descriptor.valueFg, &descriptor.valueBg};
-    bool valid = true, any = false;
-    for (int i = 0; i < 4 && i < values.size(); ++i) {
-        if (values.at(i).isNull()) continue;
-        *roles[i] = BoxColours::parse(values.at(i));
+    bool valid = true;
+    for (int i = 0; i < 4 && first + i < values.size(); ++i) {
+        const QString &value = values.at(first + i);
+        if (value.isNull()) continue;
+        *roles[i] = BoxColours::parse(value);
         if (*roles[i] == UiElementDescriptor::BoxColour::Unset) valid = false;
         else any = true;
     }
-    if (any) descriptor.colourPanel = DisplayPanel::configuredPanel();
+    return valid;
+}
+
+// Returns false when any present colour or trigger attribute is invalid. An
+// unsupported trigger or an absent/invalid threshold disables the trigger;
+// trigger roles without a usable trigger are ignored.
+bool parseBoxColours(UiElementDescriptor &descriptor, const QStringList &values)
+{
+    using Trigger = UiElementDescriptor::NumericTrigger;
+    UiElementDescriptor::BoxColour *const roles[] = {&descriptor.captionFg, &descriptor.captionBg,
+                                                     &descriptor.valueFg, &descriptor.valueBg};
+    UiElementDescriptor::BoxColour *const triggerRoles[] = {&descriptor.triggerCaptionFg, &descriptor.triggerCaptionBg,
+                                                            &descriptor.triggerValueFg, &descriptor.triggerValueBg};
+    bool any = false, anyTrigger = false;
+    bool valid = parseColourRoles(roles, values, 0, any);
+
+    const QString trigger = values.value(4), threshold = values.value(5);
+    if (!trigger.isNull()) {
+        descriptor.trigger = NumericTrigger::parseKind(trigger);
+        if (descriptor.trigger == Trigger::None) valid = false;
+        else if (threshold.isNull() || !NumericTrigger::parseThreshold(threshold, descriptor.triggerThreshold)) {
+            descriptor.trigger = Trigger::None;
+            valid = false;
+        }
+    } else if (!threshold.isNull()) valid = false;
+    if (!parseColourRoles(triggerRoles, values, 6, anyTrigger)) valid = false;
+    if (descriptor.trigger == Trigger::None) {
+        if (anyTrigger) valid = false;
+        for (auto *role : triggerRoles) *role = UiElementDescriptor::BoxColour::Unset;
+        anyTrigger = false;
+    }
+
+    if (any || anyTrigger) descriptor.colourPanel = DisplayPanel::configuredPanel();
     return valid;
 }
 }
@@ -641,7 +676,7 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     }
     if (!parseBoxColours(descriptor, boxColours) && mColourWarnings < 8) {
         ++mColourWarnings;
-        qWarning("DynamicUi: invalid Box colour attribute ignored (at most 8 warnings per DynamicUi instance)");
+        qWarning("DynamicUi: invalid Box colour or trigger attribute ignored (at most 8 warnings per DynamicUi instance)");
     }
 
     BasicUiElement *el = nullptr;

@@ -13,6 +13,8 @@ class TermalCentering : public BasicUiElement
 {
 public:
     TermalCentering(UiElementDescriptor uiDescriptor, QWidget *parent, DemoFlightHistory *demo = nullptr);
+    // RBW only: trail markers recorded with climb strictly above this are red.
+    static constexpr double StrongClimbMps = 1.0;
 
 private:
     QPointer<DemoFlightHistory> mDemo;
