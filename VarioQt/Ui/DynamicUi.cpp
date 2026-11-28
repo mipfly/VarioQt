@@ -35,6 +35,7 @@
 #include "Ui/Gpsstat.h"
 #include "Application/ApplicationManager.h"
 #include "Avionics/TermalingDetectorManager.h"
+#include "Ui/Utils/BoxColourScheme.h"
 
 namespace {
 bool parseBoxTypography(UiElementDescriptor &descriptor, const QString &fontId, const QString &layoutId)
@@ -56,6 +57,35 @@ bool parseBoxTypography(UiElementDescriptor &descriptor, const QString &fontId, 
     descriptor.numericFont = font;
     descriptor.valueLayout = layout;
     return true;
+}
+
+// M7D.1 MagicBox colour attributes, in UiElementDescriptor order.
+const char *const BoxColourAttributes[] = {"captionFg", "captionBg", "valueFg", "valueBg"};
+
+// Attribute values as read (null when absent).
+QStringList boxColourAttributes(const QXmlStreamAttributes &attribs)
+{
+    QStringList values;
+    for (const char *name : BoxColourAttributes)
+        values << (attribs.hasAttribute(QLatin1String(name)) ? attribs.value(QLatin1String(name)).toString() : QString());
+    return values;
+}
+
+// Valid names set their role; absent or invalid ones leave it Unset.
+// Returns false when a present value is not one of the four names.
+bool parseBoxColours(UiElementDescriptor &descriptor, const QStringList &values)
+{
+    UiElementDescriptor::BoxColour *roles[] = {&descriptor.captionFg, &descriptor.captionBg,
+                                               &descriptor.valueFg, &descriptor.valueBg};
+    bool valid = true, any = false;
+    for (int i = 0; i < 4 && i < values.size(); ++i) {
+        if (values.at(i).isNull()) continue;
+        *roles[i] = BoxColours::parse(values.at(i));
+        if (*roles[i] == UiElementDescriptor::BoxColour::Unset) valid = false;
+        else any = true;
+    }
+    if (any) descriptor.colourPanel = DisplayPanel::configuredPanel();
+    return valid;
 }
 }
 
@@ -532,7 +562,8 @@ void DynamicUi::showPage(int pageNumber)
                                             attribs.hasAttribute("showWindSpeed") ? attribs.value("showWindSpeed").toString() : QStringLiteral("false"),
                                             widthOk && heightOk,
                                             attribs.hasAttribute("centerSymbol") ? attribs.value("centerSymbol").toString() : QStringLiteral("current"),
-                                            attribs.hasAttribute("windIndicator"), attribs.value("windIndicator").toString()
+                                            attribs.hasAttribute("windIndicator"), attribs.value("windIndicator").toString(),
+                                            boxColourAttributes(attribs)
                                             );
                             }
                         }
@@ -585,7 +616,7 @@ void DynamicUi::setUiFile(QString uiFileName)
 
 void DynamicUi::showElement(QString type, int x, int y, int width, int height, int zoom, QString title, bool border, int size, QString unit, int hideUnit, QString extra1, QString extra2,
                             QString numericFont, QString valueLayout, QString showWindSpeed, bool naviDimensionsParsed, QString centerSymbol,
-                            bool windIndicatorPresent, QString windIndicator)
+                            bool windIndicatorPresent, QString windIndicator, const QStringList &boxColours)
 {
     Q_UNUSED ( zoom )
     Q_UNUSED ( extra1 )
@@ -607,6 +638,10 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     if (!parseBoxTypography(descriptor, numericFont, valueLayout) && mTypographyWarnings < 8) {
         ++mTypographyWarnings;
         qWarning("DynamicUi: invalid Box typography; using legacy font/layout (at most 8 warnings per DynamicUi instance)");
+    }
+    if (!parseBoxColours(descriptor, boxColours) && mColourWarnings < 8) {
+        ++mColourWarnings;
+        qWarning("DynamicUi: invalid Box colour attribute ignored (at most 8 warnings per DynamicUi instance)");
     }
 
     BasicUiElement *el = nullptr;

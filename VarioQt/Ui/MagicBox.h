@@ -7,7 +7,9 @@
 #include "Ui/Utils/UiElementDescriptor.h"
 #include "Ui/BasicUiElement.h"
 #include "Ui/Utils/BoxColourFlags.h"
+#include "Ui/Utils/BoxColourScheme.h"
 class BoxTypographyRenderer;
+struct LocalChamfer;
 
 class MagicBox : public BasicUiElement
 {
@@ -54,6 +56,9 @@ private:
     void paintLegacy(QPaintEvent *event);
     void paintCenteredDecoration(QPainter &painter);
     const BoxColourFlags &colourFlags();
+    BoxColourScheme colourScheme();
+    void drawBorder(QPainter &painter, int W, int H, const QVector<LocalChamfer> &lc);
+    void drawValueTypography(QPainter &painter, const QColor &ink);
     bool mTypographyWarned = false;
     // extra2 colour flags (BRW wc/rc/ww), cached per extra2 value.
     BoxColourFlags mColourFlags;

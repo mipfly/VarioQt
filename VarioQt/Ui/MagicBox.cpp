@@ -56,25 +56,47 @@ void MagicBox::paintCenteredDecoration(QPainter &painter)
     const auto lc = ChamferUtils::computeLocalChamfers(pos().x(), pos().y(), W, H,
                             ApplicationManager::instance().landscapeMode());
     if (!lc.isEmpty()) ChamferUtils::applyClipPath(painter, W, H, lc);
-    const BoxColourFlags &style = colourFlags();
+    const BoxColourScheme colours = colourScheme();
+    const bool captioned = !mUiElementDescriptor.caption.isEmpty();
     // Before the border, caption and the transparent typography layers.
-    if (style.warmBackground) painter.fillRect(0, 0, W, H, DisplayColors::warmWhite());
+    if (colours.warmBox) painter.fillRect(0, 0, W, H, DisplayColors::warmWhite());
+    if (colours.bodyFill) painter.fillRect(0, captioned ? 14 : 0, W, H - (captioned ? 14 : 0), colours.bodyBg);
     painter.setPen(Qt::black);
-    if (mUiElementDescriptor.border) {
-        if (!lc.isEmpty()) ChamferUtils::drawChamferedBorder(painter, W, H, lc);
-        else {
-            painter.drawLine(0, 0, W - 1, 0); painter.drawLine(W - 1, 0, W - 1, H - 1);
-            painter.drawLine(0, H - 1, W - 1, H - 1); painter.drawLine(0, 0, 0, H - 1);
-        }
-    }
-    if (!mUiElementDescriptor.caption.isEmpty()) {
-        const bool wc = style.whiteCaption;
-        if (!wc) painter.fillRect(0, 0, W - 1, 14, style.captionBand());
-        painter.setPen(wc ? Qt::black : Qt::white);
+    if (mUiElementDescriptor.border) drawBorder(painter, W, H, lc);
+    if (captioned) {
+        if (colours.bandFill) painter.fillRect(0, 0, W - 1, 14, colours.band);
+        if (colours.bandExplicit && mUiElementDescriptor.border) drawBorder(painter, W, H, lc);
+        painter.setPen(colours.captionText);
         const int left = lc.isEmpty() ? 2 : qMax(2, ChamferUtils::minLeftX(lc, 0, 14, H));
         PixelStr::drawStr(left, 0, mUiElementDescriptor.caption, 14, painter, Qt::AlignLeft);
     }
+    painter.setPen(colours.valueInk);   // value, unit and the "--" marker
+}
+
+void MagicBox::drawBorder(QPainter &painter, int W, int H, const QVector<LocalChamfer> &lc)
+{
     painter.setPen(Qt::black);
+    if (!lc.isEmpty()) ChamferUtils::drawChamferedBorder(painter, W, H, lc);
+    else {
+        painter.drawLine(0, 0, W - 1, 0); painter.drawLine(W - 1, 0, W - 1, H - 1);
+        painter.drawLine(0, H - 1, W - 1, H - 1); painter.drawLine(0, 0, 0, H - 1);
+    }
+}
+
+void MagicBox::drawValueTypography(QPainter &painter, const QColor &ink)
+{
+    const auto where = mTypography->placement(width(), height(), !caption().isEmpty());
+    if (ink == QColor(Qt::black)) { mTypography->draw(painter, where); return; }
+    // Recolour the opaque glyph pixels only; shape and transparency unchanged.
+    QImage layer(width(), height(), QImage::Format_ARGB32_Premultiplied);
+    layer.fill(Qt::transparent);
+    {
+        QPainter lp(&layer);
+        mTypography->draw(lp, where);
+        lp.setCompositionMode(QPainter::CompositionMode_SourceIn);
+        lp.fillRect(layer.rect(), ink);
+    }
+    painter.drawImage(0, 0, layer);
 }
 
 void MagicBox::paintEvent(QPaintEvent *event)
@@ -84,7 +106,7 @@ void MagicBox::paintEvent(QPaintEvent *event)
         if (mTypography->configured(mUiElementDescriptor.numericFont, mUiElementDescriptor.valueHeight)
             && mTypography->prepare(mValue, unit)) {
             QPainter painter(this); paintCenteredDecoration(painter);
-            mTypography->draw(painter, mTypography->placement(width(), height(), !caption().isEmpty()));
+            drawValueTypography(painter, painter.pen().color());
             return;
         }
         if (!mTypographyWarned) {
@@ -200,6 +222,10 @@ void MagicBox::paintLegacy(QPaintEvent *event)
     const BoxColourFlags &style = colourFlags();
     if (style.warmBackground)
         painter.fillRect(0, 0, W, H, DisplayColors::warmWhite());
+    const BoxColourScheme colours = colourScheme();
+    const int bodyTop = mUiElementDescriptor.caption != "" ? 14 : 0;
+    if (colours.bodyFill)
+        painter.fillRect(0, bodyTop, W, H - bodyTop, colours.bodyBg);
 
     painter.setPen(QPen(QColor("black")));
 
@@ -217,23 +243,23 @@ void MagicBox::paintLegacy(QPaintEvent *event)
     int captionHeight = 0;
     int unitStrWidth  = 0;
 
-    bool whiteCaption = style.whiteCaption;
-    QPen blackPen(QColor("black"));
-    QPen whitePen(QColor("white"));
+    QPen valuePen(colours.valueInk);
+    QPen captionPen(colours.captionText);
 
     if (mUiElementDescriptor.caption != "") {
-        if (!whiteCaption) painter.fillRect(0, 0, W - 1, 14, style.captionBand());
-        painter.setPen(whiteCaption ? blackPen : whitePen);
+        if (colours.bandFill) painter.fillRect(0, 0, W - 1, 14, colours.band);
+        if (colours.bandExplicit && mUiElementDescriptor.border) drawBorder(painter, W, H, lc);
+        painter.setPen(captionPen);
 
         int capLeft = lc.isEmpty() ? 2 : qMax(2, ChamferUtils::minLeftX(lc, 0, 14, H));
         PixelStr::drawStr(capLeft, 0, mUiElementDescriptor.caption, 14, painter, Qt::AlignLeft);
         captionHeight = 14;
     }
-    painter.setPen(blackPen);
+    painter.setPen(valuePen);
 
     if (mUiElementDescriptor.unit != "" && !mUiElementDescriptor.hideUnit) {
         if (mUiElementDescriptor.caption != "") {
-            painter.setPen(whiteCaption ? blackPen : whitePen);
+            painter.setPen(QPen(colours.bandUnitInk));
             int capRight = lc.isEmpty() ? W - 1 : qMin(W - 1, ChamferUtils::maxRightX(lc, 0, 14, W, H));
             PixelStr::drawStr(capRight, 0, mUiElementDescriptor.unit, 14, painter, Qt::AlignRight);
         } else {
@@ -244,11 +270,17 @@ void MagicBox::paintLegacy(QPaintEvent *event)
         }
     }
 
-    painter.setPen(blackPen);
+    painter.setPen(valuePen);
     int y        = (H + captionHeight - mUiElementDescriptor.valueHeight) / 2;
     int valRight = lc.isEmpty() ? W - unitStrWidth - 6
                                 : qMin(W - unitStrWidth - 6, ChamferUtils::maxRightX(lc, y, mUiElementDescriptor.valueHeight, W, H));
     PixelStr::drawStr(valRight, y, mValue, mUiElementDescriptor.valueHeight, painter, Qt::AlignRight);
+}
+
+BoxColourScheme MagicBox::colourScheme()
+{
+    return BoxColourScheme::resolve(colourFlags(), mUiElementDescriptor,
+                                    mUiElementDescriptor.colourPanel, mUiElementDescriptor.colourDarkTheme);
 }
 
 const BoxColourFlags &MagicBox::colourFlags()
