@@ -27,6 +27,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "Utils/fbfmwk.h"
 #include "StoppableThread.h"
+#include "St7306FramePacking.h"
 
 //#define FB_TO_UDP
 
@@ -122,8 +123,24 @@ private:
     unsigned int luTablePos;
     unsigned int *luptr;
 
-    // Pre-built packed monochrome frame ready to send: 1 bit/pixel = 15000 bytes
-    uint8_t mFrameBuffer[DISPLAY_WIDTH * DISPLAY_HEIGHT / 8];
+    /* Two ST7306 panels are supported, chosen by the "Display/Panel" setting
+       (Hardware/DisplayPanel.h):
+         mono  300x400 black/white, 1 bit/pixel        = 15000-byte frame
+         rbw   YDP420H003-V3 red/black/white: every pixel is two side-by-side
+               sub-pixels (black/white + black/red), so 2 bits/pixel
+               = 30000-byte frame. Sending it a mono frame fills half of it. */
+    bool mRbwPanel = false;
+    /* rbw: Bayer cut (0..64) from Display/NeutralWhite, the share of white
+       pixels drawn in the cool white state 01 instead of the vendor's warm
+       00 (default 1: all of them). */
+    int mNeutralCut = 64;
+    St7306::Transfer mTransfer = St7306::transferFor(false);
+
+    // Framebuffer channel positions, for telling red from black (rbw).
+    St7306::ChannelOffsets mChannels = St7306::defaultChannelOffsets();
+
+    // Pre-built packed frame ready to send, sized for the larger (rbw) format.
+    uint8_t mFrameBuffer[St7306::MaxFrameBytes];
 
     // Private methods
     void writeSpi(const uint8_t *data, size_t size);
@@ -134,7 +151,9 @@ private:
 
     // ST7306 specific functions
     void st7306_init();
+    void st7306_init_rbw();
     void buildFrameBuffer();
+    void buildFrameBufferRbw();
     void sendFrameToLcd();
     void st7306_write_cmd(uint8_t cmd);
     void st7306_write_cmd_with_data(uint8_t cmd, const uint8_t *data, int len);

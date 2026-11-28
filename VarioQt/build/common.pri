@@ -130,6 +130,7 @@ SOURCES += \
     Avionics/VarioAverageManager.cpp \
     Hardware/GpioEmulator.cpp \
     Hardware/HardwareManager.cpp \
+    Hardware/DisplayPanel.cpp \
     MenuDialog.cpp \
     MenuListModel.cpp \
     Menu/MainMenu.cpp \
@@ -454,6 +455,9 @@ HEADERS += \
     Avionics/VarioAverageManager.h \
     Hardware/GpioEmulator.h \
     Hardware/HardwareManager.h \
+    Hardware/DisplayPanel.h \
+    Ui/Utils/DisplayColors.h \
+    Threads/St7306FramePacking.h \
     Hardware/MipFlyOne.h \
     MenuDialog.h \
     MenuListModel.h \

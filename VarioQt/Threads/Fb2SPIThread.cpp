@@ -25,6 +25,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <cstring>
 
 #include "Utils/spidev.h"
+#include "Hardware/DisplayPanel.h"
 #include <unistd.h>
 #include <sys/ioctl.h>
 #include <sys/types.h>
@@ -108,9 +109,17 @@ Fb2SPIThread::Fb2SPIThread()
         pabort("Failed to open SPI device");
     }
 
+    // Panel variant: one setting shared with Ui/Utils/DisplayColors.h.
+    mRbwPanel = DisplayPanel::configuredPanel() == DisplayPanelType::Rbw;
+    mNeutralCut = St7306::rbwNeutralCut(DisplayPanel::configuredNeutralWhite());
+    mTransfer = St7306::transferFor(mRbwPanel);
+
     initGpio();
     initSpi();
-    st7306_init();
+    if (mRbwPanel)
+        st7306_init_rbw();
+    else
+        st7306_init();
 
 #ifdef FB_TO_UDP
     initUdp();
@@ -449,6 +458,86 @@ void Fb2SPIThread::st7306_init()
     qDebug() << "ST7306 initialization complete";
 }
 
+/* YDP420H003-V3, 4.2" 300x400 red/black/white (ported from BRW 8735d237).
+   Values from the module vendor's ST7306 demo (osptek
+   display-rlcd-4.2inch-300x400, esp32s3-st7306-spi-demo) and its "HSD 4.2\"
+   300x400 BWR" fill-format note: this panel needs higher gate and source
+   voltages than the mono one. */
+void Fb2SPIThread::st7306_init_rbw()
+{
+    qDebug() << "Starting ST7306 initialization (red/black/white 300x400)";
+
+    setGpio(PIN_RST, 0);
+    QThread::msleep(100);
+    setGpio(PIN_RST, 1);
+    QThread::msleep(100);
+
+    const uint8_t nvm_data[] = {0x17, 0x02};
+    st7306_write_cmd_with_data(ST7306_NVMLOADCTRL, nvm_data, 2);
+    const uint8_t boost_data[] = {0x01};
+    st7306_write_cmd_with_data(ST7306_BSTEN, boost_data, 1);
+
+    // VGH 17 V, VGL -10 V
+    const uint8_t gate_data[] = {0x12, 0x0A};
+    st7306_write_cmd_with_data(ST7306_GCTRL, gate_data, 2);
+    // VSHP 4.8 V
+    const uint8_t vsh_data[] = {115, 0x3E, 0x3C, 0x3C};
+    st7306_write_cmd_with_data(ST7306_VSHPCTRL, vsh_data, 4);
+    // VSLP 0.98 V
+    const uint8_t vsl_data[] = {0x00, 0x21, 0x23, 0x23};
+    st7306_write_cmd_with_data(ST7306_VSLPCTRL, vsl_data, 4);
+    // VSHN -3.6 V
+    const uint8_t vshn_data[] = {50, 0x5C, 0x5A, 0x5A};
+    st7306_write_cmd_with_data(ST7306_VSHNCTRL, vshn_data, 4);
+    // VSLN 0.22 V
+    const uint8_t vsln_data[] = {50, 0x35, 0x37, 0x37};
+    st7306_write_cmd_with_data(ST7306_VSLNCTRL, vsln_data, 4);
+
+    const uint8_t osc_data[] = {0xA6, 0xE9};
+    st7306_write_cmd_with_data(ST7306_OSCSET, osc_data, 2);
+    // HPM 32 Hz, LPM 1 Hz
+    const uint8_t fr_data[] = {0x12};
+    st7306_write_cmd_with_data(ST7306_FRCTRL, fr_data, 1);
+
+    const uint8_t hpm_eq[] = {0xE5, 0xF6, 0x17, 0x77, 0x77, 0x77, 0x77, 0x77, 0x77, 0x71};
+    st7306_write_cmd_with_data(ST7306_GTUPEQH, hpm_eq, 10);
+    const uint8_t lpm_eq[] = {0x05, 0x46, 0x77, 0x77, 0x77, 0x77, 0x76, 0x45};
+    st7306_write_cmd_with_data(ST7306_GTUPEQL, lpm_eq, 8);
+    const uint8_t gate_timing[] = {0x32, 0x03, 0x1F};
+    st7306_write_cmd_with_data(ST7306_GATETIMING, gate_timing, 3);
+    const uint8_t seq_data[] = {0x13};
+    st7306_write_cmd_with_data(ST7306_SOUEQ, seq_data, 1);
+    // 400 lines = 100 * 4
+    const uint8_t duty_data[] = {0x64};
+    st7306_write_cmd_with_data(ST7306_GATESET, duty_data, 1);
+
+    st7306_write_cmd(ST7306_SLPOUT);
+    QThread::msleep(120);
+
+    const uint8_t sv_data[] = {0x00};
+    st7306_write_cmd_with_data(ST7306_VSHLSEL, sv_data, 1);
+    // MX=1, DO=1, as in the vendor demo
+    const uint8_t madctl_data[] = {0x48};
+    st7306_write_cmd_with_data(ST7306_MADCTL, madctl_data, 1);
+    // 3 writes per 24 bits
+    const uint8_t dtform_data[] = {0x11};
+    st7306_write_cmd_with_data(ST7306_DTFORM, dtform_data, 1);
+    // Mono gamma: the colour comes from the sub-pixel pairs, not grey levels
+    const uint8_t gamma_data[] = {0x20};
+    st7306_write_cmd_with_data(ST7306_GAMAMS, gamma_data, 1);
+    const uint8_t panel_data[] = {0x29};
+    st7306_write_cmd_with_data(ST7306_PNLSET, panel_data, 1);
+    const uint8_t te_data[] = {0x00};
+    st7306_write_cmd_with_data(ST7306_TEON, te_data, 1);
+    const uint8_t apd_data[] = {0xFF};
+    st7306_write_cmd_with_data(ST7306_AUTOPWRCTRL, apd_data, 1);
+
+    st7306_write_cmd(ST7306_DISPON);
+    QThread::msleep(120);
+
+    qDebug() << "ST7306 RBW initialization complete";
+}
+
 void Fb2SPIThread::computeLuTable(uint8_t *vmem16, bool rotate)
 {
     luTablePos = 0;
@@ -560,52 +649,35 @@ bool Fb2SPIThread::waitForTE()
 
 void Fb2SPIThread::buildFrameBuffer()
 {
-    const int BLOCK_W = 12;
-    int buf_idx = 0;
-
-    luptr = luTable;
-
-    for (int y = 0; y < DISPLAY_HEIGHT; y += 2) {
-        for (int x = 0; x < DISPLAY_WIDTH; x += BLOCK_W) {
-            uint32_t word24 = 0;
-
-            for (int i = 0; i < BLOCK_W; ++i) {
-                // P1: row y, col x+i
-                bool pixel1_on = false;
-                if ((x + i) < DISPLAY_WIDTH) {
-                    pixel_t pixel = *((pixel_t*)((uintptr_t)*luptr + mShadowOffset));
-                    pixel1_on = !((pixel & 0xFF) >= 0x80 && (pixel & 0xFF00) >= 0x8000 && (pixel & 0xFF0000) >= 0x800000);
-                    if (mDarkTheme) pixel1_on = !pixel1_on;
-                }
-                luptr++;
-
-                // P2: row y+1, col x+i
-                bool pixel2_on = false;
-                if ((x + i) < DISPLAY_WIDTH && (y + 1) < DISPLAY_HEIGHT) {
-                    pixel_t pixel = *((pixel_t*)((uintptr_t)*luptr + mShadowOffset));
-                    pixel2_on = !((pixel & 0xFF) >= 0x80 && (pixel & 0xFF00) >= 0x8000 && (pixel & 0xFF0000) >= 0x800000);
-                    if (mDarkTheme) pixel2_on = !pixel2_on;
-                }
-                luptr++;
-
-                // Bit layout: P1[11] P2[11] P1[10] P2[10] ... P1[0] P2[0]
-                if (pixel1_on) word24 |= (1u << (23 - (2 * i + 1)));
-                if (pixel2_on) word24 |= (1u << (23 - 2 * i));
-            }
-
-            mFrameBuffer[buf_idx++] = (word24 >> 16) & 0xFF;
-            mFrameBuffer[buf_idx++] = (word24 >> 8)  & 0xFF;
-            mFrameBuffer[buf_idx++] =  word24        & 0xFF;
-        }
+    if (mRbwPanel) {
+        buildFrameBufferRbw();
+        return;
     }
+
+    // Mono packing (St7306FramePacking.h): unchanged 1 bit/pixel format.
+    const uintptr_t shadowOffset = mShadowOffset;
+    St7306::packMonoFrame(luTable, [shadowOffset](const unsigned int *entry) {
+        return *((pixel_t*)((uintptr_t)*entry + shadowOffset));
+    }, mDarkTheme, mFrameBuffer);
+}
+
+/* Red/black/white: 2 bits/pixel, 3-byte cells of 6 columns x 2 rows, read
+   through the same orientation lookup table as mono (St7306FramePacking.h). */
+void Fb2SPIThread::buildFrameBufferRbw()
+{
+    const uintptr_t shadowOffset = mShadowOffset;
+    St7306::packRbwFrame(luTable, [shadowOffset](const unsigned int *entry) {
+        return *((pixel_t*)((uintptr_t)*entry + shadowOffset));
+    }, mChannels, mDarkTheme, mNeutralCut, mFrameBuffer);
 }
 
 void Fb2SPIThread::sendFrameToLcd()
 {
-    const uint8_t X_MEM_WIDTH = 25;
-    const uint8_t X_MEM_Start = 18;
-    const uint8_t Y_MEM_WIDTH = 200;
-    const uint8_t Y_MEM_Start = 0;
+    // mono: columns 18..42; rbw: 600 sub-pixel columns from S61 = 0x05..0x36
+    const uint8_t X_MEM_WIDTH = mTransfer.columnCount;
+    const uint8_t X_MEM_Start = mTransfer.columnStart;
+    const uint8_t Y_MEM_WIDTH = mTransfer.rowCount;
+    const uint8_t Y_MEM_Start = mTransfer.rowStart;
 
     const uint8_t caset_data[] = {X_MEM_Start, (uint8_t)(X_MEM_Start + X_MEM_WIDTH - 1)};
     st7306_write_cmd_with_data(ST7306_CASET, caset_data, 2);
@@ -618,8 +690,9 @@ void Fb2SPIThread::sendFrameToLcd()
     setGpio(PIN_DC, 1);
 
     // spidev has a default 4 KB transfer limit; stay under it with 3750-byte chunks
-    const int chunk_size = 3750;
-    for (int chunk = 0; chunk < 4; chunk++)
+    // (mono 15000 bytes = 4 chunks, rbw 30000 bytes = 8 chunks)
+    const int chunk_size = mTransfer.chunkBytes;
+    for (int chunk = 0; chunk < mTransfer.chunks; chunk++)
         writeSpi(mFrameBuffer + chunk * chunk_size, chunk_size);
 }
 
@@ -678,7 +751,11 @@ void Fb2SPIThread::run()
 
     qDebug() << "Framebuffer:" << vinfo.xres << "x" << vinfo.yres
              << "at" << vinfo.bits_per_pixel << "bpp";
-    qDebug() << "Display: 300x400";
+    qDebug() << "Display: 300x400" << (mRbwPanel ? "red/black/white" : "mono");
+    // Channel order comes from the framebuffer, not a fixed RGB layout.
+    mChannels.red = vinfo.red.offset;
+    mChannels.green = vinfo.green.offset;
+    mChannels.blue = vinfo.blue.offset;
 
     // Compute lookup table once (respects current landscape mode)
     computeLuTable(fbp, mLandscapeMode);
