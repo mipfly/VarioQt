@@ -3,6 +3,7 @@
 
 #include <QPainter>
 #include <QDebug>
+#include "Ui/Utils/BoxColourFlags.h"
 #include "Ui/Utils/BoxTypographyRenderer.h"
 #include "Ui/Utils/ChamferUtils.h"
 #include "Ui/Utils/PixelStr.h"
@@ -55,6 +56,9 @@ void MagicBox::paintCenteredDecoration(QPainter &painter)
     const auto lc = ChamferUtils::computeLocalChamfers(pos().x(), pos().y(), W, H,
                             ApplicationManager::instance().landscapeMode());
     if (!lc.isEmpty()) ChamferUtils::applyClipPath(painter, W, H, lc);
+    const BoxColourFlags &style = colourFlags();
+    // Before the border, caption and the transparent typography layers.
+    if (style.warmBackground) painter.fillRect(0, 0, W, H, DisplayColors::warmWhite());
     painter.setPen(Qt::black);
     if (mUiElementDescriptor.border) {
         if (!lc.isEmpty()) ChamferUtils::drawChamferedBorder(painter, W, H, lc);
@@ -64,8 +68,8 @@ void MagicBox::paintCenteredDecoration(QPainter &painter)
         }
     }
     if (!mUiElementDescriptor.caption.isEmpty()) {
-        const bool wc = mUiElementDescriptor.extra2 == "wc";
-        if (!wc) painter.fillRect(0, 0, W - 1, 14, Qt::black);
+        const bool wc = style.whiteCaption;
+        if (!wc) painter.fillRect(0, 0, W - 1, 14, style.captionBand());
         painter.setPen(wc ? Qt::black : Qt::white);
         const int left = lc.isEmpty() ? 2 : qMax(2, ChamferUtils::minLeftX(lc, 0, 14, H));
         PixelStr::drawStr(left, 0, mUiElementDescriptor.caption, 14, painter, Qt::AlignLeft);
@@ -193,6 +197,10 @@ void MagicBox::paintLegacy(QPaintEvent *event)
     if (!lc.isEmpty())
         ChamferUtils::applyClipPath(painter, W, H, lc);
 
+    const BoxColourFlags &style = colourFlags();
+    if (style.warmBackground)
+        painter.fillRect(0, 0, W, H, DisplayColors::warmWhite());
+
     painter.setPen(QPen(QColor("black")));
 
     if (mUiElementDescriptor.border) {
@@ -209,12 +217,12 @@ void MagicBox::paintLegacy(QPaintEvent *event)
     int captionHeight = 0;
     int unitStrWidth  = 0;
 
-    bool whiteCaption = mUiElementDescriptor.extra2 == "wc";
+    bool whiteCaption = style.whiteCaption;
     QPen blackPen(QColor("black"));
     QPen whitePen(QColor("white"));
 
     if (mUiElementDescriptor.caption != "") {
-        if (!whiteCaption) painter.fillRect(0, 0, W - 1, 14, QColor("black"));
+        if (!whiteCaption) painter.fillRect(0, 0, W - 1, 14, style.captionBand());
         painter.setPen(whiteCaption ? blackPen : whitePen);
 
         int capLeft = lc.isEmpty() ? 2 : qMax(2, ChamferUtils::minLeftX(lc, 0, 14, H));
@@ -241,6 +249,17 @@ void MagicBox::paintLegacy(QPaintEvent *event)
     int valRight = lc.isEmpty() ? W - unitStrWidth - 6
                                 : qMin(W - unitStrWidth - 6, ChamferUtils::maxRightX(lc, y, mUiElementDescriptor.valueHeight, W, H));
     PixelStr::drawStr(valRight, y, mValue, mUiElementDescriptor.valueHeight, painter, Qt::AlignRight);
+}
+
+const BoxColourFlags &MagicBox::colourFlags()
+{
+    // Parsed once per extra2 value; subclasses may assign the descriptor later.
+    if (!mColourFlagsParsed || mColourFlagsSource != mUiElementDescriptor.extra2) {
+        mColourFlags = BoxColourFlags::parse(mUiElementDescriptor.extra2);
+        mColourFlagsSource = mUiElementDescriptor.extra2;
+        mColourFlagsParsed = true;
+    }
+    return mColourFlags;
 }
 
 void MagicBox::watchFlightSourceInvalidation()

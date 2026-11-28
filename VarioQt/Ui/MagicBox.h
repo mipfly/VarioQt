@@ -6,6 +6,7 @@
 
 #include "Ui/Utils/UiElementDescriptor.h"
 #include "Ui/BasicUiElement.h"
+#include "Ui/Utils/BoxColourFlags.h"
 class BoxTypographyRenderer;
 
 class MagicBox : public BasicUiElement
@@ -52,7 +53,12 @@ protected:
 private:
     void paintLegacy(QPaintEvent *event);
     void paintCenteredDecoration(QPainter &painter);
+    const BoxColourFlags &colourFlags();
     bool mTypographyWarned = false;
+    // extra2 colour flags (BRW wc/rc/ww), cached per extra2 value.
+    BoxColourFlags mColourFlags;
+    QString mColourFlagsSource;
+    bool mColourFlagsParsed = false;
 
 signals:
 
