@@ -23,6 +23,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Hardware/VarioPower.h"
 #include "Hardware/HardwareManager.h"
 #include "Avionics/FlightDataRouter.h"
+#include "Ui/Utils/StatusIndicatorColours.h"
 
 Battery::Battery(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiElement(parent)
 {
@@ -33,6 +34,7 @@ Battery::Battery(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiEle
     if (!mAfterDemo) {
         mStatus = mPower.GetBatteryStatus();
         mValue = mPower.GetBatteryCapacityPercent();
+        mPercent = mValue;
     }
     connect(&router, &FlightDataRouter::sourceResetRequired, this, [this, &router](quint64) {
         if (router.transitionToken().origin == FlightSourceOrigin::Demo) mAfterDemo = true;
@@ -52,19 +54,30 @@ void Battery::paintEvent(QPaintEvent *event) {
         // or its retained NMEA shadow; returning LIVE requires fresh GBAT data.
         const auto battery = FlightDataRouter::instance().liveSideEffectsAllowed()
             ? HardwareManager::instance().batterySnapshot() : BatteryProvider::Snapshot();
-        painter.setPen(Qt::black);
+        // M7D.3: critical level (valid, <= 10 %) in the alert colour on RBW; "?" stays black.
+        const bool alert = StatusIndicatorColours::alert(
+                StatusIndicatorColours::batteryCritical(battery.percentageValid, battery.percentage));
+        const QColor ink = alert ? DisplayColors::alertColor() : QColor(Qt::black);
+        painter.setPen(ink);
         painter.drawRect(0,0,width()-3,height()-1);
         if (!battery.percentageValid) painter.drawText(rect(),Qt::AlignCenter,"?");
-        else painter.fillRect(1,1,(width()-5)*battery.percentage/100,height()-2,Qt::black);
+        else painter.fillRect(1,1,(width()-5)*battery.percentage/100,height()-2,ink);
         return;
     }
 
     int head = width() - 1 - 2;
 
-    painter.setPen(QColor(Qt::black));
+    // M7D.3: discharging at a critical reading (<= 10 %) draws the whole
+    // icon in the alert colour on RBW; the charging animation stays black.
+    const bool charging = mStatus.compare("Charging")==0;
+    const bool alert = !charging
+            && StatusIndicatorColours::alert(StatusIndicatorColours::batteryCritical(true, mPercent));
+    const QColor ink = alert ? DisplayColors::alertColor() : QColor(Qt::black);
+
+    painter.setPen(ink);
 
     painter.drawRect(0,0, head, height() - 1);
-    painter.fillRect(head, 2, 2, 4, QColor(Qt::black));
+    painter.fillRect(head, 2, 2, 4, ink);
 
     if(mStatus.compare("Charging")==0)
     {
@@ -80,7 +93,7 @@ void Battery::paintEvent(QPaintEvent *event) {
     {
         mValue += 5;
         int chargeBar = (mValue/5);
-        painter.fillRect(1,1,chargeBar,7, QColor(Qt::black));
+        painter.fillRect(1,1,chargeBar,7, ink);
 
     }
 }
@@ -93,6 +106,7 @@ void Battery::timerEvent(QTimerEvent *event) {
     {
         newVal = mPower.GetBatteryCapacityPercent();
         newStatus = mPower.GetBatteryStatus();
+        mPercent = newVal;
     }
 
     if ( newVal != mValue || newStatus == "Charging" || newStatus != mStatus) {

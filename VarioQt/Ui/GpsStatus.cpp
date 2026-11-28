@@ -3,6 +3,7 @@
 #include <QPainter>
 
 #include "Nmea/NmeaParserManager.h"
+#include "Ui/Utils/StatusIndicatorColours.h"
 
 GpsStatus::GpsStatus(UiElementDescriptor uiDescriptor,QWidget *parent) : BasicUiElement(parent)
 {
@@ -17,22 +18,21 @@ void GpsStatus::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED ( event )
     QPainter painter(this);
+    // M7D.3: both "no satellites" pictures (no receiver data, no fix) are
+    // alerts: red ink on RBW. The state predicates are unchanged.
     if(!NmeaParserManager::instance().gpsDataGood()){
-        QPixmap image("resources/bmp/no-gps-conn.bmp");
-        painter.drawPixmap(QPoint(0,0),image);
+        StatusIndicatorColours::drawBitmap(painter, "resources/bmp/no-gps-conn.bmp", true);
         return;
     }
     if(!NmeaParserManager::instance().gpsSignalGood()){
         if(++showAnimation%2)
         {
-            QPixmap image("resources/bmp/no-gps-fix.bmp");
-            painter.drawPixmap(QPoint(0,0),image);
+            StatusIndicatorColours::drawBitmap(painter, "resources/bmp/no-gps-fix.bmp", true);
         }
     }
     else
     {
-        QPixmap image("resources/bmp/gps-fix.bmp");
-        painter.drawPixmap(QPoint(0,0),image);
+        StatusIndicatorColours::drawBitmap(painter, "resources/bmp/gps-fix.bmp", false);
     }
 }
 

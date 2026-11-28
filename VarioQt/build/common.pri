@@ -459,6 +459,7 @@ HEADERS += \
     Ui/Utils/DisplayColors.h \
     Ui/Utils/BoxColourFlags.h \
     Ui/Utils/BoxColourScheme.h \
+    Ui/Utils/StatusIndicatorColours.h \
     Threads/St7306FramePacking.h \
     Hardware/MipFlyOne.h \
     MenuDialog.h \
