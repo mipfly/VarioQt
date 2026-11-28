@@ -457,6 +457,7 @@ HEADERS += \
     Hardware/HardwareManager.h \
     Hardware/DisplayPanel.h \
     Ui/Utils/DisplayColors.h \
+    Ui/Utils/BoxColourFlags.h \
     Threads/St7306FramePacking.h \
     Hardware/MipFlyOne.h \
     MenuDialog.h \
