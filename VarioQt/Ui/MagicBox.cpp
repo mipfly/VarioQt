@@ -183,8 +183,21 @@ void MagicBox::setUnit(const QString &unit)
 
 void MagicBox::setValue(const QString &value)
 {
+    if (mUiElementDescriptor.trigger != UiElementDescriptor::NumericTrigger::None) {
+        if (!mNumericStatePending) setNumericState(0, false);
+        mNumericStatePending = false;
+    }
     mValue = value;
     update();
+}
+
+void MagicBox::setNumericState(double value, bool valid)
+{
+    const UiElementDescriptor &d = mUiElementDescriptor;
+    if (d.trigger == UiElementDescriptor::NumericTrigger::None) return;
+    if (!mTriggerClock.isValid()) mTriggerClock.start();
+    mTrigger.update(d.trigger, d.triggerThreshold, value, valid, mTriggerClock.elapsed());
+    mNumericStatePending = valid;
 }
 
 void MagicBox::setHideUnit(bool hideUnit)
@@ -279,6 +292,10 @@ void MagicBox::paintLegacy(QPaintEvent *event)
 
 BoxColourScheme MagicBox::colourScheme()
 {
+    // Conditional roles go over the static ones, before display adaptation.
+    if (mTrigger.active && mUiElementDescriptor.trigger != UiElementDescriptor::NumericTrigger::None)
+        return BoxColourScheme::resolve(colourFlags(), NumericTrigger::activeRoles(mUiElementDescriptor),
+                                        mUiElementDescriptor.colourPanel, mUiElementDescriptor.colourDarkTheme);
     return BoxColourScheme::resolve(colourFlags(), mUiElementDescriptor,
                                     mUiElementDescriptor.colourPanel, mUiElementDescriptor.colourDarkTheme);
 }

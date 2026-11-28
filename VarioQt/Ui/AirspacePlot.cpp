@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "Ui/Utils/ButtonHints.h"
+#include "Ui/Utils/DisplayColors.h"
 #include "AirspacePlot.h"
 #include "Demo/DemoService.h"
 #include "Airspace/OpenAirParser.h"
@@ -278,6 +279,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     const uchar* rgbBlack = imageBlack.constBits();
     uint32_t* rgbResult = (uint32_t*)imageResult.constBits();
 
+    const bool hasRed = DisplayColors::displayHasRed();
     for(int x=0;x<W;x++)
     {
         for(int y=0;y<H;y++)
@@ -293,6 +295,13 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
             {
                 //painter.drawPoint(i,j);
                 rgbResult[pixelOffset/4]=0;
+                continue;
+            }
+            else if(hasRed)
+            {
+                // M7D (BRW): the band is solid red where the LCD can show it;
+                // mono keeps the dither below.
+                rgbResult[pixelOffset/4]=0xFFFF0000;
                 continue;
             }
             else
@@ -316,6 +325,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     //painter.setFont(Vario::get8pxFont());
     painter.setPen(QColor("white"));
 
+    const QBrush violationBar(DisplayColors::displayHasRed() ? DisplayColors::alertColor() : QColor("black"));
     if(display=="violated")
     {
         int violationNumber = 1;
@@ -325,7 +335,8 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
             if(_p->airSpaceUnits[i].getDistance() == AirSpaceDistanceType::VIOLATED)
             {
                 //found one violated airspace
-                painter.fillRect(0,height()-10*violationNumber,width(),10,QBrush("black"));
+                // M7D (BRW): violation bars are red on RBW, black on mono.
+                painter.fillRect(0,height()-10*violationNumber,width(),10,violationBar);
 
                 QString msg;
 
@@ -335,7 +346,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
                 painter.drawText(0,height()-10*(violationNumber-1),msg);
                 violationNumber++;
 
-                painter.fillRect(0,height()-10*violationNumber,width(),10,QBrush("black"));
+                painter.fillRect(0,height()-10*violationNumber,width(),10,violationBar);
                 painter.drawText(0,height()-10*(violationNumber-1),_p->airSpaceUnits[i].aName);
                 violationNumber++;
             }
@@ -569,7 +580,9 @@ void AirSpacePlot::paintDemo()
         const auto path = rotation.map(space.path).translated(width()/2,height()/2);
         painter.save(); painter.setClipPath(path);
         QPen band(Qt::black,bandPx,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin);
-        band.setBrush(QBrush(Qt::black,Qt::Dense4Pattern));
+        // M7D: solid red band on RBW, as the live view; mono keeps the dither.
+        band.setBrush(DisplayColors::displayHasRed() ? QBrush(DisplayColors::alertColor())
+                                                     : QBrush(Qt::black,Qt::Dense4Pattern));
         painter.setPen(band); painter.setBrush(Qt::NoBrush); painter.drawPath(path);
         painter.restore(); painter.setPen(QPen(Qt::black,3)); painter.drawPath(path);
         // Equivalent course-line cross section, computed from this recorded

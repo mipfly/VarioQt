@@ -1,6 +1,7 @@
 #ifndef MAGICBOX_H
 #define MAGICBOX_H
 
+#include <QElapsedTimer>
 #include <QWidget>
 #include <memory>
 
@@ -8,6 +9,7 @@
 #include "Ui/BasicUiElement.h"
 #include "Ui/Utils/BoxColourFlags.h"
 #include "Ui/Utils/BoxColourScheme.h"
+#include "Ui/Utils/NumericTrigger.h"
 class BoxTypographyRenderer;
 struct LocalChamfer;
 
@@ -47,6 +49,10 @@ protected:
     void enableNumericTypography();
     std::unique_ptr<BoxTypographyRenderer> mTypography;
     void watchFlightSourceInvalidation();
+    // M7D numeric trigger input: the typed value in the display unit, before
+    // formatting. Call it right before the matching setValue(); a setValue()
+    // without it (e.g. "--") counts as an invalid value.
+    void setNumericState(double value, bool valid = true);
     UiElementDescriptor mUiElementDescriptor;
     QString mValue;
 
@@ -64,6 +70,9 @@ private:
     BoxColourFlags mColourFlags;
     QString mColourFlagsSource;
     bool mColourFlagsParsed = false;
+    NumericTrigger::State mTrigger;
+    QElapsedTimer mTriggerClock;
+    bool mNumericStatePending = false;
 
 signals:
 

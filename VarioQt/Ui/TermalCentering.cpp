@@ -10,6 +10,7 @@
 #include "Avionics/WindManager.h"
 #include "Avionics/ThermalMap.h"
 #include "Ui/Utils/PixelStr.h"
+#include "Ui/Utils/DisplayColors.h"
 
 namespace
 {
@@ -213,11 +214,23 @@ void TermalCentering::paintEvent(QPaintEvent *event)
             double aob = center.bearingTo(pt);
             aob -= courseRadians;
             distance *= metersToPixels;
-            painter.setBrush(Qt::black);
+            /* M7D RBW: a marker whose own recorded climb is strictly above
+               +1.0 m/s is drawn red (outline and fill); every other marker,
+               and every marker on mono, keeps the original black path. */
+            const bool strongClimb = DisplayColors::displayHasRed()
+                    && trail.at(i).verticalSpeed.value() > StrongClimbMps;
+            if (strongClimb) {
+                painter.save();
+                painter.setPen(DisplayColors::alertColor());
+                painter.setBrush(DisplayColors::alertColor());
+            } else {
+                painter.setBrush(Qt::black);
+            }
             painter.drawEllipse(QPoint(width()/2 + sin(aob)*distance,
                                        height()/2 - cos(aob)*distance),
                                 (int)(trail.at(i).verticalSpeed.value()* 100 * vspeedScaleCMPS + 1),
                                 (int)(trail.at(i).verticalSpeed.value()* 100 * vspeedScaleCMPS + 1));
+            if (strongClimb) painter.restore();
         }
         else
         {

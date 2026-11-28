@@ -27,6 +27,12 @@ public:
         Red,
         WarmWhite
     };
+    // M7D numeric trigger (Ui/Utils/NumericTrigger.h); None = absent or invalid.
+    enum class NumericTrigger {
+        None = 0,
+        ValueBelow,
+        ValueAbove
+    };
 
     UiElementDescriptor();
 
@@ -53,6 +59,14 @@ public:
     BoxColour captionBg = BoxColour::Unset;
     BoxColour valueFg = BoxColour::Unset;
     BoxColour valueBg = BoxColour::Unset;
+    // M7D conditional roles, applied over the roles above while the trigger
+    // is active. The threshold is in the Box's display unit.
+    NumericTrigger trigger = NumericTrigger::None;
+    double triggerThreshold = 0;
+    BoxColour triggerCaptionFg = BoxColour::Unset;
+    BoxColour triggerCaptionBg = BoxColour::Unset;
+    BoxColour triggerValueFg = BoxColour::Unset;
+    BoxColour triggerValueBg = BoxColour::Unset;
     // Inputs of the explicit-colour display adaptation. DynamicUi sets the
     // panel when an explicit colour is present; the driver's dark theme is
     // never enabled in production (Fb2SPIThread::setDarkTheme has no caller).

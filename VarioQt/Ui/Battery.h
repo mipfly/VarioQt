@@ -41,7 +41,7 @@ private:
     QTimer mTimerRedraw;
     int mValue =-1;
     int mPercent = -1;   // last VarioPower reading, unchanged by the paint-time bar offset (M7D.3)
-    int mBarAnimationLevel;
+    int mBarAnimationLevel = 0;
     std::string mStatus;
 
     int newVal;

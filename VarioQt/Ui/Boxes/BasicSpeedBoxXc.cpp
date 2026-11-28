@@ -29,9 +29,10 @@ void BasicSpeedBox::bindLiveXcSession(LiveXcSession *session)
         // Existing caption rendering supplies a visible warning on button-only
         // devices. Tooltip details are supplemental, not the only indication.
         setCaption(title + (warning ? "!" : v.stale || interrupted ? "*" : approximate ? "~" : ""));
-        if (v.available && std::isfinite(v.metersPerSecond) && v.metersPerSecond >= 0)
+        if (v.available && std::isfinite(v.metersPerSecond) && v.metersPerSecond >= 0) {
+            setNumericState(v.metersPerSecond * 3.6);
             setValue(QString::number(v.metersPerSecond * 3.6, 'f', 0));
-        else
+        } else
             setValue("--");
         QStringList status;
         if (!v.available) status << tr("Unavailable");

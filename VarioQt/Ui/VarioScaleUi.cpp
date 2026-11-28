@@ -7,6 +7,7 @@
 #include <QPainterPath>
 
 #include "Ui/Utils/PixelStr.h"
+#include "Ui/Utils/DisplayColors.h"
 #include "Application/ApplicationManager.h"
 
 inline int fractionOf(int value, int numerator, int denominator) {
@@ -302,7 +303,9 @@ void VarioScaleUi::drawBar(QPainter &painter) {
     }
 
     if (mBarHeight != 0) {
-        painter.fillRect(x, mStart, 2 * barWidth / 3, mBarHeight, Qt::black);
+        // M7D: a climbing bar is red on RBW; sink and mono stay black.
+        painter.fillRect(x, mStart, 2 * barWidth / 3, mBarHeight,
+                         DisplayColors::displayHasRed() && mCmps > 0 ? DisplayColors::alertColor() : QColor(Qt::black));
     }
 
     if (!mTextVisible) {

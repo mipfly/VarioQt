@@ -19,7 +19,9 @@ void TaskGoalGlideBox::refreshTimerTick()
 {
     if (!(TaskManager::instance().task.navigationAvailable() && AircraftManager::instance().aircraft.available(FlightDataRouter::Field::GpsAltitude))) { setValue("--"); return; }
     float glide = TaskManager::instance().task.getGlideGoal();
-    if(glide < 100 && glide > 0)
+    if(glide < 100 && glide > 0) {
+        setNumericState(glide);
         setValue(QString::number(glide,'f',1));
+    }
     else setValue("--");
 }
