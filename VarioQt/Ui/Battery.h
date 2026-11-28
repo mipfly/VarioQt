@@ -40,6 +40,7 @@ private:
     bool mAfterDemo = false; // after the first DEMO boundary, use only the fresh admitted provider
     QTimer mTimerRedraw;
     int mValue =-1;
+    int mPercent = -1;   // last VarioPower reading, unchanged by the paint-time bar offset (M7D.3)
     int mBarAnimationLevel;
     std::string mStatus;
 
