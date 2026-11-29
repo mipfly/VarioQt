@@ -62,6 +62,12 @@ the tarball. Then unpack it anywhere and run its relocation script once:
 That directory is your `VARIOQT_SDK`. It's about 1 GB unpacked and doesn't
 need a Buildroot checkout.
 
+The OneX-SDK repository records what is known about this SDK
+(`sdk-manifest.json`, `PROVENANCE.md`) and provides `scripts/install-sdk.sh`,
+which checks the archive's SHA-256 before unpacking and relocating it, and
+`env/onex-sdk-env.sh`, which sets `VARIOQT_SDK`. No digest has been published
+yet, so a verified install needs the digest from the SDK owner.
+
 The SDK has to match the libraries on the device. A binary built against
 another ARM Qt sysroot, such as Yocto or a Debian armhf one, may compile but
 fail to start on the instrument. Use the SDK that matches the firmware.
