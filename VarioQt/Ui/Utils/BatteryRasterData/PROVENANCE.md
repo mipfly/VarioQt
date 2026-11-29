@@ -43,4 +43,4 @@ in every application target including `VarioQt.pro`, at:
 
 Do not remove those resources from distributed binaries containing the glyphs.
 No full TTF is included in this data directory. The approved 2016 data has not
-been relicensed as CC0. See the B2-C font-provenance audit for release evidence.
+been relicensed as CC0.
