@@ -1,7 +1,7 @@
 # Private Box typography font provenance
 
 Copied on 2026-10-12 from the previously acquired, pinned local assets in
-/home/aiagent/workspace/onex/experiments/font-preview/fonts. No download, modification or system installation.
+the font-preview workspace of the development environment. No download, modification or system installation.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|

@@ -1,5 +1,10 @@
 # Native desktop foundation
 
+> Test commands in this document run from an OneX-Tests staged workspace
+> (`tools/stage_workspace.py` in OneX-Tests); the tests and their fixtures are
+> not part of this repository.
+
+
 Build outside the source tree using the installed native x86-64 Qt5:
 
 ```sh
@@ -32,11 +37,11 @@ DocShooter and LOCAL_REPLAY are not enabled by this target. Without `--desktop-i
 workflow below uses the same application and shared processing graph. The OneX
 release target is separate and retains its existing behavior.
 
-X11 must authorize the launching account. For this host, Vio has already granted
-`xhost +SI:localuser:aiagent` access and tested `DISPLAY=:0` successfully.
+X11 must authorize the launching account. Grant it explicitly, for example
+`xhost +SI:localuser:<launching-user>`.
 Keep `DISPLAY` set for that server. The helper preserves an explicitly supplied
 `XAUTHORITY`; when unset it remains unset with the private HOME, relying on the
-existing local-user authorization. It does not need `/home/vio/.Xauthority` and
+existing local-user authorization. It does not need the desktop user's `.Xauthority` and
 does not change X11 access controls. Do not use global `xhost +`.
 
 
@@ -141,11 +146,11 @@ observation identity/order, the recording cursor or processing histories. Pause
 freezes source progress at every speed. Stop still clears flight data and waits
 for reset acknowledgements before Reload. There is no seek, rewind or Replay audio.
 
-For a visible launch as `aiagent` using the existing `vio` X11 session:
+For a visible launch from a separate account using an existing X11 session:
 
 ```sh
-cd /home/aiagent/workspace/onex/upstream/varioqtrewrite
-DISPLAY=:0 XAUTHORITY=/home/vio/.Xauthority QT_QPA_PLATFORM=xcb \
+cd <varioqt-checkout>
+DISPLAY=:0 XAUTHORITY=<desktop-user-home>/.Xauthority QT_QPA_PLATFORM=xcb \
   bash VarioQt/Desktop/run.sh \
   --layout VarioQt/UnitTests/DesktopIgc/fixtures/NaviFlight.xml \
   /tmp/onex-dft1a-build/VarioQtDesktop \

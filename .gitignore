@@ -36,16 +36,11 @@ Makefile*
 # QtCtreator CMake
 CMakeLists.txt.user*
 
-# Local Codex reports; canonical project docs remain eligible for tracking.
-/docs/audits/*.md
-!/docs/audits/README.md
-!/docs/audits/AGENTS.md
-!/docs/audits/ONEX_BATTERY_WIDGETS_B0_CONTRACT.md
-
-# Local Markdown evidence notes; keep archive README documentation eligible.
-/docs/audits/artifacts/**/*.md
-!/docs/audits/artifacts/**/README.md
 
 # Preserved release source binaries (local archive; README and SHA256SUMS stay tracked)
 /release/sources/*/VarioQt
 /release/sources/*/onex-usb-nw1.tar
+
+# Python bytecode
+__pycache__/
+*.pyc
