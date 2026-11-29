@@ -23,7 +23,7 @@ HERE      = os.path.dirname(os.path.abspath(__file__))
 WEB       = os.path.join(HERE, "web")
 RESCPY    = os.environ.get("VARIOQT_RESCPY", os.path.join(HERE, "..", "rescpy"))
 BIN       = os.environ.get("VARIOQT_BIN",    os.path.join(HERE, "..", "..", "build-sim", "VarioQt"))
-FLIGHT    = os.environ.get("VARIOQT_FLIGHT", "/home/mipi/qt/raw.log")
+FLIGHT    = os.environ.get("VARIOQT_FLIGHT", os.path.expanduser("~/qt/raw.log"))
 START_LINE= int(os.environ.get("VARIOQT_LINE", "79800"))
 # Which airspace file to switch on. The demo flight is over the Serra da
 # Estrela, so Portugal; a demo flown somewhere else needs its own country.
