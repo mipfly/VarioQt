@@ -33,7 +33,7 @@ plus the ALSA, OpenSSL and Eigen headers. On Debian or Ubuntu:
 Build out of tree, the same way Qt Creator does:
 
     mkdir ../build-desktop && cd ../build-desktop
-    qmake ../varioqtrewrite/VarioQt/VarioQt.pro
+    qmake ../varioqt/VarioQt/VarioQt.pro
     make -j$(nproc)
     ./VarioQt
 
@@ -68,7 +68,7 @@ Then unpack it anywhere and run its relocation script once:
     cd arm-buildroot-linux-gnueabihf_sdk-buildroot
     ./relocate-sdk.sh
 
-That directory is your `VARIOQT_SDK`. It's about 1 GB unpacked and doesn't
+That directory is your `ONEX_SDK` (`VARIOQT_SDK` is still accepted). It's about 1 GB unpacked and doesn't
 need a Buildroot checkout. The SDK's tools are x86_64 Linux programs that need
 glibc 2.38 or later on the host; apart from `make`, `file` and the usual shell
 tools nothing else is required, and nothing needs root.
@@ -76,7 +76,7 @@ tools nothing else is required, and nothing needs root.
 The OneX-SDK repository records what is known about this SDK
 (`sdk-manifest.json`, `PROVENANCE.md`) and provides `scripts/install-sdk.sh`,
 which checks the archive's SHA-256 before unpacking and relocating it, and
-`env/onex-sdk-env.sh`, which sets `VARIOQT_SDK`. Its `scripts/check-sdk.sh`
+`env/onex-sdk-env.sh`, which sets `ONEX_SDK` and `VARIOQT_SDK`. Its `scripts/check-sdk.sh`
 checks an installed SDK, including that it was relocated to where it now is.
 
 The SDK has to match the libraries on the device. A binary built against
@@ -85,10 +85,10 @@ fail to start on the instrument. Use the SDK that matches the firmware.
 
 ### Building
 
-Point `VARIOQT_SDK` at the unpacked SDK and run the script from the repository
+Point `ONEX_SDK` (or the older `VARIOQT_SDK`) at the unpacked SDK and run the script from the repository
 root:
 
-    export VARIOQT_SDK=~/sdk/arm-buildroot-linux-gnueabihf_sdk-buildroot
+    export ONEX_SDK=~/sdk/arm-buildroot-linux-gnueabihf_sdk-buildroot
     ./scripts/cross-compile.sh
 
 The script does a shadow build of `VarioQt_Release.pro` into

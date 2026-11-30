@@ -3,9 +3,10 @@
 # Cross-compile VarioQt for the instrument.
 #
 # Needs a Qt SDK for the target: either a Buildroot output/host directory or an
-# unpacked relocatable SDK tarball. Point VARIOQT_SDK at it, or pass --sdk.
+# unpacked relocatable SDK tarball. Point ONEX_SDK (or the older VARIOQT_SDK)
+# at it, or pass --sdk.
 #
-#     VARIOQT_SDK=~/sdk/arm-buildroot-linux-gnueabihf_sdk-buildroot ./scripts/cross-compile.sh
+#     ONEX_SDK=~/sdk/arm-buildroot-linux-gnueabihf_sdk-buildroot ./scripts/cross-compile.sh
 #
 # The build is a shadow build: nothing is written inside the source tree. See
 # BUILDING.md for how to get an SDK and how to put the result on a device.
@@ -17,7 +18,7 @@ usage() {
 usage: cross-compile.sh [--sdk DIR] [--build-dir DIR] [--jobs N]
                        [--deploy [USER@]HOST] [--clean]
 
-  --sdk DIR        Buildroot output/host, or an unpacked SDK (\$VARIOQT_SDK)
+  --sdk DIR        Buildroot output/host, or an unpacked SDK (\$ONEX_SDK, then \$VARIOQT_SDK)
   --build-dir DIR  where to build (\$BUILD_DIR, default ../build-device)
   --jobs N         parallel compile jobs (\$JOBS, default: all cores)
   --deploy HOST    scp the binary to HOST as an upgrade and restart VarioQt
@@ -26,7 +27,7 @@ USAGE
 }
 
 SRC_DIR=$(cd "$(dirname "$0")/.." && pwd)
-SDK=${VARIOQT_SDK:-}
+SDK=${ONEX_SDK:-${VARIOQT_SDK:-}}
 BUILD_DIR=${BUILD_DIR:-$SRC_DIR/../build-device}
 JOBS=${JOBS:-$(nproc 2>/dev/null || echo 4)}
 DEPLOY=
@@ -46,7 +47,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -z "$SDK" ]; then
-    echo "cross-compile.sh: set VARIOQT_SDK (or pass --sdk) to a target Qt SDK." >&2
+    echo "cross-compile.sh: set ONEX_SDK or VARIOQT_SDK (or pass --sdk) to a target Qt SDK." >&2
     echo "See BUILDING.md." >&2
     exit 2
 fi
