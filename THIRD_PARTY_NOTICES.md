@@ -59,7 +59,7 @@ later") was not relied upon. The files are unchanged.
 | `VarioQt/rescpy/resources/fonts/analytics/` | DejaVu | DejaVu (Bitstream Vera) licence | see `PROVENANCE.md` and `LICENSE` there |
 | `VarioQt/fonts/Arial{14,15,16,18,19,22,24,29,32,34,37}h.c` | bitmap tables rendered from the typeface "Arial" with BitFontCreator Latin v3.2 on 2016-08-30, per their headers; the source font file and its licence are not recorded | not determined | **unresolved** (B-VQ-2) |
 | `VarioQt/rescpy/resources/fonts/MipFlyArial{14,15,16,18,19}.otb` | glyph-for-glyph conversions of the 14-19 px tables above into bitmap OpenType (2026), per the commit that added them; family names "MipFly Arial N", no copyright string | not determined | **unresolved** (B-VQ-2) |
-| `VarioQt/rescpy/airspace/*_asp_v1.txt` (29 files) | OpenAir airspace compilations; file-level terms in the table below | per file | **unresolved** for 26 files (B-VQ-3) |
+| airspace datasets | not included: the 29 bundled OpenAir files were excluded from this repository and its published history by owner decision (OD-VQ-4); users supply their own files | — | excluded |
 | `VarioQt/rescpy/` and `rescpy/` sounds (13 `.wav`, identical in both trees), bitmaps, `soundm/` profiles, `ui.xml`, `defaultTask.mtk`; `compass0.png`, `compass-approved.png` | added by the project maintainer (2026); no embedded author or licence metadata | not determined | owner confirmation required (C-VQ-3) |
 | `*.ts` / `*.qm` translations | project translations, committed by the project maintainer | `GPL-3.0-or-later` (project-owned) | owner confirmation of contributor terms (C-VQ-3) |
 
@@ -70,27 +70,18 @@ with Windows may not be converted to other formats, "including bitmap formats",
 or redistributed. Unless a licence covering the conversion and redistribution is
 shown, the files are not cleared. The files are unchanged (owner decision OD-VQ-3).
 
-**Airspace data (B-VQ-3).** Terms stated in the file headers (personal contact
-data in the headers is not reproduced here):
-
-| File | Classification | Stated terms |
-|---|---|---|
-| `mk` | redistributable | "Released under GPL v3" (`GPL-3.0-only`) |
-| `cz` | redistributable with conditions | free to use and share "for any kind of general aviation purposes including commercial devices"; keep the copyright line |
-| `pl` | redistributable with conditions | publication allowed with the source's warning and a hyperlink to the original location |
-| `ch` | permission required | "Distribution by commercial companies not allowed" |
-| `ee` | permission required | distribution for non-commercial purposes only; use in commercial software forbidden |
-| `bg`, `br`, `de`, `dk`, `es`, `fi`, `fr`, `gr`, `hr`, `ie`, `is`, `it`, `lt`, `lv`, `nl`, `no`, `pt`, `ro`, `se`, `si`, `sk`, `ua` | permission required | contributor or organisation named; only a disclaimer ("provided free of charge with no warrantees"), no redistribution licence |
-| `be`, `hu` | unknown provenance | no contributor or source named |
+**Airspace data (B-VQ-3).** Resolved for this publication by exclusion: no airspace
+dataset is present in the repository or reachable in its history. Airspace parsing,
+rendering and menus are unchanged and work with user-supplied OpenAir files.
 
 ## 4. Open items
 
 | Id | Item | Effect |
 |---|---|---|
 | B-VQ-2 | Arial-derived bitmap fonts | blocks public distribution until rights are established or the fonts are replaced |
-| B-VQ-3 | 26 airspace files without redistribution rights | blocks public distribution of those files |
 | C-VQ-3 | sounds, images, profiles, translations, `MipFlyRP/` | owner confirmation of origin |
 | C-VQ-4 | binaries built from this repository link Qt 5.15 (modules core, gui, widgets, network, bluetooth, serialport, sql, dbus; LGPL-3.0 or GPL), glibc and libstdc++ from the OneX SDK, and libgpiod | binary distributors must meet those licences (see the OneX-SDK `LICENSING.md`); source publication is not affected |
 
 Resolved: B-VQ-1 (LK8000, `GPL-2.0-or-later` established), C-VQ-1 (XCSoar
-`AUTHORS` added), C-VQ-2 (`xmodem.cpp` origin established).
+`AUTHORS` added), C-VQ-2 (`xmodem.cpp` origin established), B-VQ-3 (airspace
+datasets excluded from this publication).
