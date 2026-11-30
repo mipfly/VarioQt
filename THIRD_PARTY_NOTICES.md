@@ -39,7 +39,7 @@ individually (owner decision OD-VQ-2). No headers were added.
 | `VarioQt/LK8000OLC/ContestMgr.cpp`, `ContestMgr.h`, `PointGPS.h`, `Tools.cpp`, `Tools.h`, `Trace.cpp`, `Trace.h`, `Utils.cpp`, `Utils.h` | LK8000, "LK8000 Tactical Flight Computer - WWW.LK8000.IT / Released under GNU/GPL License v.2 / See CREDITS.TXT file for authors and copyrights"; the files also carry the TechSwarm GPL-3.0-or-later notice. Upstream source: LK8000 commit `d076a12fbae6ad617f36e2da98802bdd6c584a24` (2011-03-16, "New OLC engine integrated"), `Common/Utils/TestContest/src/`; authored there by Mateusz Pusz (OLC engine), `Utils.*` carrying the LK8000 revision markers of 2010 | `GPL-2.0-or-later`: the `CREDITS.TXT` named by each file's notice states, at that revision, "either version 2 of the License, or (at your option) any later version" | compatible; `VarioQt/LK8000OLC/CREDITS.TXT` is the unmodified `CREDITS.TXT` of that revision |
 | `VarioQt/LK8000OLC/olc.cpp`, `olc.h`, `OlcManager.cpp`, `OlcManager.h` | TechSwarm notice only (`olc.*`) or no header (`OlcManager.*`); they use the LK8000 files above | `GPL-3.0-or-later` as project files | compatible |
 | `VarioQt/Connectivity/xmodem.h` | "QkThings LICENSE Copyright (C) 2014 qkthings.com", GPL-3.0-or-later notice | `GPL-3.0-or-later` | compatible |
-| `VarioQt/Connectivity/xmodem.cpp` | modified copy of QkThings `qkloader` `efm32_loader/xmodem.cpp` (repository `github.com/qkthings/qkloader`, last change `0028f8d85bb7b516ae70b43568f533811dec189e`, 2014-09-23), whose header reads "QkThings LICENSE ... Copyright (C) 2014 <http://qkthings.com>" with the GPL-3.0-or-later notice; the VarioQt copy lost that header and has project modifications | `GPL-3.0-or-later` | compatible; `VarioQt/Connectivity/QKTHINGS-LICENSE.txt` is the unmodified `LICENSE` file of `qkloader` and records the upstream notice for this file |
+| `VarioQt/Connectivity/xmodem.cpp` | modified copy of QkThings `qkloader` `efm32_loader/xmodem.cpp` (repository `github.com/qkthings/qkloader`, last change `0028f8d85bb7b516ae70b43568f533811dec189e`, 2014-09-23), whose header reads "QkThings LICENSE ... Copyright (C) 2014 <http://qkthings.com>" with the GPL-3.0-or-later notice; the VarioQt copy has project modifications | `GPL-3.0-or-later` | compatible; the unmodified upstream header is restored at the top of the file, followed by a note that the file was modified for VarioQt (C-VQ-5); `VarioQt/Connectivity/QKTHINGS-LICENSE.txt` is the unmodified `LICENSE` file of `qkloader` |
 
 **LK8000.** Each LK8000 file says "Released under GNU/GPL License v.2" and refers
 for authors and copyrights to `CREDITS.TXT`. That file, at the source revision
@@ -60,7 +60,10 @@ later") was not relied upon. The files are unchanged.
 | `VarioQt/fonts/Arial{14,15,16,18,19,22,24,29,32,34,37}h.c` | bitmap tables rendered from the typeface "Arial" with BitFontCreator Latin v3.2 on 2016-08-30, per their headers; the source font file and its licence are not recorded | not determined | **unresolved** (B-VQ-2) |
 | `VarioQt/rescpy/resources/fonts/MipFlyArial{14,15,16,18,19}.otb` | glyph-for-glyph conversions of the 14-19 px tables above into bitmap OpenType (2026), per the commit that added them; family names "MipFly Arial N", no copyright string | not determined | **unresolved** (B-VQ-2) |
 | airspace datasets | not included: the 29 bundled OpenAir files were excluded from this repository and its published history by owner decision (OD-VQ-4); users supply their own files | — | excluded |
-| `VarioQt/rescpy/` and `rescpy/` sounds (13 `.wav`, identical in both trees), bitmaps, `soundm/` profiles, `ui.xml`, `defaultTask.mtk`; `compass0.png`, `compass-approved.png` | added by the project maintainer (2026); no embedded author or licence metadata | not determined | owner confirmation required (C-VQ-3) |
+| `VarioQt/rescpy/resources/sounds/` and `rescpy/resources/sounds/` (13 `.wav`, identical in both trees) | original project material: audio created by the original VarioQt author (owner confirmation, R5-GH1B.3.1) | `GPL-3.0-or-later` (project-owned) | confirmed |
+| `VarioQt/rescpy/resources/bmp/` and `rescpy/resources/bmp/` (13 interface icons) | original project material: icons created by the original VarioQt author (owner confirmation, R5-GH1B.3.1) | `GPL-3.0-or-later` (project-owned) | confirmed |
+| `compass0.png`, `compass-approved.png` | original project material: layout diagrams created by the original VarioQt author (owner confirmation, R5-GH1B.3.1) | `GPL-3.0-or-later` (project-owned) | confirmed |
+| `soundm/` profiles, `ui.xml`, `defaultTask.mtk` (both trees) | project configuration added by the project maintainer (2026); no embedded author or licence metadata | not determined | owner confirmation required (C-VQ-3) |
 | `*.ts` / `*.qm` translations | project translations, committed by the project maintainer | `GPL-3.0-or-later` (project-owned) | owner confirmation of contributor terms (C-VQ-3) |
 
 **Arial bitmaps (B-VQ-2).** Arial is a Monotype typeface and trademark. The
@@ -79,9 +82,11 @@ rendering and menus are unchanged and work with user-supplied OpenAir files.
 | Id | Item | Effect |
 |---|---|---|
 | B-VQ-2 | Arial-derived bitmap fonts | blocks public distribution until rights are established or the fonts are replaced |
-| C-VQ-3 | sounds, images, profiles, translations, `MipFlyRP/` | owner confirmation of origin |
+| C-VQ-3 | sound profiles, `ui.xml`, `defaultTask.mtk`, translations, `MipFlyRP/` | owner confirmation of origin |
 | C-VQ-4 | binaries built from this repository link Qt 5.15 (modules core, gui, widgets, network, bluetooth, serialport, sql, dbus; LGPL-3.0 or GPL), glibc and libstdc++ from the OneX SDK, and libgpiod | binary distributors must meet those licences (see the OneX-SDK `LICENSING.md`); source publication is not affected |
 
 Resolved: B-VQ-1 (LK8000, `GPL-2.0-or-later` established), C-VQ-1 (XCSoar
-`AUTHORS` added), C-VQ-2 (`xmodem.cpp` origin established), B-VQ-3 (airspace
-datasets excluded from this publication).
+`AUTHORS` added), C-VQ-2 (`xmodem.cpp` origin established), C-VQ-5 (QkThings notice
+restored in `xmodem.cpp`), B-VQ-3 (airspace datasets excluded from this publication); for
+C-VQ-3, the sounds, icons and diagrams are confirmed by the owner as original project
+material created by the original VarioQt author.
