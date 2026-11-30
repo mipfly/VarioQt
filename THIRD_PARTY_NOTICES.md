@@ -17,6 +17,9 @@ stated here unless it is recorded in the repository or in the cited upstream sou
 
 `LICENSE` is the unmodified GNU General Public License version 3 text
 (SHA-256 `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986`).
+The initial commit of the GitHub repository added a GNU Affero General Public License
+version 3 template as `LICENSE`. The owner confirmed `GPL-3.0-or-later` instead (OD-GH-4);
+the AGPL template remains only in that historical commit.
 
 Copyright in project-owned files belongs to SC TechSwarm SRL where the file says
 so, and otherwise to the authors recorded in the Git history. SPDX identifiers are
