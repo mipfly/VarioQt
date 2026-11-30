@@ -4,7 +4,7 @@ This file records the licensing scope of the VarioQt repository and the third-pa
 material it contains. It does not replace any notice in the source files. Every
 existing copyright and licence notice stays where it is and remains authoritative
 for the file that carries it. No copyright holder, author, date or permission is
-stated here unless it is already recorded in the repository.
+stated here unless it is recorded in the repository or in the cited upstream source.
 
 **Status: not cleared for public redistribution.** Section 4 lists the open items.
 
@@ -35,21 +35,19 @@ individually (owner decision OD-VQ-2). No headers were added.
 
 | Path | Origin and notice | Licence (SPDX) | Status |
 |---|---|---|---|
-| `VarioQt/xcsoar/` (`Compiler.h`, `Constants.hpp`, `FastTrig.hpp`, `Point2D.hpp`, `Trig.hpp`, `Util.hpp`, `Math/ARange.*`, `Math/Angle.*`) | "Copyright (C) 2000-2016 The XCSoar Project" (some files 2000-2015), with the XCSoar GPL notice; most files also carry the TechSwarm notice | `GPL-2.0-or-later` (compatible with the repository licence) | compatible; the XCSoar `AUTHORS` file the notices refer to is not included (condition C-VQ-1) |
-| `VarioQt/LK8000OLC/ContestMgr.cpp`, `ContestMgr.h`, `PointGPS.h`, `Tools.cpp`, `Tools.h`, `Trace.cpp`, `Trace.h`, `Utils.cpp`, `Utils.h` | "LK8000 Tactical Flight Computer - WWW.LK8000.IT / Released under GNU/GPL License v.2 / See CREDITS.TXT file for authors and copyrights"; revision markers from 2010 (`Utils.cpp,v 8.17 2010/12/19`, `Utils.h,v 8.3 2010/12/16`); the files also carry the TechSwarm GPL-3.0-or-later notice | `GPL-2.0-only` as stated for the incorporated revision ("v.2" without "or later") | **unresolved publication blocker** (B-VQ-1) |
-| `VarioQt/LK8000OLC/olc.cpp`, `olc.h`, `OlcManager.cpp`, `OlcManager.h` | TechSwarm notice only (`olc.*`) or no header (`OlcManager.*`); they use the LK8000 files above | `GPL-3.0-or-later` as project files | depends on B-VQ-1 |
+| `VarioQt/xcsoar/` (`Compiler.h`, `Math/ARange.*`, `Math/Angle.*`, `Math/Constants.hpp`, `Math/FastTrig.hpp`, `Math/Point2D.hpp`, `Math/Trig.hpp`, `Math/Util.hpp`) | XCSoar, "Copyright (C) 2000-2016 The XCSoar Project" (some files 2000-2015) with the XCSoar GPL notice; most files also carry the TechSwarm notice. Closest upstream revision: XCSoar commit `300345b368a8f11a43f247624aa4c4547bf30cf3` (2016-08-12), `src/` | `GPL-2.0-or-later` (stated in every file: "either version 2 of the License, or (at your option) any later version") | compatible; `VarioQt/xcsoar/AUTHORS` is the unmodified `AUTHORS` file of that revision, which the notices refer to |
+| `VarioQt/LK8000OLC/ContestMgr.cpp`, `ContestMgr.h`, `PointGPS.h`, `Tools.cpp`, `Tools.h`, `Trace.cpp`, `Trace.h`, `Utils.cpp`, `Utils.h` | LK8000, "LK8000 Tactical Flight Computer - WWW.LK8000.IT / Released under GNU/GPL License v.2 / See CREDITS.TXT file for authors and copyrights"; the files also carry the TechSwarm GPL-3.0-or-later notice. Upstream source: LK8000 commit `d076a12fbae6ad617f36e2da98802bdd6c584a24` (2011-03-16, "New OLC engine integrated"), `Common/Utils/TestContest/src/`; authored there by Mateusz Pusz (OLC engine), `Utils.*` carrying the LK8000 revision markers of 2010 | `GPL-2.0-or-later`: the `CREDITS.TXT` named by each file's notice states, at that revision, "either version 2 of the License, or (at your option) any later version" | compatible; `VarioQt/LK8000OLC/CREDITS.TXT` is the unmodified `CREDITS.TXT` of that revision |
+| `VarioQt/LK8000OLC/olc.cpp`, `olc.h`, `OlcManager.cpp`, `OlcManager.h` | TechSwarm notice only (`olc.*`) or no header (`OlcManager.*`); they use the LK8000 files above | `GPL-3.0-or-later` as project files | compatible |
 | `VarioQt/Connectivity/xmodem.h` | "QkThings LICENSE Copyright (C) 2014 qkthings.com", GPL-3.0-or-later notice | `GPL-3.0-or-later` | compatible |
-| `VarioQt/Connectivity/xmodem.cpp` | no header; XMODEM-CRC implementation that references a public description of the CRC routine | not determined | origin unconfirmed (C-VQ-2) |
+| `VarioQt/Connectivity/xmodem.cpp` | modified copy of QkThings `qkloader` `efm32_loader/xmodem.cpp` (repository `github.com/qkthings/qkloader`, last change `0028f8d85bb7b516ae70b43568f533811dec189e`, 2014-09-23), whose header reads "QkThings LICENSE ... Copyright (C) 2014 <http://qkthings.com>" with the GPL-3.0-or-later notice; the VarioQt copy lost that header and has project modifications | `GPL-3.0-or-later` | compatible; `VarioQt/Connectivity/QKTHINGS-LICENSE.txt` is the unmodified `LICENSE` file of `qkloader` and records the upstream notice for this file |
 
-**LK8000 (B-VQ-1).** The incorporated revision states GPL version 2 without the
-"or later" option. Under GPLv2 section 9 this is GPL-2.0-only, which cannot be
-combined into a work distributed under GPL-3.0-or-later. The current licence of
-the LK8000 project was not used to infer otherwise. The referenced `CREDITS.TXT`
-is not in the repository. The files are kept unchanged with all their notices.
-Public distribution of VarioQt (source or binary) that includes them needs one of:
-evidence that the incorporated code was available under "version 2 or later",
-permission from the LK8000 copyright holders, or an owner decision to replace the
-affected code in a separate functional milestone (owner decision OD-VQ-1).
+**LK8000.** Each LK8000 file says "Released under GNU/GPL License v.2" and refers
+for authors and copyrights to `CREDITS.TXT`. That file, at the source revision
+(and since the first LK8000 revision of 2010-12-15), names the LK8000 copyright
+holders and the XCSoar authors and grants "version 2 of the License, or (at your
+option) any later version". The code is therefore used under GPL version 3 as part
+of VarioQt, as that option allows. The later upstream relabelling of 2021 ("v.2 or
+later") was not relied upon. The files are unchanged.
 
 ## 3. Fonts, data and media
 
@@ -59,31 +57,40 @@ affected code in a separate functional milestone (owner decision OD-VQ-1).
 | `VarioQt/Ui/Utils/BatteryRasterData/` | rasters derived from Pixel Operator | `OFL-1.1` for the font-derived data | see `PROVENANCE.md` and `PixelOperator-LICENSE.txt` there |
 | `VarioQt/rescpy/resources/fonts/box-typography/` | Roboto Condensed, Barlow Condensed, DejaVu | `Apache-2.0`, `OFL-1.1`, DejaVu (Bitstream Vera) licence | see `PROVENANCE.md`, `RobotoCondensed-LICENSE.txt`, `BarlowCondensed-OFL.txt`, `DejaVu-copyright.txt` there |
 | `VarioQt/rescpy/resources/fonts/analytics/` | DejaVu | DejaVu (Bitstream Vera) licence | see `PROVENANCE.md` and `LICENSE` there |
-| `VarioQt/fonts/Arial{14,15,16,18,19,22,24,29,32,34,37}h.c` | bitmap fonts generated from "Arial" with BitFontCreator (2016), per their headers | not determined | **unresolved** (B-VQ-2) |
-| `VarioQt/rescpy/resources/fonts/MipFlyArial{14,15,16,18,19}.otb` | bitmap fonts named after Arial; origin not recorded | not determined | **unresolved** (B-VQ-2) |
-| `VarioQt/rescpy/airspace/*_asp_v1.txt` (29 files) | OpenAir airspace compilations credited in their headers to individual contributors and third-party sources; only `mk_asp_v1.txt` states "Released under GPL v3" | `GPL-3.0` stated for `mk_asp_v1.txt` only; the other 28 have no stated terms | **unresolved** (B-VQ-3); `mk_asp_v1.txt` compatible |
-| `VarioQt/rescpy/` and `rescpy/` sounds (26 `.wav`), bitmaps, `soundm/` profiles, `ui.xml`, `defaultTask.mtk`; `compass0.png`, `compass-approved.png` | origin not recorded | not determined | owner confirmation required (C-VQ-3) |
-| `*.ts` / `*.qm` translations | project translations | `GPL-3.0-or-later` (project-owned) | owner confirmation of contributor terms (C-VQ-3) |
+| `VarioQt/fonts/Arial{14,15,16,18,19,22,24,29,32,34,37}h.c` | bitmap tables rendered from the typeface "Arial" with BitFontCreator Latin v3.2 on 2016-08-30, per their headers; the source font file and its licence are not recorded | not determined | **unresolved** (B-VQ-2) |
+| `VarioQt/rescpy/resources/fonts/MipFlyArial{14,15,16,18,19}.otb` | glyph-for-glyph conversions of the 14-19 px tables above into bitmap OpenType (2026), per the commit that added them; family names "MipFly Arial N", no copyright string | not determined | **unresolved** (B-VQ-2) |
+| `VarioQt/rescpy/airspace/*_asp_v1.txt` (29 files) | OpenAir airspace compilations; file-level terms in the table below | per file | **unresolved** for 26 files (B-VQ-3) |
+| `VarioQt/rescpy/` and `rescpy/` sounds (13 `.wav`, identical in both trees), bitmaps, `soundm/` profiles, `ui.xml`, `defaultTask.mtk`; `compass0.png`, `compass-approved.png` | added by the project maintainer (2026); no embedded author or licence metadata | not determined | owner confirmation required (C-VQ-3) |
+| `*.ts` / `*.qm` translations | project translations, committed by the project maintainer | `GPL-3.0-or-later` (project-owned) | owner confirmation of contributor terms (C-VQ-3) |
 
-**Arial bitmaps (B-VQ-2).** Arial is a proprietary typeface and a trademark of its
-owner. Whether the bitmap renderings may be redistributed under the repository
-licence is not established. The files are unchanged. Before public distribution
-the owner must establish the right to redistribute them or decide to replace them
-(owner decision OD-VQ-3).
+**Arial bitmaps (B-VQ-2).** Arial is a Monotype typeface and trademark. The
+bitmaps are rasterised glyph data taken from an Arial font file, not ordinary
+rendered text. Microsoft's font redistribution FAQ states that the fonts supplied
+with Windows may not be converted to other formats, "including bitmap formats",
+or redistributed. Unless a licence covering the conversion and redistribution is
+shown, the files are not cleared. The files are unchanged (owner decision OD-VQ-3).
 
-**Airspace data (B-VQ-3).** The headers name contributors and sources but grant no
-redistribution licence (except `mk_asp_v1.txt`). Some headers contain personal
-contact data; they are not reproduced here. Public redistribution needs permission
-or a decision to remove the data from the public tree (owner decision OD-VQ-4).
+**Airspace data (B-VQ-3).** Terms stated in the file headers (personal contact
+data in the headers is not reproduced here):
+
+| File | Classification | Stated terms |
+|---|---|---|
+| `mk` | redistributable | "Released under GPL v3" (`GPL-3.0-only`) |
+| `cz` | redistributable with conditions | free to use and share "for any kind of general aviation purposes including commercial devices"; keep the copyright line |
+| `pl` | redistributable with conditions | publication allowed with the source's warning and a hyperlink to the original location |
+| `ch` | permission required | "Distribution by commercial companies not allowed" |
+| `ee` | permission required | distribution for non-commercial purposes only; use in commercial software forbidden |
+| `bg`, `br`, `de`, `dk`, `es`, `fi`, `fr`, `gr`, `hr`, `ie`, `is`, `it`, `lt`, `lv`, `nl`, `no`, `pt`, `ro`, `se`, `si`, `sk`, `ua` | permission required | contributor or organisation named; only a disclaimer ("provided free of charge with no warrantees"), no redistribution licence |
+| `be`, `hu` | unknown provenance | no contributor or source named |
 
 ## 4. Open items
 
 | Id | Item | Effect |
 |---|---|---|
-| B-VQ-1 | LK8000 GPL-2.0-only files | blocks public distribution of source and binaries |
-| B-VQ-2 | Arial-derived bitmap fonts | blocks public distribution until rights are established |
-| B-VQ-3 | airspace data without redistribution terms | blocks public distribution of those 28 files |
-| C-VQ-1 | XCSoar `AUTHORS` file missing | add from the corresponding XCSoar release before publication |
-| C-VQ-2 | `xmodem.cpp` origin | confirm authorship or third-party origin |
+| B-VQ-2 | Arial-derived bitmap fonts | blocks public distribution until rights are established or the fonts are replaced |
+| B-VQ-3 | 26 airspace files without redistribution rights | blocks public distribution of those files |
 | C-VQ-3 | sounds, images, profiles, translations, `MipFlyRP/` | owner confirmation of origin |
-| C-VQ-4 | binaries built from this repository link Qt 5.15 (LGPL-3.0) and glibc (LGPL) from the OneX SDK | distributors must meet those licences (see the OneX-SDK `LICENSING.md`) |
+| C-VQ-4 | binaries built from this repository link Qt 5.15 (modules core, gui, widgets, network, bluetooth, serialport, sql, dbus; LGPL-3.0 or GPL), glibc and libstdc++ from the OneX SDK, and libgpiod | binary distributors must meet those licences (see the OneX-SDK `LICENSING.md`); source publication is not affected |
+
+Resolved: B-VQ-1 (LK8000, `GPL-2.0-or-later` established), C-VQ-1 (XCSoar
+`AUTHORS` added), C-VQ-2 (`xmodem.cpp` origin established).
