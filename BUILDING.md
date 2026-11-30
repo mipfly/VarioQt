@@ -42,6 +42,24 @@ Pick the right `.pro` file. `VarioQt.pro` is the development build.
 `USE_SERIAL`, `USE_SOUND`), raises optimisation to `-O3` and links `libgpiod`.
 The device is built from the release file. It doesn't work on a desktop.
 
+`VarioQt.pro` opens the default ALSA PCM device at start-up and aborts if it
+cannot be opened, so run it on a host with working sound output.
+
+Two further host targets build an executable named `VarioQtDesktop` with the
+hardware stubbed out:
+
+| Project | Target |
+|---|---|
+| `VarioQt_Desktop.pro` | Native desktop application with the native IGC workflow (`VARIOQT_DESKTOP_IGC`) |
+| `VarioQt_Simulator.pro` | Native desktop application with the simulator input bridge (`VARIOQT_DESKTOP_SIMULATOR`); needs `libX11` |
+
+Build them out of tree the same way, then start them through the private-runtime
+helper, which copies the resources and falls back to null sound output:
+
+    VarioQt/Desktop/run.sh /absolute/path/to/VarioQtDesktop
+
+`VarioQt/Desktop/README.md` describes the helper and the keyboard controls.
+
 ## Cross-compiling for the instrument
 
 ### Getting the SDK
