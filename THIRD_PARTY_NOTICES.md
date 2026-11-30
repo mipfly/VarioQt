@@ -6,7 +6,9 @@ existing copyright and licence notice stays where it is and remains authoritativ
 for the file that carries it. No copyright holder, author, date or permission is
 stated here unless it is recorded in the repository or in the cited upstream source.
 
-**Status: not cleared for public redistribution.** Section 4 lists the open items.
+**Status: not legally cleared for redistribution.** Section 4 lists the open items. The owner
+decided to publish the repository with those items disclosed; that decision is not legal
+clearance and grants no third-party right.
 
 ## 1. Repository licence
 
@@ -66,8 +68,9 @@ later") was not relied upon. The files are unchanged.
 | `VarioQt/rescpy/resources/sounds/` and `rescpy/resources/sounds/` (13 `.wav`, identical in both trees) | original project material: audio created by the original VarioQt author (owner confirmation, R5-GH1B.3.1) | `GPL-3.0-or-later` (project-owned) | confirmed |
 | `VarioQt/rescpy/resources/bmp/` and `rescpy/resources/bmp/` (13 interface icons) | original project material: icons created by the original VarioQt author (owner confirmation, R5-GH1B.3.1) | `GPL-3.0-or-later` (project-owned) | confirmed |
 | `compass0.png`, `compass-approved.png` | original project material: layout diagrams created by the original VarioQt author (owner confirmation, R5-GH1B.3.1) | `GPL-3.0-or-later` (project-owned) | confirmed |
-| `soundm/` profiles, `ui.xml`, `defaultTask.mtk` (both trees) | project configuration added by the project maintainer (2026); no embedded author or licence metadata | not determined | owner confirmation required (C-VQ-3) |
-| `*.ts` / `*.qm` translations | project translations, committed by the project maintainer | `GPL-3.0-or-later` (project-owned) | owner confirmation of contributor terms (C-VQ-3) |
+| `soundm/` profiles, `ui.xml`, `defaultTask.mtk` (both trees) | original project material: project configuration (owner confirmation, R5-GH1B.4) | `GPL-3.0-or-later` (project-owned) | confirmed |
+| `*.ts` / `*.qm` translations | original project material: project translations (owner confirmation, R5-GH1B.4) | `GPL-3.0-or-later` (project-owned) | confirmed |
+| `MipFlyRP/` | original project material: replay tool source without file headers (owner confirmation, R5-GH1B.4) | `GPL-3.0-or-later` (project-owned) | confirmed |
 
 **Arial bitmaps (B-VQ-2).** Arial is a Monotype typeface and trademark. The
 bitmaps are rasterised glyph data taken from an Arial font file, not ordinary
@@ -85,11 +88,10 @@ rendering and menus are unchanged and work with user-supplied OpenAir files.
 | Id | Item | Effect |
 |---|---|---|
 | B-VQ-2 | Arial-derived bitmap fonts | blocks public distribution until rights are established or the fonts are replaced |
-| C-VQ-3 | sound profiles, `ui.xml`, `defaultTask.mtk`, translations, `MipFlyRP/` | owner confirmation of origin |
 | C-VQ-4 | binaries built from this repository link Qt 5.15 (modules core, gui, widgets, network, bluetooth, serialport, sql, dbus; LGPL-3.0 or GPL), glibc and libstdc++ from the OneX SDK, and libgpiod | binary distributors must meet those licences (see the OneX-SDK `LICENSING.md`); source publication is not affected |
 
 Resolved: B-VQ-1 (LK8000, `GPL-2.0-or-later` established), C-VQ-1 (XCSoar
 `AUTHORS` added), C-VQ-2 (`xmodem.cpp` origin established), C-VQ-5 (QkThings notice
-restored in `xmodem.cpp`), B-VQ-3 (airspace datasets excluded from this publication); for
-C-VQ-3, the sounds, icons and diagrams are confirmed by the owner as original project
-material created by the original VarioQt author.
+restored in `xmodem.cpp`), B-VQ-3 (airspace datasets excluded from this publication); C-VQ-3 (sounds, icons, diagrams, sound
+profiles, `ui.xml`, `defaultTask.mtk`, translations and `MipFlyRP/` confirmed by the owner
+as original project material).
