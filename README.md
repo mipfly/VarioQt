@@ -40,6 +40,19 @@ Project-owned VarioQt code is licensed under the GNU General Public License,
 version 3 or (at your option) any later version (`GPL-3.0-or-later`); the full
 text is in `LICENSE`. Third-party code, fonts and data keep their own licences
 and notices, listed with their scope and open items in `THIRD_PARTY_NOTICES.md`.
-Some of them (Arial-derived bitmap fonts, airspace data without redistribution
-terms) are unresolved, so the repository is not yet cleared for public
-redistribution.
+The Arial-derived bitmap fonts are unresolved, so the repository is not yet
+cleared for public redistribution.
+
+## Airspace files
+
+This public repository and its history contain no airspace datasets; the
+bundled OpenAir files were excluded by the owner because their redistribution
+terms were not established. Airspace support is unchanged: VarioQt reads
+OpenAir `.txt` files from the `airspace/` folder of its data directory
+(`/mnt/mipfly/airspace` on the instrument), lists them under
+*Navigation Maps > Airspace*, and accepts `.txt` files received over
+Bluetooth into that folder. Obtain airspace files from a source whose terms
+allow your use, copy them to that folder (over USB or Bluetooth on the
+instrument, into the `airspace/` folder of the desktop runtime directory, or
+into `VarioQt/rescpy/airspace/` for the browser simulator in `VarioQt/Sim/`)
+and select them in the menu. The OneX pilot manual describes the procedure.
