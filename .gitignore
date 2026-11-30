@@ -37,10 +37,6 @@ Makefile*
 CMakeLists.txt.user*
 
 
-# Preserved release source binaries (local archive; README and SHA256SUMS stay tracked)
-/release/sources/*/VarioQt
-/release/sources/*/onex-usb-nw1.tar
-
 # Python bytecode
 __pycache__/
 *.pyc
