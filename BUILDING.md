@@ -53,20 +53,31 @@ relocatable Buildroot SDK tarball (about 300 MB):
 
 Download it in a browser. Google Drive shows a "can't scan for viruses"
 page for files this size, so `wget` on the link fetches that page instead of
-the tarball. Then unpack it anywhere and run its relocation script once:
+the tarball. The real file is a gzip-compressed tar of 296,027,145 bytes:
+
+    sha256sum arm-buildroot-linux-gnueabihf_sdk-buildroot.tar.gz
+    # 72d5a01ebd72b1ed539aee2ba66225f9940f856314f3124c39862d593c616265
+
+That digest was computed from a download of this link on 2026-11-30 and
+cross-checked against the file host's own checksum. The SDK owner hasn't
+published one, so it tells you that you got the same file, not who made it.
+
+Then unpack it anywhere and run its relocation script once:
 
     tar xf arm-buildroot-linux-gnueabihf_sdk-buildroot.tar.gz
     cd arm-buildroot-linux-gnueabihf_sdk-buildroot
     ./relocate-sdk.sh
 
 That directory is your `VARIOQT_SDK`. It's about 1 GB unpacked and doesn't
-need a Buildroot checkout.
+need a Buildroot checkout. The SDK's tools are x86_64 Linux programs that need
+glibc 2.38 or later on the host; apart from `make`, `file` and the usual shell
+tools nothing else is required, and nothing needs root.
 
 The OneX-SDK repository records what is known about this SDK
 (`sdk-manifest.json`, `PROVENANCE.md`) and provides `scripts/install-sdk.sh`,
 which checks the archive's SHA-256 before unpacking and relocating it, and
-`env/onex-sdk-env.sh`, which sets `VARIOQT_SDK`. No digest has been published
-yet, so a verified install needs the digest from the SDK owner.
+`env/onex-sdk-env.sh`, which sets `VARIOQT_SDK`. Its `scripts/check-sdk.sh`
+checks an installed SDK, including that it was relocated to where it now is.
 
 The SDK has to match the libraries on the device. A binary built against
 another ARM Qt sysroot, such as Yocto or a Debian armhf one, may compile but
@@ -118,9 +129,11 @@ older versions, so a bad build doesn't leave the instrument unusable.
 SDK. On a desktop it resolves to `/usr/include/eigen3`, so install
 `libeigen3-dev`.
 
-**`cross-compile.sh` says the qmake "reports no mkspec".** You skipped
-`relocate-sdk.sh`, or ran it before moving the SDK. Run it again from the SDK's
-final location.
+**qmake says `Could not find qmake spec 'devices/linux-buildroot-g++'`.** You
+skipped `relocate-sdk.sh`, or ran it before moving the SDK. Run it again from
+the SDK's final location. (`qmake -query` still prints the mkspec in that
+state, so the check in `cross-compile.sh` doesn't catch it; an SDK whose
+`qmake` "reports no mkspec" at all is broken the same way.)
 
 **The binary builds but exits immediately on the device.** This is usually a
 library mismatch rather than a bug, meaning the SDK doesn't match the
