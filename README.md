@@ -33,3 +33,13 @@ The build needs no other OneX repository.
 | OneX-Documentation | User manual, protocol and contract documentation |
 | OneX-Tests | Tests, fixtures and the multi-repository staging tool |
 | OneX-Development | Architecture and migration records |
+
+## Licensing
+
+Project-owned VarioQt code is licensed under the GNU General Public License,
+version 3 or (at your option) any later version (`GPL-3.0-or-later`); the full
+text is in `LICENSE`. Third-party code, fonts and data keep their own licences
+and notices, listed with their scope and open items in `THIRD_PARTY_NOTICES.md`.
+Some of them (LK8000 files under GPL-2.0-only, Arial-derived bitmap fonts,
+airspace data without redistribution terms) are unresolved, so the repository
+is not yet cleared for public redistribution.
