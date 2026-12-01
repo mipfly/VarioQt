@@ -18,4 +18,16 @@ float configuredNeutralWhite()
     return neutral;
 }
 
+bool configuredDiagnostics()
+{
+    static const bool enabled = parseDiagnostics(VarioQSettings().value(DiagnosticsKey, 0));
+    return enabled;
+}
+
+int configuredDiagnosticsInterval()
+{
+    static const int seconds = parseDiagnosticsInterval(VarioQSettings().value(DiagnosticsIntervalKey));
+    return seconds;
+}
+
 } // namespace DisplayPanel

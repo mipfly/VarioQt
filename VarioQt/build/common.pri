@@ -466,6 +466,7 @@ HEADERS += \
     Threads/St7306FrameSync.h \
     Threads/St7306DisplayReport.h \
     Threads/St7306DisplayRecovery.h \
+    Threads/St7306DisplayStats.h \
     Hardware/MipFlyOne.h \
     MenuDialog.h \
     MenuListModel.h \

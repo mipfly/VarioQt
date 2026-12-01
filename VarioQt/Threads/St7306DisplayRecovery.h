@@ -282,6 +282,7 @@ public:
         return mLimits.backoffMs[mAttempts < n ? mAttempts : n - 1];
     }
     void attemptStarted() { ++mAttempts; }
+    int consecutiveFrameFailures() const { return mFrameFailures; }
     void attemptSucceeded(int64_t nowMs) { mOperationalSince = nowMs; mFrameFailures = 0; }
     int attempts() const { return mAttempts; }
 
@@ -290,6 +291,18 @@ private:
     int mFrameFailures = 0;
     int mAttempts = 0;
     int64_t mOperationalSince = -1;
+};
+
+/* Observer of the session for the optional diagnostics
+   (St7306DisplayStats.h); it only records, the session's decisions do not
+   depend on it. NullSessionObserver is the default. */
+struct NullSessionObserver {
+    void stateChanged(DisplayState, DisplayState) {}
+    void beforeAttempt() {}
+    void afterAttempt(bool /*recovering*/, bool /*ok*/) {}
+    void failure(const IoError &) {}
+    void frameFailure(int /*consecutive*/) {}
+    void frameSucceeded() {}
 };
 
 /* The production display session, run by the display thread after the
@@ -302,23 +315,35 @@ private:
    report(bool warning, const std::string &) is rate-limited by the caller's
    reporter; nowMs() is a monotonic clock. Returns on stop or when the
    display is declared unavailable; all panel resources are released. */
-template <typename Hw, typename Clock, typename Report>
+template <typename Hw, typename Clock, typename Report, typename Observer>
 inline void runDisplaySession(Hw &hw, FrameSync &sync, DisplayStatus &status, const RecoveryLimits &limits,
-                              std::chrono::milliseconds period, Clock nowMs, Report report)
+                              std::chrono::milliseconds period, Clock nowMs, Report report, Observer &observer)
 {
     RecoveryTracker tracker(limits);
     EventThrottle frameErrors(60000);
 
+    auto setState = [&](DisplayState to) -> bool {
+        const DisplayState from = status.state();
+        if (!status.set(to))
+            return false;
+        observer.stateChanged(from, to);
+        return true;
+    };
+    auto recordFailure = [&](const IoError &e) {
+        status.recordFailure(e);
+        observer.failure(e);
+    };
+
     auto bringUp = [&](bool startup) -> bool {
         tracker.beginEpisode(nowMs());
-        if (!startup && status.set(DisplayState::Recovering))
+        if (!startup && setState(DisplayState::Recovering))
             report(true, "ST7306: display recovering after: " + describe(status.lastFailure()));
         bool first = true;
         for (;;) {
             if (sync.stopRequested())
                 return false;
             if (!tracker.attemptAllowed()) {
-                if (status.set(DisplayState::Unavailable))
+                if (setState(DisplayState::Unavailable))
                     report(true, "ST7306: display unavailable after " + std::to_string(tracker.attempts()) +
                                  " bring-up attempts; last failure: " + describe(status.lastFailure()) +
                                  ". Display output stopped until VarioQt restarts; other functions continue.");
@@ -329,15 +354,18 @@ inline void runDisplaySession(Hw &hw, FrameSync &sync, DisplayStatus &status, co
             if (delay > 0 && sync.waitForStop(std::chrono::milliseconds(delay)))
                 return false;
             tracker.attemptStarted();
-            if (hw.acquire() && hw.initPanel()) {
+            observer.beforeAttempt();
+            const bool ok = hw.acquire() && hw.initPanel();
+            observer.afterAttempt(!startup, ok);
+            if (ok) {
                 tracker.attemptSucceeded(nowMs());
-                if (status.set(DisplayState::Operational))
+                if (setState(DisplayState::Operational))
                     report(false, startup ? std::string("ST7306: display operational")
                                           : "ST7306: display recovered (attempt " + std::to_string(tracker.attempts()) + ")");
                 return true;
             }
             const IoError e = hw.error();
-            status.recordFailure(e);
+            recordFailure(e);
             hw.release();
             report(true, "ST7306: display bring-up attempt " + std::to_string(tracker.attempts()) + " failed: " + describe(e));
         }
@@ -347,28 +375,41 @@ inline void runDisplaySession(Hw &hw, FrameSync &sync, DisplayStatus &status, co
         runFrameLoopUntil(sync, period, [&](const FrameState &state) -> bool {
             if (hw.frame(state)) {
                 tracker.frameSucceeded();
+                observer.frameSucceeded();
                 return true;
             }
             const IoError e = hw.error();
-            status.recordFailure(e);
+            recordFailure(e);
             if (const uint32_t n = frameErrors.note(nowMs()))
                 report(true, "ST7306: frame transfer abandoned (" + std::to_string(n) + " since last report): " + describe(e));
-            if (!tracker.frameFailed())
+            const bool persistent = tracker.frameFailed();
+            observer.frameFailure(tracker.consecutiveFrameFailures());
+            if (!persistent)
                 return true;                 // isolated: complete frame again at the next tick
             hw.release();
             if (!bringUp(false))
                 return false;                // stop, or unavailable
             // Restore the complete current frame at once.
-            if (hw.frame(sync.state()))
+            if (hw.frame(sync.state())) {
                 tracker.frameSucceeded();
-            else {
-                status.recordFailure(hw.error());
+                observer.frameSucceeded();
+            } else {
+                recordFailure(hw.error());
                 tracker.frameFailed();
+                observer.frameFailure(tracker.consecutiveFrameFailures());
             }
             return true;
         });
     }
     hw.release();
+}
+
+template <typename Hw, typename Clock, typename Report>
+inline void runDisplaySession(Hw &hw, FrameSync &sync, DisplayStatus &status, const RecoveryLimits &limits,
+                              std::chrono::milliseconds period, Clock nowMs, Report report)
+{
+    NullSessionObserver none;
+    runDisplaySession(hw, sync, status, limits, period, nowMs, report, none);
 }
 
 } // namespace St7306

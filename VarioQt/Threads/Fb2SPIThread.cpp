@@ -37,6 +37,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <sys/mman.h>
 #include <pthread.h>
 #include <sched.h>
+#include <sys/syscall.h>
+#include <time.h>
 
 #ifdef __ARMEL__
 #include <gpiod.h>
@@ -87,11 +89,60 @@ static_assert(ST7306_CASET == St7306::CmdCaset && ST7306_RASET == St7306::CmdRas
    lines and initialises the panel on the display thread, where a failure is
    reported and recovered (St7306DisplayRecovery.h) instead of terminating
    the application. The panel profile is read once and never changes. */
+// Optional diagnostics (Display/Diagnostics=1): see St7306DisplayStats.h.
+static const char *const DisplayStatsPath = "/tmp/onex-display-stats";
+
+static int64_t monotonicUs()
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return int64_t(ts.tv_sec) * 1000000 + ts.tv_nsec / 1000;
+}
+
+static uint64_t threadCpuNs()
+{
+    struct timespec ts;
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts) != 0)
+        return 0;
+    return uint64_t(ts.tv_sec) * 1000000000ull + uint64_t(ts.tv_nsec);
+}
+
+struct Fb2SPIThread::Diagnostics {
+    St7306::DisplayInstrument instrument;
+    St7306::StatsPublisher publisher;
+    St7306::Snapshot snapshot;
+    int64_t attemptStartUs = 0;
+    Diagnostics(const St7306::StatsHeader &h, int64_t nowUs)
+        : instrument(h, nowUs), publisher(DisplayStatsPath, St7306::readBootId()) {}
+};
+
+// Display thread, diagnostics enabled: close the interval and hand it over.
+void Fb2SPIThread::diagPublish(const char *reason, bool final)
+{
+    const int64_t now = monotonicUs();
+    const St7306::FrameSync::Counters c = mSync.counters();
+    St7306::RequestCounters rc;
+    rc.requests = c.requests;
+    rc.coalesced = c.coalesced;
+    rc.requestWakeups = c.requestWakeups;
+    rc.periodicWakeups = c.periodicWakeups;
+    rc.orientationChanges = c.orientationChanges;
+    rc.themeChanges = c.themeChanges;
+    mDiag->instrument.takeSnapshot(mDiag->snapshot, now, now / 1000, threadCpuNs(), rc, mStatus.state(),
+                                   mSync.state(), reason, final);
+    if (final)
+        mDiag->publisher.publishFinal(mDiag->snapshot);
+    else
+        mDiag->publisher.offer(mDiag->snapshot);
+}
+
 Fb2SPIThread::Fb2SPIThread()
     : mReporter(this),
       mRbwPanel(DisplayPanel::configuredPanel() == DisplayPanelType::Rbw),
       mNeutralCut(St7306::rbwNeutralCut(DisplayPanel::configuredNeutralWhite())),
-      mTransfer(St7306::transferFor(mRbwPanel))
+      mTransfer(St7306::transferFor(mRbwPanel)),
+      mDiagnostics(DisplayPanel::configuredDiagnostics()),
+      mDiagnosticsIntervalS(DisplayPanel::configuredDiagnosticsInterval())
 {
     setObjectName("Fb2SPIThread");
 }
@@ -101,6 +152,7 @@ Fb2SPIThread::~Fb2SPIThread()
 {
     closeFramebuffer();
     releasePanel();
+    delete mDiag;
 }
 
 int64_t Fb2SPIThread::elapsedMs() const
@@ -255,9 +307,10 @@ long Fb2SPIThread::Bus::write(const uint8_t *data, size_t size)
     tr.cs_change = 0;  // Keep CS asserted between transfers
 
     const int ret = ioctl(d.fd, SPI_IOC_MESSAGE(1), &tr);
-    if (ret < 0)
-        return -(errno ? errno : EIO);
-    return ret;
+    const long result = ret < 0 ? -(errno ? errno : EIO) : ret;
+    if (d.mDiag)
+        d.mDiag->instrument.spiWrite(size, result);
+    return result;
 }
 
 // SPI mode 0, 8 bits, 33 MHz, unchanged. Any failed ioctl fails mTx.
@@ -742,28 +795,74 @@ void Fb2SPIThread::releasePanel()
    abandoned and the next one is sent complete. */
 bool Fb2SPIThread::renderFrame(const St7306::FrameState &state)
 {
+    St7306::DisplayInstrument *const di = mDiag ? &mDiag->instrument : nullptr;
+    const int64_t t0 = di ? monotonicUs() : 0;
+
     if (mLut.needsBuild(state.landscape)) {
-        if (computeLuTable(state.landscape))
+        const bool ok = computeLuTable(state.landscape);
+        if (ok)
             mLut.succeeded(state.landscape);
         else
             mLut.failed(state.landscape);   // keep the previous orientation
+        if (di)
+            di->lutRebuilt(uint64_t(monotonicUs() - t0), ok);
     }
 
+    const int64_t t1 = di ? monotonicUs() : 0;
     memcpy(shadow_buffer, mFbMap, mFbLength);
+    const int64_t t2 = di ? monotonicUs() : 0;
     buildFrameBuffer(state.darkTheme);
+    const int64_t t3 = di ? monotonicUs() : 0;
 
-    if (!waitForTE()) {
+    const bool gotTe = waitForTE();
+    if (!gotTe) {
         // TE timeouts: the first is reported, then at most one summary a minute.
         if (const uint32_t n = mTeTimeouts.note(elapsedMs()))
             report(QtWarningMsg, QString("ST7306: TE signal not seen (%1 x 200 ms timeout)").arg(n));
     }
+    const int64_t t4 = di ? monotonicUs() : 0;
     mTx.reset();
-    return sendFrameToLcd();
+    const bool sent = sendFrameToLcd();
+
+    if (di) {
+        const int64_t t5 = monotonicUs();
+        di->time(St7306::TimShadowCopy, uint64_t(t2 - t1));
+        di->time(St7306::TimPack, uint64_t(t3 - t2));
+        di->framePacked(mFrameBuffer, size_t(mTransfer.frameBytes));
+        di->time(St7306::TimTeWait, uint64_t(t4 - t3));
+        if (!gotTe)
+            di->count(St7306::CntTeTimeouts);
+        di->frameSent(sent, mFrameBuffer, size_t(mTransfer.frameBytes), uint64_t(t5 - t4), uint64_t(t5 - t0), t5);
+        if (di->due(t5))
+            diagPublish("interval", false);
+    }
+    return sent;
 }
 
 void Fb2SPIThread::run()
 {
     mStarted = std::chrono::steady_clock::now();
+
+    /* Diagnostics first, while this thread is still SCHED_OTHER: the
+       publisher thread it starts must not inherit SCHED_FIFO. The start
+       snapshot replaces any file left by an earlier process. */
+    if (mDiagnostics && !mDiag) {
+        St7306::StatsHeader h;
+        h.rbw = mRbwPanel;
+        h.pid = int(getpid());
+        h.displayTid = int(syscall(SYS_gettid));
+        h.processStartMs = monotonicUs() / 1000;
+        h.intervalS = mDiagnosticsIntervalS;
+        h.spiRequestedHz = spi_speed;
+        h.spiMode = spi_mode;
+        h.spiBits = spi_bits;
+        h.transfer = mTransfer;
+        mDiag = new (std::nothrow) Diagnostics(h, monotonicUs());
+        if (mDiag)
+            diagPublish("start", false);
+        else
+            report(QtWarningMsg, "ST7306: diagnostics disabled: out of memory");
+    }
 
 #ifdef __ARMEL__
     // Minimise OS wakeup latency after the TE edge so the SPI send starts
@@ -786,8 +885,45 @@ void Fb2SPIThread::run()
                 "ST7306: display unavailable: " + St7306::describe(mFbError) +
                 ". Display output stopped until VarioQt restarts; other functions continue."));
         closeFramebuffer();
+        if (mDiag) {
+            mDiag->instrument.failure(mFbError);
+            diagPublish("unavailable", true);    // written before this thread exits
+            mDiag->publisher.stop();
+        }
         return;
     }
+    if (mDiag) {
+        St7306::StatsHeader &h = mDiag->instrument.header();
+        h.fbXres = vinfo.xres;
+        h.fbYres = vinfo.yres;
+        h.fbXresVirtual = vinfo.xres_virtual;
+        h.fbYresVirtual = vinfo.yres_virtual;
+        h.fbLineLength = finfo.line_length;
+        h.fbBpp = vinfo.bits_per_pixel;
+        h.fbMapBytes = mFbLength;
+    }
+
+    // Diagnostics view of the session (records only; null when disabled).
+    struct Observer {
+        Fb2SPIThread &d;
+        void stateChanged(St7306::DisplayState from, St7306::DisplayState to)
+        {
+            if (!d.mDiag)
+                return;
+            d.mDiag->instrument.stateChanged(from, to, monotonicUs());
+            if (to != St7306::DisplayState::Unavailable)   // unavailable: final snapshot below
+                d.diagPublish("state", false);
+        }
+        void beforeAttempt() { if (d.mDiag) d.mDiag->attemptStartUs = monotonicUs(); }
+        void afterAttempt(bool recovering, bool ok)
+        {
+            if (d.mDiag)
+                d.mDiag->instrument.bringUpAttempt(recovering, ok, uint64_t(monotonicUs() - d.mDiag->attemptStartUs));
+        }
+        void failure(const St7306::IoError &e) { if (d.mDiag) d.mDiag->instrument.failure(e); }
+        void frameFailure(int consecutive) { if (d.mDiag) d.mDiag->instrument.frameFailure(consecutive); }
+        void frameSucceeded() { if (d.mDiag) d.mDiag->instrument.frameSucceeded(); }
+    } observer{*this};
 
     // The session's view of this driver.
     struct Session {
@@ -815,9 +951,16 @@ void Fb2SPIThread::run()
                               [this]() { return elapsedMs(); },
                               [this](bool warning, const std::string &text) {
                                   report(warning ? QtWarningMsg : QtDebugMsg, QString::fromStdString(text));
-                              });
+                              },
+                              observer);
 
     closeFramebuffer();
+    if (mDiag) {
+        // Terminal snapshot, written before this thread exits.
+        const bool unavailable = mStatus.state() == St7306::DisplayState::Unavailable;
+        diagPublish(unavailable ? "unavailable" : "stop", true);
+        mDiag->publisher.stop();
+    }
 }
 
 void Fb2SPIThread::forceUpdate()

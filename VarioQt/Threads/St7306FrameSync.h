@@ -33,6 +33,9 @@ public:
     {
         {
             std::lock_guard<std::mutex> lk(mMutex);
+            ++mRequests;
+            if (mUpdatePending)
+                ++mCoalesced;
             mUpdatePending = true;
         }
         mCv.notify_one();
@@ -56,11 +59,16 @@ public:
     {
         if (mLandscape.exchange(landscape) == landscape)
             return false;
+        mOrientationChanges.fetch_add(1, std::memory_order_relaxed);
         requestUpdate();
         return true;
     }
 
-    void setDarkTheme(bool dark) { mDarkTheme.store(dark); }
+    void setDarkTheme(bool dark)
+    {
+        if (mDarkTheme.exchange(dark) != dark)
+            mThemeChanges.fetch_add(1, std::memory_order_relaxed);
+    }
 
     FrameState state() const
     {
@@ -78,8 +86,27 @@ public:
     {
         std::unique_lock<std::mutex> lk(mMutex);
         mCv.wait_for(lk, period, [this] { return mUpdatePending || mStop.load(); });
+        if (mStop.load())
+            return Wake::Stop;
+        if (mUpdatePending)
+            ++mRequestWakeups;
+        else
+            ++mPeriodicWakeups;
         mUpdatePending = false;
-        return mStop.load() ? Wake::Stop : Wake::Frame;
+        return Wake::Frame;
+    }
+
+    /* Request statistics (cumulative), for the optional diagnostics: read
+       once per interval. */
+    struct Counters {
+        uint64_t requests, coalesced, requestWakeups, periodicWakeups, orientationChanges, themeChanges;
+    };
+    Counters counters()
+    {
+        std::lock_guard<std::mutex> lk(mMutex);
+        Counters c = {mRequests, mCoalesced, mRequestWakeups, mPeriodicWakeups,
+                      mOrientationChanges.load(std::memory_order_relaxed), mThemeChanges.load(std::memory_order_relaxed)};
+        return c;
     }
 
     /* Recovery backoff: waits up to `duration` for a stop request and
@@ -94,6 +121,9 @@ private:
     std::mutex mMutex;
     std::condition_variable mCv;
     bool mUpdatePending = false;          // guarded by mMutex
+    uint64_t mRequests = 0, mCoalesced = 0, mRequestWakeups = 0, mPeriodicWakeups = 0;   // guarded by mMutex
+    std::atomic<uint64_t> mOrientationChanges{0};
+    std::atomic<uint64_t> mThemeChanges{0};
     std::atomic<bool> mStop{false};
     std::atomic<bool> mLandscape{false};
     std::atomic<bool> mDarkTheme{false};

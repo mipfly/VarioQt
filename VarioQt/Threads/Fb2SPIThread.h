@@ -32,6 +32,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "St7306FrameSync.h"
 #include "St7306DisplayRecovery.h"
 #include "St7306DisplayReport.h"
+#include "St7306DisplayStats.h"
 
 // Forward declare gpiod structures to avoid exposing gpiod in header
 struct gpiod_chip;
@@ -127,6 +128,16 @@ private:
        00 (default 1: all of them). */
     const int mNeutralCut;
     const St7306::Transfer mTransfer;
+
+    /* Optional diagnostics (Display/Diagnostics, read once): when enabled,
+       run() creates mDiag (instrument, publisher thread, snapshot scratch);
+       when disabled mDiag stays null and no clock is read, no frame is
+       compared and nothing is written. */
+    const bool mDiagnostics;
+    const int mDiagnosticsIntervalS;
+    struct Diagnostics;
+    Diagnostics *mDiag = nullptr;
+    void diagPublish(const char *reason, bool final);
 
     // Framebuffer channel positions, for telling red from black (rbw).
     St7306::ChannelOffsets mChannels = St7306::defaultChannelOffsets();
