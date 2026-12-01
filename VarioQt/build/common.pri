@@ -463,6 +463,8 @@ HEADERS += \
     Ui/Utils/NumericTrigger.h \
     Threads/St7306FramePacking.h \
     Threads/St7306FramebufferGeometry.h \
+    Threads/St7306FrameSync.h \
+    Threads/St7306DisplayReport.h \
     Hardware/MipFlyOne.h \
     MenuDialog.h \
     MenuListModel.h \

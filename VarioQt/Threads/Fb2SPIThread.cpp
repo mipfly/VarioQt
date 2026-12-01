@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "Fb2SPIThread.h"
+#include "St7306DisplayReport.h"
 
 #include <QtDebug>
 #include <iostream>
@@ -79,9 +80,6 @@ static uint8_t spi_bits = 8;
 static uint32_t spi_speed = 33000000; // 33 MHz
 static uint16_t spi_delay = 0;
 
-const int Fb2SPIThread::HEIGHT;
-const int Fb2SPIThread::WIDTH;
-
 static void pabort(const char *s)
 {
     perror(s);
@@ -91,10 +89,6 @@ static void pabort(const char *s)
 Fb2SPIThread::Fb2SPIThread()
 {
     setObjectName("Fb2SPIThread");
-    mDarkTheme = false;
-    mLandscapeMode = false;
-    mNeedLutRecompute = false;
-    mFbp = nullptr;
 
     // Initialize GPIO
     gpio_chip = nullptr;
@@ -122,10 +116,6 @@ Fb2SPIThread::Fb2SPIThread()
         st7306_init_rbw();
     else
         st7306_init();
-
-#ifdef FB_TO_UDP
-    initUdp();
-#endif
 }
 
 Fb2SPIThread::~Fb2SPIThread()
@@ -137,49 +127,7 @@ Fb2SPIThread::~Fb2SPIThread()
     delete[] shadow_buffer;
 
     deinitGpio();
-
-#ifdef FB_TO_UDP
-    if (udp_socket >= 0) {
-        close(udp_socket);
-    }
-#endif
 }
-
-#ifdef FB_TO_UDP
-void Fb2SPIThread::initUdp()
-{
-    udp_socket = socket(AF_INET, SOCK_DGRAM, 0);
-    if (udp_socket < 0) {
-        qWarning() << "Failed to create UDP socket";
-        return;
-    }
-
-    memset(&udp_client_addr, 0, sizeof(udp_client_addr));
-    udp_client_addr.sin_family = AF_INET;
-    udp_client_addr.sin_port = htons(UDP_PORT);
-    udp_client_addr.sin_addr.s_addr = inet_addr("127.0.0.1"); // localhost by default
-
-    client_connected = false;
-    qDebug() << "UDP streaming initialized on port" << UDP_PORT;
-}
-
-void Fb2SPIThread::sendFramebufferUdp()
-{
-    if (udp_socket < 0 || !client_connected) {
-        return;
-    }
-
-    // Send the shadow buffer via UDP
-    const size_t chunk_size = 8192;
-    const size_t total_size = DISPLAY_WIDTH * DISPLAY_HEIGHT * 4;
-
-    for (size_t offset = 0; offset < total_size; offset += chunk_size) {
-        size_t send_size = std::min(chunk_size, total_size - offset);
-        sendto(udp_socket, shadow_buffer + offset, send_size, 0,
-               (struct sockaddr*)&udp_client_addr, sizeof(udp_client_addr));
-    }
-}
-#endif
 
 void Fb2SPIThread::initGpio()
 {
@@ -544,16 +492,20 @@ void Fb2SPIThread::st7306_init_rbw()
    the shadow copy, all checked against the mapped length. Portrait is the
    identity; landscape (Qt draws 400 wide x 300 tall) is a 90 degree clockwise
    rotation done entirely in the table, the panel keeping its native portrait
-   scan order (no MADCTL change). On failure the previous table is kept. */
+   scan order (no MADCTL change). On failure the previous table is kept.
+   Display thread only. */
 bool Fb2SPIThread::computeLuTable(bool rotate)
 {
     const St7306::FbStatus status = St7306::buildLut(mFbGeometry, rotate, luTable);
+    QString msg;
     if (status != St7306::FbStatus::Ok) {
-        qWarning() << "ST7306: no lookup table for landscape=" << rotate << ":"
-                   << St7306::fbStatusName(status);
+        QDebug(&msg) << "ST7306: no lookup table for landscape=" << rotate << ":"
+                     << St7306::fbStatusName(status);
+        report(QtWarningMsg, msg);
         return false;
     }
-    qDebug() << "Lookup table computed:" << St7306::LutEntries << "entries, landscape=" << rotate;
+    QDebug(&msg) << "Lookup table computed:" << St7306::LutEntries << "entries, landscape=" << rotate;
+    report(QtDebugMsg, msg);
     return true;
 }
 
@@ -564,20 +516,15 @@ bool Fb2SPIThread::waitForTE()
     if (line_te) {
         struct gpiod_line_event event;
         struct timespec zero = {0, 0};
-        int stale = 0;
         while (gpiod_line_event_wait(line_te, &zero) == 1) {
             gpiod_line_event_read(line_te, &event);
-            stale++;
         }
-        if (stale > 0)
-            qDebug() << "waitForTE: drained" << stale << "stale events";
 
         struct timespec timeout = {0, 200000000};
         if (gpiod_line_event_wait(line_te, &timeout) == 1) {
             gpiod_line_event_read(line_te, &event);
             return true;
         }
-        qWarning() << "waitForTE: 200 ms timeout — TE signal not seen";
         return false;
     }
 
@@ -602,7 +549,6 @@ bool Fb2SPIThread::waitForTE()
         if (elapsed < timeout_ms)
             return true;
 
-        qWarning() << "waitForTE (poll): 200 ms timeout — TE signal not seen";
         return false;
     }
 #endif
@@ -610,10 +556,10 @@ bool Fb2SPIThread::waitForTE()
     return false;
 }
 
-void Fb2SPIThread::buildFrameBuffer()
+void Fb2SPIThread::buildFrameBuffer(bool darkTheme)
 {
     if (mRbwPanel) {
-        buildFrameBufferRbw();
+        buildFrameBufferRbw(darkTheme);
         return;
     }
 
@@ -623,19 +569,19 @@ void Fb2SPIThread::buildFrameBuffer()
         pixel_t px;
         memcpy(&px, shadow + *entry, sizeof px);
         return px;
-    }, mDarkTheme, mFrameBuffer);
+    }, darkTheme, mFrameBuffer);
 }
 
 /* Red/black/white: 2 bits/pixel, 3-byte cells of 6 columns x 2 rows, read
    through the same orientation lookup table as mono (St7306FramePacking.h). */
-void Fb2SPIThread::buildFrameBufferRbw()
+void Fb2SPIThread::buildFrameBufferRbw(bool darkTheme)
 {
     const uint8_t *shadow = shadow_buffer;
     St7306::packRbwFrame(luTable, [shadow](const unsigned int *entry) {
         pixel_t px;
         memcpy(&px, shadow + *entry, sizeof px);
         return px;
-    }, mChannels, mDarkTheme, mNeutralCut, mFrameBuffer);
+    }, mChannels, darkTheme, mNeutralCut, mFrameBuffer);
 }
 
 void Fb2SPIThread::sendFrameToLcd()
@@ -674,41 +620,48 @@ struct FbIoctls {
 }
 
 /* Opens and maps /dev/fb0 read-only after validating its geometry for the
-   current orientation. On failure everything is released, the reason is
-   logged and false is returned; nothing in the framebuffer has been read. */
-bool Fb2SPIThread::openFramebuffer(int &fbFd, uint8_t *&fbp, size_t &mapLength)
+   given orientation. On failure everything is released, the reason is
+   reported and false is returned; nothing in the framebuffer has been read.
+   Display thread only. */
+bool Fb2SPIThread::openFramebuffer(int &fbFd, uint8_t *&fbp, size_t &mapLength, bool landscape)
 {
     fbFd = -1;
     fbp = nullptr;
     mapLength = 0;
 
+    QString msg;
     const int fdFb = open("/dev/fb0", O_RDWR);
     if (fdFb < 0) {
-        qWarning() << "ST7306: open /dev/fb0 failed:" << strerror(errno);
+        QDebug(&msg) << "ST7306: open /dev/fb0 failed:" << strerror(errno);
+        report(QtWarningMsg, msg);
         return false;
     }
 
     FbIoctls ops{fdFb};
     bool reconfigured = false;
-    const St7306::FbStatus status = St7306::readFramebuffer(ops, mLandscapeMode, vinfo, finfo,
+    const St7306::FbStatus status = St7306::readFramebuffer(ops, landscape, vinfo, finfo,
                                                             mFbGeometry, &reconfigured);
     const int savedErrno = errno;
-    if (reconfigured)
-        qDebug() << "ST7306: framebuffer set to" << BITS_PER_PIXEL << "bpp colour";
+    if (reconfigured) {
+        QString set;
+        QDebug(&set) << "ST7306: framebuffer set to" << BITS_PER_PIXEL << "bpp colour";
+        report(QtDebugMsg, set);
+    }
     if (status != St7306::FbStatus::Ok) {
         const St7306::FbGeometry &g = mFbGeometry;
         if (status == St7306::FbStatus::GetVarFailed || status == St7306::FbStatus::PutVarFailed ||
             status == St7306::FbStatus::GetFixFailed)
-            qWarning() << "ST7306: framebuffer rejected:" << St7306::fbStatusName(status)
-                       << strerror(savedErrno);
+            QDebug(&msg) << "ST7306: framebuffer rejected:" << St7306::fbStatusName(status)
+                         << strerror(savedErrno);
         else
-            qWarning() << "ST7306: framebuffer rejected:" << St7306::fbStatusName(status)
+            QDebug(&msg) << "ST7306: framebuffer rejected:" << St7306::fbStatusName(status)
                        << "| visible" << g.xres << "x" << g.yres << "virtual" << g.xresVirtual << "x" << g.yresVirtual
                        << "offset" << g.xoffset << g.yoffset << "|" << g.bitsPerPixel << "bpp grayscale" << g.grayscale
                        << "| rgb offsets" << g.redOffset << g.greenOffset << g.blueOffset
                        << "lengths" << g.redLength << g.greenLength << g.blueLength
                        << "| line_length" << g.lineLength << "smem_len" << g.memLength
-                       << "| landscape" << mLandscapeMode;
+                       << "| landscape" << landscape;
+        report(QtWarningMsg, msg);
         close(fdFb);
         return false;
     }
@@ -716,7 +669,8 @@ bool Fb2SPIThread::openFramebuffer(int &fbFd, uint8_t *&fbp, size_t &mapLength)
     const size_t length = size_t(St7306::fbMapLength(mFbGeometry));
     void *map = mmap(nullptr, length, PROT_READ, MAP_SHARED, fdFb, (off_t)0);
     if (map == MAP_FAILED) {
-        qWarning() << "ST7306: mmap of" << (qulonglong)length << "framebuffer bytes failed:" << strerror(errno);
+        QDebug(&msg) << "ST7306: mmap of" << (qulonglong)length << "framebuffer bytes failed:" << strerror(errno);
+        report(QtWarningMsg, msg);
         close(fdFb);
         return false;
     }
@@ -730,6 +684,7 @@ bool Fb2SPIThread::openFramebuffer(int &fbFd, uint8_t *&fbp, size_t &mapLength)
 void Fb2SPIThread::run()
 {
     int fb_fd = -1;
+    QString msg;
 
 #ifdef __ARMEL__
     // Minimise OS wakeup latency after the TE edge so the SPI send starts
@@ -737,128 +692,88 @@ void Fb2SPIThread::run()
     struct sched_param sp = {};
     sp.sched_priority = sched_get_priority_max(SCHED_FIFO);
     if (pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp) < 0)
-        qWarning() << "Could not set SCHED_FIFO priority (needs CAP_SYS_NICE / root)";
+        report(QtWarningMsg, "Could not set SCHED_FIFO priority (needs CAP_SYS_NICE / root)");
     else
-        qDebug() << "Realtime scheduling set (SCHED_FIFO priority" << sp.sched_priority << ")";
+        report(QtDebugMsg, QString("Realtime scheduling set (SCHED_FIFO priority %1)").arg(sp.sched_priority));
 #endif
 
-    qDebug() << "ST7306 SPI thread started";
+    // Orientation at start-up; later changes are picked up frame by frame.
+    const bool startLandscape = mSync.state().landscape;
 
     // Framebuffer setup: geometry validated before anything is mapped or read.
     uint8_t *fbp = nullptr;
     size_t screensize = 0;
-    if (!openFramebuffer(fb_fd, fbp, screensize)) {
-        qWarning() << "ST7306: framebuffer unavailable, display output stopped";
+    if (!openFramebuffer(fb_fd, fbp, screensize, startLandscape)) {
+        report(QtWarningMsg, "ST7306: framebuffer unavailable, display output stopped");
         return;
     }
 
     // Shadow buffer of the mapped length: LUT offsets are valid in both.
     shadow_buffer = new (std::nothrow) uint8_t[screensize];
     if (!shadow_buffer) {
-        qWarning() << "ST7306: cannot allocate the" << (qulonglong)screensize
-                   << "byte framebuffer shadow, display output stopped";
+        QDebug(&msg) << "ST7306: cannot allocate the" << (qulonglong)screensize
+                     << "byte framebuffer shadow, display output stopped";
+        report(QtWarningMsg, msg);
         munmap(fbp, screensize);
         close(fb_fd);
         return;
     }
 
-    // Store for access by setLandscapeMode() (called from another thread)
-    mFbp = fbp;
-
-    qDebug() << "Framebuffer stride:" << finfo.line_length << "bytes/row, screensize:" << (qulonglong)screensize;
-
-    qDebug() << "Framebuffer:" << vinfo.xres << "x" << vinfo.yres
-             << "at" << vinfo.bits_per_pixel << "bpp";
-    qDebug() << "Display: 300x400" << (mRbwPanel ? "red/black/white" : "mono");
+    QDebug(&msg) << "ST7306: framebuffer" << vinfo.xres << "x" << vinfo.yres << "at" << vinfo.bits_per_pixel
+                 << "bpp, stride" << finfo.line_length << "bytes, mapped" << (qulonglong)screensize
+                 << "bytes; display 300x400" << (mRbwPanel ? "red/black/white" : "mono");
+    report(QtDebugMsg, msg);
     // Channel order comes from the framebuffer, not a fixed RGB layout
     // (validated: 8-bit R, G, B in bytes 0..2).
     mChannels.red = vinfo.red.offset;
     mChannels.green = vinfo.green.offset;
     mChannels.blue = vinfo.blue.offset;
 
-    // Compute lookup table once (respects current landscape mode); the
-    // orientation was validated by openFramebuffer().
-    if (!computeLuTable(mLandscapeMode)) {
-        qWarning() << "ST7306: display output stopped";
+    // Lookup table for the start-up orientation, validated by openFramebuffer().
+    if (!computeLuTable(startLandscape)) {
+        report(QtWarningMsg, "ST7306: display output stopped");
         delete[] shadow_buffer;
         shadow_buffer = nullptr;
-        mFbp = nullptr;
         munmap(fbp, screensize);
         close(fb_fd);
         return;
     }
+    St7306::LutOrientation lut(startLandscape);
 
-    // Send the initial framebuffer contents immediately on startup
-    memcpy(shadow_buffer, fbp, screensize);
-    buildFrameBuffer();
-    bool framePending = true;
+    // TE timeouts: the first is reported, then at most one summary a minute.
+    St7306::EventThrottle teTimeouts(60000);
+    const auto started = std::chrono::steady_clock::now();
 
-    using clock = std::chrono::high_resolution_clock;
-    using us    = std::chrono::microseconds;
-
-    int  frameCount = 0;
-    int  teTimeouts = 0;
-    long sumSendUs  = 0;
-    long sumBuildUs = 0;
-    auto periodStart = clock::now();
-
-    while (!done) {
-        // ── LUT recompute (landscape mode change) ────────────────────────────
-        if (mNeedLutRecompute.exchange(false)) {
-            qDebug() << "LUT recompute triggered, landscape=" << mLandscapeMode;
-            computeLuTable(mLandscapeMode);   // keeps the previous table if invalid
-            memcpy(shadow_buffer, fbp, screensize);
-            buildFrameBuffer();
-            framePending = true;
+    /* One frame per forceUpdate() or every 100 ms (base 10 Hz) until stop().
+       Orientation and theme are read once per frame, so the lookup table and
+       the packing of a frame always agree. Each frame: snapshot + build, wait
+       for the TE edge, then send the pre-built frame. */
+    St7306::runFrameLoop(mSync, std::chrono::milliseconds(100), [&](const St7306::FrameState &state) {
+        if (done) {                  // StoppableThread::stop() called directly
+            mSync.requestStop();
+            return;
+        }
+        if (lut.needsBuild(state.landscape)) {
+            if (computeLuTable(state.landscape))
+                lut.succeeded(state.landscape);
+            else
+                lut.failed(state.landscape);   // keep the previous orientation
         }
 
-        // ── Wait up to 100 ms (base 10 Hz) or wake early on forceUpdate() ───
-        {
-            std::unique_lock<std::mutex> lk(mUpdateMutex);
-            mUpdateCv.wait_for(lk, std::chrono::milliseconds(100),
-                               [this]{ return mUpdatePending; });
-            mUpdatePending = false;
-        }
-
-        // ── Snapshot + build (always: either forced or base-rate tick) ────────
-        auto tb = clock::now();
         memcpy(shadow_buffer, fbp, screensize);
-        buildFrameBuffer();
-        sumBuildUs += std::chrono::duration_cast<us>(clock::now() - tb).count();
-        framePending = true;
+        buildFrameBuffer(state.darkTheme);
 
-        // ── Sync to TE blanking edge, then send pre-built frame ──────────────
-        bool gotTE = waitForTE();
-        if (!gotTE) teTimeouts++;
-
-        auto ts = clock::now();
-        sendFrameToLcd();
-        sumSendUs += std::chrono::duration_cast<us>(clock::now() - ts).count();
-        framePending = false;
-        frameCount++;
-
-        // ── Stats: print once per second ─────────────────────────────────────
-        auto elapsed = std::chrono::duration_cast<us>(clock::now() - periodStart).count();
-        if (elapsed >= 1000000) {
-            qDebug() << "TE sync:"
-                     << (frameCount - teTimeouts) << "real /"
-                     << teTimeouts << "timeouts  |"
-                     << "send" << (frameCount ? sumSendUs / frameCount : 0) << "us  |"
-                     << "build" << (frameCount ? sumBuildUs / frameCount : 0) << "us  |"
-                     << frameCount << "fps";
-            frameCount  = 0;
-            teTimeouts  = 0;
-            sumSendUs   = 0;
-            sumBuildUs  = 0;
-            periodStart = clock::now();
+        if (!waitForTE()) {
+            const int64_t nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - started).count();
+            if (const uint32_t n = teTimeouts.note(nowMs))
+                report(QtWarningMsg, QString("ST7306: TE signal not seen (%1 x 200 ms timeout)").arg(n));
         }
+        sendFrameToLcd();
+    });
 
-#ifdef FB_TO_UDP
-        sendFramebufferUdp();
-#endif
-    }
-
-    // Cleanup
+    // Cleanup. Nothing is sent to the panel: the last image stays, and DC/RST
+    // are left as they are (deinitGpio()).
     if (close(fb_fd) < 0) {
         perror("close");
     }
@@ -866,46 +781,34 @@ void Fb2SPIThread::run()
     delete[] shadow_buffer;
     shadow_buffer = nullptr;
 
-    mFbp = nullptr;  // Invalidate before unmap; setLandscapeMode() will noop if called now
     if (munmap(fbp, screensize) < 0) {
         perror("munmap");
     }
-
-    qDebug() << "ST7306 SPI thread finished";
-}
-
-pixel_t Fb2SPIThread::getPixel(long x, long y, uint8_t *p)
-{
-    // Bounds checking
-    if (x < 0 || y < 0 || x >= (long)vinfo.xres || y >= (long)vinfo.yres) {
-        return 0;
-    }
-
-    long location = (x + vinfo.xoffset) * (vinfo.bits_per_pixel / 8) +
-                    (y + vinfo.yoffset) * finfo.line_length;
-    return *((pixel_t*)(p + location));
 }
 
 void Fb2SPIThread::forceUpdate()
 {
-    {
-        std::lock_guard<std::mutex> lk(mUpdateMutex);
-        mUpdatePending = true;
-    }
-    mUpdateCv.notify_one();
+    mSync.requestUpdate();
+}
+
+void Fb2SPIThread::stop()
+{
+    StoppableThread::stop();
+    mSync.requestStop();
 }
 
 void Fb2SPIThread::setDarkTheme(bool dark)
 {
-    mDarkTheme = dark;
+    mSync.setDarkTheme(dark);
 }
 
+// Picked up by run() at the next frame, which this wakes.
 void Fb2SPIThread::setLandscapeMode(bool landscapeActive)
 {
-    if (mLandscapeMode == landscapeActive)
-        return;
+    mSync.setLandscape(landscapeActive);
+}
 
-    mLandscapeMode = landscapeActive;
-    mNeedLutRecompute = true;  // Picked up by run() between flushes
-    forceUpdate();             // Wake the sleep loop immediately
+void Fb2SPIThread::report(QtMsgType type, const QString &text)
+{
+    St7306::postReport(this, type, text);
 }

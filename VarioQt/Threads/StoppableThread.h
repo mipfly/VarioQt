@@ -21,6 +21,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QThread>
 
+#include <atomic>
+
 class StoppableThread: public QThread
 {
     Q_OBJECT
@@ -28,9 +30,10 @@ public:
     StoppableThread(QObject *parent = 0);
 
 public slots:
+    // Called from another thread; run() polls `done`.
     void stop();
 protected:
-    bool done = false;
+    std::atomic<bool> done{false};
 };
 
 #endif // STOPPABLETHREAD_H

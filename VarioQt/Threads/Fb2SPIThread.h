@@ -29,15 +29,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "StoppableThread.h"
 #include "St7306FramePacking.h"
 #include "St7306FramebufferGeometry.h"
-
-//#define FB_TO_UDP
-
-#ifdef FB_TO_UDP
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
-#define UDP_PORT 5005
-#endif
+#include "St7306FrameSync.h"
 
 // Forward declare gpiod structures to avoid exposing gpiod in header
 struct gpiod_chip;
@@ -49,46 +41,19 @@ public:
     Fb2SPIThread();
     ~Fb2SPIThread();
 
+    /* Hides StoppableThread::stop() (not virtual; callers use the concrete
+       type: OneXBootstrap, HardwareManager). Also wakes the frame loop, which
+       exits without starting another frame, completing at most the frame
+       already in progress (St7306FrameSync.h). A stop is final. */
+    void stop();
+
 protected:
     void run() Q_DECL_OVERRIDE;
 
 private:
-#ifdef FB_TO_UDP
-    int udp_socket;
-    struct sockaddr_in udp_client_addr;
-    bool client_connected;
-    void initUdp();
-    void sendFramebufferUdp();
-#endif
-
-    bool mDarkTheme = false;
-    bool mLandscapeMode = false;
-    std::mutex              mUpdateMutex;
-    std::condition_variable mUpdateCv;
-    bool                    mUpdatePending{false};
-    std::atomic<bool> mNeedLutRecompute{false};
-
-    // Stored framebuffer pointer for LUT recompute on mode change.
-    // Only valid while run() is executing; nullptr otherwise.
-    uint8_t *mFbp = nullptr;
-
-    // ST7306 Display dimensions (physical display)
-    static const int DISPLAY_HEIGHT = 400;
-    static const int DISPLAY_WIDTH = 300;
-
-    // Framebuffer dimensions (Linux framebuffer)
-    static const int FB_HEIGHT = 400;
-    static const int FB_WIDTH = 300;
-
-    // For backward compatibility
-    static const int HEIGHT = 400;
-    static const int WIDTH = 300;
-
-    // ST7306 addressing constants
-    static const int PX_PER_COL = 4;
-    static const int PX_PER_ROW = 4;
-    static const int ADDR_COLS = ((DISPLAY_WIDTH + PX_PER_COL - 1) / PX_PER_COL);
-    static const int ADDR_ROWS = ((DISPLAY_HEIGHT + PX_PER_ROW - 1) / PX_PER_ROW);
+    /* Update/stop requests, orientation and theme, shared with other
+       threads. run() reads orientation and theme once per frame. */
+    St7306::FrameSync mSync;
 
     // GPIO pin definitions
     // For Allwinner chips: GPIO# = (port * 32) + pin
@@ -113,9 +78,11 @@ private:
     struct gpiod_line *line_te;       // PE5: edge-event mode (preferred)
     struct gpiod_line *line_te_poll;  // PE5: plain-input mode (polling fallback)
 
-    // Shadow buffer — snapshot of the framebuffer taken at each TE edge.
-    // Flushing from the snapshot prevents tearing caused by Qt writing to
-    // /dev/fb0 concurrently with the SPI transfer.
+    /* Shadow buffer: a copy of the framebuffer taken once per frame, before
+       packing and before waiting for TE, so the packed frame does not change
+       while it is built and sent. The copy is not synchronised with Qt's
+       painting: a frame captured during a repaint shows a partial update,
+       corrected by the next frame. Display thread only. */
     uint8_t *shadow_buffer;
 
     // Validated framebuffer geometry (St7306FramebufferGeometry.h), set in run().
@@ -154,17 +121,18 @@ private:
     // ST7306 specific functions
     void st7306_init();
     void st7306_init_rbw();
-    void buildFrameBuffer();
-    void buildFrameBufferRbw();
+    void buildFrameBuffer(bool darkTheme);
+    void buildFrameBufferRbw(bool darkTheme);
     void sendFrameToLcd();
     void st7306_write_cmd(uint8_t cmd);
     void st7306_write_cmd_with_data(uint8_t cmd, const uint8_t *data, int len);
     bool waitForTE();  // returns true if a real TE edge was received, false if timed out
 
-    pixel_t getPixel(long x, long y, uint8_t *p);
-
-    bool openFramebuffer(int &fbFd, uint8_t *&fbp, size_t &mapLength);
+    bool openFramebuffer(int &fbFd, uint8_t *&fbp, size_t &mapLength, bool landscape);
     bool computeLuTable(bool rotate);
+
+    // Display thread: report through the main thread (St7306DisplayReport.h).
+    void report(QtMsgType type, const QString &text);
 
 public slots:
     void forceUpdate();
