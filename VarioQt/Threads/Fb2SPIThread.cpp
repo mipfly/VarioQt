@@ -128,12 +128,24 @@ void Fb2SPIThread::diagPublish(const char *reason, bool final)
     rc.periodicWakeups = c.periodicWakeups;
     rc.orientationChanges = c.orientationChanges;
     rc.themeChanges = c.themeChanges;
+    struct timespec boot;
+    const int64_t bootMs = clock_gettime(CLOCK_BOOTTIME, &boot) == 0
+            ? int64_t(boot.tv_sec) * 1000 + boot.tv_nsec / 1000000 : 0;
     mDiag->instrument.takeSnapshot(mDiag->snapshot, now, now / 1000, threadCpuNs(), rc, mStatus.state(),
-                                   mSync.state(), reason, final);
-    if (final)
-        mDiag->publisher.publishFinal(mDiag->snapshot);
-    else
+                                   mSync.state(), reason, final, bootMs);
+    if (!final)
         mDiag->publisher.offer(mDiag->snapshot);
+    else if (!mDiag->publisher.publishFinal(mDiag->snapshot))      // bounded wait
+        report(QtWarningMsg, "ST7306: final diagnostics snapshot not written within 1 s");
+}
+
+/* Display thread: ends the publisher, waiting at most 1 s; a writer still
+   blocked in the kernel is detached (its state is shared, St7306DisplayStats.h)
+   so the display thread, and application shutdown, never wait for it. */
+void Fb2SPIThread::diagStop()
+{
+    if (!mDiag->publisher.stop())
+        report(QtWarningMsg, "ST7306: diagnostics writer still blocked after 1 s; detached");
 }
 
 Fb2SPIThread::Fb2SPIThread()
@@ -822,7 +834,11 @@ bool Fb2SPIThread::renderFrame(const St7306::FrameState &state)
     }
     const int64_t t4 = di ? monotonicUs() : 0;
     mTx.reset();
+    if (di)
+        di->beginFrameTx();
     const bool sent = sendFrameToLcd();
+    if (di)
+        di->endFrameTx();
 
     if (di) {
         const int64_t t5 = monotonicUs();
@@ -852,6 +868,7 @@ void Fb2SPIThread::run()
         h.pid = int(getpid());
         h.displayTid = int(syscall(SYS_gettid));
         h.processStartMs = monotonicUs() / 1000;
+        h.processStartTicks = St7306::readProcessStartTicks();
         h.intervalS = mDiagnosticsIntervalS;
         h.spiRequestedHz = spi_speed;
         h.spiMode = spi_mode;
@@ -888,7 +905,7 @@ void Fb2SPIThread::run()
         if (mDiag) {
             mDiag->instrument.failure(mFbError);
             diagPublish("unavailable", true);    // written before this thread exits
-            mDiag->publisher.stop();
+            diagStop();
         }
         return;
     }
@@ -959,7 +976,7 @@ void Fb2SPIThread::run()
         // Terminal snapshot, written before this thread exits.
         const bool unavailable = mStatus.state() == St7306::DisplayState::Unavailable;
         diagPublish(unavailable ? "unavailable" : "stop", true);
-        mDiag->publisher.stop();
+        diagStop();
     }
 }
 

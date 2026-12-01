@@ -138,6 +138,7 @@ private:
     struct Diagnostics;
     Diagnostics *mDiag = nullptr;
     void diagPublish(const char *reason, bool final);
+    void diagStop();
 
     // Framebuffer channel positions, for telling red from black (rbw).
     St7306::ChannelOffsets mChannels = St7306::defaultChannelOffsets();

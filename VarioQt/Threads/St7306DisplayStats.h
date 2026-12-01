@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -129,6 +130,7 @@ enum CounterId {
     CntSpiBytesRequested,    // bytes handed to SPI_IOC_MESSAGE (commands, data, frames)
     CntSpiBytesTransferred,  // bytes the kernel reported as transferred
     CntFrameBytesSent,       // packed frame bytes of successful frames
+    CntFrameTxBytes,         // bytes transferred inside frame transactions (CASET..last chunk)
     CntStartupAttempts,      // bring-up attempts while initializing
     CntRecoveryAttempts,     // bring-up attempts while recovering
     CntRecoveries,           // recovering -> operational
@@ -149,7 +151,7 @@ inline const char *counterName(int c)
     static const char *const names[CounterCount] = {
         "frames_prepared", "send_attempts", "send_ok", "send_failed", "identical_frames", "changed_frames",
         "lut_rebuilds", "lut_rejected", "te_timeouts", "spi_errors", "spi_short_transfers", "gpio_errors",
-        "fb_failures", "spi_bytes_requested", "spi_bytes_transferred", "frame_bytes_sent", "startup_attempts",
+        "fb_failures", "spi_bytes_requested", "spi_bytes_transferred", "frame_bytes_sent", "frame_tx_bytes", "startup_attempts",
         "recovery_attempts", "recoveries", "failed_recoveries", "bringup_failures", "frame_failures",
         "update_requests", "coalesced_requests", "request_wakeups", "periodic_wakeups", "orientation_changes",
         "theme_changes"};
@@ -181,6 +183,7 @@ struct StatsHeader {
     int pid = 0;
     int displayTid = 0;
     int64_t processStartMs = 0;    // CLOCK_MONOTONIC at run() start
+    uint64_t processStartTicks = 0; // /proc/self/stat field 22 (clock ticks since boot)
     int intervalS = 60;
     uint32_t fbXres = 0, fbYres = 0, fbXresVirtual = 0, fbYresVirtual = 0, fbLineLength = 0, fbBpp = 0;
     uint64_t fbMapBytes = 0;
@@ -193,6 +196,7 @@ struct Snapshot {
     StatsHeader header;
     uint64_t sequence = 0;
     int64_t monotonicMs = 0;      // CLOCK_MONOTONIC when taken
+    int64_t boottimeMs = 0;       // CLOCK_BOOTTIME when taken (comparable with /proc/uptime)
     const char *reason = "interval";
     bool final = false;
     DisplayState state = DisplayState::Initializing;
@@ -263,6 +267,10 @@ public:
         mLastOkUs = nowUs;
     }
 
+    // Frame transactions (CASET .. last chunk), for the frame throughput.
+    void beginFrameTx() { mInFrameTx = true; }
+    void endFrameTx() { mInFrameTx = false; }
+
     void spiWrite(size_t requested, long result)
     {
         count(CntSpiBytesRequested, requested);
@@ -271,6 +279,8 @@ public:
             return;
         }
         count(CntSpiBytesTransferred, uint64_t(result));
+        if (mInFrameTx)
+            count(CntFrameTxBytes, uint64_t(result));
         if (size_t(result) != requested)
             count(CntSpiShort);
     }
@@ -327,7 +337,7 @@ public:
        statistics and starts a new interval. cpuNs: display thread CPU time
        (CLOCK_THREAD_CPUTIME_ID) now. */
     void takeSnapshot(Snapshot &out, int64_t nowUs, int64_t monotonicMs, uint64_t cpuNs, const RequestCounters &rc,
-                      DisplayState state, const FrameState &fs, const char *reason, bool final)
+                      DisplayState state, const FrameState &fs, const char *reason, bool final, int64_t boottimeMs = 0)
     {
         closeRecovering(nowUs);
         if (state == DisplayState::Recovering)
@@ -345,6 +355,7 @@ public:
         out.header = mHeader;
         out.sequence = ++mSequence;
         out.monotonicMs = monotonicMs;
+        out.boottimeMs = boottimeMs;
         out.reason = reason;
         out.final = final;
         out.state = state;
@@ -388,6 +399,7 @@ private:
     int mMaxConsecutive = 0;
     IoError mLastError;
     bool mHavePrevious = false;
+    bool mInFrameTx = false;
     size_t mPreviousBytes = 0;
     uint8_t mPrevious[MaxFrameBytes];
 };
@@ -441,24 +453,30 @@ inline void jsonBlock(JsonOut &j, const StatsBlock &b)
              b.durationUs ? double(b.cpuNs) / 1000.0 / double(b.durationUs) : 0.0, double(b.recoveringUs) / 1000.0,
              seconds > 0 ? double(b.counters[CntSendOk]) / seconds : 0.0,
              seconds > 0 ? double(b.counters[CntSpiBytesTransferred]) / seconds : 0.0,
-             spi.sumUs ? double(b.counters[CntSpiBytesTransferred]) * 1e6 / double(spi.sumUs) : 0.0,
+             spi.sumUs ? double(b.counters[CntFrameTxBytes]) * 1e6 / double(spi.sumUs) : 0.0,
              b.durationUs ? double(b.timings[TimTeWait].sumUs) / double(b.durationUs) : 0.0);
 }
 
-/* Schema "onex-display-stats/1". Returns the length, or 0 if `size` is too
-   small. A snapshot is current only if pid is alive with the same
-   process_start_monotonic_ms, boot_id is the running boot, and
-   monotonic_ms is no older than 2 x interval_s (CLOCK_MONOTONIC). */
+/* Schema "onex-display-stats/2" (2: frame_tx_bytes, boottime_ms,
+   process_start_ticks; spi_bytes_per_s_while_sending counts frame
+   transactions only). Returns the length, or 0 if `size` is too small.
+   A snapshot belongs to the running VarioQt only if boot_id is the running
+   boot and /proc/<pid>/stat field 22 equals process_start_ticks (PID reuse
+   and restarts change it). It is fresh if /proc/uptime - boottime_ms is at
+   most 2 x interval_s, or if it is final (the display thread has ended and
+   publishes nothing more). */
 inline size_t formatSnapshotJson(const Snapshot &s, const char *bootId, uint64_t droppedOffers, uint64_t writeErrors,
                                  char *buf, size_t size)
 {
     const StatsHeader &h = s.header;
     JsonOut j(buf, size);
-    j.printf("{\"schema\":\"onex-display-stats/1\",\"sequence\":%llu,\"reason\":\"%s\",\"final\":%s,"
-             "\"pid\":%d,\"display_tid\":%d,\"boot_id\":\"%s\",\"monotonic_ms\":%lld,\"process_start_monotonic_ms\":%lld,"
+    j.printf("{\"schema\":\"onex-display-stats/2\",\"sequence\":%llu,\"reason\":\"%s\",\"final\":%s,"
+             "\"pid\":%d,\"display_tid\":%d,\"process_start_ticks\":%llu,\"boot_id\":\"%s\",\"monotonic_ms\":%lld,"
+             "\"boottime_ms\":%lld,\"process_start_monotonic_ms\":%lld,"
              "\"interval_s\":%d,\"panel\":\"%s\",\"orientation\":\"%s\",\"dark_theme\":%s,\"state\":\"%s\",",
-             (unsigned long long)s.sequence, s.reason, s.final ? "true" : "false", h.pid, h.displayTid, bootId,
-             (long long)s.monotonicMs, (long long)h.processStartMs, h.intervalS, h.rbw ? "rbw" : "mono",
+             (unsigned long long)s.sequence, s.reason, s.final ? "true" : "false", h.pid, h.displayTid,
+             (unsigned long long)h.processStartTicks, bootId, (long long)s.monotonicMs, (long long)s.boottimeMs,
+             (long long)h.processStartMs, h.intervalS, h.rbw ? "rbw" : "mono",
              s.landscape ? "landscape" : "portrait", s.darkTheme ? "true" : "false", displayStateName(s.state));
     j.printf("\"framebuffer\":{\"xres\":%u,\"yres\":%u,\"xres_virtual\":%u,\"yres_virtual\":%u,\"line_length\":%u,"
              "\"bits_per_pixel\":%u,\"mapped_bytes\":%llu},",
@@ -522,117 +540,178 @@ inline int writeFileAtomic(const std::string &path, const char *data, size_t len
     return 0;
 }
 
+/* The writer thread shares its state through a shared_ptr, so a writer
+   stuck in a blocking kernel write can be detached safely: the display
+   thread never waits for it beyond a bounded time, and the state lives until
+   the writer returns (or the process exits). */
 class StatsPublisher {
 public:
+    // Bounds for the terminal snapshot and for stopping the writer.
+    static const int FinalWaitMs = 1000;
+    static const int StopWaitMs = 1000;
+
     explicit StatsPublisher(const std::string &path, const std::string &bootId = std::string())
-        : mPath(path), mBootId(bootId)
+        : mShared(std::make_shared<Shared>(path, bootId))
     {
         // Created before the display thread switches to SCHED_FIFO, so it
         // runs SCHED_OTHER; set explicitly in case it inherits a RT policy.
-        mThread = std::thread([this] { loop(); });
+        std::shared_ptr<Shared> state = mShared;
+        mThread = std::thread([state] { loop(state); });
     }
     ~StatsPublisher() { stop(); }
 
     /* Display thread, once per interval: never blocks. Returns false (and
-       counts it) when the publisher is busy with the slot; the next interval
-       carries the cumulative figures anyway. */
+       counts it) when the writer holds the slot; the next interval carries
+       the cumulative figures anyway. */
     bool offer(const Snapshot &s)
     {
-        std::unique_lock<std::mutex> lk(mMutex, std::try_to_lock);
-        if (!lk.owns_lock()) {
-            mDropped.fetch_add(1);
+        Shared &sh = *mShared;
+        std::unique_lock<std::mutex> lk(sh.mutex, std::try_to_lock);
+        if (!lk.owns_lock() || sh.stop) {
+            sh.dropped.fetch_add(1);
             return false;
         }
-        if (mPending)
-            mDropped.fetch_add(1);   // an older one was not written yet
-        mSlot = s;
-        mPending = true;
+        if (sh.pending)
+            sh.dropped.fetch_add(1);   // an older one was not written yet
+        sh.slot = s;
+        sh.pending = true;
         lk.unlock();
-        mCv.notify_one();
+        sh.cv.notify_one();
         return true;
     }
 
-    /* Terminal snapshot (display stopping or unavailable): waits for the
-       slot, then for this snapshot to be written, so it exists even though
-       the display thread exits. Not on the frame path. */
-    void publishFinal(const Snapshot &s)
+    /* Terminal snapshot (display stopping or unavailable), so that it exists
+       although the display thread exits. Waits at most FinalWaitMs for it to
+       be written; returns false if it was not (writer busy or blocked). */
+    bool publishFinal(const Snapshot &s, int waitMs = FinalWaitMs)
     {
-        std::unique_lock<std::mutex> lk(mMutex);
-        if (mPending)
-            mDropped.fetch_add(1);
-        mSlot = s;
-        mPending = true;
-        const uint64_t target = ++mOffered;
-        mCv.notify_one();
-        mCv.wait(lk, [&] { return mWritten >= target || mStop; });
+        Shared &sh = *mShared;
+        std::unique_lock<std::mutex> lk(sh.mutex);
+        if (sh.stop)
+            return false;
+        if (sh.pending)
+            sh.dropped.fetch_add(1);
+        sh.slot = s;
+        sh.pending = true;
+        const uint64_t target = ++sh.offered;
+        sh.cv.notify_all();
+        return sh.cv.wait_for(lk, std::chrono::milliseconds(waitMs),
+                              [&] { return sh.written >= target || sh.exited; }) && sh.written >= target;
     }
 
-    void stop()
+    /* Ends the writer: a pending snapshot is still written. Waits at most
+       waitMs; returns false and detaches the writer if it is still busy
+       (blocked write), so the caller is never held indefinitely. */
+    bool stop(int waitMs = StopWaitMs)
     {
-        {
-            std::lock_guard<std::mutex> lk(mMutex);
-            if (mStop)
-                return;
-            mStop = true;
-        }
-        mCv.notify_all();
-        if (mThread.joinable())
+        if (!mThread.joinable())
+            return mStopped;
+        Shared &sh = *mShared;
+        std::unique_lock<std::mutex> lk(sh.mutex);
+        sh.stop = true;
+        sh.cv.notify_all();
+        const bool exited = sh.cv.wait_for(lk, std::chrono::milliseconds(waitMs), [&] { return sh.exited; });
+        lk.unlock();
+        if (exited)
             mThread.join();
+        else
+            mThread.detach();
+        mStopped = exited;
+        return exited;
     }
 
-    uint64_t dropped() const { return mDropped.load(); }
-    uint64_t writeErrors() const { return mWriteErrors.load(); }
-    uint64_t writes() const { return mWrites.load(); }
-    int lastWriteError() const { return mLastError.load(); }
+    uint64_t dropped() const { return mShared->dropped.load(); }
+    uint64_t writeErrors() const { return mShared->writeErrors.load(); }
+    uint64_t writes() const { return mShared->writes.load(); }
+    int lastWriteError() const { return mShared->lastError.load(); }
 
 private:
-    void loop()
+    struct Shared {
+        Shared(const std::string &p, const std::string &b) : path(p), bootId(b) {}
+        const std::string path;
+        const std::string bootId;
+        std::mutex mutex;
+        std::condition_variable cv;
+        Snapshot slot;              // guarded by mutex
+        bool pending = false;
+        bool stop = false;
+        bool exited = false;
+        uint64_t offered = 0;       // final snapshots requested
+        uint64_t written = 0;       // final snapshots handled
+        std::atomic<uint64_t> dropped{0};
+        std::atomic<uint64_t> writeErrors{0};
+        std::atomic<uint64_t> writes{0};
+        std::atomic<int> lastError{0};
+    };
+
+    static void loop(std::shared_ptr<Shared> state)
     {
         struct sched_param sp;
         std::memset(&sp, 0, sizeof sp);
         pthread_setschedparam(pthread_self(), SCHED_OTHER, &sp);
+        Shared &sh = *state;
         static const size_t BufSize = 16384;
-        char *buf = new char[BufSize];
-        Snapshot local;
-        std::unique_lock<std::mutex> lk(mMutex);
+        std::unique_ptr<char[]> buf(new char[BufSize]);
+        std::unique_ptr<Snapshot> local(new Snapshot());
+        std::unique_lock<std::mutex> lk(sh.mutex);
         for (;;) {
-            mCv.wait(lk, [this] { return mPending || mStop; });
-            if (!mPending && mStop)
+            sh.cv.wait(lk, [&] { return sh.pending || sh.stop; });
+            if (!sh.pending && sh.stop)
                 break;
-            local = mSlot;
-            mPending = false;
-            const uint64_t target = mOffered;
+            *local = sh.slot;
+            sh.pending = false;
+            const uint64_t target = sh.offered;
             lk.unlock();
-            const size_t len = formatSnapshotJson(local, mBootId.c_str(), mDropped.load(), mWriteErrors.load(), buf, BufSize);
-            const int err = len ? writeFileAtomic(mPath, buf, len) : EOVERFLOW;
+            const size_t len = formatSnapshotJson(*local, sh.bootId.c_str(), sh.dropped.load(), sh.writeErrors.load(),
+                                                  buf.get(), BufSize);
+            const int err = len ? writeFileAtomic(sh.path, buf.get(), len) : EOVERFLOW;
             if (err) {
-                mWriteErrors.fetch_add(1);
-                mLastError.store(err);
+                sh.writeErrors.fetch_add(1);
+                sh.lastError.store(err);
             } else {
-                mWrites.fetch_add(1);
+                sh.writes.fetch_add(1);
             }
             lk.lock();
-            mWritten = target > mWritten ? target : mWritten;
-            mCv.notify_all();
+            sh.written = target > sh.written ? target : sh.written;
+            sh.cv.notify_all();
         }
-        delete[] buf;
+        sh.exited = true;
+        sh.cv.notify_all();
     }
 
-    const std::string mPath;
-    const std::string mBootId;
-    std::mutex mMutex;
-    std::condition_variable mCv;
-    Snapshot mSlot;              // guarded by mMutex
-    bool mPending = false;
-    bool mStop = false;
-    uint64_t mOffered = 0;       // final snapshots requested
-    uint64_t mWritten = 0;       // final snapshots handled
-    std::atomic<uint64_t> mDropped{0};
-    std::atomic<uint64_t> mWriteErrors{0};
-    std::atomic<uint64_t> mWrites{0};
-    std::atomic<int> mLastError{0};
+    std::shared_ptr<Shared> mShared;
     std::thread mThread;
+    bool mStopped = false;
 };
+
+// Start time of this process, /proc/self/stat field 22 (0 if unavailable).
+inline uint64_t readProcessStartTicks(const char *path = "/proc/self/stat")
+{
+    char buf[1024] = {0};
+    const int fd = ::open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0)
+        return 0;
+    const ssize_t n = ::read(fd, buf, sizeof buf - 1);
+    ::close(fd);
+    if (n <= 0)
+        return 0;
+    const char *p = std::strrchr(buf, ')');      // comm may contain spaces
+    if (!p)
+        return 0;
+    int field = 2;                               // the field ending at ')'
+    unsigned long long v = 0;
+    for (++p; *p; ++p) {
+        if (*p == ' ') {
+            ++field;
+            if (field == 22) {
+                if (std::sscanf(p + 1, "%llu", &v) != 1)
+                    return 0;
+                return v;
+            }
+        }
+    }
+    return 0;
+}
 
 // Boot identifier for stale-snapshot detection ("" if unavailable).
 inline std::string readBootId(const char *path = "/proc/sys/kernel/random/boot_id")
