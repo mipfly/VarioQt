@@ -28,6 +28,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Utils/fbfmwk.h"
 #include "StoppableThread.h"
 #include "St7306FramePacking.h"
+#include "St7306FramebufferGeometry.h"
 
 //#define FB_TO_UDP
 
@@ -116,12 +117,13 @@ private:
     // Flushing from the snapshot prevents tearing caused by Qt writing to
     // /dev/fb0 concurrently with the SPI transfer.
     uint8_t *shadow_buffer;
-    uintptr_t mShadowOffset{0};  // shadow_buffer - fbp; set once mmap is known
 
-    // Lookup table for pixel locations
-    unsigned int luTable[DISPLAY_WIDTH * DISPLAY_HEIGHT * 2];  // *2 for row pairs
-    unsigned int luTablePos;
-    unsigned int *luptr;
+    // Validated framebuffer geometry (St7306FramebufferGeometry.h), set in run().
+    St7306::FbGeometry mFbGeometry{};
+
+    // Orientation lookup table: byte offsets into shadow_buffer, each checked
+    // against the mapping length (St7306::buildLut).
+    uint32_t luTable[St7306::LutEntries];
 
     /* Two ST7306 panels are supported, chosen by the "Display/Panel" setting
        (Hardware/DisplayPanel.h):
@@ -160,9 +162,9 @@ private:
     bool waitForTE();  // returns true if a real TE edge was received, false if timed out
 
     pixel_t getPixel(long x, long y, uint8_t *p);
-    long getPixelLocation(long x, long y, uint8_t *p);
 
-    void computeLuTable(uint8_t *vmem16, bool rotate);
+    bool openFramebuffer(int &fbFd, uint8_t *&fbp, size_t &mapLength);
+    bool computeLuTable(bool rotate);
 
 public slots:
     void forceUpdate();

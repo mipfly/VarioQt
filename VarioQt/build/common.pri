@@ -462,6 +462,7 @@ HEADERS += \
     Ui/Utils/StatusIndicatorColours.h \
     Ui/Utils/NumericTrigger.h \
     Threads/St7306FramePacking.h \
+    Threads/St7306FramebufferGeometry.h \
     Hardware/MipFlyOne.h \
     MenuDialog.h \
     MenuListModel.h \

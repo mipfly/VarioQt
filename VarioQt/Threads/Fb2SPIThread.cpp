@@ -23,6 +23,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <fstream>
 #include <cstdio>
 #include <cstring>
+#include <cerrno>
+#include <new>
 
 #include "Utils/spidev.h"
 #include "Hardware/DisplayPanel.h"
@@ -538,60 +540,21 @@ void Fb2SPIThread::st7306_init_rbw()
     qDebug() << "ST7306 RBW initialization complete";
 }
 
-void Fb2SPIThread::computeLuTable(uint8_t *vmem16, bool rotate)
+/* Orientation lookup table (St7306FramebufferGeometry.h): byte offsets into
+   the shadow copy, all checked against the mapped length. Portrait is the
+   identity; landscape (Qt draws 400 wide x 300 tall) is a 90 degree clockwise
+   rotation done entirely in the table, the panel keeping its native portrait
+   scan order (no MADCTL change). On failure the previous table is kept. */
+bool Fb2SPIThread::computeLuTable(bool rotate)
 {
-    luTablePos = 0;
-
-    if (rotate)
-    {
-        // Landscape: Qt renders into a 400-wide × 300-tall framebuffer (axes swapped vs portrait).
-        // The ST7306 hardware stays in its native portrait scan order (300 cols × 400 rows).
-        // We perform a 90° CW rotation entirely in the LUT (no MADCTL change needed).
-        //
-        // Rotation formula (CW, no mirror):
-        //   display (col=c, row=r) → FB (fb_x = r,  fb_y = (DISPLAY_WIDTH-1) - c)
-        //
-        // Corner check (display is 300 cols × 400 rows, landscape FB is 400×300):
-        //   top-left  (c=0,   r=0)   → FB (0,   299) = bottom-left  ✓
-        //   top-right (c=299, r=0)   → FB (0,   0)   = top-left     ✓
-        //   bot-right (c=299, r=399) → FB (399, 0)   = top-right    ✓
-        //   bot-left  (c=0,   r=399) → FB (399, 299) = bottom-right ✓
-        for (int display_row = 0; display_row < DISPLAY_HEIGHT; display_row += 2) {
-            for (int display_col = 0; display_col < DISPLAY_WIDTH; display_col++) {
-                // Row display_row
-                luTable[luTablePos++] = (unsigned int)getPixelLocation(
-                    display_row, (DISPLAY_WIDTH - 1) - display_col, vmem16);
-                // Row display_row+1
-                if ((display_row + 1) < DISPLAY_HEIGHT) {
-                    luTable[luTablePos++] = (unsigned int)getPixelLocation(
-                        display_row + 1, (DISPLAY_WIDTH - 1) - display_col, vmem16);
-                } else {
-                    luTable[luTablePos++] = (unsigned int)getPixelLocation(
-                        display_row, (DISPLAY_WIDTH - 1) - display_col, vmem16);
-                }
-            }
-        }
+    const St7306::FbStatus status = St7306::buildLut(mFbGeometry, rotate, luTable);
+    if (status != St7306::FbStatus::Ok) {
+        qWarning() << "ST7306: no lookup table for landscape=" << rotate << ":"
+                   << St7306::fbStatusName(status);
+        return false;
     }
-    else
-    {
-        // Portrait: Qt renders into a 300-wide × 400-tall framebuffer.
-        // Direct mapping: display (col, row) → FB (col + x_offset, row).
-        const int x_offset = (FB_WIDTH - DISPLAY_WIDTH) / 2;  // centres FB if wider than display
-        for (int display_row = 0; display_row < DISPLAY_HEIGHT; display_row += 2) {
-            for (int display_col = 0; display_col < DISPLAY_WIDTH; display_col++) {
-                // Row display_row
-                luTable[luTablePos++] = (unsigned int)getPixelLocation(display_col + x_offset, display_row, vmem16);
-                // Row display_row+1
-                if ((display_row + 1) < DISPLAY_HEIGHT) {
-                    luTable[luTablePos++] = (unsigned int)getPixelLocation(display_col + x_offset, display_row + 1, vmem16);
-                } else {
-                    luTable[luTablePos++] = (unsigned int)getPixelLocation(display_col + x_offset, display_row, vmem16);
-                }
-            }
-        }
-    }
-
-    qDebug() << "Lookup table computed:" << luTablePos << "entries, landscape=" << rotate;
+    qDebug() << "Lookup table computed:" << St7306::LutEntries << "entries, landscape=" << rotate;
+    return true;
 }
 
 bool Fb2SPIThread::waitForTE()
@@ -655,9 +618,11 @@ void Fb2SPIThread::buildFrameBuffer()
     }
 
     // Mono packing (St7306FramePacking.h): unchanged 1 bit/pixel format.
-    const uintptr_t shadowOffset = mShadowOffset;
-    St7306::packMonoFrame(luTable, [shadowOffset](const unsigned int *entry) {
-        return *((pixel_t*)((uintptr_t)*entry + shadowOffset));
+    const uint8_t *shadow = shadow_buffer;
+    St7306::packMonoFrame(luTable, [shadow](const unsigned int *entry) {
+        pixel_t px;
+        memcpy(&px, shadow + *entry, sizeof px);
+        return px;
     }, mDarkTheme, mFrameBuffer);
 }
 
@@ -665,9 +630,11 @@ void Fb2SPIThread::buildFrameBuffer()
    through the same orientation lookup table as mono (St7306FramePacking.h). */
 void Fb2SPIThread::buildFrameBufferRbw()
 {
-    const uintptr_t shadowOffset = mShadowOffset;
-    St7306::packRbwFrame(luTable, [shadowOffset](const unsigned int *entry) {
-        return *((pixel_t*)((uintptr_t)*entry + shadowOffset));
+    const uint8_t *shadow = shadow_buffer;
+    St7306::packRbwFrame(luTable, [shadow](const unsigned int *entry) {
+        pixel_t px;
+        memcpy(&px, shadow + *entry, sizeof px);
+        return px;
     }, mChannels, mDarkTheme, mNeutralCut, mFrameBuffer);
 }
 
@@ -696,6 +663,70 @@ void Fb2SPIThread::sendFrameToLcd()
         writeSpi(mFrameBuffer + chunk * chunk_size, chunk_size);
 }
 
+namespace {
+// FBIO ioctls on an open framebuffer, for St7306::readFramebuffer.
+struct FbIoctls {
+    int fd;
+    bool getVar(fb_var_screeninfo &v) { return ioctl(fd, FBIOGET_VSCREENINFO, &v) == 0; }
+    bool putVar(fb_var_screeninfo &v) { return ioctl(fd, FBIOPUT_VSCREENINFO, &v) == 0; }
+    bool getFix(fb_fix_screeninfo &f) { return ioctl(fd, FBIOGET_FSCREENINFO, &f) == 0; }
+};
+}
+
+/* Opens and maps /dev/fb0 read-only after validating its geometry for the
+   current orientation. On failure everything is released, the reason is
+   logged and false is returned; nothing in the framebuffer has been read. */
+bool Fb2SPIThread::openFramebuffer(int &fbFd, uint8_t *&fbp, size_t &mapLength)
+{
+    fbFd = -1;
+    fbp = nullptr;
+    mapLength = 0;
+
+    const int fdFb = open("/dev/fb0", O_RDWR);
+    if (fdFb < 0) {
+        qWarning() << "ST7306: open /dev/fb0 failed:" << strerror(errno);
+        return false;
+    }
+
+    FbIoctls ops{fdFb};
+    bool reconfigured = false;
+    const St7306::FbStatus status = St7306::readFramebuffer(ops, mLandscapeMode, vinfo, finfo,
+                                                            mFbGeometry, &reconfigured);
+    const int savedErrno = errno;
+    if (reconfigured)
+        qDebug() << "ST7306: framebuffer set to" << BITS_PER_PIXEL << "bpp colour";
+    if (status != St7306::FbStatus::Ok) {
+        const St7306::FbGeometry &g = mFbGeometry;
+        if (status == St7306::FbStatus::GetVarFailed || status == St7306::FbStatus::PutVarFailed ||
+            status == St7306::FbStatus::GetFixFailed)
+            qWarning() << "ST7306: framebuffer rejected:" << St7306::fbStatusName(status)
+                       << strerror(savedErrno);
+        else
+            qWarning() << "ST7306: framebuffer rejected:" << St7306::fbStatusName(status)
+                       << "| visible" << g.xres << "x" << g.yres << "virtual" << g.xresVirtual << "x" << g.yresVirtual
+                       << "offset" << g.xoffset << g.yoffset << "|" << g.bitsPerPixel << "bpp grayscale" << g.grayscale
+                       << "| rgb offsets" << g.redOffset << g.greenOffset << g.blueOffset
+                       << "lengths" << g.redLength << g.greenLength << g.blueLength
+                       << "| line_length" << g.lineLength << "smem_len" << g.memLength
+                       << "| landscape" << mLandscapeMode;
+        close(fdFb);
+        return false;
+    }
+
+    const size_t length = size_t(St7306::fbMapLength(mFbGeometry));
+    void *map = mmap(nullptr, length, PROT_READ, MAP_SHARED, fdFb, (off_t)0);
+    if (map == MAP_FAILED) {
+        qWarning() << "ST7306: mmap of" << (qulonglong)length << "framebuffer bytes failed:" << strerror(errno);
+        close(fdFb);
+        return false;
+    }
+
+    fbFd = fdFb;
+    fbp = static_cast<uint8_t *>(map);
+    mapLength = length;
+    return true;
+}
+
 void Fb2SPIThread::run()
 {
     int fb_fd = -1;
@@ -713,52 +744,49 @@ void Fb2SPIThread::run()
 
     qDebug() << "ST7306 SPI thread started";
 
-    // Framebuffer setup
-    if ((fb_fd = open("/dev/fb0", O_RDWR)) < 0) {
-        perror("open /dev/fb0");
+    // Framebuffer setup: geometry validated before anything is mapped or read.
+    uint8_t *fbp = nullptr;
+    size_t screensize = 0;
+    if (!openFramebuffer(fb_fd, fbp, screensize)) {
+        qWarning() << "ST7306: framebuffer unavailable, display output stopped";
         return;
     }
 
-    // Get variable screen information
-    ioctl(fb_fd, FBIOGET_VSCREENINFO, &vinfo);
-    vinfo.grayscale = 0;
-    vinfo.bits_per_pixel = BITS_PER_PIXEL;
-    ioctl(fb_fd, FBIOPUT_VSCREENINFO, &vinfo);
-    ioctl(fb_fd, FBIOGET_VSCREENINFO, &vinfo);
-
-    // Get fixed screen information
-    ioctl(fb_fd, FBIOGET_FSCREENINFO, &finfo);
-
-    long screensize = vinfo.yres_virtual * finfo.line_length;
-
-    uint8_t *fbp = (uint8_t *)mmap(0, screensize, PROT_READ, MAP_SHARED, fb_fd, (off_t)0);
-    if (fbp == MAP_FAILED) {
-        perror("mmap");
+    // Shadow buffer of the mapped length: LUT offsets are valid in both.
+    shadow_buffer = new (std::nothrow) uint8_t[screensize];
+    if (!shadow_buffer) {
+        qWarning() << "ST7306: cannot allocate the" << (qulonglong)screensize
+                   << "byte framebuffer shadow, display output stopped";
+        munmap(fbp, screensize);
         close(fb_fd);
         return;
     }
 
-    // Allocate shadow buffer now that stride is known; must match the
-    // framebuffer layout exactly so LUT offsets (built with finfo.line_length)
-    // are valid in both fbp and shadow_buffer.
-    shadow_buffer = new uint8_t[screensize];
-
     // Store for access by setLandscapeMode() (called from another thread)
     mFbp = fbp;
-    mShadowOffset = (uintptr_t)shadow_buffer - (uintptr_t)fbp;
 
-    qDebug() << "Framebuffer stride:" << finfo.line_length << "bytes/row, screensize:" << screensize;
+    qDebug() << "Framebuffer stride:" << finfo.line_length << "bytes/row, screensize:" << (qulonglong)screensize;
 
     qDebug() << "Framebuffer:" << vinfo.xres << "x" << vinfo.yres
              << "at" << vinfo.bits_per_pixel << "bpp";
     qDebug() << "Display: 300x400" << (mRbwPanel ? "red/black/white" : "mono");
-    // Channel order comes from the framebuffer, not a fixed RGB layout.
+    // Channel order comes from the framebuffer, not a fixed RGB layout
+    // (validated: 8-bit R, G, B in bytes 0..2).
     mChannels.red = vinfo.red.offset;
     mChannels.green = vinfo.green.offset;
     mChannels.blue = vinfo.blue.offset;
 
-    // Compute lookup table once (respects current landscape mode)
-    computeLuTable(fbp, mLandscapeMode);
+    // Compute lookup table once (respects current landscape mode); the
+    // orientation was validated by openFramebuffer().
+    if (!computeLuTable(mLandscapeMode)) {
+        qWarning() << "ST7306: display output stopped";
+        delete[] shadow_buffer;
+        shadow_buffer = nullptr;
+        mFbp = nullptr;
+        munmap(fbp, screensize);
+        close(fb_fd);
+        return;
+    }
 
     // Send the initial framebuffer contents immediately on startup
     memcpy(shadow_buffer, fbp, screensize);
@@ -778,7 +806,7 @@ void Fb2SPIThread::run()
         // ── LUT recompute (landscape mode change) ────────────────────────────
         if (mNeedLutRecompute.exchange(false)) {
             qDebug() << "LUT recompute triggered, landscape=" << mLandscapeMode;
-            computeLuTable(fbp, mLandscapeMode);
+            computeLuTable(mLandscapeMode);   // keeps the previous table if invalid
             memcpy(shadow_buffer, fbp, screensize);
             buildFrameBuffer();
             framePending = true;
@@ -856,13 +884,6 @@ pixel_t Fb2SPIThread::getPixel(long x, long y, uint8_t *p)
     long location = (x + vinfo.xoffset) * (vinfo.bits_per_pixel / 8) +
                     (y + vinfo.yoffset) * finfo.line_length;
     return *((pixel_t*)(p + location));
-}
-
-long Fb2SPIThread::getPixelLocation(long x, long y, uint8_t *p)
-{
-    long location = (x + vinfo.xoffset) * (vinfo.bits_per_pixel / 8) +
-                    (y + vinfo.yoffset) * finfo.line_length;
-    return (long)p + location;
 }
 
 void Fb2SPIThread::forceUpdate()

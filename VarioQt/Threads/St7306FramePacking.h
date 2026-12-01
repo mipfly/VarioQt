@@ -10,9 +10,9 @@
 
    Both panels are 300x400. The pixel source is the driver's lookup table,
    which lists pixels column by column in row pairs (portrait or landscape,
-   see Fb2SPIThread::computeLuTable): for each row pair y, y+1 and each
-   column x, first (x, y) then (x, y+1). `fetch(entry)` returns the 32-bit
-   framebuffer pixel for one lookup-table entry. */
+   see St7306::buildLut in St7306FramebufferGeometry.h): for each row pair
+   y, y+1 and each column x, first (x, y) then (x, y+1). `fetch(entry)`
+   returns the 32-bit framebuffer pixel for one lookup-table entry. */
 namespace St7306 {
 
 static const int DisplayWidth = 300;
