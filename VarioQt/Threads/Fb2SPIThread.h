@@ -30,6 +30,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "St7306FramePacking.h"
 #include "St7306FramebufferGeometry.h"
 #include "St7306FrameSync.h"
+#include "St7306DisplayRecovery.h"
+#include "St7306DisplayReport.h"
 
 // Forward declare gpiod structures to avoid exposing gpiod in header
 struct gpiod_chip;
@@ -47,6 +49,13 @@ public:
        already in progress (St7306FrameSync.h). A stop is final. */
     void stop();
 
+    /* Display availability, readable from any thread. Failures stay inside
+       this thread: the driver never stops the application and controls no
+       other service (St7306DisplayRecovery.h). */
+    St7306::DisplayState displayState() const { return mStatus.state(); }
+    St7306::IoError displayFailure() const { return mStatus.lastFailure(); }
+    uint32_t displayFailureCount() const { return mStatus.failureCount(); }
+
 protected:
     void run() Q_DECL_OVERRIDE;
 
@@ -54,6 +63,9 @@ private:
     /* Update/stop requests, orientation and theme, shared with other
        threads. run() reads orientation and theme once per frame. */
     St7306::FrameSync mSync;
+    St7306::DisplayStatus mStatus;
+    // Display-thread messages to the main thread, at most 16 waiting.
+    St7306::BoundedReporter mReporter;
 
     // GPIO pin definitions
     // For Allwinner chips: GPIO# = (port * 32) + pin
@@ -66,24 +78,33 @@ private:
     static const int PIN_TE  = GPIO_PORT_E_BASE + 5;  // PE5 — LCD frame sync input
     // CS is handled by hardware SPI
 
-    int fd; // SPI file descriptor
+    /* Panel resources (SPI device, GPIO lines) and framebuffer resources are
+       acquired, used and released by the display thread only (run()); the
+       destructor releases anything left after the thread has finished. */
+    int fd = -1; // SPI file descriptor
 
     struct fb_fix_screeninfo finfo;
     struct fb_var_screeninfo vinfo;
 
     // GPIO control using libgpiod (only DC and RST, CS is hardware controlled)
-    struct gpiod_chip *gpio_chip;
-    struct gpiod_line *line_dc;
-    struct gpiod_line *line_rst;
-    struct gpiod_line *line_te;       // PE5: edge-event mode (preferred)
-    struct gpiod_line *line_te_poll;  // PE5: plain-input mode (polling fallback)
+    struct gpiod_chip *gpio_chip = nullptr;
+    struct gpiod_line *line_dc = nullptr;
+    struct gpiod_line *line_rst = nullptr;
+    struct gpiod_line *line_te = nullptr;       // PE5: edge-event mode (preferred)
+    struct gpiod_line *line_te_poll = nullptr;  // PE5: plain-input mode (polling fallback)
+
+    // Framebuffer mapping (run()).
+    int mFbFd = -1;
+    uint8_t *mFbMap = nullptr;
+    size_t mFbLength = 0;
+    St7306::IoError mFbError;
 
     /* Shadow buffer: a copy of the framebuffer taken once per frame, before
        packing and before waiting for TE, so the packed frame does not change
        while it is built and sent. The copy is not synchronised with Qt's
        painting: a frame captured during a repaint shows a partial update,
        corrected by the next frame. Display thread only. */
-    uint8_t *shadow_buffer;
+    uint8_t *shadow_buffer = nullptr;
 
     // Validated framebuffer geometry (St7306FramebufferGeometry.h), set in run().
     St7306::FbGeometry mFbGeometry{};
@@ -98,12 +119,14 @@ private:
          rbw   YDP420H003-V3 red/black/white: every pixel is two side-by-side
                sub-pixels (black/white + black/red), so 2 bits/pixel
                = 30000-byte frame. Sending it a mono frame fills half of it. */
-    bool mRbwPanel = false;
+    /* Read once in the constructor and fixed for the process: recovery
+       re-initialises the panel with this same profile only. */
+    const bool mRbwPanel;
     /* rbw: Bayer cut (0..64) from Display/NeutralWhite, the share of white
        pixels drawn in the cool white state 01 instead of the vendor's warm
        00 (default 1: all of them). */
-    int mNeutralCut = 64;
-    St7306::Transfer mTransfer = St7306::transferFor(false);
+    const int mNeutralCut;
+    const St7306::Transfer mTransfer;
 
     // Framebuffer channel positions, for telling red from black (rbw).
     St7306::ChannelOffsets mChannels = St7306::defaultChannelOffsets();
@@ -111,24 +134,47 @@ private:
     // Pre-built packed frame ready to send, sized for the larger (rbw) format.
     uint8_t mFrameBuffer[St7306::MaxFrameBytes];
 
+    /* Current command/frame transaction: its first failure is kept and
+       every later SPI/GPIO operation of it is skipped (display thread). */
+    St7306::Transaction mTx;
+
+    // spidev / gpiod access for St7306::writeCommand and sendFrame.
+    struct Bus {
+        Fb2SPIThread &d;
+        int setLine(St7306::PanelLine line, int level);
+        long write(const uint8_t *data, size_t size);
+    };
+
+    // Display-thread state of the frame being built.
+    St7306::LutOrientation mLut{false};
+    St7306::EventThrottle mTeTimeouts{60000};
+    std::chrono::steady_clock::time_point mStarted;
+    int64_t elapsedMs() const;
+
     // Private methods
-    void writeSpi(const uint8_t *data, size_t size);
-    void initSpi();
-    void initGpio();
+    bool initSpi();
+    bool initGpio();
     void deinitGpio();
     void setGpio(int pin, int value);
+
+    // Display session (St7306::runDisplaySession), display thread only.
+    bool acquirePanel();
+    bool initPanel();
+    void releasePanel();
+    bool renderFrame(const St7306::FrameState &state);
 
     // ST7306 specific functions
     void st7306_init();
     void st7306_init_rbw();
     void buildFrameBuffer(bool darkTheme);
     void buildFrameBufferRbw(bool darkTheme);
-    void sendFrameToLcd();
+    bool sendFrameToLcd();
     void st7306_write_cmd(uint8_t cmd);
     void st7306_write_cmd_with_data(uint8_t cmd, const uint8_t *data, int len);
     bool waitForTE();  // returns true if a real TE edge was received, false if timed out
 
-    bool openFramebuffer(int &fbFd, uint8_t *&fbp, size_t &mapLength, bool landscape);
+    bool openFramebuffer(bool landscape);
+    void closeFramebuffer();
     bool computeLuTable(bool rotate);
 
     // Display thread: report through the main thread (St7306DisplayReport.h).

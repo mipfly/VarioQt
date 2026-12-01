@@ -80,110 +80,102 @@ static uint8_t spi_bits = 8;
 static uint32_t spi_speed = 33000000; // 33 MHz
 static uint16_t spi_delay = 0;
 
-static void pabort(const char *s)
-{
-    perror(s);
-    abort();
-}
+static_assert(ST7306_CASET == St7306::CmdCaset && ST7306_RASET == St7306::CmdRaset &&
+              ST7306_RAMWR == St7306::CmdRamwr, "frame commands of St7306::sendFrame");
 
+/* No hardware is touched here: run() acquires the SPI device and the GPIO
+   lines and initialises the panel on the display thread, where a failure is
+   reported and recovered (St7306DisplayRecovery.h) instead of terminating
+   the application. The panel profile is read once and never changes. */
 Fb2SPIThread::Fb2SPIThread()
+    : mReporter(this),
+      mRbwPanel(DisplayPanel::configuredPanel() == DisplayPanelType::Rbw),
+      mNeutralCut(St7306::rbwNeutralCut(DisplayPanel::configuredNeutralWhite())),
+      mTransfer(St7306::transferFor(mRbwPanel))
 {
     setObjectName("Fb2SPIThread");
-
-    // Initialize GPIO
-    gpio_chip = nullptr;
-    line_dc = nullptr;
-    line_rst = nullptr;
-    line_te = nullptr;
-    line_te_poll = nullptr;
-
-    shadow_buffer = nullptr;  // allocated in run() once stride is known
-
-    // Open SPI device
-    fd = open("/dev/spidev0.0", O_RDWR);
-    if (fd < 0) {
-        pabort("Failed to open SPI device");
-    }
-
-    // Panel variant: one setting shared with Ui/Utils/DisplayColors.h.
-    mRbwPanel = DisplayPanel::configuredPanel() == DisplayPanelType::Rbw;
-    mNeutralCut = St7306::rbwNeutralCut(DisplayPanel::configuredNeutralWhite());
-    mTransfer = St7306::transferFor(mRbwPanel);
-
-    initGpio();
-    initSpi();
-    if (mRbwPanel)
-        st7306_init_rbw();
-    else
-        st7306_init();
 }
 
+// run() releases everything when it ends; this covers a thread that never ran.
 Fb2SPIThread::~Fb2SPIThread()
 {
-    if (fd >= 0) {
-        close(fd);
-    }
-
-    delete[] shadow_buffer;
-
-    deinitGpio();
+    closeFramebuffer();
+    releasePanel();
 }
 
-void Fb2SPIThread::initGpio()
+int64_t Fb2SPIThread::elapsedMs() const
+{
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - mStarted).count();
+}
+
+/* DC and RST are mandatory: any failure fails the acquisition (mTx).
+   A line member is set only once the line is requested, so deinitGpio()
+   releases exactly what was obtained. TE is optional, with the unchanged
+   edge-event / polling / none fallback. Display thread. */
+bool Fb2SPIThread::initGpio()
 {
 #ifdef __ARMEL__
     const char *chipname = "gpiochip0";
 
     gpio_chip = gpiod_chip_open_by_name(chipname);
     if (!gpio_chip) {
-        qWarning() << "Failed to open GPIO chip";
-        return;
+        mTx.fail(St7306::IoOp::GpioChip, errno, 0);
+        return false;
     }
 
-    // Request GPIO lines (only DC and RST, CS is handled by hardware SPI)
-    line_dc = gpiod_chip_get_line(gpio_chip, PIN_DC);
-    line_rst = gpiod_chip_get_line(gpio_chip, PIN_RST);
-
-    if (!line_dc || !line_rst) {
-        qWarning() << "Failed to get GPIO lines";
-        return;
+    // Request DC and RST as outputs (CS is handled by hardware SPI)
+    struct gpiod_line *dc = gpiod_chip_get_line(gpio_chip, PIN_DC);
+    if (!dc) {
+        mTx.fail(St7306::IoOp::GpioLine, errno, PIN_DC);
+        return false;
     }
-
-    // Request DC and RST as outputs
-    if (gpiod_line_request_output(line_dc, "fb2spi_dc", 0) < 0 ||
-        gpiod_line_request_output(line_rst, "fb2spi_rst", 1) < 0) {
-        qWarning() << "Failed to request GPIO lines as outputs";
-        return;
+    if (gpiod_line_request_output(dc, "fb2spi_dc", 0) < 0) {
+        mTx.fail(St7306::IoOp::GpioRequest, errno, PIN_DC);
+        return false;
     }
+    line_dc = dc;
+    struct gpiod_line *rst = gpiod_chip_get_line(gpio_chip, PIN_RST);
+    if (!rst) {
+        mTx.fail(St7306::IoOp::GpioLine, errno, PIN_RST);
+        return false;
+    }
+    if (gpiod_line_request_output(rst, "fb2spi_rst", 1) < 0) {
+        mTx.fail(St7306::IoOp::GpioRequest, errno, PIN_RST);
+        return false;
+    }
+    line_rst = rst;
 
     // Request TE (PE5) for frame sync.
     // First try edge-event mode (zero CPU, needs GPIO interrupt support).
     // Fall back to plain-input polling if that fails (some SoC/pinmux configs
     // don't expose PE5 as an interrupt-capable line).
+    QString msg;
     struct gpiod_line *te_line = gpiod_chip_get_line(gpio_chip, PIN_TE);
     if (!te_line) {
-        qWarning() << "TE init: gpiod_chip_get_line(PIN_TE=" << PIN_TE << ") returned null"
-                   << "- check that PE5 is not locked to another function in the device tree";
+        QDebug(&msg) << "TE init: gpiod_chip_get_line(PIN_TE=" << PIN_TE << ") returned null"
+                     << "- check that PE5 is not locked to another function in the device tree";
+        report(QtWarningMsg, msg);
     } else {
         if (gpiod_line_request_rising_edge_events(te_line, "fb2spi_te") == 0) {
             line_te = te_line;
-            qDebug() << "TE: edge-event mode on PE5 (GPIO" << PIN_TE << ")";
+            QDebug(&msg) << "TE: edge-event mode on PE5 (GPIO" << PIN_TE << ")";
+            report(QtDebugMsg, msg);
         } else {
-            qWarning() << "TE: edge-event request failed (errno" << errno << strerror(errno)
-                       << ") - trying polling fallback";
+            QDebug(&msg) << "TE: edge-event request failed (errno" << errno << strerror(errno)
+                         << ") - trying polling fallback";
+            report(QtWarningMsg, msg);
             // Release and re-acquire as a plain input for polling
             te_line = gpiod_chip_get_line(gpio_chip, PIN_TE);
             if (te_line && gpiod_line_request_input(te_line, "fb2spi_te_poll") == 0) {
                 line_te_poll = te_line;
-                qDebug() << "TE: polling fallback active on PE5 (GPIO" << PIN_TE << ")";
+                report(QtDebugMsg, QString("TE: polling fallback active on PE5 (GPIO %1)").arg(PIN_TE));
             } else {
-                qWarning() << "TE: polling fallback also failed - no frame sync available";
+                report(QtWarningMsg, "TE: polling fallback also failed - no frame sync available");
             }
         }
     }
-
-    qDebug() << "GPIO initialized: DC=PE0 (GPIO" << PIN_DC << "), RST=PE4 (GPIO" << PIN_RST << "), TE=PE5 (GPIO" << PIN_TE << ")";
 #endif
+    return true;
 }
 
 void Fb2SPIThread::deinitGpio()
@@ -197,10 +189,12 @@ void Fb2SPIThread::deinitGpio()
         gpiod_line_release(line_te_poll);
         line_te_poll = nullptr;
     }
-    /* DC and RST are deliberately left driven. They go only to the panel, so
-       they cannot hold anything that gates power off, and handing RST back as an
-       input lets it float low: the ST7306 then resets and clears its display
-       memory, wiping the screen white in the middle of shutting down. */
+    /* Releasing a gpiod line leaves its direction and level as they are
+       (ab5e1cf), so DC and RST stay driven at their last level after this:
+       deliberately. They go only to the panel, so they cannot hold anything
+       that gates power off, whereas handing RST back as an input would let it
+       float low: the ST7306 then resets and clears its display memory,
+       wiping the screen white in the middle of shutting down. */
     if (line_dc) {
         gpiod_line_release(line_dc);
         line_dc = nullptr;
@@ -216,55 +210,39 @@ void Fb2SPIThread::deinitGpio()
 #endif
 }
 
+// Part of the current transaction (mTx): skipped after a failure.
 void Fb2SPIThread::setGpio(int pin, int value)
 {
-    struct gpiod_line *line = nullptr;
+    Bus bus{*this};
+    if (pin == PIN_DC)
+        St7306::setLine(bus, mTx, St7306::PanelLine::Dc, value, PIN_DC);
+    else if (pin == PIN_RST)
+        St7306::setLine(bus, mTx, St7306::PanelLine::Rst, value, PIN_RST);
+    else
+        mTx.fail(St7306::IoOp::GpioSet, EINVAL, pin);
+}
 
-    if (pin == PIN_DC) line = line_dc;
-    else if (pin == PIN_RST) line = line_rst;
-
+int Fb2SPIThread::Bus::setLine(St7306::PanelLine line, int level)
+{
 #ifdef __ARMEL__
-    if (line) {
-        gpiod_line_set_value(line, value);
-    }
+    struct gpiod_line *l = line == St7306::PanelLine::Dc ? d.line_dc : d.line_rst;
+    if (!l)
+        return -ENODEV;
+    if (gpiod_line_set_value(l, level) < 0)
+        return -(errno ? errno : EIO);
+    return 0;
+#else
+    (void)line;
+    (void)level;
+    return -ENODEV;
 #endif
 }
 
-void Fb2SPIThread::initSpi()
+// One SPI_IOC_MESSAGE(1): bytes transferred, or -errno.
+long Fb2SPIThread::Bus::write(const uint8_t *data, size_t size)
 {
-    qDebug() << "Initializing SPI with hardware CS";
-
-    int ret = ioctl(fd, SPI_IOC_WR_MODE, &spi_mode);
-    if (ret == -1)
-        pabort("can't set spi mode");
-
-    ret = ioctl(fd, SPI_IOC_RD_MODE, &spi_mode);
-    if (ret == -1)
-        pabort("can't get spi mode");
-
-    ret = ioctl(fd, SPI_IOC_WR_BITS_PER_WORD, &spi_bits);
-    if (ret == -1)
-        pabort("can't set bits per word");
-
-    ret = ioctl(fd, SPI_IOC_RD_BITS_PER_WORD, &spi_bits);
-    if (ret == -1)
-        pabort("can't get bits per word");
-
-    ret = ioctl(fd, SPI_IOC_WR_MAX_SPEED_HZ, &spi_speed);
-    if (ret == -1)
-        pabort("can't set max speed hz");
-
-    ret = ioctl(fd, SPI_IOC_RD_MAX_SPEED_HZ, &spi_speed);
-    if (ret == -1)
-        pabort("can't get max speed hz");
-
-    qDebug() << "SPI mode:" << spi_mode << "(hardware CS)";
-    qDebug() << "Bits per word:" << spi_bits;
-    qDebug() << "Max speed:" << spi_speed << "Hz (" << spi_speed/1000 << "KHz)";
-}
-
-void Fb2SPIThread::writeSpi(const uint8_t *data, size_t size)
-{
+    if (d.fd < 0)
+        return -EBADF;
     spi_ioc_transfer tr;
     memset(&tr, 0, sizeof(tr));
 
@@ -276,10 +254,30 @@ void Fb2SPIThread::writeSpi(const uint8_t *data, size_t size)
     tr.bits_per_word = spi_bits;
     tr.cs_change = 0;  // Keep CS asserted between transfers
 
-    int ret = ioctl(fd, SPI_IOC_MESSAGE(1), &tr);
-    if (ret < 1) {
-        pabort("can't send spi message");
+    const int ret = ioctl(d.fd, SPI_IOC_MESSAGE(1), &tr);
+    if (ret < 0)
+        return -(errno ? errno : EIO);
+    return ret;
+}
+
+// SPI mode 0, 8 bits, 33 MHz, unchanged. Any failed ioctl fails mTx.
+bool Fb2SPIThread::initSpi()
+{
+    struct Step { unsigned long request; void *value; };
+    const Step steps[] = {
+        {SPI_IOC_WR_MODE, &spi_mode}, {SPI_IOC_RD_MODE, &spi_mode},
+        {SPI_IOC_WR_BITS_PER_WORD, &spi_bits}, {SPI_IOC_RD_BITS_PER_WORD, &spi_bits},
+        {SPI_IOC_WR_MAX_SPEED_HZ, &spi_speed}, {SPI_IOC_RD_MAX_SPEED_HZ, &spi_speed},
+    };
+    for (size_t i = 0; i < sizeof steps / sizeof steps[0]; ++i) {
+        if (ioctl(fd, steps[i].request, steps[i].value) == -1) {
+            mTx.fail(St7306::IoOp::SpiConfig, errno, int(i));
+            return false;
+        }
     }
+    report(QtDebugMsg, QString("SPI: mode %1 (hardware CS), %2 bits per word, %3 Hz")
+                           .arg(spi_mode).arg(spi_bits).arg(spi_speed));
+    return true;
 }
 
 void Fb2SPIThread::st7306_write_cmd(uint8_t cmd)
@@ -287,22 +285,15 @@ void Fb2SPIThread::st7306_write_cmd(uint8_t cmd)
     st7306_write_cmd_with_data(cmd, nullptr, 0);
 }
 
+// Command with DC low, parameters with DC high; part of the current transaction.
 void Fb2SPIThread::st7306_write_cmd_with_data(uint8_t cmd, const uint8_t *data, int len)
 {
-    // Send command (DC low)
-    setGpio(PIN_DC, 0);
-    writeSpi(&cmd, 1);
-
-    // Send data if any (DC high)
-    if (len > 0 && data != nullptr) {
-        setGpio(PIN_DC, 1);
-        writeSpi(data, len);
-    }
+    Bus bus{*this};
+    St7306::writeCommand(bus, mTx, PIN_DC, cmd, data, len);
 }
 
 void Fb2SPIThread::st7306_init()
 {
-    qDebug() << "Starting ST7306 initialization (monochrome 300x400)";
 
     // Hard reset
     setGpio(PIN_RST, 0);
@@ -405,7 +396,6 @@ void Fb2SPIThread::st7306_init()
     //st7306_write_cmd(ST7306_LPM);
     QThread::msleep(120);
 
-    qDebug() << "ST7306 initialization complete";
 }
 
 /* YDP420H003-V3, 4.2" 300x400 red/black/white (ported from BRW 8735d237).
@@ -415,7 +405,6 @@ void Fb2SPIThread::st7306_init()
    voltages than the mono one. */
 void Fb2SPIThread::st7306_init_rbw()
 {
-    qDebug() << "Starting ST7306 initialization (red/black/white 300x400)";
 
     setGpio(PIN_RST, 0);
     QThread::msleep(100);
@@ -485,7 +474,6 @@ void Fb2SPIThread::st7306_init_rbw()
     st7306_write_cmd(ST7306_DISPON);
     QThread::msleep(120);
 
-    qDebug() << "ST7306 RBW initialization complete";
 }
 
 /* Orientation lookup table (St7306FramebufferGeometry.h): byte offsets into
@@ -584,29 +572,13 @@ void Fb2SPIThread::buildFrameBufferRbw(bool darkTheme)
     }, mChannels, darkTheme, mNeutralCut, mFrameBuffer);
 }
 
-void Fb2SPIThread::sendFrameToLcd()
+/* mono: columns 18..42; rbw: 600 sub-pixel columns from S61 = 0x05..0x36;
+   spidev has a default 4 KB transfer limit: 3750-byte chunks (mono 4, rbw
+   8). Stops at the first failed or short transfer (St7306::sendFrame). */
+bool Fb2SPIThread::sendFrameToLcd()
 {
-    // mono: columns 18..42; rbw: 600 sub-pixel columns from S61 = 0x05..0x36
-    const uint8_t X_MEM_WIDTH = mTransfer.columnCount;
-    const uint8_t X_MEM_Start = mTransfer.columnStart;
-    const uint8_t Y_MEM_WIDTH = mTransfer.rowCount;
-    const uint8_t Y_MEM_Start = mTransfer.rowStart;
-
-    const uint8_t caset_data[] = {X_MEM_Start, (uint8_t)(X_MEM_Start + X_MEM_WIDTH - 1)};
-    st7306_write_cmd_with_data(ST7306_CASET, caset_data, 2);
-
-    const uint8_t raset_data[] = {Y_MEM_Start, (uint8_t)(Y_MEM_Start + Y_MEM_WIDTH - 1)};
-    st7306_write_cmd_with_data(ST7306_RASET, raset_data, 2);
-
-    st7306_write_cmd(ST7306_RAMWR);
-
-    setGpio(PIN_DC, 1);
-
-    // spidev has a default 4 KB transfer limit; stay under it with 3750-byte chunks
-    // (mono 15000 bytes = 4 chunks, rbw 30000 bytes = 8 chunks)
-    const int chunk_size = mTransfer.chunkBytes;
-    for (int chunk = 0; chunk < mTransfer.chunks; chunk++)
-        writeSpi(mFrameBuffer + chunk * chunk_size, chunk_size);
+    Bus bus{*this};
+    return St7306::sendFrame(bus, mTx, PIN_DC, mTransfer, mFrameBuffer);
 }
 
 namespace {
@@ -620,24 +592,24 @@ struct FbIoctls {
 }
 
 /* Opens and maps /dev/fb0 read-only after validating its geometry for the
-   given orientation. On failure everything is released, the reason is
-   reported and false is returned; nothing in the framebuffer has been read.
-   Display thread only. */
-bool Fb2SPIThread::openFramebuffer(int &fbFd, uint8_t *&fbp, size_t &mapLength, bool landscape)
+   given orientation, allocates the shadow copy and builds the lookup table.
+   On failure the reason is reported and kept in mFbError, and false is
+   returned; nothing in the framebuffer has been read, and
+   closeFramebuffer() releases whatever was obtained. Display thread only. */
+bool Fb2SPIThread::openFramebuffer(bool landscape)
 {
-    fbFd = -1;
-    fbp = nullptr;
-    mapLength = 0;
-
+    mFbError = St7306::IoError();
     QString msg;
-    const int fdFb = open("/dev/fb0", O_RDWR);
-    if (fdFb < 0) {
+    mFbFd = open("/dev/fb0", O_RDWR);
+    if (mFbFd < 0) {
+        mFbError.op = St7306::IoOp::FbOpen;
+        mFbError.err = errno;
         QDebug(&msg) << "ST7306: open /dev/fb0 failed:" << strerror(errno);
         report(QtWarningMsg, msg);
         return false;
     }
 
-    FbIoctls ops{fdFb};
+    FbIoctls ops{mFbFd};
     bool reconfigured = false;
     const St7306::FbStatus status = St7306::readFramebuffer(ops, landscape, vinfo, finfo,
                                                             mFbGeometry, &reconfigured);
@@ -649,8 +621,12 @@ bool Fb2SPIThread::openFramebuffer(int &fbFd, uint8_t *&fbp, size_t &mapLength, 
     }
     if (status != St7306::FbStatus::Ok) {
         const St7306::FbGeometry &g = mFbGeometry;
-        if (status == St7306::FbStatus::GetVarFailed || status == St7306::FbStatus::PutVarFailed ||
-            status == St7306::FbStatus::GetFixFailed)
+        const bool ioctlFailed = status == St7306::FbStatus::GetVarFailed || status == St7306::FbStatus::PutVarFailed ||
+                                 status == St7306::FbStatus::GetFixFailed;
+        mFbError.op = ioctlFailed ? St7306::IoOp::FbIoctl : St7306::IoOp::FbGeometry;
+        mFbError.err = ioctlFailed ? savedErrno : EINVAL;
+        mFbError.detail = int(status);
+        if (ioctlFailed)
             QDebug(&msg) << "ST7306: framebuffer rejected:" << St7306::fbStatusName(status)
                          << strerror(savedErrno);
         else
@@ -662,29 +638,132 @@ bool Fb2SPIThread::openFramebuffer(int &fbFd, uint8_t *&fbp, size_t &mapLength, 
                        << "| line_length" << g.lineLength << "smem_len" << g.memLength
                        << "| landscape" << landscape;
         report(QtWarningMsg, msg);
-        close(fdFb);
         return false;
     }
 
     const size_t length = size_t(St7306::fbMapLength(mFbGeometry));
-    void *map = mmap(nullptr, length, PROT_READ, MAP_SHARED, fdFb, (off_t)0);
+    void *map = mmap(nullptr, length, PROT_READ, MAP_SHARED, mFbFd, (off_t)0);
     if (map == MAP_FAILED) {
+        mFbError.op = St7306::IoOp::FbMap;
+        mFbError.err = errno;
+        mFbError.expected = long(length);
         QDebug(&msg) << "ST7306: mmap of" << (qulonglong)length << "framebuffer bytes failed:" << strerror(errno);
         report(QtWarningMsg, msg);
-        close(fdFb);
+        return false;
+    }
+    mFbMap = static_cast<uint8_t *>(map);
+    mFbLength = length;
+
+    // Shadow buffer of the mapped length: LUT offsets are valid in both.
+    shadow_buffer = new (std::nothrow) uint8_t[length];
+    if (!shadow_buffer) {
+        mFbError.op = St7306::IoOp::ShadowAlloc;
+        mFbError.err = ENOMEM;
+        mFbError.expected = long(length);
         return false;
     }
 
-    fbFd = fdFb;
-    fbp = static_cast<uint8_t *>(map);
-    mapLength = length;
+    // Channel order comes from the framebuffer, not a fixed RGB layout
+    // (validated: 8-bit R, G, B in bytes 0..2).
+    mChannels.red = vinfo.red.offset;
+    mChannels.green = vinfo.green.offset;
+    mChannels.blue = vinfo.blue.offset;
+
+    // Lookup table for the start-up orientation, validated above.
+    if (!computeLuTable(landscape)) {
+        mFbError.op = St7306::IoOp::Lut;
+        mFbError.err = EINVAL;
+        return false;
+    }
+    mLut = St7306::LutOrientation(landscape);
+
+    QDebug(&msg) << "ST7306: framebuffer" << vinfo.xres << "x" << vinfo.yres << "at" << vinfo.bits_per_pixel
+                 << "bpp, stride" << finfo.line_length << "bytes, mapped" << (qulonglong)length
+                 << "bytes; display 300x400" << (mRbwPanel ? "red/black/white" : "mono");
+    report(QtDebugMsg, msg);
     return true;
+}
+
+// Releases what openFramebuffer() obtained; idempotent.
+void Fb2SPIThread::closeFramebuffer()
+{
+    delete[] shadow_buffer;
+    shadow_buffer = nullptr;
+    if (mFbMap) {
+        if (munmap(mFbMap, mFbLength) < 0)
+            perror("munmap");
+        mFbMap = nullptr;
+        mFbLength = 0;
+    }
+    if (mFbFd >= 0) {
+        if (close(mFbFd) < 0)
+            perror("close");
+        mFbFd = -1;
+    }
+}
+
+// ── Display session hooks (St7306::runDisplaySession), display thread ──────
+
+// SPI device and configuration, DC/RST (TE optional). mTx holds a failure.
+bool Fb2SPIThread::acquirePanel()
+{
+    mTx.reset();
+    fd = open("/dev/spidev0.0", O_RDWR);
+    if (fd < 0) {
+        mTx.fail(St7306::IoOp::SpiOpen, errno, 0);
+        return false;
+    }
+    return initGpio() && initSpi();
+}
+
+// Hardware reset and the init sequence of the configured profile only.
+bool Fb2SPIThread::initPanel()
+{
+    mTx.reset();
+    if (mRbwPanel)
+        st7306_init_rbw();
+    else
+        st7306_init();
+    return mTx.ok();
+}
+
+// Closes the SPI device and releases the GPIO lines; idempotent.
+void Fb2SPIThread::releasePanel()
+{
+    if (fd >= 0) {
+        close(fd);
+        fd = -1;
+    }
+    deinitGpio();
+}
+
+/* One frame: orientation, snapshot + build, wait for the TE edge, send the
+   pre-built frame. False (mTx) when the transfer failed: the frame is
+   abandoned and the next one is sent complete. */
+bool Fb2SPIThread::renderFrame(const St7306::FrameState &state)
+{
+    if (mLut.needsBuild(state.landscape)) {
+        if (computeLuTable(state.landscape))
+            mLut.succeeded(state.landscape);
+        else
+            mLut.failed(state.landscape);   // keep the previous orientation
+    }
+
+    memcpy(shadow_buffer, mFbMap, mFbLength);
+    buildFrameBuffer(state.darkTheme);
+
+    if (!waitForTE()) {
+        // TE timeouts: the first is reported, then at most one summary a minute.
+        if (const uint32_t n = mTeTimeouts.note(elapsedMs()))
+            report(QtWarningMsg, QString("ST7306: TE signal not seen (%1 x 200 ms timeout)").arg(n));
+    }
+    mTx.reset();
+    return sendFrameToLcd();
 }
 
 void Fb2SPIThread::run()
 {
-    int fb_fd = -1;
-    QString msg;
+    mStarted = std::chrono::steady_clock::now();
 
 #ifdef __ARMEL__
     // Minimise OS wakeup latency after the TE edge so the SPI send starts
@@ -697,93 +776,48 @@ void Fb2SPIThread::run()
         report(QtDebugMsg, QString("Realtime scheduling set (SCHED_FIFO priority %1)").arg(sp.sched_priority));
 #endif
 
-    // Orientation at start-up; later changes are picked up frame by frame.
-    const bool startLandscape = mSync.state().landscape;
-
-    // Framebuffer setup: geometry validated before anything is mapped or read.
-    uint8_t *fbp = nullptr;
-    size_t screensize = 0;
-    if (!openFramebuffer(fb_fd, fbp, screensize, startLandscape)) {
-        report(QtWarningMsg, "ST7306: framebuffer unavailable, display output stopped");
+    /* Framebuffer first (orientation at start-up; later changes are picked
+       up frame by frame). Its failures are configuration faults, not
+       transient: the display is unavailable, the panel is left untouched. */
+    if (!openFramebuffer(mSync.state().landscape)) {
+        mStatus.recordFailure(mFbError);
+        if (mStatus.set(St7306::DisplayState::Unavailable))
+            report(QtWarningMsg, QString::fromStdString(
+                "ST7306: display unavailable: " + St7306::describe(mFbError) +
+                ". Display output stopped until VarioQt restarts; other functions continue."));
+        closeFramebuffer();
         return;
     }
 
-    // Shadow buffer of the mapped length: LUT offsets are valid in both.
-    shadow_buffer = new (std::nothrow) uint8_t[screensize];
-    if (!shadow_buffer) {
-        QDebug(&msg) << "ST7306: cannot allocate the" << (qulonglong)screensize
-                     << "byte framebuffer shadow, display output stopped";
-        report(QtWarningMsg, msg);
-        munmap(fbp, screensize);
-        close(fb_fd);
-        return;
-    }
-
-    QDebug(&msg) << "ST7306: framebuffer" << vinfo.xres << "x" << vinfo.yres << "at" << vinfo.bits_per_pixel
-                 << "bpp, stride" << finfo.line_length << "bytes, mapped" << (qulonglong)screensize
-                 << "bytes; display 300x400" << (mRbwPanel ? "red/black/white" : "mono");
-    report(QtDebugMsg, msg);
-    // Channel order comes from the framebuffer, not a fixed RGB layout
-    // (validated: 8-bit R, G, B in bytes 0..2).
-    mChannels.red = vinfo.red.offset;
-    mChannels.green = vinfo.green.offset;
-    mChannels.blue = vinfo.blue.offset;
-
-    // Lookup table for the start-up orientation, validated by openFramebuffer().
-    if (!computeLuTable(startLandscape)) {
-        report(QtWarningMsg, "ST7306: display output stopped");
-        delete[] shadow_buffer;
-        shadow_buffer = nullptr;
-        munmap(fbp, screensize);
-        close(fb_fd);
-        return;
-    }
-    St7306::LutOrientation lut(startLandscape);
-
-    // TE timeouts: the first is reported, then at most one summary a minute.
-    St7306::EventThrottle teTimeouts(60000);
-    const auto started = std::chrono::steady_clock::now();
-
-    /* One frame per forceUpdate() or every 100 ms (base 10 Hz) until stop().
-       Orientation and theme are read once per frame, so the lookup table and
-       the packing of a frame always agree. Each frame: snapshot + build, wait
-       for the TE edge, then send the pre-built frame. */
-    St7306::runFrameLoop(mSync, std::chrono::milliseconds(100), [&](const St7306::FrameState &state) {
-        if (done) {                  // StoppableThread::stop() called directly
-            mSync.requestStop();
-            return;
+    // The session's view of this driver.
+    struct Session {
+        Fb2SPIThread &d;
+        bool acquire() { return d.acquirePanel(); }
+        bool initPanel() { return d.initPanel(); }
+        void release() { d.releasePanel(); }
+        bool frame(const St7306::FrameState &state)
+        {
+            if (d.done) {                  // StoppableThread::stop() called directly
+                d.mSync.requestStop();
+                return true;
+            }
+            return d.renderFrame(state);
         }
-        if (lut.needsBuild(state.landscape)) {
-            if (computeLuTable(state.landscape))
-                lut.succeeded(state.landscape);
-            else
-                lut.failed(state.landscape);   // keep the previous orientation
-        }
+        St7306::IoError error() const { return d.mTx.error(); }
+    } session{*this};
 
-        memcpy(shadow_buffer, fbp, screensize);
-        buildFrameBuffer(state.darkTheme);
+    /* Panel bring-up, then one frame per forceUpdate() or every 100 ms (base
+       10 Hz) until stop(), with bounded recovery (St7306DisplayRecovery.h).
+       Returns with the SPI device closed and the GPIO lines released; DC and
+       RST keep their level (deinitGpio()). Nothing is sent to the panel at
+       exit: the last image stays. */
+    St7306::runDisplaySession(session, mSync, mStatus, St7306::RecoveryLimits(), std::chrono::milliseconds(100),
+                              [this]() { return elapsedMs(); },
+                              [this](bool warning, const std::string &text) {
+                                  report(warning ? QtWarningMsg : QtDebugMsg, QString::fromStdString(text));
+                              });
 
-        if (!waitForTE()) {
-            const int64_t nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(
-                std::chrono::steady_clock::now() - started).count();
-            if (const uint32_t n = teTimeouts.note(nowMs))
-                report(QtWarningMsg, QString("ST7306: TE signal not seen (%1 x 200 ms timeout)").arg(n));
-        }
-        sendFrameToLcd();
-    });
-
-    // Cleanup. Nothing is sent to the panel: the last image stays, and DC/RST
-    // are left as they are (deinitGpio()).
-    if (close(fb_fd) < 0) {
-        perror("close");
-    }
-
-    delete[] shadow_buffer;
-    shadow_buffer = nullptr;
-
-    if (munmap(fbp, screensize) < 0) {
-        perror("munmap");
-    }
+    closeFramebuffer();
 }
 
 void Fb2SPIThread::forceUpdate()
@@ -794,6 +828,7 @@ void Fb2SPIThread::forceUpdate()
 void Fb2SPIThread::stop()
 {
     StoppableThread::stop();
+    mStatus.setStopping();
     mSync.requestStop();
 }
 
@@ -810,5 +845,5 @@ void Fb2SPIThread::setLandscapeMode(bool landscapeActive)
 
 void Fb2SPIThread::report(QtMsgType type, const QString &text)
 {
-    St7306::postReport(this, type, text);
+    mReporter.post(type, text);
 }

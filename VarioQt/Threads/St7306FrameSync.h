@@ -82,6 +82,14 @@ public:
         return mStop.load() ? Wake::Stop : Wake::Frame;
     }
 
+    /* Recovery backoff: waits up to `duration` for a stop request and
+       returns true if one was made (update requests do not end it). */
+    bool waitForStop(std::chrono::milliseconds duration)
+    {
+        std::unique_lock<std::mutex> lk(mMutex);
+        return mCv.wait_for(lk, duration, [this] { return mStop.load(); });
+    }
+
 private:
     std::mutex mMutex;
     std::condition_variable mCv;
@@ -99,6 +107,16 @@ inline void runFrameLoop(FrameSync &sync, std::chrono::milliseconds period, Fram
 {
     while (sync.waitForFrame(period) == FrameSync::Wake::Frame)
         frame(sync.state());
+}
+
+/* As runFrameLoop, for a frame body returning false when the loop must end
+   (display unavailable). */
+template <typename Frame>
+inline void runFrameLoopUntil(FrameSync &sync, std::chrono::milliseconds period, Frame &&frame)
+{
+    while (sync.waitForFrame(period) == FrameSync::Wake::Frame)
+        if (!frame(sync.state()))
+            return;
 }
 
 /* Display-thread record of the orientation the lookup table holds. A
