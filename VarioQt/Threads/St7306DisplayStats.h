@@ -545,10 +545,21 @@ inline int writeFileAtomic(const std::string &path, const char *data, size_t len
    thread never waits for it beyond a bounded time, and the state lives until
    the writer returns (or the process exits). */
 class StatsPublisher {
+    static void setCurrentThreadName(const char *name)
+    {
+#ifdef __linux__
+        pthread_setname_np(pthread_self(), name);
+#else
+        (void)name;
+#endif
+    }
+
 public:
     // Bounds for the terminal snapshot and for stopping the writer.
     static const int FinalWaitMs = 1000;
     static const int StopWaitMs = 1000;
+    // Linux comm of the writer thread (at most 15 characters).
+    static constexpr const char *ThreadName = "DisplayStats";
 
     explicit StatsPublisher(const std::string &path, const std::string &bootId = std::string())
         : mShared(std::make_shared<Shared>(path, bootId))
@@ -646,6 +657,9 @@ private:
 
     static void loop(std::shared_ptr<Shared> state)
     {
+        // Own Linux name: the thread would otherwise inherit its creator's
+        // ("Fb2SPIThread"), and /proc CPU selection by name is ambiguous.
+        setCurrentThreadName(ThreadName);
         struct sched_param sp;
         std::memset(&sp, 0, sizeof sp);
         pthread_setschedparam(pthread_self(), SCHED_OTHER, &sp);
