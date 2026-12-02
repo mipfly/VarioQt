@@ -293,6 +293,17 @@ private:
     int64_t mOperationalSince = -1;
 };
 
+/* Outcome of one frame cycle (hw.frame): Sent = a complete frame transaction
+   succeeded; Suppressed = no transaction was made because the packed frame
+   equals what the panel already shows (St7306FrameSuppression.h) - neither a
+   success nor a failure, so it leaves the failure streak and the recovery
+   state untouched; Failed = a transaction failed or was short. A hardware
+   object whose frame() returns bool keeps working: true is Sent. */
+enum class FrameResult { Sent, Suppressed, Failed };
+
+inline FrameResult toFrameResult(FrameResult r) { return r; }
+inline FrameResult toFrameResult(bool sent) { return sent ? FrameResult::Sent : FrameResult::Failed; }
+
 /* Observer of the session for the optional diagnostics
    (St7306DisplayStats.h); it only records, the session's decisions do not
    depend on it. NullSessionObserver is the default. */
@@ -310,7 +321,8 @@ struct NullSessionObserver {
        bool acquire();     SPI device and configuration, DC/RST (TE optional)
        bool initPanel();   hardware reset and the panel's init sequence
        void release();     everything acquire() took; idempotent
-       bool frame(const FrameState &);  capture, pack, TE, send one frame
+       FrameResult or bool frame(const FrameState &);
+                           capture, pack, then send or suppress one frame
        IoError error() const;           failure of the last call
    report(bool warning, const std::string &) is rate-limited by the caller's
    reporter; nowMs() is a monotonic clock. Returns on stop or when the
@@ -373,7 +385,10 @@ inline void runDisplaySession(Hw &hw, FrameSync &sync, DisplayStatus &status, co
 
     if (bringUp(true)) {
         runFrameLoopUntil(sync, period, [&](const FrameState &state) -> bool {
-            if (hw.frame(state)) {
+            const FrameResult result = toFrameResult(hw.frame(state));
+            if (result == FrameResult::Suppressed)
+                return true;                 // nothing was sent: no success, no failure, no state change
+            if (result == FrameResult::Sent) {
                 tracker.frameSucceeded();
                 observer.frameSucceeded();
                 return true;
@@ -389,11 +404,13 @@ inline void runDisplaySession(Hw &hw, FrameSync &sync, DisplayStatus &status, co
             hw.release();
             if (!bringUp(false))
                 return false;                // stop, or unavailable
-            // Restore the complete current frame at once.
-            if (hw.frame(sync.state())) {
+            // Restore the complete current frame at once (the reference is
+            // invalid after a bring-up, so this is never suppressed).
+            const FrameResult restored = toFrameResult(hw.frame(sync.state()));
+            if (restored == FrameResult::Sent) {
                 tracker.frameSucceeded();
                 observer.frameSucceeded();
-            } else {
+            } else if (restored == FrameResult::Failed) {
                 recordFailure(hw.error());
                 tracker.frameFailed();
                 observer.frameFailure(tracker.consecutiveFrameFailures());

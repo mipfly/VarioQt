@@ -19,6 +19,7 @@
 
 #include "St7306DisplayRecovery.h"
 #include "St7306FramePacking.h"
+#include "St7306FrameReference.h"
 
 /* Optional runtime instrumentation of the ST7306 driver
    (Display/Diagnostics=1, Threads/Fb2SPIThread). Free of Qt, spidev, gpiod
@@ -26,10 +27,12 @@
    publication code runs on the host with simulated clocks and I/O.
 
    - DisplayInstrument: display thread only. Fixed-size counters and timing
-     histograms, cumulative and per interval, and exact comparison of each
-     packed frame with the last one transmitted successfully (a copy of at
-     most 30000 bytes). No allocation, lock, system call or output per frame:
-     the caller passes the monotonic times it measured.
+     histograms, cumulative and per interval. The exact comparison of each
+     packed frame with the last one transmitted successfully is made by the
+     driver (St7306FrameReference.h), not here, so there is no second copy of
+     the previous frame; the instrument only counts its decisions. No
+     allocation, lock, system call or output per frame: the caller passes the
+     monotonic times it measured.
    - StatsPublisher: a separate, non-real-time thread owning the output. The
      display thread hands it a snapshot once per interval through a single
      slot (try_lock, never blocks; a newer snapshot replaces an unwritten
@@ -95,12 +98,12 @@ struct TimingStat {
 };
 
 enum TimingId {
-    TimShadowCopy,     // framebuffer -> shadow memcpy
+    TimShadowCopy,     // framebuffer -> shadow memcpy; every prepared frame
     TimLutRebuild,     // lookup table rebuild (orientation change)
-    TimPack,           // pixel classification and packing
-    TimTeWait,         // waiting for the TE edge (or its timeout)
-    TimSpiFrame,       // CASET/RASET/RAMWR and the frame chunks
-    TimFrameTotal,     // whole frame, start to end of the send
+    TimPack,           // pixel classification and packing; every prepared frame
+    TimTeWait,         // waiting for the TE edge (or its timeout); transmitted frames only
+    TimSpiFrame,       // CASET/RASET/RAMWR and the frame chunks; transmitted frames only
+    TimFrameTotal,     // whole frame, start to end of the send; transmitted frames only (a suppressed cycle has no send)
     TimRecoveryInit,   // one bring-up attempt: acquire + reset + init
     TimBetweenFrames,  // between consecutive successful transmissions
     TimingCount
@@ -143,6 +146,8 @@ enum CounterId {
     CntPeriodicWakeups,      // frame loop woken by the 100 ms period
     CntOrientationChanges,
     CntThemeChanges,
+    CntFramesSuppressed,     // M2: prepared frames not transmitted (decision): exactly equal to what the panel shows, forced-refresh interval not elapsed
+    CntForcedRefreshes,      // M2: transmissions attempted only because the forced-refresh interval elapsed on an otherwise suppressible frame (attempt; outcome in send_ok / send_failed)
     CounterCount
 };
 
@@ -154,7 +159,7 @@ inline const char *counterName(int c)
         "fb_failures", "spi_bytes_requested", "spi_bytes_transferred", "frame_bytes_sent", "frame_tx_bytes", "startup_attempts",
         "recovery_attempts", "recoveries", "failed_recoveries", "bringup_failures", "frame_failures",
         "update_requests", "coalesced_requests", "request_wakeups", "periodic_wakeups", "orientation_changes",
-        "theme_changes"};
+        "theme_changes", "frames_suppressed", "forced_refreshes"};
     return c >= 0 && c < CounterCount ? names[c] : "unknown";
 }
 
@@ -185,6 +190,7 @@ struct StatsHeader {
     int64_t processStartMs = 0;    // CLOCK_MONOTONIC at run() start
     uint64_t processStartTicks = 0; // /proc/self/stat field 22 (clock ticks since boot)
     int intervalS = 60;
+    int forcedRefreshMs = int(ForcedRefreshUs / 1000);   // M2: internal forced full-refresh interval
     uint32_t fbXres = 0, fbYres = 0, fbXresVirtual = 0, fbYresVirtual = 0, fbLineLength = 0, fbBpp = 0;
     uint64_t fbMapBytes = 0;
     uint32_t spiRequestedHz = 0;
@@ -237,36 +243,39 @@ public:
         }
     }
 
-    // Exact comparison with the last frame transmitted successfully.
-    void framePacked(const uint8_t *frame, size_t bytes)
+    /* A frame was packed and the driver decided (St7306FrameReference.h).
+       identical: exactly equal to the last frame transmitted successfully;
+       suppressed: it will not be transmitted; forced: it will be transmitted
+       only because the forced-refresh interval elapsed. Every prepared frame
+       is either suppressed or a send attempt:
+       frames_prepared = frames_suppressed + send_attempts, and
+       send_attempts = send_ok + send_failed (a failed frame is abandoned and
+       counted as failed; the next one is sent complete). */
+    void framePrepared(const FrameDecision &d)
     {
         count(CntFramesPrepared);
-        if (mHavePrevious && bytes == mPreviousBytes && std::memcmp(frame, mPrevious, bytes) == 0)
-            count(CntIdentical);
-        else
-            count(CntChanged);
+        count(d.identical ? CntIdentical : CntChanged);
+        if (d.action == FrameAction::Suppress)
+            count(CntFramesSuppressed);
+        else if (d.action == FrameAction::SendForced)
+            count(CntForcedRefreshes);
     }
-
-    void frameSent(bool ok, const uint8_t *frame, size_t bytes, uint64_t sendUs, uint64_t frameUs, int64_t nowUs)
+    // A transmission was attempted (never called for a suppressed frame).
+    void frameSent(bool ok, size_t bytes, uint64_t sendUs, uint64_t frameUs, int64_t nowUs)
     {
         count(CntSendAttempts);
         time(TimSpiFrame, sendUs);
         time(TimFrameTotal, frameUs);
         if (!ok) {
             count(CntSendFailed);
-            mHavePrevious = false;          // panel content unknown after a partial frame
             return;
         }
         count(CntSendOk);
         count(CntFrameBytesSent, bytes);
-        std::memcpy(mPrevious, frame, bytes);
-        mPreviousBytes = bytes;
-        mHavePrevious = true;
         if (mLastOkUs >= 0)
             time(TimBetweenFrames, uint64_t(nowUs - mLastOkUs));
         mLastOkUs = nowUs;
     }
-
     // Frame transactions (CASET .. last chunk), for the frame throughput.
     void beginFrameTx() { mInFrameTx = true; }
     void endFrameTx() { mInFrameTx = false; }
@@ -374,7 +383,6 @@ public:
         mNextDueUs = nowUs + int64_t(mHeader.intervalS) * 1000000;
     }
 
-    static size_t previousFrameBytes() { return sizeof(mPrevious); }
 
 private:
     void closeRecovering(int64_t nowUs)
@@ -398,10 +406,7 @@ private:
     int mConsecutive = 0;
     int mMaxConsecutive = 0;
     IoError mLastError;
-    bool mHavePrevious = false;
     bool mInFrameTx = false;
-    size_t mPreviousBytes = 0;
-    uint8_t mPrevious[MaxFrameBytes];
 };
 
 // ── JSON ──────────────────────────────────────────────────────────────────
@@ -448,18 +453,24 @@ inline void jsonBlock(JsonOut &j, const StatsBlock &b)
     const double seconds = double(b.durationUs) / 1e6;
     const TimingStat &spi = b.timings[TimSpiFrame];
     j.printf("},\"duration_ms\":%.1f,\"cpu_ms\":%.1f,\"cpu_utilization\":%.4f,\"recovering_ms\":%.1f,"
-             "\"frames_per_s\":%.2f,\"spi_bytes_per_s\":%.0f,\"spi_bytes_per_s_while_sending\":%.0f,\"te_wait_share\":%.4f}",
+             "\"frames_per_s\":%.2f,\"prepared_per_s\":%.2f,\"transmitted_per_s\":%.2f,\"spi_bytes_per_s\":%.0f,\"spi_bytes_per_s_while_sending\":%.0f,\"te_wait_share\":%.4f}",
              double(b.durationUs) / 1000.0, double(b.cpuNs) / 1e6,
              b.durationUs ? double(b.cpuNs) / 1000.0 / double(b.durationUs) : 0.0, double(b.recoveringUs) / 1000.0,
+             seconds > 0 ? double(b.counters[CntSendOk]) / seconds : 0.0,
+             seconds > 0 ? double(b.counters[CntFramesPrepared]) / seconds : 0.0,
              seconds > 0 ? double(b.counters[CntSendOk]) / seconds : 0.0,
              seconds > 0 ? double(b.counters[CntSpiBytesTransferred]) / seconds : 0.0,
              spi.sumUs ? double(b.counters[CntFrameTxBytes]) * 1e6 / double(spi.sumUs) : 0.0,
              b.durationUs ? double(b.timings[TimTeWait].sumUs) / double(b.durationUs) : 0.0);
 }
 
-/* Schema "onex-display-stats/2" (2: frame_tx_bytes, boottime_ms,
-   process_start_ticks; spi_bytes_per_s_while_sending counts frame
-   transactions only). Returns the length, or 0 if `size` is too small.
+/* Schema "onex-display-stats/3" (3 = 2 plus the M2 counters frames_suppressed
+   and forced_refreshes, prepared_per_s / transmitted_per_s (frames_per_s is
+   the transmitted rate, as before) and forced_refresh_ms; te_wait, spi_frame
+   and frame_total now cover transmitted frames only. 2: frame_tx_bytes,
+   boottime_ms, process_start_ticks; spi_bytes_per_s_while_sending counts
+   frame transactions only. A v2 consumer reading counters by name keeps
+   working; v2 snapshots have no M2 counters). Returns the length, or 0 if `size` is too small.
    A snapshot belongs to the running VarioQt only if boot_id is the running
    boot and /proc/<pid>/stat field 22 equals process_start_ticks (PID reuse
    and restarts change it). It is fresh if /proc/uptime - boottime_ms is at
@@ -470,13 +481,13 @@ inline size_t formatSnapshotJson(const Snapshot &s, const char *bootId, uint64_t
 {
     const StatsHeader &h = s.header;
     JsonOut j(buf, size);
-    j.printf("{\"schema\":\"onex-display-stats/2\",\"sequence\":%llu,\"reason\":\"%s\",\"final\":%s,"
+    j.printf("{\"schema\":\"onex-display-stats/3\",\"sequence\":%llu,\"reason\":\"%s\",\"final\":%s,"
              "\"pid\":%d,\"display_tid\":%d,\"process_start_ticks\":%llu,\"boot_id\":\"%s\",\"monotonic_ms\":%lld,"
              "\"boottime_ms\":%lld,\"process_start_monotonic_ms\":%lld,"
-             "\"interval_s\":%d,\"panel\":\"%s\",\"orientation\":\"%s\",\"dark_theme\":%s,\"state\":\"%s\",",
+             "\"interval_s\":%d,\"forced_refresh_ms\":%d,\"panel\":\"%s\",\"orientation\":\"%s\",\"dark_theme\":%s,\"state\":\"%s\",",
              (unsigned long long)s.sequence, s.reason, s.final ? "true" : "false", h.pid, h.displayTid,
              (unsigned long long)h.processStartTicks, bootId, (long long)s.monotonicMs, (long long)s.boottimeMs,
-             (long long)h.processStartMs, h.intervalS, h.rbw ? "rbw" : "mono",
+             (long long)h.processStartMs, h.intervalS, h.forcedRefreshMs, h.rbw ? "rbw" : "mono",
              s.landscape ? "landscape" : "portrait", s.darkTheme ? "true" : "false", displayStateName(s.state));
     j.printf("\"framebuffer\":{\"xres\":%u,\"yres\":%u,\"xres_virtual\":%u,\"yres_virtual\":%u,\"line_length\":%u,"
              "\"bits_per_pixel\":%u,\"mapped_bytes\":%llu},",

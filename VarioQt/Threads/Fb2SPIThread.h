@@ -33,6 +33,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "St7306DisplayRecovery.h"
 #include "St7306DisplayReport.h"
 #include "St7306DisplayStats.h"
+#include "St7306FrameReference.h"
+#include "St7306FramePresent.h"
 
 // Forward declare gpiod structures to avoid exposing gpiod in header
 struct gpiod_chip;
@@ -147,8 +149,13 @@ private:
     // Framebuffer channel positions, for telling red from black (rbw).
     St7306::ChannelOffsets mChannels = St7306::defaultChannelOffsets();
 
-    // Pre-built packed frame ready to send, sized for the larger (rbw) format.
-    uint8_t mFrameBuffer[St7306::MaxFrameBytes];
+    /* Packed frame ready to send, in the larger (rbw) size, and the exact
+       reference of what the panel shows: two buffers swapped on a successful
+       transmission (St7306FrameReference.h). Frames equal to the reference
+       are not transmitted (St7306FramePresent.h); the reference is
+       invalidated whenever the panel content or its interpretation is
+       uncertain. Display thread only; independent of the diagnostics. */
+    St7306::FrameReference mFrameRef;
 
     /* Current command/frame transaction: its first failure is kept and
        every later SPI/GPIO operation of it is skipped (display thread). */
@@ -177,7 +184,7 @@ private:
     bool acquirePanel();
     bool initPanel();
     void releasePanel();
-    bool renderFrame(const St7306::FrameState &state);
+    St7306::FrameResult renderFrame(const St7306::FrameState &state);
 
     // ST7306 specific functions
     void st7306_init();

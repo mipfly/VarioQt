@@ -626,7 +626,7 @@ void Fb2SPIThread::buildFrameBuffer(bool darkTheme)
         pixel_t px;
         memcpy(&px, shadow + *entry, sizeof px);
         return px;
-    }, darkTheme, mFrameBuffer);
+    }, darkTheme, mFrameRef.buffer());
 }
 
 /* Red/black/white: 2 bits/pixel, 3-byte cells of 6 columns x 2 rows, read
@@ -638,7 +638,7 @@ void Fb2SPIThread::buildFrameBufferRbw(bool darkTheme)
         pixel_t px;
         memcpy(&px, shadow + *entry, sizeof px);
         return px;
-    }, mChannels, darkTheme, mNeutralCut, mFrameBuffer);
+    }, mChannels, darkTheme, mNeutralCut, mFrameRef.buffer());
 }
 
 /* mono: columns 18..42; rbw: 600 sub-pixel columns from S61 = 0x05..0x36;
@@ -647,7 +647,7 @@ void Fb2SPIThread::buildFrameBufferRbw(bool darkTheme)
 bool Fb2SPIThread::sendFrameToLcd()
 {
     Bus bus{*this};
-    return St7306::sendFrame(bus, mTx, PIN_DC, mTransfer, mFrameBuffer);
+    return St7306::sendFrame(bus, mTx, PIN_DC, mTransfer, mFrameRef.packed());
 }
 
 namespace {
@@ -739,6 +739,9 @@ bool Fb2SPIThread::openFramebuffer(bool landscape)
     mChannels.green = vinfo.green.offset;
     mChannels.blue = vinfo.blue.offset;
 
+    // New framebuffer geometry and channels: what the panel shows is no longer certain.
+    mFrameRef.invalidate();
+
     // Lookup table for the start-up orientation, validated above.
     if (!computeLuTable(landscape)) {
         mFbError.op = St7306::IoOp::Lut;
@@ -790,6 +793,7 @@ bool Fb2SPIThread::acquirePanel()
 bool Fb2SPIThread::initPanel()
 {
     mTx.reset();
+    mFrameRef.invalidate();      // reset and re-initialisation: the next frame is sent complete
     if (mRbwPanel)
         st7306_init_rbw();
     else
@@ -800,6 +804,7 @@ bool Fb2SPIThread::initPanel()
 // Closes the SPI device and releases the GPIO lines; idempotent.
 void Fb2SPIThread::releasePanel()
 {
+    mFrameRef.invalidate();
     if (fd >= 0) {
         close(fd);
         fd = -1;
@@ -807,13 +812,16 @@ void Fb2SPIThread::releasePanel()
     deinitGpio();
 }
 
-/* One frame: orientation, snapshot + build, wait for the TE edge, send the
-   pre-built frame. False (mTx) when the transfer failed: the frame is
-   abandoned and the next one is sent complete. */
-bool Fb2SPIThread::renderFrame(const St7306::FrameState &state)
+/* One frame: orientation, snapshot + build, then (St7306::presentFrame) either
+   suppress it - the packed frame is exactly what the panel already shows and
+   the forced-refresh interval has not elapsed: no TE wait, no SPI - or wait
+   for the TE edge and send the pre-built frame. Failed (mTx) when the transfer
+   failed: the frame is abandoned and the next one is sent complete. */
+St7306::FrameResult Fb2SPIThread::renderFrame(const St7306::FrameState &state)
 {
     St7306::DisplayInstrument *const di = mDiag ? &mDiag->instrument : nullptr;
-    const int64_t t0 = di ? monotonicUs() : 0;
+    St7306::PresentTimes pt;
+    pt.start = di ? monotonicUs() : 0;
 
     if (mLut.needsBuild(state.landscape)) {
         const bool ok = computeLuTable(state.landscape);
@@ -821,43 +829,41 @@ bool Fb2SPIThread::renderFrame(const St7306::FrameState &state)
             mLut.succeeded(state.landscape);
         else
             mLut.failed(state.landscape);   // keep the previous orientation
+        mFrameRef.invalidate();             // rebuilt or rejected: the panel content is uncertain
         if (di)
-            di->lutRebuilt(uint64_t(monotonicUs() - t0), ok);
+            di->lutRebuilt(uint64_t(monotonicUs() - pt.start), ok);
     }
 
-    const int64_t t1 = di ? monotonicUs() : 0;
+    pt.afterLut = di ? monotonicUs() : 0;
     St7306::copyCompact(mShadowCopy, mFbMap, shadow_buffer);   // effective (built) orientation
-    const int64_t t2 = di ? monotonicUs() : 0;
+    pt.afterCopy = di ? monotonicUs() : 0;
     buildFrameBuffer(state.darkTheme);
-    const int64_t t3 = di ? monotonicUs() : 0;
 
-    const bool gotTe = waitForTE();
-    if (!gotTe) {
-        // TE timeouts: the first is reported, then at most one summary a minute.
-        if (const uint32_t n = mTeTimeouts.note(elapsedMs()))
-            report(QtWarningMsg, QString("ST7306: TE signal not seen (%1 x 200 ms timeout)").arg(n));
-    }
-    const int64_t t4 = di ? monotonicUs() : 0;
-    mTx.reset();
-    if (di)
-        di->beginFrameTx();
-    const bool sent = sendFrameToLcd();
-    if (di)
-        di->endFrameTx();
+    // Effective orientation and theme: a frame is only comparable within the same ones.
+    const uint32_t context = (mLut.built() ? 1u : 0u) | (state.darkTheme ? 2u : 0u);
 
-    if (di) {
-        const int64_t t5 = monotonicUs();
-        di->time(St7306::TimShadowCopy, uint64_t(t2 - t1));
-        di->time(St7306::TimPack, uint64_t(t3 - t2));
-        di->framePacked(mFrameBuffer, size_t(mTransfer.frameBytes));
-        di->time(St7306::TimTeWait, uint64_t(t4 - t3));
-        if (!gotTe)
-            di->count(St7306::CntTeTimeouts);
-        di->frameSent(sent, mFrameBuffer, size_t(mTransfer.frameBytes), uint64_t(t5 - t4), uint64_t(t5 - t0), t5);
-        if (di->due(t5))
-            diagPublish("interval", false);
-    }
-    return sent;
+    struct Path {
+        Fb2SPIThread &d;
+        int64_t nowUs() { return monotonicUs(); }
+        bool waitForTE()
+        {
+            const bool gotTe = d.waitForTE();
+            if (!gotTe) {
+                // TE timeouts: the first is reported, then at most one summary a minute.
+                if (const uint32_t n = d.mTeTimeouts.note(d.elapsedMs()))
+                    d.report(QtWarningMsg, QString("ST7306: TE signal not seen (%1 x 200 ms timeout)").arg(n));
+            }
+            return gotTe;
+        }
+        bool send()
+        {
+            d.mTx.reset();
+            return d.sendFrameToLcd();
+        }
+        void publish() { d.diagPublish("interval", false); }
+    } path{*this};
+
+    return St7306::presentFrame(path, mFrameRef, context, size_t(mTransfer.frameBytes), di, pt);
 }
 
 void Fb2SPIThread::run()
@@ -953,11 +959,11 @@ void Fb2SPIThread::run()
         bool acquire() { return d.acquirePanel(); }
         bool initPanel() { return d.initPanel(); }
         void release() { d.releasePanel(); }
-        bool frame(const St7306::FrameState &state)
+        St7306::FrameResult frame(const St7306::FrameState &state)
         {
             if (d.done) {                  // StoppableThread::stop() called directly
                 d.mSync.requestStop();
-                return true;
+                return St7306::FrameResult::Suppressed;   // nothing is sent at shutdown
             }
             return d.renderFrame(state);
         }
