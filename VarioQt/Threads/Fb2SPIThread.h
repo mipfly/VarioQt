@@ -100,18 +100,22 @@ private:
     size_t mFbLength = 0;
     St7306::IoError mFbError;
 
-    /* Shadow buffer: a copy of the framebuffer taken once per frame, before
-       packing and before waiting for TE, so the packed frame does not change
-       while it is built and sent. The copy is not synchronised with Qt's
-       painting: a frame captured during a repaint shows a partial update,
-       corrected by the next frame. Display thread only. */
+    /* Shadow buffer: a copy of the visible rectangle of the framebuffer taken
+       once per frame, before packing and before waiting for TE, so the packed
+       frame does not change while it is built and sent. It is compact
+       (St7306::CompactShadowBytes, tight rows), allocated once per
+       framebuffer session. The copy is not synchronised with Qt's painting: a
+       frame captured during a repaint shows a partial update, corrected by
+       the next frame. Display thread only. */
     uint8_t *shadow_buffer = nullptr;
+    // How the frame is copied into it: always matches luTable (effective orientation).
+    St7306::CompactCopy mShadowCopy;
 
     // Validated framebuffer geometry (St7306FramebufferGeometry.h), set in run().
     St7306::FbGeometry mFbGeometry{};
 
-    // Orientation lookup table: byte offsets into shadow_buffer, each checked
-    // against the mapping length (St7306::buildLut).
+    // Orientation lookup table: byte offsets into the compact shadow_buffer, each
+    // checked (St7306::buildCompactShadow).
     uint32_t luTable[St7306::LutEntries];
 
     /* Two ST7306 panels are supported, chosen by the "Display/Panel" setting

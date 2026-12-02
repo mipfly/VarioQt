@@ -4,6 +4,7 @@
 #include <linux/fb.h>
 
 #include <cstdint>
+#include <cstring>
 #include <type_traits>
 
 #include "St7306FramePacking.h"
@@ -13,8 +14,9 @@
    the checks and the exact production pixel mapping can be tested on the host.
 
    The driver maps the first mapLength = yres_virtual * line_length bytes of a
-   32 bpp framebuffer and reads them through a shadow copy of the same size.
-   Visible pixel (x, y) is at byte offset
+   32 bpp framebuffer. Each frame it copies only the visible rectangle of the
+   effective orientation into a compact shadow of CompactShadowBytes (see
+   CompactCopy below). Visible pixel (x, y) is at byte offset
        (x + xoffset) * 4 + (y + yoffset) * line_length
    Portrait reads x 0..299, y 0..399 (Qt draws 300 wide x 400 tall); landscape
    reads x 0..399, y 0..299 (400 x 300). Every check is done in 64-bit
@@ -25,8 +27,12 @@ static_assert(std::is_same<uint32_t, unsigned int>::value,
               "the packers take the lookup table as const unsigned int *");
 static_assert(DisplayHeight % 2 == 0, "the lookup table lists pixels in row pairs");
 
-// Upper bound for the mapping, and for the shadow copy of the same size.
+// Upper bound for the mapping.
 static const uint64_t MaxMapBytes = 64ull << 20;
+
+/* Compact shadow: the 120000 pixels of either orientation, 4 bytes each,
+   row-major and tight (portrait 300 x 400, landscape 400 x 300). */
+static const uint32_t CompactShadowBytes = uint32_t(LutEntries) * 4u;
 
 enum class FbStatus {
     Ok,
@@ -227,6 +233,86 @@ inline FbStatus readFramebuffer(Ops &ops, bool landscape, fb_var_screeninfo &var
         return FbStatus::GetFixFailed;
     geometry = fbGeometryFrom(var, fix);
     return checkFramebuffer(geometry, landscape);
+}
+
+/* Per-frame copy of the visible rectangle of one orientation from the mapping
+   into the compact shadow: `rows` rows of `rowBytes` bytes, the first at
+   `srcFirst` in the mapping, successive ones `srcStride` apart, stored tightly
+   (row y at y * rowBytes). Built and fully bounds-checked by buildCompactShadow;
+   copyCompact then needs no checks and does not allocate. */
+struct CompactCopy {
+    uint32_t srcFirst = 0;
+    uint32_t srcStride = 0;
+    uint32_t rowBytes = 0;
+    uint32_t rows = 0;
+};
+
+/* Compact offset lookup table plus the matching copy plan, for the effective
+   orientation `landscape`. The table lists the same pixels in the same order
+   as buildLut, but as byte offsets into the compact shadow:
+   (fbX * 4) + fbY * rowBytes, with fbX, fbY the coordinates in the visible
+   rectangle (pan offset and stride only appear in the copy plan). All source
+   and destination bounds are checked in 64-bit arithmetic: the last byte of
+   every source row against the mapping, every table offset against
+   CompactShadowBytes. On any error nothing is written to `lut` or `copy`. */
+inline FbStatus buildCompactShadow(const FbGeometry &g, bool landscape, uint32_t *lut, CompactCopy *copy)
+{
+    const FbStatus status = checkFramebuffer(g, landscape);
+    if (status != FbStatus::Ok)
+        return status;
+
+    uint32_t w, h;
+    orientationSize(landscape, &w, &h);
+    const uint64_t mapLength = fbMapLength(g);
+    const uint64_t rowBytes = uint64_t(w) * 4;
+    if (rowBytes * h != CompactShadowBytes)
+        return FbStatus::LutOutOfBounds;                    // internal: geometry constants
+    const uint64_t first = uint64_t(g.xoffset) * 4 + uint64_t(g.yoffset) * g.lineLength;
+    const uint64_t last = first + uint64_t(h - 1) * g.lineLength + rowBytes;   // one past the last byte read
+    if (last > mapLength || first > UINT32_MAX)
+        return FbStatus::VirtualAreaTooSmall;
+
+    for (int pass = 0; pass < 2; ++pass) {   // pass 0 only checks, pass 1 writes
+        uint32_t *out = lut;
+        for (int row = 0; row < DisplayHeight; row += 2) {
+            for (int col = 0; col < DisplayWidth; ++col) {
+                for (int dr = 0; dr < 2; ++dr) {
+                    const int r = row + dr;
+                    const uint64_t x = landscape ? uint64_t(r) : uint64_t(col);
+                    const uint64_t y = landscape ? uint64_t(DisplayWidth - 1 - col) : uint64_t(r);
+                    const uint64_t offset = x * 4 + y * rowBytes;
+                    if (pass == 0) {
+                        if (x >= w || y >= h || offset + 4 > CompactShadowBytes)
+                            return FbStatus::LutOutOfBounds;
+                    } else {
+                        *out++ = uint32_t(offset);
+                    }
+                }
+            }
+        }
+    }
+    copy->srcFirst = uint32_t(first);
+    copy->srcStride = g.lineLength;
+    copy->rowBytes = uint32_t(rowBytes);
+    copy->rows = h;
+    return FbStatus::Ok;
+}
+
+/* One frame's snapshot: the visible rectangle into the compact shadow (at
+   least CompactShadowBytes). `plan` must come from buildCompactShadow for the
+   same geometry and a mapping of at least fbMapLength bytes. */
+inline void copyCompact(const CompactCopy &plan, const uint8_t *map, uint8_t *shadow)
+{
+    const uint8_t *src = map + plan.srcFirst;
+    if (plan.srcStride == plan.rowBytes) {
+        std::memcpy(shadow, src, size_t(plan.rowBytes) * plan.rows);
+        return;
+    }
+    for (uint32_t y = 0; y < plan.rows; ++y) {
+        std::memcpy(shadow, src, plan.rowBytes);
+        shadow += plan.rowBytes;
+        src += plan.srcStride;
+    }
 }
 
 } // namespace St7306

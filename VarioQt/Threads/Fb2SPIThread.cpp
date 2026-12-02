@@ -542,14 +542,17 @@ void Fb2SPIThread::st7306_init_rbw()
 }
 
 /* Orientation lookup table (St7306FramebufferGeometry.h): byte offsets into
-   the shadow copy, all checked against the mapped length. Portrait is the
+   the compact shadow, all checked, with the plan for copying the visible
+   rectangle into it (built together, from the same validated geometry, and
+   only replaced together). Portrait is the
    identity; landscape (Qt draws 400 wide x 300 tall) is a 90 degree clockwise
    rotation done entirely in the table, the panel keeping its native portrait
    scan order (no MADCTL change). On failure the previous table is kept.
    Display thread only. */
 bool Fb2SPIThread::computeLuTable(bool rotate)
 {
-    const St7306::FbStatus status = St7306::buildLut(mFbGeometry, rotate, luTable);
+    St7306::CompactCopy plan;
+    const St7306::FbStatus status = St7306::buildCompactShadow(mFbGeometry, rotate, luTable, &plan);
     QString msg;
     if (status != St7306::FbStatus::Ok) {
         QDebug(&msg) << "ST7306: no lookup table for landscape=" << rotate << ":"
@@ -557,6 +560,7 @@ bool Fb2SPIThread::computeLuTable(bool rotate)
         report(QtWarningMsg, msg);
         return false;
     }
+    mShadowCopy = plan;
     QDebug(&msg) << "Lookup table computed:" << St7306::LutEntries << "entries, landscape=" << rotate;
     report(QtDebugMsg, msg);
     return true;
@@ -719,12 +723,13 @@ bool Fb2SPIThread::openFramebuffer(bool landscape)
     mFbMap = static_cast<uint8_t *>(map);
     mFbLength = length;
 
-    // Shadow buffer of the mapped length: LUT offsets are valid in both.
-    shadow_buffer = new (std::nothrow) uint8_t[length];
+    // Compact shadow (visible rectangle only), allocated once for the session
+    // and used by both orientations: the LUT offsets are valid in it.
+    shadow_buffer = new (std::nothrow) uint8_t[St7306::CompactShadowBytes];
     if (!shadow_buffer) {
         mFbError.op = St7306::IoOp::ShadowAlloc;
         mFbError.err = ENOMEM;
-        mFbError.expected = long(length);
+        mFbError.expected = long(St7306::CompactShadowBytes);
         return false;
     }
 
@@ -744,7 +749,7 @@ bool Fb2SPIThread::openFramebuffer(bool landscape)
 
     QDebug(&msg) << "ST7306: framebuffer" << vinfo.xres << "x" << vinfo.yres << "at" << vinfo.bits_per_pixel
                  << "bpp, stride" << finfo.line_length << "bytes, mapped" << (qulonglong)length
-                 << "bytes; display 300x400" << (mRbwPanel ? "red/black/white" : "mono");
+                 << "bytes, shadow" << St7306::CompactShadowBytes << "bytes; display 300x400" << (mRbwPanel ? "red/black/white" : "mono");
     report(QtDebugMsg, msg);
     return true;
 }
@@ -821,7 +826,7 @@ bool Fb2SPIThread::renderFrame(const St7306::FrameState &state)
     }
 
     const int64_t t1 = di ? monotonicUs() : 0;
-    memcpy(shadow_buffer, mFbMap, mFbLength);
+    St7306::copyCompact(mShadowCopy, mFbMap, shadow_buffer);   // effective (built) orientation
     const int64_t t2 = di ? monotonicUs() : 0;
     buildFrameBuffer(state.darkTheme);
     const int64_t t3 = di ? monotonicUs() : 0;
