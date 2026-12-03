@@ -470,6 +470,7 @@ HEADERS += \
     Threads/St7306FrameReference.h \
     Threads/St7306FramePresent.h \
     Threads/St7306PackingCache.h \
+    Threads/St7306PortraitPacking.h \
     Hardware/MipFlyOne.h \
     MenuDialog.h \
     MenuListModel.h \

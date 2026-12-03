@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "Fb2SPIThread.h"
 #include "St7306DisplayReport.h"
+#include "St7306PortraitPacking.h"
 
 #include <QtDebug>
 #include <iostream>
@@ -622,6 +623,10 @@ void Fb2SPIThread::buildFrameBuffer(bool darkTheme)
 
     // Mono packing (St7306FramePacking.h): unchanged 1 bit/pixel format.
     const uint8_t *shadow = shadow_buffer;
+    if (St7306::directPortraitCompatible(mShadowCopy, mLut.built())) {
+        St7306::packMonoPortrait(shadow, darkTheme, mFrameRef.buffer());
+        return;
+    }
     St7306::packMonoFrame(luTable, [shadow](const unsigned int *entry) {
         pixel_t px;
         memcpy(&px, shadow + *entry, sizeof px);
@@ -634,6 +639,10 @@ void Fb2SPIThread::buildFrameBuffer(bool darkTheme)
 void Fb2SPIThread::buildFrameBufferRbw(bool darkTheme)
 {
     const uint8_t *shadow = shadow_buffer;
+    if (St7306::directPortraitCompatible(mShadowCopy, mLut.built())) {
+        St7306::packRbwPortrait(shadow, mChannels, darkTheme, mNeutralCut, mFrameRef.buffer());
+        return;
+    }
     St7306::packRbwFrame(luTable, [shadow](const unsigned int *entry) {
         pixel_t px;
         memcpy(&px, shadow + *entry, sizeof px);
