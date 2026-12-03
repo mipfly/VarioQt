@@ -98,9 +98,9 @@ struct TimingStat {
 };
 
 enum TimingId {
-    TimShadowCopy,     // framebuffer -> shadow memcpy; every prepared frame
+    TimShadowCopy,     // source capture/comparison into compact shadow; every prepared frame
     TimLutRebuild,     // lookup table rebuild (orientation change)
-    TimPack,           // pixel classification and packing; every prepared frame
+    TimPack,           // actual packing executions only; no samples for cache hits
     TimTeWait,         // waiting for the TE edge (or its timeout); transmitted frames only
     TimSpiFrame,       // CASET/RASET/RAMWR and the frame chunks; transmitted frames only
     TimFrameTotal,     // whole frame, start to end of the send; transmitted frames only (a suppressed cycle has no send)
@@ -117,7 +117,7 @@ inline const char *timingName(int t)
 }
 
 enum CounterId {
-    CntFramesPrepared,       // packed frames built (snapshot + LUT + pack)
+    CntFramesPrepared,       // frame cycles with a prepared payload (capture + executed or cached packing)
     CntSendAttempts,         // frame transmissions started
     CntSendOk,               // frames whose every SPI transfer completed (not: shown on the LCD)
     CntSendFailed,           // frames abandoned at a failed or short transfer
@@ -148,6 +148,10 @@ enum CounterId {
     CntThemeChanges,
     CntFramesSuppressed,     // M2: prepared frames not transmitted (decision): exactly equal to what the panel shows, forced-refresh interval not elapsed
     CntForcedRefreshes,      // M2: transmissions attempted only because the forced-refresh interval elapsed on an otherwise suppressible frame (attempt; outcome in send_ok / send_failed)
+    CntSourceCompared,       // source captures with a valid preceding compact snapshot
+    CntSourceUnchanged,      // exact byte equality of the captured source with that snapshot
+    CntPackingExecutions,    // existing packer ran, including invalidated contexts and failed sends
+    CntPackingSkips,         // valid packed cache reused, including suppressions or forced/full sends
     CounterCount
 };
 
@@ -159,7 +163,8 @@ inline const char *counterName(int c)
         "fb_failures", "spi_bytes_requested", "spi_bytes_transferred", "frame_bytes_sent", "frame_tx_bytes", "startup_attempts",
         "recovery_attempts", "recoveries", "failed_recoveries", "bringup_failures", "frame_failures",
         "update_requests", "coalesced_requests", "request_wakeups", "periodic_wakeups", "orientation_changes",
-        "theme_changes", "frames_suppressed", "forced_refreshes"};
+        "theme_changes", "frames_suppressed", "forced_refreshes",
+        "source_compared", "source_unchanged", "packing_executions", "packing_skips"};
     return c >= 0 && c < CounterCount ? names[c] : "unknown";
 }
 
@@ -243,7 +248,7 @@ public:
         }
     }
 
-    /* A frame was packed and the driver decided (St7306FrameReference.h).
+    /* A frame payload was prepared (packed or cached), and the driver decided (St7306FrameReference.h).
        identical: exactly equal to the last frame transmitted successfully;
        suppressed: it will not be transmitted; forced: it will be transmitted
        only because the forced-refresh interval elapsed. Every prepared frame
@@ -251,9 +256,13 @@ public:
        frames_prepared = frames_suppressed + send_attempts, and
        send_attempts = send_ok + send_failed (a failed frame is abandoned and
        counted as failed; the next one is sent complete). */
-    void framePrepared(const FrameDecision &d)
+    void framePrepared(const FrameDecision &d, bool sourceCompared = false, bool sourceUnchanged = false,
+                       bool packingExecuted = true)
     {
         count(CntFramesPrepared);
+        if (sourceCompared) count(CntSourceCompared);
+        if (sourceUnchanged) count(CntSourceUnchanged);
+        count(packingExecuted ? CntPackingExecutions : CntPackingSkips);
         count(d.identical ? CntIdentical : CntChanged);
         if (d.action == FrameAction::Suppress)
             count(CntFramesSuppressed);
@@ -464,7 +473,7 @@ inline void jsonBlock(JsonOut &j, const StatsBlock &b)
              b.durationUs ? double(b.timings[TimTeWait].sumUs) / double(b.durationUs) : 0.0);
 }
 
-/* Schema "onex-display-stats/3" (3 = 2 plus the M2 counters frames_suppressed
+/* Schema "onex-display-stats/4" (3 = 2 plus the M2 counters frames_suppressed
    and forced_refreshes, prepared_per_s / transmitted_per_s (frames_per_s is
    the transmitted rate, as before) and forced_refresh_ms; te_wait, spi_frame
    and frame_total now cover transmitted frames only. 2: frame_tx_bytes,
@@ -481,7 +490,7 @@ inline size_t formatSnapshotJson(const Snapshot &s, const char *bootId, uint64_t
 {
     const StatsHeader &h = s.header;
     JsonOut j(buf, size);
-    j.printf("{\"schema\":\"onex-display-stats/3\",\"sequence\":%llu,\"reason\":\"%s\",\"final\":%s,"
+    j.printf("{\"schema\":\"onex-display-stats/4\",\"sequence\":%llu,\"reason\":\"%s\",\"final\":%s,"
              "\"pid\":%d,\"display_tid\":%d,\"process_start_ticks\":%llu,\"boot_id\":\"%s\",\"monotonic_ms\":%lld,"
              "\"boottime_ms\":%lld,\"process_start_monotonic_ms\":%lld,"
              "\"interval_s\":%d,\"forced_refresh_ms\":%d,\"panel\":\"%s\",\"orientation\":\"%s\",\"dark_theme\":%s,\"state\":\"%s\",",

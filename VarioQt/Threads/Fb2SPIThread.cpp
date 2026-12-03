@@ -741,6 +741,7 @@ bool Fb2SPIThread::openFramebuffer(bool landscape)
 
     // New framebuffer geometry and channels: what the panel shows is no longer certain.
     mFrameRef.invalidate();
+    mPackingCache.invalidate();
 
     // Lookup table for the start-up orientation, validated above.
     if (!computeLuTable(landscape)) {
@@ -760,6 +761,7 @@ bool Fb2SPIThread::openFramebuffer(bool landscape)
 // Releases what openFramebuffer() obtained; idempotent.
 void Fb2SPIThread::closeFramebuffer()
 {
+    mPackingCache.invalidate();
     delete[] shadow_buffer;
     shadow_buffer = nullptr;
     if (mFbMap) {
@@ -793,7 +795,8 @@ bool Fb2SPIThread::acquirePanel()
 bool Fb2SPIThread::initPanel()
 {
     mTx.reset();
-    mFrameRef.invalidate();      // reset and re-initialisation: the next frame is sent complete
+    mFrameRef.invalidate();
+    mPackingCache.invalidate();  // reset/init: repack and send the next frame complete
     if (mRbwPanel)
         st7306_init_rbw();
     else
@@ -805,6 +808,7 @@ bool Fb2SPIThread::initPanel()
 void Fb2SPIThread::releasePanel()
 {
     mFrameRef.invalidate();
+    mPackingCache.invalidate();
     if (fd >= 0) {
         close(fd);
         fd = -1;
@@ -829,15 +833,25 @@ St7306::FrameResult Fb2SPIThread::renderFrame(const St7306::FrameState &state)
             mLut.succeeded(state.landscape);
         else
             mLut.failed(state.landscape);   // keep the previous orientation
-        mFrameRef.invalidate();             // rebuilt or rejected: the panel content is uncertain
+        mFrameRef.invalidate();
+        mPackingCache.invalidate();  // rebuilt or rejected: re-establish source/cache correspondence
         if (di)
             di->lutRebuilt(uint64_t(monotonicUs() - pt.start), ok);
     }
 
     pt.afterLut = di ? monotonicUs() : 0;
-    St7306::copyCompact(mShadowCopy, mFbMap, shadow_buffer);   // effective (built) orientation
+    const St7306::SourceCapture capture = mPackingCache.capture(mShadowCopy, mFbMap, shadow_buffer);
+    pt.sourceCompared = capture.compared;
+    pt.sourceUnchanged = capture.unchanged;
     pt.afterCopy = di ? monotonicUs() : 0;
-    buildFrameBuffer(state.darkTheme);
+    St7306::PackingContext packing;
+    packing.rbw = mRbwPanel;
+    packing.landscape = mLut.built();
+    packing.darkTheme = state.darkTheme;
+    packing.channels = mChannels;
+    packing.neutralCut = mNeutralCut;
+    pt.packingExecuted = mPackingCache.prepare(packing, mFrameRef.buffer(), size_t(mTransfer.frameBytes),
+                                               [this, &state] { buildFrameBuffer(state.darkTheme); });
 
     // Effective orientation and theme: a frame is only comparable within the same ones.
     const uint32_t context = (mLut.built() ? 1u : 0u) | (state.darkTheme ? 2u : 0u);

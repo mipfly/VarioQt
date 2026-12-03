@@ -28,6 +28,9 @@ struct PresentTimes {
     int64_t start = 0;       // cycle start
     int64_t afterLut = 0;    // after the optional orientation rebuild
     int64_t afterCopy = 0;   // after the shadow copy
+    bool sourceCompared = false;
+    bool sourceUnchanged = false;
+    bool packingExecuted = true;
 };
 
 template <typename Path>
@@ -38,8 +41,9 @@ inline FrameResult presentFrame(Path &path, FrameReference &ref, uint32_t contex
     const FrameDecision d = ref.decide(context, bytes, packedUs);
     if (di) {
         di->time(TimShadowCopy, uint64_t(pt.afterCopy - pt.afterLut));
-        di->time(TimPack, uint64_t(packedUs - pt.afterCopy));
-        di->framePrepared(d);
+        if (pt.packingExecuted)
+            di->time(TimPack, uint64_t(packedUs - pt.afterCopy));
+        di->framePrepared(d, pt.sourceCompared, pt.sourceUnchanged, pt.packingExecuted);
     }
     if (d.action == FrameAction::Suppress) {
         // No TE wait, no SPI: neither a success nor a failure of a transmission.

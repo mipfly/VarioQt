@@ -35,6 +35,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "St7306DisplayStats.h"
 #include "St7306FrameReference.h"
 #include "St7306FramePresent.h"
+#include "St7306PackingCache.h"
 
 // Forward declare gpiod structures to avoid exposing gpiod in header
 struct gpiod_chip;
@@ -137,8 +138,8 @@ private:
 
     /* Optional diagnostics (Display/Diagnostics, read once): when enabled,
        run() creates mDiag (instrument, publisher thread, snapshot scratch);
-       when disabled mDiag stays null and no clock is read, no frame is
-       compared and nothing is written. */
+       when disabled mDiag stays null and no diagnostics are written.
+       Source equality, packed equality and the refresh clock are unconditional. */
     const bool mDiagnostics;
     const int mDiagnosticsIntervalS;
     struct Diagnostics;
@@ -156,6 +157,7 @@ private:
        invalidated whenever the panel content or its interpretation is
        uncertain. Display thread only; independent of the diagnostics. */
     St7306::FrameReference mFrameRef;
+    St7306::PackingCache mPackingCache;
 
     /* Current command/frame transaction: its first failure is kept and
        every later SPI/GPIO operation of it is skipped (display thread). */
