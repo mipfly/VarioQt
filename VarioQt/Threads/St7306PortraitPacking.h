@@ -10,6 +10,13 @@
 #define ST7306_HAS_NEON_MONO 0
 #endif
 
+#if (defined(__ARM_NEON) || defined(__ARM_NEON__)) && !defined(ST7306_DISABLE_NEON_RBW)
+#define ST7306_HAS_NEON_RBW 1
+#include <arm_neon.h>
+#else
+#define ST7306_HAS_NEON_RBW 0
+#endif
+
 namespace St7306 {
 
 // plan and effectiveLandscape describe the same successful buildCompactShadow
@@ -130,7 +137,7 @@ inline void packMonoPortrait(const uint8_t *shadow, bool darkTheme, uint8_t *out
 #endif
 }
 
-inline void packRbwPortrait(const uint8_t *shadow, const ChannelOffsets &channels,
+inline void packRbwPortraitScalar(const uint8_t *shadow, const ChannelOffsets &channels,
                             bool darkTheme, int neutralCut, uint8_t *out)
 {
     static_assert(DisplayWidth % 6 == 0 && DisplayHeight % 2 == 0, "whole RBW cells");
@@ -154,6 +161,105 @@ inline void packRbwPortrait(const uint8_t *shadow, const ChannelOffsets &channel
             *out++ = cell[2];
         }
     }
+}
+
+
+#if ST7306_HAS_NEON_RBW
+// Eight pixels, exactly 32 bytes. Supported RGB offsets are the distinct
+// bytes 0..2; the fourth (alpha) channel is deliberately never classified.
+inline uint8x8_t classifyRbwEight(const uint8_t *src, const ChannelOffsets &ch,
+                                 bool darkTheme, uint8x8_t neutral)
+{
+    const uint8x8x4_t pixels = vld4_u8(src);
+    const uint8x8_t r = pixels.val[ch.red / 8];
+    const uint8x8_t g = pixels.val[ch.green / 8];
+    const uint8x8_t b = pixels.val[ch.blue / 8];
+    const uint8x8_t high = vdup_n_u8(0x80);
+    const uint8x8_t rh = vcge_u8(r, high);
+    const uint8x8_t gh = vcge_u8(g, high);
+    const uint8x8_t bh = vcge_u8(b, high);
+    const uint8x8_t red = vbic_u8(rh, vorr_u8(gh, bh));
+    const uint8x8_t cool = vand_u8(vand_u8(vceq_u8(r, high), vceq_u8(g, high)), vceq_u8(b, high));
+    const uint8x8_t warm = vand_u8(vand_u8(vceq_u8(r, vdup_n_u8(0xFF)),
+                                        vceq_u8(g, vdup_n_u8(0xE0))), vceq_u8(b, vdup_n_u8(0xC0)));
+    const uint8x8_t bright = vand_u8(vand_u8(rh, gh), bh);
+    // Black iff scalar 'dark != darkTheme'. Later selections implement
+    // exactly scalar precedence: red, exact cool, exact warm, mono/Bayer.
+    const uint8x8_t black = veor_u8(bright, vdup_n_u8(darkTheme ? 0 : 255));
+    uint8x8_t code = vbsl_u8(black, vdup_n_u8(RbwBlack), neutral);
+    code = vbsl_u8(warm, vdup_n_u8(RbwWarmWhite), code);
+    code = vbsl_u8(cool, vdup_n_u8(RbwCoolWhite), code);
+    return vbsl_u8(red, vdup_n_u8(RbwRed), code);
+}
+
+inline void packRbwPortraitNeon(const uint8_t *shadow, const ChannelOffsets &channels,
+                                bool darkTheme, int neutralCut, uint8_t *out)
+{
+    static_assert(DisplayWidth == 300 && DisplayHeight == 400, "validated RBW geometry");
+    static const uint8_t topHigh[8] = {128, 8, 128, 8, 128, 8, 128, 8};
+    static const uint8_t topLow[8] = {32, 2, 32, 2, 32, 2, 32, 2};
+    static const uint8_t bottomHigh[8] = {64, 4, 64, 4, 64, 4, 64, 4};
+    static const uint8_t bottomLow[8] = {16, 1, 16, 1, 16, 1, 16, 1};
+    const uint8x8_t one = vdup_n_u8(1);
+    for (int y = 0; y < DisplayHeight; y += 2) {
+        const PortraitRows rows(shadow, y);
+        uint8_t neutralTop[8], neutralBottom[8];
+        // Reuse the accepted Bayer table and signed neutralCut comparison.
+        // These ordinary non-special pixels select the neutral branch in
+        // each theme. x repeats every eight columns; no cut clamping occurs.
+        for (int i = 0; i < 8; ++i) {
+            neutralTop[i] = classifyRbw(darkTheme ? 0 : 0xFFFFFF, i, y,
+                                        channels, darkTheme, neutralCut);
+            neutralBottom[i] = classifyRbw(darkTheme ? 0 : 0xFFFFFF, i, y + 1,
+                                           channels, darkTheme, neutralCut);
+        }
+        const uint8x8_t nt = vld1_u8(neutralTop), nb = vld1_u8(neutralBottom);
+        // Each two-column group is a complete byte, so crossing logical
+        // six-column cells changes no packing bits or byte order.
+        for (int x = 0; x < 296; x += 8) {
+            const uint8x8_t a = classifyRbwEight(rows.first + x * 4, channels, darkTheme, nt);
+            const uint8x8_t b = classifyRbwEight(rows.second + x * 4, channels, darkTheme, nb);
+            const uint8x8_t top = vorr_u8(vmul_u8(vshr_n_u8(a, 1), vld1_u8(topHigh)),
+                                          vmul_u8(vand_u8(a, one), vld1_u8(topLow)));
+            const uint8x8_t bottom = vorr_u8(vmul_u8(vshr_n_u8(b, 1), vld1_u8(bottomHigh)),
+                                             vmul_u8(vand_u8(b, one), vld1_u8(bottomLow)));
+            const uint8x8_t bits = vorr_u8(top, bottom);
+            const uint8x8_t packed = vpadd_u8(bits, bits);
+            out[0] = vget_lane_u8(packed, 0);
+            out[1] = vget_lane_u8(packed, 1);
+            out[2] = vget_lane_u8(packed, 2);
+            out[3] = vget_lane_u8(packed, 3);
+            out += 4;
+        }
+        // Columns 296..299: exact scalar classification and packing. The
+        // final vector reads 288..295, never another row or past the shadow.
+        for (int x = 296; x < DisplayWidth; x += 2) {
+            uint8_t byte = 0;
+            for (int i = 0; i < 2; ++i) {
+                const int a = 7 - 4 * i;
+                const RbwCode top = classifyRbw(PortraitRows::pixel(rows.first, x + i), x + i, y,
+                                                channels, darkTheme, neutralCut);
+                const RbwCode bottom = classifyRbw(PortraitRows::pixel(rows.second, x + i), x + i, y + 1,
+                                                   channels, darkTheme, neutralCut);
+                if (top & 2) byte |= uint8_t(1u << a);
+                if (top & 1) byte |= uint8_t(1u << (a - 2));
+                if (bottom & 2) byte |= uint8_t(1u << (a - 1));
+                if (bottom & 1) byte |= uint8_t(1u << (a - 3));
+            }
+            *out++ = byte;
+        }
+    }
+}
+#endif
+
+inline void packRbwPortrait(const uint8_t *shadow, const ChannelOffsets &channels,
+                            bool darkTheme, int neutralCut, uint8_t *out)
+{
+#if ST7306_HAS_NEON_RBW
+    packRbwPortraitNeon(shadow, channels, darkTheme, neutralCut, out);
+#else
+    packRbwPortraitScalar(shadow, channels, darkTheme, neutralCut, out);
+#endif
 }
 
 } // namespace St7306
