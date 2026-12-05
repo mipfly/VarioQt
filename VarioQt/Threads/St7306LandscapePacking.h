@@ -3,13 +3,14 @@
 
 #include "St7306PortraitPacking.h"
 
-/* DRV-6 M4-E.1: landscape packing candidates for physical qualification.
+/* DRV-6 M4-E.1: landscape packing candidates; M4-E.2C: B selected by default.
 
    Build-time selection, one per panel; there is no runtime or user setting:
      ST7306_LANDSCAPE_MONO, ST7306_LANDSCAPE_RBW
-       0  accepted generic LUT packer (St7306FramePacking.h), the default
+       0  accepted generic LUT packer (St7306FramePacking.h)
        1  candidate A: direct scalar affine addressing, no LUT read
-       2  candidate B: bounded 8x8 tile transpose + the accepted NEON helper
+       2  candidate B: bounded 8x8 tile transpose + the accepted NEON helper,
+          the default for both panels (qualified in M4-E.2A/M4-E.2B)
      ST7306_DISABLE_LANDSCAPE_DIRECT  forces 0 for both panels.
    B needs that panel's accepted NEON helper (ST7306_HAS_NEON_MONO or
    ST7306_HAS_NEON_RBW); without it the selection is the generic LUT packer.
@@ -22,10 +23,10 @@
    ones; each mono 4-column or RBW 2-column group is an independent byte. */
 
 #ifndef ST7306_LANDSCAPE_MONO
-#define ST7306_LANDSCAPE_MONO 0
+#define ST7306_LANDSCAPE_MONO 2
 #endif
 #ifndef ST7306_LANDSCAPE_RBW
-#define ST7306_LANDSCAPE_RBW 0
+#define ST7306_LANDSCAPE_RBW 2
 #endif
 #if ST7306_LANDSCAPE_MONO < 0 || ST7306_LANDSCAPE_MONO > 2 || ST7306_LANDSCAPE_RBW < 0 || ST7306_LANDSCAPE_RBW > 2
 #error ST7306_LANDSCAPE_MONO and ST7306_LANDSCAPE_RBW must be 0, 1 or 2
