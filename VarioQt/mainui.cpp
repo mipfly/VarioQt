@@ -19,6 +19,7 @@
 #include "Utils/PowerOffManager.h"
 #include "Application/VarioQSettings.h"
 #include <QResizeEvent>
+#include <QFont>
 #include <QFontMetrics>
 
 mainui::mainui(QWidget *parent) :
@@ -28,6 +29,9 @@ mainui::mainui(QWidget *parent) :
     mDynamicUi(this)
 {
     ui->setupUi(this);
+    QFont stFont = font();
+    stFont.setStyleStrategy(QFont::StyleStrategy(stFont.styleStrategy() | QFont::NoSubpixelAntialias));
+    setFont(stFont);
 
     connect(&HardwareManager::instance(),&HardwareManager::gpioPressed,this,&mainui::gpioPressed);
     connect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&mainui::gpioLongPressed);

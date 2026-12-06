@@ -1,7 +1,13 @@
 #include "BasicUiElement.h"
 
+#include <QFont>
+
 BasicUiElement::BasicUiElement(QWidget *parent) : QWidget(parent)
 {
+    // ST7306 RBW has no subpixel RGB geometry; LCD subpixel AA fringes pack as RbwRed.
+    QFont f = font();
+    f.setStyleStrategy(QFont::StyleStrategy(f.styleStrategy() | QFont::NoSubpixelAntialias));
+    setFont(f);
     show();
 }
 
