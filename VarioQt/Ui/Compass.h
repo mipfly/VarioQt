@@ -29,6 +29,14 @@ private:
     bool waypointAvailable(bool optimized = false) const;
     bool liftAvailable() const;
     bool windDirectionAvailable() const;
+    void refreshLiveState();
+    void resetCachedIndicators();
+
+    bool mCourseValid = false;
+    bool mLiveWaypointAvailable = false;
+    bool mLiveOptimizedAvailable = false;
+    bool mLiveLiftAvailable = false;
+    bool mLiveWindDirectionAvailable = false;
 
     Angle mWaypointDirection = Angle::fromDegrees(90);
     Angle mWaypointDirectionOptimised = Angle::fromDegrees(90);

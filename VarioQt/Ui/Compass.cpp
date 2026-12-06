@@ -1,7 +1,7 @@
 #include "Compass.h"
+#include <cmath>
 #ifdef VARIOQT_DESKTOP_IGC
 #include "Desktop/DesktopIgc.h"
-#include <cmath>
 #endif
 
 #include <QPainter>
@@ -14,12 +14,58 @@
 #include "Avionics/WindManager.h"
 #include "NavigationWaypoint/TaskManager.h"
 
+namespace {
+bool validCoord(const Coord &c)
+{
+    return c.isValid()
+        && std::isfinite(c.getLat().toDouble())
+        && std::isfinite(c.getLon().toDouble())
+        && std::abs(c.getLat().toDouble()) <= 90.0
+        && std::abs(c.getLon().toDouble()) <= 180.0;
+}
+
+bool samePosition(const Coord &a, const Coord &b)
+{
+    return validCoord(a) && validCoord(b)
+        && a.getLat().toDouble() == b.getLat().toDouble()
+        && a.getLon().toDouble() == b.getLon().toDouble();
+}
+
+bool validBearingRadians(const Coord &from, const Coord &to, double &radians)
+{
+    if (!validCoord(from) || !validCoord(to) || samePosition(from, to))
+        return false;
+    radians = from.bearingTo(to);
+    return std::isfinite(radians);
+}
+
+Coord activeRawTarget(Task &task)
+{
+    if (task.getNavToSpecial())
+        return task.getSpecialTurnpoint().getWaypoint().coordonate();
+    const auto points = task.getTurnPoints();
+    const int index = task.getNavTargetIndex();
+    if (index >= 0 && index < points.size())
+        return points.at(index).getWaypoint().coordonate();
+    return Coord();
+}
+}
+
 Compass::Compass(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiElement(parent)
 {
     connect(&FlightDataRouter::instance(), &FlightDataRouter::sourceStateInvalidated,
             this, [this](quint64) {
-                mWindDirectionStr = "---"; mWindSpeedStr = "--"; mThermalDirectionRad = 0; update();
+                resetCachedIndicators();
+                update();
             }, Qt::DirectConnection);
+    connect(&FlightDataRouter::instance(), &FlightDataRouter::sourceResetRequired,
+            this, [this](quint64) {
+                resetCachedIndicators();
+                update();
+            }, Qt::DirectConnection);
+    connect(&FlightDataRouter::instance(), &FlightDataRouter::sourceFieldUnavailable,
+            this, [this](int) { update(); }, Qt::DirectConnection);
+
     mThermalDirectionRad = 0;
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);
@@ -27,6 +73,13 @@ Compass::Compass(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiEle
 
     connect(&AircraftManager::instance().aircraft,&Aircraft::courseChanged,
             this, &Compass::setCourse);
+    connect(&AircraftManager::instance().aircraft,&Aircraft::coordChanged,
+            this, [this](const Coord &) { update(); });
+    connect(&AircraftManager::instance().aircraft,&Aircraft::primaryCompatibilityCommitted,
+            this, [this](quint64) { update(); }, Qt::DirectConnection);
+
+    connect(&TaskManager::instance().task, &Task::tasktp,
+            this, [this] { update(); });
 
     connect(&AircraftManager::instance().lastLift,&LastLift::liftDir,
             this, &Compass::setThermalDir);
@@ -36,13 +89,25 @@ Compass::Compass(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiEle
 
     connect(&WindManager::instance(),&WindManager::windDirComputeFinish,
             this, &Compass::setWindDir);
+    connect(&WindManager::instance(),&WindManager::windInvalidated,
+            this, [this] {
+                mLiveWindDirectionAvailable = false;
+                mWindDirectionStr = "---";
+                mWindSpeedStr = "--";
+                update();
+            }, Qt::DirectConnection);
 
+    mCourseStr = "--";
     mWindDirectionStr = "---";
     mWindSpeedStr = "--";
 
-    setCourse(AircraftManager::instance().aircraft.course());
-    setWindDir(WindManager::instance().windDir());
-    setWindSpeed(WindManager::instance().windSpeed());
+    const auto &aircraft = AircraftManager::instance().aircraft;
+    if (aircraft.available(FlightDataRouter::Field::Course))
+        setCourse(aircraft.course());
+    if (WindManager::instance().available()) {
+        setWindDir(WindManager::instance().windDir());
+        setWindSpeed(WindManager::instance().windSpeed());
+    }
 #ifdef VARIOQT_DESKTOP_IGC
     connect(&AircraftManager::instance().aircraft, &Aircraft::primaryCompatibilityCommitted,
             this, [this](quint64) { refreshDesktopReplay(); }, Qt::DirectConnection);
@@ -79,59 +144,133 @@ void Compass::refreshDesktopReplay() {
         if (mDesktopWindDirectionAvailable) setWindDir(wind.windDir());
     }
     const auto own = aircraft.coord();
-    const auto bearingAvailable = [&own](const Coord &target) {
-        return target.isValid() && std::isfinite(target.getLat().toDouble())
-            && std::isfinite(target.getLon().toDouble())
-            && std::abs(target.getLat().toDouble()) <= 90 && std::abs(target.getLon().toDouble()) <= 180
-            && (own.getLat().toDouble() != target.getLat().toDouble()
-                || own.getLon().toDouble() != target.getLon().toDouble());
-    };
-    if (manager.lastLift.available() && bearingAvailable(manager.lastLift.coordonate())) {
-        setThermalDir(Angle::fromRadians(own.bearingTo(manager.lastLift.coordonate())));
+    double bearingRad = 0.0;
+    if (manager.lastLift.available() && validBearingRadians(own, manager.lastLift.coordonate(), bearingRad)) {
+        setThermalDir(Angle::fromRadians(bearingRad));
         mDesktopLiftAvailable = true;
     }
     auto &task = TaskManager::instance().task;
     const auto navigation = task.selectedNavigation(); // Qualified R2-E geometry, no task progress.
     if (navigation.available) {
-        Coord raw;
-        if (task.getNavToSpecial()) raw = task.getSpecialTurnpoint().getWaypoint().coordonate();
-        else {
-            const auto points = task.getTurnPoints(); const int index = task.getNavTargetIndex();
-            if (index >= 0 && index < points.size()) raw = points.at(index).getWaypoint().coordonate();
-        }
-        if (bearingAvailable(raw)) {
-            mWaypointDirection = Angle::fromRadians(task.getCourseToWp());
+        const Coord raw = activeRawTarget(task);
+        if (validBearingRadians(own, raw, bearingRad)) {
+            mWaypointDirection = Angle::fromRadians(bearingRad);
             mDesktopWaypointAvailable = true;
         }
-        if (bearingAvailable(navigation.target)) {
+        if (validCoord(navigation.target) && !samePosition(own, navigation.target)
+                && std::isfinite(navigation.bearingRadians)) {
             mWaypointDirectionOptimised = Angle::fromRadians(navigation.bearingRadians);
             mDesktopOptimizedAvailable = true;
         }
     }
 }
 #endif
+void Compass::resetCachedIndicators()
+{
+    mCourseValid = false;
+    mLiveWaypointAvailable = false;
+    mLiveOptimizedAvailable = false;
+    mLiveLiftAvailable = false;
+    mLiveWindDirectionAvailable = false;
+    mHeadingRad = 0.0f;
+    mHeadingDegrees = 0;
+    mCourseStr = "--";
+    mWindDirectionStr = "---";
+    mWindSpeedStr = "--";
+    mThermalDirectionRad = 0.0f;
+}
+
+void Compass::refreshLiveState()
+{
+    mLiveWaypointAvailable = false;
+    mLiveOptimizedAvailable = false;
+    mLiveLiftAvailable = false;
+    mLiveWindDirectionAvailable = false;
+
+    auto &manager = AircraftManager::instance();
+    const auto &aircraft = manager.aircraft;
+    using F = FlightDataRouter::Field;
+
+    Angle course = aircraft.course();
+    const bool courseAvail = aircraft.available(F::Course)
+        && std::isfinite(course.toRadians()) && std::isfinite(course.toDegrees());
+    if (courseAvail) {
+        mCourseValid = true;
+        mHeadingDegrees = static_cast<int>(course.toDegrees());
+        mCourseStr = QString::number(course.toDegrees(), 'f', 0);
+        mHeadingRad = course.toRadians();
+    } else {
+        mCourseValid = false;
+        mHeadingDegrees = 0;
+        mHeadingRad = 0.0f; // Deterministic North-up dial baseline when course is unavailable.
+        mCourseStr = "--";
+    }
+
+    auto &wind = WindManager::instance();
+    if (mCourseValid && wind.available() && std::isfinite(wind.windSpeed().value()) && wind.windSpeed().value() >= 0) {
+        setWindSpeed(wind.windSpeed());
+        Angle windDir = wind.windDir();
+        if (wind.windSpeed().value() > 0 && std::isfinite(windDir.toRadians()) && std::isfinite(windDir.toDegrees())) {
+            setWindDir(windDir);
+            mLiveWindDirectionAvailable = true;
+        } else {
+            mWindDirectionStr = "---";
+        }
+    } else {
+        mWindDirectionStr = "---";
+        mWindSpeedStr = "--";
+    }
+
+    const Coord own = aircraft.coord();
+    const bool posAvail = aircraft.available(F::Coordinate) && validCoord(own);
+    if (!mCourseValid || !posAvail) {
+        mThermalDirectionRad = 0.0f;
+        return;
+    }
+
+    double bearingRad = 0.0;
+    if (manager.lastLift.available() && validBearingRadians(own, manager.lastLift.coordonate(), bearingRad)) {
+        mThermalDirectionRad = bearingRad;
+        mLiveLiftAvailable = true;
+    } else {
+        mThermalDirectionRad = 0.0f;
+    }
+
+    auto &task = TaskManager::instance().task;
+    if (task.navigationAvailable()) {
+        const Coord raw = activeRawTarget(task);
+        if (validBearingRadians(own, raw, bearingRad)) {
+            mWaypointDirection = Angle::fromRadians(bearingRad);
+            mLiveWaypointAvailable = true;
+        }
+        if (mLiveWaypointAvailable && (task.getNavToSpecial() || samePosition(own, task.getCenter()))) {
+            const Coord opt = task.getNextNavTarget();
+            if (validBearingRadians(own, opt, bearingRad)) {
+                mWaypointDirectionOptimised = Angle::fromRadians(bearingRad);
+                mLiveOptimizedAvailable = true;
+            }
+        }
+    }
+}
+
 bool Compass::waypointAvailable(bool optimized) const {
 #ifdef VARIOQT_DESKTOP_IGC
     if (DesktopIgc::requested()) return desktopReplayContext()
         && (optimized ? mDesktopOptimizedAvailable : mDesktopWaypointAvailable);
-#else
-    Q_UNUSED(optimized)
 #endif
-    return !AircraftManager::instance().aircraft.sourceStateWasReset()
-        || TaskManager::instance().task.navigationAvailable();
+    return mCourseValid && (optimized ? mLiveOptimizedAvailable : mLiveWaypointAvailable);
 }
 bool Compass::liftAvailable() const {
 #ifdef VARIOQT_DESKTOP_IGC
     if (DesktopIgc::requested()) return desktopReplayContext() && mDesktopLiftAvailable;
 #endif
-    return !AircraftManager::instance().aircraft.sourceStateWasReset()
-        || AircraftManager::instance().lastLift.available();
+    return mCourseValid && mLiveLiftAvailable;
 }
 bool Compass::windDirectionAvailable() const {
 #ifdef VARIOQT_DESKTOP_IGC
     if (DesktopIgc::requested()) return desktopReplayContext() && mDesktopWindDirectionAvailable;
 #endif
-    return !AircraftManager::instance().aircraft.sourceStateWasReset() || WindManager::instance().available();
+    return mCourseValid && mLiveWindDirectionAvailable;
 }
 
 void Compass::resizeEvent(QResizeEvent *event) {
@@ -246,6 +385,11 @@ void Compass::resizeEvent(QResizeEvent *event) {
 }
 
 void Compass::setWindSpeed(Speed speed) {
+    const double val = speed.value();
+    if (!std::isfinite(val) || val < 0) {
+        mWindSpeedStr = "--";
+        return;
+    }
     if(mUiElementDescriptor.unit == "knots") {
         mWindSpeedStr = QString::number(speed.toKnots(),'f',0);
     } else if(mUiElementDescriptor.unit == "mi/h") {
@@ -256,20 +400,40 @@ void Compass::setWindSpeed(Speed speed) {
 }
 
 void Compass::setCourse(Angle course) {
-    mHeadingDegrees = (int)course.toDegrees();
-    mCourseStr = QString::number(course.toDegrees(),'f',0);
-    mHeadingRad = course.toRadians();
+    const double rad = course.toRadians();
+    const double deg = course.toDegrees();
+    if (!std::isfinite(rad) || !std::isfinite(deg)) {
+        mCourseValid = false;
+        mHeadingRad = 0.0f;
+        mHeadingDegrees = 0;
+        mCourseStr = "--";
+        update();
+        return;
+    }
+    mCourseValid = true;
+    mHeadingDegrees = (int)deg;
+    mCourseStr = QString::number(deg,'f',0);
+    mHeadingRad = rad;
     update();
 }
 
 void Compass::setWindDir(Angle dir) {
-    mWindDegrees = dir.toDegrees();
-    mWindDirectionStr = QString::number(dir.toDegrees(),'f',0);
-    mWindDirectionRad = dir.toRadians();
+    const double rad = dir.toRadians();
+    const double deg = dir.toDegrees();
+    if (!std::isfinite(rad) || !std::isfinite(deg)) {
+        mWindDirectionStr = "---";
+        return;
+    }
+    mWindDegrees = deg;
+    mWindDirectionStr = QString::number(deg,'f',0);
+    mWindDirectionRad = rad;
 }
 
 void Compass::setThermalDir(Angle dir) {
-    mThermalDirectionRad = dir.toRadians();
+    const double rad = dir.toRadians();
+    if (std::isfinite(rad)) {
+        mThermalDirectionRad = rad;
+    }
 }
 
 void Compass::paintEvent(QPaintEvent *event) {
@@ -286,15 +450,10 @@ void Compass::paintEvent(QPaintEvent *event) {
     if (sourceAircraft.usingTypedCompatibility() && !recorded) {
         QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
     }
-    if (sourceAircraft.sourceStateWasReset() &&
-        (!sourceAircraft.available(FlightDataRouter::Field::Course) || !sourceAircraft.available(FlightDataRouter::Field::Coordinate))) {
-        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
+    if (!recorded) {
+        refreshLiveState();
     }
     Q_UNUSED( event )
-    if (!sourceAircraft.sourceStateWasReset() || TaskManager::instance().task.navigationAvailable()) {
-        mWaypointDirection = Angle::fromRadians(TaskManager::instance().task.getCourseToWp());
-        mWaypointDirectionOptimised = Angle::fromRadians(TaskManager::instance().task.getCourseToWpOptimised());
-    }
 
     QPainter painter(this);
 
