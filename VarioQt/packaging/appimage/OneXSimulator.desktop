@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=OneX Simulator
+GenericName=Paragliding Flight Instrument Simulator
+Comment=Native Qt desktop simulator for the OneX variometer
+Exec=VarioQtDesktop --desktop-sim %F
+Icon=onex-simulator
+Categories=Utility;
+Terminal=false
+StartupNotify=true

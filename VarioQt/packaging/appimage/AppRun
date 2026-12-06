@@ -1,0 +1,136 @@
+#!/bin/bash
+# AppRun entry point for OneX Simulator (x86_64 AppImage).
+set -euo pipefail
+umask 077
+
+APPDIR=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+export APPDIR
+BUNDLED_RES="$APPDIR/usr/share/onex-simulator/rescpy"
+
+# Resolve any relative CLI file arguments before changing CWD into the XDG runtime.
+ARGS=()
+HAS_SIM_FLAG=false
+EXPECT_PATH=false
+for arg in "$@"; do
+    if $EXPECT_PATH; then
+        if [[ -e "$arg" ]]; then
+            arg=$(realpath -- "$arg")
+        fi
+        ARGS+=("$arg")
+        EXPECT_PATH=false
+        continue
+    fi
+    case "$arg" in
+        --desktop-sim)
+            HAS_SIM_FLAG=true
+            ARGS+=("$arg")
+            ;;
+        --desktop-session|--desktop-raw|--desktop-igc)
+            ARGS+=("$arg")
+            EXPECT_PATH=true
+            ;;
+        *)
+            ARGS+=("$arg")
+            ;;
+    esac
+done
+if ! $HAS_SIM_FLAG; then
+    ARGS=(--desktop-sim "${ARGS[@]}")
+fi
+
+# Dedicated XDG namespaces for OneX Simulator (never writes inside AppDir).
+BASE_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/OneXSimulator"
+BASE_DATA="${XDG_DATA_HOME:-$HOME/.local/share}/OneXSimulator"
+BASE_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/OneXSimulator"
+BASE_RUNTIME="${XDG_RUNTIME_DIR:-/tmp}/OneXSimulator"
+
+RUNTIME_DIR="$BASE_DATA/runtime"
+SESSIONS_DIR="$BASE_DATA/sessions"
+
+mkdir -p "$BASE_CONFIG/Techswarm" "$SESSIONS_DIR" "$BASE_CACHE" "$BASE_RUNTIME"
+chmod 700 "$BASE_RUNTIME"
+
+INSTANCE_SOCK_DIR=$(mktemp -d "$BASE_RUNTIME/sock.XXXXXX")
+chmod 700 "$INSTANCE_SOCK_DIR"
+cleanup() {
+    rm -rf "$INSTANCE_SOCK_DIR"
+}
+trap cleanup EXIT HUP INT TERM
+
+mkdir -p "$RUNTIME_DIR/flights" "$RUNTIME_DIR/waypointFiles" "$RUNTIME_DIR/taskFiles" \
+         "$RUNTIME_DIR/temp/hgt" "$RUNTIME_DIR/crash" "$RUNTIME_DIR/maps" \
+         "$RUNTIME_DIR/airspace" "$RUNTIME_DIR/ui"
+
+# Seed static bundled assets if missing; keep user-editable resources untouched.
+for static_dir in resources soundm languages; do
+    if [[ ! -d "$RUNTIME_DIR/$static_dir" ]]; then
+        cp -R -- "$BUNDLED_RES/$static_dir" "$RUNTIME_DIR/$static_dir"
+        chmod -R u+rwX -- "$RUNTIME_DIR/$static_dir"
+    fi
+done
+if [[ ! -f "$RUNTIME_DIR/changelog.txt" && -f "$BUNDLED_RES/changelog.txt" ]]; then
+    cp -- "$BUNDLED_RES/changelog.txt" "$RUNTIME_DIR/changelog.txt"
+    chmod u+rw -- "$RUNTIME_DIR/changelog.txt"
+fi
+if [[ ! -f "$RUNTIME_DIR/defaultTask.mtk" && -f "$BUNDLED_RES/defaultTask.mtk" ]]; then
+    cp -- "$BUNDLED_RES/defaultTask.mtk" "$RUNTIME_DIR/defaultTask.mtk"
+    chmod u+rw -- "$RUNTIME_DIR/defaultTask.mtk"
+fi
+if [[ ! -e "$RUNTIME_DIR/waypointFiles/default.wpt" ]]; then
+    : > "$RUNTIME_DIR/waypointFiles/default.wpt"
+fi
+
+# Seed standard and test UI profiles without overwriting existing user profiles.
+for xml in "$BUNDLED_RES/ui/"*.xml; do
+    base=$(basename -- "$xml")
+    if [[ ! -e "$RUNTIME_DIR/ui/$base" ]]; then
+        cp -- "$xml" "$RUNTIME_DIR/ui/$base"
+        chmod u+rw -- "$RUNTIME_DIR/ui/$base"
+    fi
+done
+
+: > "$RUNTIME_DIR/.varioqt-desktop-runtime"
+
+CONF_FILE="$BASE_CONFIG/Techswarm/VarioQtDesktop.conf"
+if [[ ! -f "$CONF_FILE" ]]; then
+    cat > "$CONF_FILE" <<'CONFIG'
+[Ui]
+uiFileName=HDefault.xml
+
+[ApplicationManager]
+landscapeMode=false
+
+[Display]
+Panel=rbw
+
+[WindManager]
+NumReadings=40
+
+[navigation]
+Airspaces=
+MapName=AUTO
+HighContrastMap=false
+ShowWoods=false
+CONFIG
+fi
+
+export ONEX_SIM_APPIMAGE=1
+export VARIOQT_DESKTOP_RUNTIME="$RUNTIME_DIR"
+export VARIOQT_SIM_SOCKET_DIR="$INSTANCE_SOCK_DIR"
+export XDG_CONFIG_HOME="$BASE_CONFIG"
+export XDG_DATA_HOME="$BASE_DATA"
+export XDG_CACHE_HOME="$BASE_CACHE"
+
+export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export QT_PLUGIN_PATH="$APPDIR/usr/plugins"
+export QT_QPA_PLATFORM_PLUGIN_PATH="$APPDIR/usr/plugins/platforms"
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
+export QT_QPA_FONTDIR="$RUNTIME_DIR/resources/fonts"
+export QT_SCALE_FACTOR=1
+export QT_SCREEN_SCALE_FACTORS=1
+export QT_AUTO_SCREEN_SCALE_FACTOR=0
+export QT_ENABLE_HIGHDPI_SCALING=0
+export QT_FONT_DPI=96
+
+cd -- "$RUNTIME_DIR"
+"$APPDIR/usr/bin/VarioQtDesktop" "${ARGS[@]}"
