@@ -22,6 +22,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <qmath.h>
 
 #include "Ui/Utils/ChamferUtils.h"
+#include "Ui/Utils/BoxColourScheme.h"
 #include "Ui/Utils/PixelStr.h"
 #include "Application/ApplicationManager.h"
 #include "Avionics/AircraftManager.h"
@@ -66,7 +67,9 @@ void AltitudePlot::paintEvent(QPaintEvent *event) {
 
     int count = 0;
 
-    painter.setPen(QPen(Qt::black, 2));
+    const QColor trailCol = BoxColours::resolveIndicatorColor(
+        mUiDescriptor.trailColor, mUiDescriptor.colourPanel, mUiDescriptor.colorMode);
+    painter.setPen(QPen(trailCol, 2));
 
     for(int i=qMax(trail.count()-numElements,0);i<trail.count();i++) {
         QPoint graphicPoint(count*W/numElements,((lastElement.toMeters()-trail.at(i).height.toMeters())*vRez + H/2));

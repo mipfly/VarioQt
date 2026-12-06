@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "Ui/Utils/ButtonHints.h"
+#include "Ui/Utils/BoxColourScheme.h"
 #include "Ui/Utils/DisplayColors.h"
 #include "TrianglePlot.h"
 #include "Demo/DemoService.h"
@@ -105,7 +106,12 @@ void TrianglePlot::paintEvent(QPaintEvent *event)
     }
     Coord center = pTask->getCenter();
 
-    painter.setPen(QPen(QColor("black")));
+    const QColor triangleCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.triangleColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode, true);
+    const QColor trailCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.trailColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
+
+    painter.setPen(QPen(triangleCol));
 
 
     double metersToPixels = _metersToPixels;
@@ -159,6 +165,7 @@ void TrianglePlot::paintEvent(QPaintEvent *event)
     }
     painter.drawPolygon(poly);
 
+    painter.setPen(QPen(trailCol));
     poly.clear();
     foreach (Coord coord, pFac->getTaskPoints()) {
         double distanceMeters = center.distanceSphere(coord).toMeters();
@@ -176,7 +183,7 @@ void TrianglePlot::paintEvent(QPaintEvent *event)
     if(pFac->getAreaComputed() == true)
     {
         QPen pen;
-        pen.setColor(Qt::black);
+        pen.setColor(triangleCol);
         pen.setStyle(Qt::PenStyle::DashLine);
         painter.setPen(pen);
 
@@ -200,7 +207,7 @@ void TrianglePlot::paintEvent(QPaintEvent *event)
 
     //Drawing OLC optimisation result
     painter.save();
-    painter.setPen(DisplayColors::builtInRed() ? Qt::red : Qt::black);
+    painter.setPen(triangleCol);
     poly.clear();
 
     foreach (Coord coord, pOLC->getOptimisedPoints(CContestMgr::TYPE_FAI_3_TPS)) {
@@ -217,7 +224,7 @@ void TrianglePlot::paintEvent(QPaintEvent *event)
     pen.setWidth(4);
     painter.setPen(pen);
     painter.drawPolyline(poly);
-    pen.setColor(Qt::black);
+    pen.setColor(triangleCol);
     pen.setWidth(2);
     painter.setPen(pen);
     painter.drawPolyline(poly);
@@ -290,8 +297,10 @@ void TrianglePlot::paintDemo()
             poly<<QPointF(width()/2+distance*sin(bearing),height()/2-distance*cos(bearing));
         }
         // Same optimized 3TP polyline and contrast pens as the LIVE widget.
+        const QColor triangleCol = BoxColours::resolveIndicatorColor(
+            mUiElementDescriptor.triangleColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode, true);
         painter.setPen(QPen(Qt::white,4)); painter.drawPolyline(poly);
-        painter.setPen(QPen(Qt::black,2)); painter.drawPolyline(poly);
+        painter.setPen(QPen(triangleCol,2)); painter.drawPolyline(poly);
         painter.drawText(5,16,"OLC 3TP "+QString::number(s.olcDistanceM/1000,'f',2)+"km");
     } else painter.drawText(5,16,"OLC 3TP --");
     painter.drawText(5,32,"Task / FAI guidance --");

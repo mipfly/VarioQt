@@ -70,6 +70,12 @@ const char *const CompassColourAttributes[] = {"waypointColor", "optimizedColor"
 const char *const VarioScaleColourAttributes[] = {"climbColor", "sinkColor", "maxColor", "avgColor", "minColor"};
 const char *const ThermalColourAttributes[] = {"strongClimbColor", "trailColor", "strongClimbThreshold"};
 const char *const NaviColourAttributes[] = {"waypointColor", "optimizedColor", "thermalColor", "windColor", "gliderColor"};
+const char *const AirspaceColourAttributes[] = {"violationColor", "airspaceColor", "gliderColor"};
+const char *const FanetColourAttributes[] = {"trafficAboveColor", "gliderColor"};
+const char *const MapColourAttributes[] = {"gliderColor"};
+const char *const TaskPlotColourAttributes[] = {"waypointColor", "trailColor"};
+const char *const TrianglePlotColourAttributes[] = {"triangleColor", "trailColor"};
+const char *const AltitudePlotColourAttributes[] = {"trailColor"};
 
 // Attribute values as read (null when absent).
 QStringList attributesForNames(const QXmlStreamAttributes &attribs, const char *const *names, int count)
@@ -105,6 +111,16 @@ QStringList thermalColourAttributes(const QXmlStreamAttributes &attribs)
 QStringList naviColourAttributes(const QXmlStreamAttributes &attribs)
 {
     return attributesForNames(attribs, NaviColourAttributes, int(sizeof(NaviColourAttributes) / sizeof(NaviColourAttributes[0])));
+}
+
+QStringList extraPlotColourAttributes(const QXmlStreamAttributes &attribs)
+{
+    return attributesForNames(attribs, AirspaceColourAttributes, 3)
+        + attributesForNames(attribs, FanetColourAttributes, 2)
+        + attributesForNames(attribs, MapColourAttributes, 1)
+        + attributesForNames(attribs, TaskPlotColourAttributes, 2)
+        + attributesForNames(attribs, TrianglePlotColourAttributes, 2)
+        + attributesForNames(attribs, AltitudePlotColourAttributes, 1);
 }
 
 // Valid names set their role; absent or invalid ones leave it Unset.
@@ -720,7 +736,7 @@ void DynamicUi::showPage(int pageNumber)
                                             attribs.hasAttribute("windIndicator"), attribs.value("windIndicator").toString(),
                                             boxColourAttributes(attribs) + compassColourAttributes(attribs)
                                                 + varioScaleColourAttributes(attribs) + thermalColourAttributes(attribs)
-                                                + naviColourAttributes(attribs)
+                                                + naviColourAttributes(attribs) + extraPlotColourAttributes(attribs)
                                             );
                             }
                         }
@@ -819,6 +835,48 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     if (type == QLatin1String("Navi") && !parseNaviColours(descriptor, boxColours.mid(22, 5)) && mColourWarnings < 8) {
         ++mColourWarnings;
         qWarning("DynamicUi: invalid Navi colour attribute ignored (at most 8 warnings per DynamicUi instance)");
+    }
+    if ((type == QLatin1String("AirspacePlot") || type == QLatin1String("AirSpacePlot"))) {
+        UiElementDescriptor::BoxColour *const roles[] = {&descriptor.violationColor, &descriptor.airspaceColor, &descriptor.gliderColor};
+        if (!parseColourList(roles, 3, boxColours.mid(27, 3)) && mColourWarnings < 8) {
+            ++mColourWarnings;
+            qWarning("DynamicUi: invalid AirSpacePlot colour attribute ignored (at most 8 warnings per DynamicUi instance)");
+        }
+    }
+    if (type == QLatin1String("FanetPlusPlot")) {
+        UiElementDescriptor::BoxColour *const roles[] = {&descriptor.trafficAboveColor, &descriptor.gliderColor};
+        if (!parseColourList(roles, 2, boxColours.mid(30, 2)) && mColourWarnings < 8) {
+            ++mColourWarnings;
+            qWarning("DynamicUi: invalid FanetPlusPlot colour attribute ignored (at most 8 warnings per DynamicUi instance)");
+        }
+    }
+    if (type == QLatin1String("MapPlot")) {
+        UiElementDescriptor::BoxColour *const roles[] = {&descriptor.gliderColor};
+        if (!parseColourList(roles, 1, boxColours.mid(32, 1)) && mColourWarnings < 8) {
+            ++mColourWarnings;
+            qWarning("DynamicUi: invalid MapPlot colour attribute ignored (at most 8 warnings per DynamicUi instance)");
+        }
+    }
+    if (type == QLatin1String("TaskPlot")) {
+        UiElementDescriptor::BoxColour *const roles[] = {&descriptor.waypointColor, &descriptor.trailColor};
+        if (!parseColourList(roles, 2, boxColours.mid(33, 2)) && mColourWarnings < 8) {
+            ++mColourWarnings;
+            qWarning("DynamicUi: invalid TaskPlot colour attribute ignored (at most 8 warnings per DynamicUi instance)");
+        }
+    }
+    if (type == QLatin1String("TrianglePlot")) {
+        UiElementDescriptor::BoxColour *const roles[] = {&descriptor.triangleColor, &descriptor.trailColor};
+        if (!parseColourList(roles, 2, boxColours.mid(35, 2)) && mColourWarnings < 8) {
+            ++mColourWarnings;
+            qWarning("DynamicUi: invalid TrianglePlot colour attribute ignored (at most 8 warnings per DynamicUi instance)");
+        }
+    }
+    if (type == QLatin1String("AltitudePlot") || type == QLatin1String("VerticalPlotUI")) {
+        UiElementDescriptor::BoxColour *const roles[] = {&descriptor.trailColor};
+        if (!parseColourList(roles, 1, boxColours.mid(37, 1)) && mColourWarnings < 8) {
+            ++mColourWarnings;
+            qWarning("DynamicUi: invalid AltitudePlot colour attribute ignored (at most 8 warnings per DynamicUi instance)");
+        }
     }
 
     BasicUiElement *el = nullptr;

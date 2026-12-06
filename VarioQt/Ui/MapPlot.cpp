@@ -1,4 +1,5 @@
 #include "Ui/Utils/ButtonHints.h"
+#include "Ui/Utils/BoxColourScheme.h"
 #include "MapPlot.h"
 
 #include <QPainter>
@@ -480,9 +481,11 @@ void MapPlot::paintEvent(QPaintEvent *event)
         pt.setX(int(ox * qCos(angleRad) - oy * qSin(angleRad)) + _xc);
         pt.setY(int(oy * qCos(angleRad) + ox * qSin(angleRad)) + _yc);
     }
+    const QColor gliderCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.gliderColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
     p2.setBrush(Qt::white);
     p2.drawEllipse(QPoint(_xc, _yc), 9, 9);
-    p2.setPen(QPen(QBrush("black"), 2));
+    p2.setPen(QPen(gliderCol, 2));
     p2.drawPolygon(arrPts, 4);
 
     // In zoom mode the two buttons that change the scale label themselves,

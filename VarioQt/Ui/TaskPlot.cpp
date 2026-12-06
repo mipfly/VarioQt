@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "Ui/Utils/ButtonHints.h"
+#include "Ui/Utils/BoxColourScheme.h"
 #include "TaskPlot.h"
 #include <QPainter>
 #include <QDebug>
@@ -127,7 +128,12 @@ void TaskPlot::paintEvent(QPaintEvent *event)
         painter.drawText(width()-28,18,"Auto");
     }
 
-    painter.setPen(QPen(QColor("black")));
+    const QColor waypointCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.waypointColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
+    const QColor trailCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.trailColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
+
+    painter.setPen(QPen(trailCol));
 
     double metersToPixels = _metersToPixels;
 
@@ -162,11 +168,13 @@ void TaskPlot::paintEvent(QPaintEvent *event)
         centers.append(center);
 
         QPen pen;
-        pen.setColor(Qt::black);
-        if(pTask->getNavTargetIndex() == tpId)
+        if(pTask->getNavTargetIndex() == tpId) {
+            pen.setColor(waypointCol);
             pen.setStyle(Qt::PenStyle::SolidLine);
-        else
+        } else {
+            pen.setColor(Qt::black);
             pen.setStyle(Qt::PenStyle::DotLine);
+        }
         painter.setPen(pen);
 
         if(tp.getGoal() != TurnPoint::GoalType::Line)
@@ -203,7 +211,7 @@ void TaskPlot::paintEvent(QPaintEvent *event)
     if((navTarget<centers.count() && navTarget >=0) || pTask->getNavToSpecial()==true)
     {
         QPen pen;
-        pen.setColor(Qt::black);
+        pen.setColor(waypointCol);
         pen.setStyle(Qt::PenStyle::DashLine);
         painter.setPen(pen);
 
@@ -231,6 +239,9 @@ void TaskPlot::paintEvent(QPaintEvent *event)
 
         if(pTask->getNavToSpecial()==false)
         {
+            QPen legPen(Qt::black);
+            legPen.setStyle(Qt::PenStyle::DashLine);
+            painter.setPen(legPen);
             for(int i=navTarget+1;i<centers.count();i++)
             {
                 Coord targetWpOptimumNext = pTask->getOptimisedLocation(i);

@@ -82,6 +82,11 @@ public:
     BoxColour strongClimbColor = BoxColour::Unset;
     BoxColour trailColor = BoxColour::Unset;
     BoxColour gliderColor = BoxColour::Unset;
+    // COL-7B optional remaining graphical widget colour roles.
+    BoxColour violationColor = BoxColour::Unset;
+    BoxColour airspaceColor = BoxColour::Unset;
+    BoxColour trafficAboveColor = BoxColour::Unset;
+    BoxColour triangleColor = BoxColour::Unset;
     double strongClimbThreshold = 1.0;
     // Inputs of the explicit-colour display adaptation. DynamicUi sets the
     // panel when an explicit colour is present; the driver's dark theme is

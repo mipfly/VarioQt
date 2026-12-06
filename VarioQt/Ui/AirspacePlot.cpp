@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "Ui/Utils/ButtonHints.h"
+#include "Ui/Utils/BoxColourScheme.h"
 #include "Ui/Utils/DisplayColors.h"
 #include "AirspacePlot.h"
 #include "Demo/DemoService.h"
@@ -280,6 +281,16 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     uint32_t* rgbResult = (uint32_t*)imageResult.constBits();
 
     const bool hasRed = DisplayColors::builtInRed();
+    const QColor violationCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.violationColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode, true);
+    const QColor airspaceCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.airspaceColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
+    const QColor gliderCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.gliderColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
+    const bool useChromaticBand = (mUiElementDescriptor.violationColor == UiElementDescriptor::BoxColour::Unset)
+        ? hasRed
+        : UiColorPolicy::xmlChromaticAllowed(mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
+
     for(int x=0;x<W;x++)
     {
         for(int y=0;y<H;y++)
@@ -297,11 +308,11 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
                 rgbResult[pixelOffset/4]=0;
                 continue;
             }
-            else if(hasRed)
+            else if(useChromaticBand)
             {
-                // M7D (BRW): the band is solid red where the LCD can show it;
+                // M7D (BRW): the band is solid red (or configured violationColor) where the LCD can show it;
                 // mono keeps the dither below.
-                rgbResult[pixelOffset/4]=0xFFFF0000;
+                rgbResult[pixelOffset/4]=violationCol.rgb();
                 continue;
             }
             else
@@ -316,16 +327,30 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         }
     }
 
+    if (airspaceCol != Qt::black) {
+        QPainter contourPaint(&imageResult);
+        if (display == "side")
+            contourPaint.setClipRect(0, 0, W, qMax(0, H - 80));
+        contourPaint.setPen(QPen(airspaceCol, 3));
+        for (i = 0; i < _p->airSpaceUnits.count(); i++) {
+            if (!_p->airSpaceUnits[i].isDrawable() || _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit()) continue;
+            QPainterPath pp = _p->airSpaceUnits[i].path.translated(translateX, translateY);
+            QTransform t;
+            if (airspaceFrontUp) t.rotate(-course);
+            contourPaint.drawPath(t.map(pp).translated(width() / 2, height() / 2));
+        }
+    }
+
     painter.drawImage(0,0,imageResult);
 
     airSpaceThreadP->accessible.unlock();
-    painter.setBrush(QColor("black"));
+    painter.setBrush(gliderCol);
     painter.drawEllipse(width()/2-4,height()/2-4,8,8);
 
     //painter.setFont(Vario::get8pxFont());
     painter.setPen(QColor("white"));
 
-    const QBrush violationBar(DisplayColors::builtInRed() ? DisplayColors::alertColor() : QColor("black"));
+    const QBrush violationBar(violationCol);
     if(display=="violated")
     {
         int violationNumber = 1;
@@ -408,7 +433,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     painter2.setBrush(Qt::white);
     painter2.drawEllipse(QPoint(width()/2,height()/2),9,9);
 
-    painter2.setPen(QPen(QBrush("black"),2));
+    painter2.setPen(QPen(gliderCol, 2));
     painter2.drawPolygon(arrPts, 4);
 
     MapScaleIndicator mapScale(this);
@@ -572,6 +597,16 @@ void AirSpacePlot::paintDemo()
     if (frontUp) rotation.rotate(-s.courseDegrees);
     const int bandPx = 10;
     QVector<QRectF> sections;
+    const QColor violationCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.violationColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode, true);
+    const QColor airspaceCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.airspaceColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
+    const QColor gliderCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.gliderColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
+    const bool useChromaticBand = (mUiElementDescriptor.violationColor == UiElementDescriptor::BoxColour::Unset)
+        ? DisplayColors::builtInRed()
+        : UiColorPolicy::xmlChromaticAllowed(mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
+
     for (AirSpace space : spaces) {
         if (airSpaceThreadP->getIgnoreClass(space.aClass)
                 || airSpaceThreadP->isIgnored(space.aFile,space.aName)
@@ -580,11 +615,11 @@ void AirSpacePlot::paintDemo()
         const auto path = rotation.map(space.path).translated(width()/2,height()/2);
         painter.save(); painter.setClipPath(path);
         QPen band(Qt::black,bandPx,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin);
-        // M7D: solid red band on RBW, as the live view; mono keeps the dither.
-        band.setBrush(DisplayColors::builtInRed() ? QBrush(DisplayColors::alertColor())
-                                                  : QBrush(Qt::black,Qt::Dense4Pattern));
+        // M7D: solid red band (or configured violationColor) on RBW, as the live view; mono keeps the dither.
+        band.setBrush(useChromaticBand ? QBrush(violationCol)
+                                       : QBrush(Qt::black,Qt::Dense4Pattern));
         painter.setPen(band); painter.setBrush(Qt::NoBrush); painter.drawPath(path);
-        painter.restore(); painter.setPen(QPen(Qt::black,3)); painter.drawPath(path);
+        painter.restore(); painter.setPen(QPen(airspaceCol,3)); painter.drawPath(path);
         // Equivalent course-line cross section, computed from this recorded
         // position. GND-relative limits require terrain and remain unavailable.
         if (display=="side" && s.courseValid && ceiling>0
@@ -616,6 +651,7 @@ void AirSpacePlot::paintDemo()
             QPointF(width()/2+600*sin(radians),height()/2-600*cos(radians)));
         QPolygonF arrow; arrow<<QPointF(0,-6)<<QPointF(-5,6)<<QPointF(0,2)<<QPointF(5,6);
         QTransform own; own.translate(width()/2,height()/2); own.rotate(frontUp?0:s.courseDegrees);
+        painter.setPen(QPen(gliderCol, 2));
         painter.drawPolygon(own.map(arrow));
     }
     if (display=="side") {

@@ -3,6 +3,7 @@
 #include <QtMath>
 
 #include "Ui/Utils/PixelStr.h"
+#include "Ui/Utils/BoxColourScheme.h"
 #include "Ui/Utils/DisplayColors.h"
 #include "Ui/MapScaleIndicator.h"
 
@@ -29,7 +30,11 @@ void FanetPlusPlot::paintEvent(QPaintEvent *event)
         painter.drawText(rect(), Qt::AlignCenter, "--"); return;
     }
     QPoint center(width()/2,height()/2);
-    painter.setBrush(Qt::black);
+    const QColor gliderCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.gliderColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
+    const QColor trafficAboveCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.trafficAboveColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode, true);
+    painter.setBrush(gliderCol);
     painter.drawEllipse(center,4,4);
 
     Coord myCoord = AircraftManager::instance().aircraft.coord();
@@ -52,7 +57,7 @@ void FanetPlusPlot::paintEvent(QPaintEvent *event)
                   trackedCraft.mslHeight(),
                   trackedCraft.verticalSpeed(),
                   trackedCraft.mslHeight().toMeters() > myHeightMeters
-                      ? (DisplayColors::builtInRed() ? DisplayColors::alertColor() : QColor(Qt::black))
+                      ? trafficAboveCol
                       : QColor(Qt::white) // M7D (BRW): traffic above is red on RBW
                   );
     }
