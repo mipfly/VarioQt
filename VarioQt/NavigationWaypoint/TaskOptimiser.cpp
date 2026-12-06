@@ -158,6 +158,46 @@ float TaskOptimiser::getDistanceTarget(Coord location, int targetId)
 
 // Returns the wind-adjusted total air distance (km) from location to targetId,
 // summing all remaining legs through the precomputed optimal route.
+bool TaskOptimiser::tryGetHeightCost(Coord location, int currentId,
+                                     int windSpeed, int windDirDegrees, int trimSpeed,
+                                     int targetId, float &outCostKm)
+{
+    if (pTurnPoints == nullptr || !location.isValid() || trimSpeed <= 0) return false;
+    if (currentId < 0 || currentId >= continuousOpt.count()) return false;
+    if (targetId < currentId || targetId >= continuousOpt.count()) return false;
+
+    Coord targetLocation = continuousOpt.getOptimalPoint(currentId);
+    if (!targetLocation.isValid()) return false;
+
+    double course        = location.bearingTo(targetLocation);
+    E6B e6b((int)(course * 57.2957795), trimSpeed, windDirDegrees, windSpeed);
+    int groundSpeed = e6b.getGroundSpeed();
+
+    if (groundSpeed == E6B::invalid || groundSpeed <= 0) return false;
+
+    float targetDistance = location.distanceAuto(targetLocation).toKiloMeters();
+    if (!std::isfinite(targetDistance) || targetDistance < 0.f) return false;
+
+    float delta          = (float)trimSpeed / (float)groundSpeed;
+    float legCost        = delta * targetDistance;
+    if (!std::isfinite(legCost)) return false;
+
+    if (currentId >= targetId) {
+        outCostKm = legCost;
+        return true;
+    }
+
+    float restCost = 0.f;
+    if (!tryGetHeightCost(targetLocation, currentId + 1,
+                          windSpeed, windDirDegrees, trimSpeed, targetId, restCost)) {
+        return false;
+    }
+    float total = legCost + restCost;
+    if (!std::isfinite(total)) return false;
+    outCostKm = total;
+    return true;
+}
+
 float TaskOptimiser::getHeightCost(Coord location, int currentId,
                                    int windSpeed, int windDirDegrees, int trimSpeed,
                                    int targetId)
@@ -165,37 +205,42 @@ float TaskOptimiser::getHeightCost(Coord location, int currentId,
     if (pTurnPoints == nullptr) return 0.f;
     if (currentId >= continuousOpt.count()) return 0.f;
 
-    Coord targetLocation = continuousOpt.getOptimalPoint(currentId);
-    double course        = location.bearingTo(targetLocation);
-    E6B e6b((int)(course * 57.2957795), trimSpeed, windDirDegrees, windSpeed);
-    int groundSpeed = e6b.getGroundSpeed();
-
-    if (groundSpeed == E6B::invalid || groundSpeed == 0) return 100000.f;
-
-    float targetDistance = location.distanceAuto(targetLocation).toKiloMeters();
-    float delta          = (float)trimSpeed / (float)groundSpeed;
-
-    if (currentId >= targetId) {
-        return delta * targetDistance;
-    }
-    return delta * targetDistance
-         + getHeightCost(targetLocation, currentId + 1,
-                         windSpeed, windDirDegrees, trimSpeed, targetId);
+    float cost = 0.f;
+    if (!tryGetHeightCost(location, currentId, windSpeed, windDirDegrees, trimSpeed, targetId, cost))
+        return 100000.f;
+    return cost;
 }
 
 // Wind-adjusted air distance for a single direct leg from location to target.
-float TaskOptimiser::getHeightCost(Coord location, Coord target,
-                                   int windSpeed, int windDirDegrees, int trimSpeed)
+bool TaskOptimiser::tryGetHeightCost(Coord location, Coord target,
+                                     int windSpeed, int windDirDegrees, int trimSpeed,
+                                     float &outCostKm)
 {
+    if (!location.isValid() || !target.isValid() || trimSpeed <= 0) return false;
+
     float targetDistance = location.distanceAuto(target).toKiloMeters();
+    if (!std::isfinite(targetDistance) || targetDistance < 0.f) return false;
+
     double course        = location.bearingTo(target);
     E6B e6b((int)(course * 57.2957795), trimSpeed, windDirDegrees, windSpeed);
     int groundSpeed = e6b.getGroundSpeed();
 
-    if (groundSpeed == E6B::invalid || groundSpeed == 0) return 100000.f;
+    if (groundSpeed == E6B::invalid || groundSpeed <= 0) return false;
 
     float delta = (float)trimSpeed / (float)groundSpeed;
-    return delta * targetDistance;
+    float cost  = delta * targetDistance;
+    if (!std::isfinite(cost)) return false;
+    outCostKm = cost;
+    return true;
+}
+
+float TaskOptimiser::getHeightCost(Coord location, Coord target,
+                                   int windSpeed, int windDirDegrees, int trimSpeed)
+{
+    float cost = 0.f;
+    if (!tryGetHeightCost(location, target, windSpeed, windDirDegrees, trimSpeed, cost))
+        return 100000.f;
+    return cost;
 }
 
 bool TaskOptimiser::getOptimumStart() const

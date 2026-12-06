@@ -22,6 +22,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QDebug>
 #include <QTime>
 #include <cmath>
+#include <limits>
 
 #include "Ui/Warning.h"
 #include "NavigationUtils/E6b.h"
@@ -487,67 +488,154 @@ float Task::getDistGoal()
     else return 0;
 }
 
+namespace {
+constexpr float kMaxValidNavDistanceKm = 1000.0f;
+
+bool computeArrivalHeightMeters(double gpsMeters, float totalAirDistanceKm,
+                                float trimSpeedMps, float averageDaySinkMps,
+                                double wpMslHeight, int &outMeters)
+{
+    if (!std::isfinite(gpsMeters) || !std::isfinite(totalAirDistanceKm) || totalAirDistanceKm < 0.0f
+            || !std::isfinite(trimSpeedMps) || trimSpeedMps <= 0.0f
+            || !std::isfinite(averageDaySinkMps) || averageDaySinkMps <= 0.0f
+            || !std::isfinite(wpMslHeight)) {
+        return false;
+    }
+
+    const double glide = double(trimSpeedMps) / double(averageDaySinkMps);
+    if (!std::isfinite(glide) || glide <= 0.0) return false;
+
+    const double rawHeight = gpsMeters - (double(totalAirDistanceKm) / glide) * 1000.0;
+    if (!std::isfinite(rawHeight)
+            || rawHeight < double(std::numeric_limits<int>::min())
+            || rawHeight > double(std::numeric_limits<int>::max())) {
+        return false;
+    }
+
+    const double finalHeight = double(static_cast<int>(rawHeight)) - wpMslHeight;
+    if (!std::isfinite(finalHeight)
+            || finalHeight < double(std::numeric_limits<int>::min())
+            || finalHeight > double(std::numeric_limits<int>::max())) {
+        return false;
+    }
+
+    outMeters = static_cast<int>(finalHeight);
+    return true;
+}
+} // namespace
+
+bool Task::tryGetHeightWp(int &outMeters)
+{
+    if (!navigationAvailable()
+            || !AircraftManager::instance().aircraft.available(FlightDataRouter::Field::GpsAltitude)
+            || !mPGlider) {
+        return false;
+    }
+
+    const float distKm = getDistWp();
+    if (!std::isfinite(distKm) || distKm < 0.0f || distKm > kMaxValidNavDistanceKm) {
+        return false;
+    }
+
+    const float trimMps = float(mPGlider->getTrimSpeed());
+    const int trimKmh = mPGlider->getTrimSpeed() * 3.6;
+    if (trimMps <= 0.0f || trimKmh <= 0) return false;
+
+    float averageDaySink = 2.0f;
+    if (VarioAverageManager::instance().averageSink().value() <= -0.5f)
+        averageDaySink = fabsf(VarioAverageManager::instance().averageSink().value());
+
+    const double gpsMeters = AircraftManager::instance().aircraft.gpsHeight().toMeters();
+
+    if (navToSpecial) {
+        const Coord specialCoord = getSpecialTurnpoint().getWaypoint().coordonate();
+        float totalAirDistance = 0.0f;
+        if (!taskOptimiser.tryGetHeightCost(center,
+                                            specialCoord,
+                                            WindManager::instance().windSpeed().toKilometersPerHour(),
+                                            WindManager::instance().windDir().toDegrees(),
+                                            trimKmh,
+                                            totalAirDistance)) {
+            return false;
+        }
+        const double wpMslHeight = getSpecialTurnpoint().getWaypoint().height();
+        return computeArrivalHeightMeters(gpsMeters, totalAirDistance, trimMps, averageDaySink, wpMslHeight, outMeters);
+    }
+
+    if (navTargetIndex < 0 || turnPoints.count() <= navTargetIndex) return false;
+
+    float totalAirDistance = 0.0f;
+    if (!taskOptimiser.tryGetHeightCost(center,
+                                        navTargetIndex,
+                                        WindManager::instance().windSpeed().toKilometersPerHour(),
+                                        WindManager::instance().windDir().toDegrees(),
+                                        trimKmh,
+                                        navTargetIndex,
+                                        totalAirDistance)) {
+        return false;
+    }
+
+    double wpMslHeight = 0.0;
+    int targetElevation = ElevationManager::instance().elevation.getElevation(getNextNavTarget());
+    if (targetElevation > 0)
+        wpMslHeight = targetElevation;
+    else
+        wpMslHeight = turnPoints.at(getNavTargetIndex()).getWaypoint().height();
+
+    return computeArrivalHeightMeters(gpsMeters, totalAirDistance, trimMps, averageDaySink, wpMslHeight, outMeters);
+}
+
 int Task::getHeightWp()
 {
-    if(navToSpecial)
-    {
-        float totalAirDistance = taskOptimiser.getHeightCost(center,
-                                                             getSpecialTurnpoint().getWaypoint().coordonate(),
-                                                             WindManager::instance().windSpeed().toKilometersPerHour(),
-                                                             WindManager::instance().windDir().toDegrees(),
-                                                             mPGlider->getTrimSpeed()*3.6);
-        float averageDaySink = 2;
-        if(VarioAverageManager::instance().averageSink().value() <= -0.5)
-            averageDaySink = fabsf(VarioAverageManager::instance().averageSink().value());
-        int height = AircraftManager::instance().aircraft.gpsHeight().toMeters() - totalAirDistance / (((float)mPGlider->getTrimSpeed())/averageDaySink)*1000;
-        int wpMslHeight = getSpecialTurnpoint().getWaypoint().height();
-        height -= wpMslHeight;
-        return height;
-    }
-    else
-    {
-        if(turnPoints.count()<=navTargetIndex)return 10000;
-        float totalAirDistance = taskOptimiser.getHeightCost(center,
-                                                             navTargetIndex,
-                                                             WindManager::instance().windSpeed().toKilometersPerHour(),
-                                                             WindManager::instance().windDir().toDegrees(),
-                                                             mPGlider->getTrimSpeed()*3.6,
-                                                             navTargetIndex);
+    int meters = 0;
+    if (!tryGetHeightWp(meters)) return 10000;
+    return meters;
+}
 
-        float averageDaySink = 2;
-        if(VarioAverageManager::instance().averageSink().value() <= -0.5)averageDaySink = fabsf(VarioAverageManager::instance().averageSink().value());
-
-        int height = AircraftManager::instance().aircraft.gpsHeight().toMeters() - totalAirDistance / (((float)mPGlider->getTrimSpeed())/averageDaySink)*1000;
-        int wpMslHeight = 0;
-        int targetElevation = ElevationManager::instance().elevation.getElevation(getNextNavTarget());
-        if(targetElevation>0)
-            wpMslHeight = targetElevation;
-        else
-            wpMslHeight = turnPoints.at(getNavTargetIndex()).getWaypoint().height();
-        height -= wpMslHeight;
-        return height;
+bool Task::tryGetHeightGoal(int &outMeters)
+{
+    if (!navigationAvailable()
+            || !AircraftManager::instance().aircraft.available(FlightDataRouter::Field::GpsAltitude)
+            || !mPGlider
+            || turnPoints.count() <= 1
+            || navTargetIndex < 0 || navTargetIndex >= turnPoints.count()) {
+        return false;
     }
+
+    const float distKm = getDistGoal();
+    if (!std::isfinite(distKm) || distKm < 0.0f || distKm > kMaxValidNavDistanceKm) {
+        return false;
+    }
+
+    const float trimMps = float(mPGlider->getTrimSpeed());
+    const int trimKmh = mPGlider->getTrimSpeed() * 3.6;
+    if (trimMps <= 0.0f || trimKmh <= 0) return false;
+
+    float averageDaySink = 2.0f;
+    if (VarioAverageManager::instance().averageSink().value() <= -0.5f)
+        averageDaySink = fabsf(VarioAverageManager::instance().averageSink().value());
+
+    float totalAirDistance = 0.0f;
+    if (!taskOptimiser.tryGetHeightCost(center,
+                                        navTargetIndex,
+                                        WindManager::instance().windSpeed().toKilometersPerHour(),
+                                        WindManager::instance().windDir().toDegrees(),
+                                        trimKmh,
+                                        turnPoints.count() - 1,
+                                        totalAirDistance)) {
+        return false;
+    }
+
+    const double gpsMeters = AircraftManager::instance().aircraft.gpsHeight().toMeters();
+    const double wpMslHeight = turnPoints.last().getWaypoint().height();
+    return computeArrivalHeightMeters(gpsMeters, totalAirDistance, trimMps, averageDaySink, wpMslHeight, outMeters);
 }
 
 int Task::getHeightGoal()
 {
-    if(turnPoints.count()<=1)return 10000;
-    float totalAirDistance = taskOptimiser.getHeightCost(center,
-                                                         navTargetIndex,
-                                                         WindManager::instance().windSpeed().toKilometersPerHour(),
-                                                         WindManager::instance().windDir().toDegrees(),
-                                                         mPGlider->getTrimSpeed()*3.6,
-                                                         turnPoints.count()-1);
-    //return pGlider->getHeight() - totalAirDistance/pGlider->getGlide()*1000;
-    //change wp arrival height to be defined base on average sink
-
-    float averageDaySink = 2;
-    if(VarioAverageManager::instance().averageSink().value() <= -0.5)
-        averageDaySink = fabsf(VarioAverageManager::instance().averageSink().value());
-    int height = AircraftManager::instance().aircraft.gpsHeight().toMeters() - totalAirDistance / (((float)mPGlider->getTrimSpeed())/averageDaySink)*1000;
-    int wpMslHeight = turnPoints.last().getWaypoint().height();
-    height -= wpMslHeight;
-    return height;
+    int meters = 0;
+    if (!tryGetHeightGoal(meters)) return 10000;
+    return meters;
 }
 
 float Task::getGlideWp()

@@ -102,6 +102,8 @@ public:
     float getDistWp(bool getCenter = false);
     float getDistGoal();
 
+    bool tryGetHeightWp(int &outMeters);
+    bool tryGetHeightGoal(int &outMeters);
     int getHeightWp();
     int getHeightGoal();
 

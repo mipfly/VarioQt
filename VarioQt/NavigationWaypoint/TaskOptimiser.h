@@ -49,6 +49,8 @@ public:
     Coord getOptimisedLocation(int id) const;
     float getDistanceGoal(Coord location, int targetId);
     float getDistanceTarget(Coord location, int targetId);
+    bool tryGetHeightCost(Coord location, int currentId, int windSpeed, int windDirDegrees, int trimSpeed, int targetId, float &outCostKm);
+    bool tryGetHeightCost(Coord location, Coord target, int windSpeed, int windDirDegrees, int trimSpeed, float &outCostKm);
     float getHeightCost(Coord location, int currentId, int windSpeed, int windDirDegrees, int trimSpeed, int targetId);
     float getHeightCost(Coord location, Coord target, int windSpeed, int windDirDegrees, int trimSpeed);
 

@@ -13,6 +13,10 @@ TaskWpHeightBox::TaskWpHeightBox(UiElementDescriptor uiDescriptor, QWidget *pare
 
 void TaskWpHeightBox::refreshTimerTick()
 {
-    if (!(TaskManager::instance().task.navigationAvailable() && AircraftManager::instance().aircraft.available(FlightDataRouter::Field::GpsAltitude))) { setValue("--"); return; }
-    setHeight(Height::fromMeters(TaskManager::instance().task.getHeightWp()));
+    int heightMeters = 0;
+    if (!TaskManager::instance().task.tryGetHeightWp(heightMeters)) {
+        setValue("--");
+        return;
+    }
+    setHeight(Height::fromMeters(heightMeters));
 }
