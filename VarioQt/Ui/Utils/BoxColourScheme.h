@@ -6,6 +6,7 @@
 #include "Hardware/DisplayPanel.h"
 #include "Ui/Utils/BoxColourFlags.h"
 #include "Ui/Utils/DisplayColors.h"
+#include "Ui/Utils/UiColorMode.h"
 #include "Ui/Utils/UiElementDescriptor.h"
 
 /* M7D.1: independent MagicBox foreground/background colours.
@@ -25,13 +26,16 @@
         background is what shows through it (warm white with ww, else white).
         If the region's foreground then equals its background, the whole
         region keeps its inherited (step 2) style.
-     4. Display adaptation, only for a region with an explicit colour:
-        mono maps white/warmWhite to white and black/red to black; on both
-        panels, if the foreground and background reach the panel with the same
-        tone (light: white/warm white, dark: black, red), the background is
-        kept and the foreground becomes the opposite tone. The tone is taken
-        from what the ST7306 classifiers make of the colour in the given theme
-        (Threads/St7306FramePacking.h), not from its RGB.
+     4. Display adaptation & RBW-exclusive policy:
+        - On Mono (panel != DisplayPanelType::Rbw), explicit XML colour
+          attributes and numeric-trigger colour overrides are ignored; the
+          widget resolves identically to having those attributes absent,
+          preserving legacy defaults and extra2 (wc, rc, ww) flags.
+        - On RBW, if the foreground and background reach the panel with the
+          same tone (light: white/warm white, dark: black, red), the
+          background is kept and the foreground becomes the opposite tone.
+          The tone is taken from what the ST7306 classifiers make of the colour
+          in the given theme (Threads/St7306FramePacking.h), not from its RGB.
    A region without a valid explicit colour renders exactly as in M7B. */
 namespace BoxColours {
 
@@ -95,8 +99,12 @@ struct Region {
 /* Reusable for any foreground/background pair: inherited style, optional
    explicit overrides (Unset = absent or invalid), the panel and the theme. */
 inline Region resolveRegion(const Region &inherited, Colour explicitFg, Colour explicitBg,
-                            DisplayPanelType panel, bool darkTheme)
+                            DisplayPanelType panel, bool darkTheme,
+                            UiColorMode mode = UiColorMode::Legacy)
 {
+    // COL-2 / COL-3C: explicit XML colours and trigger overrides apply only on RBW
+    // when the UI colour mode is Legacy or Explicit (ignored on Mono panel or Mono mode).
+    if (!UiColorPolicy::xmlChromaticAllowed(panel, mode)) return inherited;
     if (explicitFg == Colour::Unset && explicitBg == Colour::Unset) return inherited;
     Region r = inherited;
     if (explicitFg != Colour::Unset) r.fg = explicitFg;
@@ -131,24 +139,31 @@ struct BoxColourScheme {
     static BoxColourScheme resolve(const BoxColourFlags &flags, const UiElementDescriptor &d,
                                    DisplayPanelType panel, bool darkTheme)
     {
+        return resolve(flags, d, panel, darkTheme, d.colorMode);
+    }
+
+    static BoxColourScheme resolve(const BoxColourFlags &flags, const UiElementDescriptor &d,
+                                   DisplayPanelType panel, bool darkTheme, UiColorMode mode)
+    {
         using namespace BoxColours;
-        const Colour under = flags.warmBackground ? Colour::WarmWhite : Colour::White;
+        const bool monoRbw = (panel == DisplayPanelType::Rbw) && (mode == UiColorMode::Mono);
+        const Colour under = (flags.warmBackground && !monoRbw) ? Colour::WarmWhite : Colour::White;
         Region capIn;
         capIn.fg = flags.whiteCaption ? Colour::Black : Colour::White;
-        capIn.bg = flags.whiteCaption ? under : (flags.redCaption ? Colour::Red : Colour::Black);
+        capIn.bg = flags.whiteCaption ? under : ((flags.redCaption && !monoRbw) ? Colour::Red : Colour::Black);
         capIn.bgFilled = !flags.whiteCaption;
         Region valIn;
         valIn.fg = Colour::Black; valIn.bg = under; valIn.bgFilled = false;
 
-        const Region cap = resolveRegion(capIn, d.captionFg, d.captionBg, panel, darkTheme);
-        const Region val = resolveRegion(valIn, d.valueFg, d.valueBg, panel, darkTheme);
+        const Region cap = resolveRegion(capIn, d.captionFg, d.captionBg, panel, darkTheme, mode);
+        const Region val = resolveRegion(valIn, d.valueFg, d.valueBg, panel, darkTheme, mode);
 
         BoxColourScheme s;
-        s.warmBox = flags.warmBackground;
+        s.warmBox = flags.warmBackground && !monoRbw;
         s.bandFill = cap.bgFilled;
         s.bandExplicit = cap.adapted && d.captionBg != Colour::Unset;
-        // Inherited band keeps BoxColourFlags::captionBand() exactly.
-        s.band = s.bandExplicit ? rgb(cap.bg) : flags.captionBand();
+        // Inherited band keeps BoxColourFlags::captionBand(), except RBW+Mono uses black.
+        s.band = s.bandExplicit ? rgb(cap.bg) : (monoRbw ? QColor(Qt::black) : flags.captionBand());
         s.captionText = rgb(cap.fg);
         s.bodyFill = val.adapted && d.valueBg != Colour::Unset;
         s.bodyBg = rgb(val.bg);

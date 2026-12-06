@@ -36,6 +36,7 @@
 #include "Application/ApplicationManager.h"
 #include "Avionics/TermalingDetectorManager.h"
 #include "Ui/Utils/BoxColourScheme.h"
+#include "Ui/Utils/DisplayColors.h"
 #include "Ui/Utils/NumericTrigger.h"
 
 namespace {
@@ -268,81 +269,109 @@ void DynamicUi::scanHead()
 {
     QString savedUi = uiFile();
 
-    QFile* xmlFile = new QFile("ui/"+savedUi);
-    if (!xmlFile->open(QIODevice::ReadOnly | QIODevice::Text)) {
+    QFile xmlFile("ui/"+savedUi);
+    if (!xmlFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
         return;
     }
-    QXmlStreamReader* xmlReader = new QXmlStreamReader(xmlFile);
+    QXmlStreamReader xmlReader(&xmlFile);
 
     bool deviceTagFound = false;
+    bool inHead = false;
+    bool parsedLandscape = ApplicationManager::instance().landscapeMode();
+    int parsedVersion = mVersion;
+    int parsedPages = mPages;
+    UiColorMode parsedColorMode = UiColorMode::Legacy;
 
     // Locate the thermal assistant while we are already walking the file, so
     // activateTermal() can switch to wherever this layout actually puts it.
     // "ThermalPlot" and "TermalCentering" are two names for the same widget.
     int pageIndex = 0;
-    mTermalPage = -1;
+    int parsedTermalPage = -1;
 
     //Parse the XML until we reach end of it
-    while(!xmlReader->atEnd() && !xmlReader->hasError()) {
+    while(!xmlReader.atEnd() && !xmlReader.hasError()) {
         // Read next element
-        QXmlStreamReader::TokenType token = xmlReader->readNext();
+        QXmlStreamReader::TokenType token = xmlReader.readNext();
         //If token is just StartDocument - go to next
         if(token == QXmlStreamReader::StartDocument) {
+            continue;
+        }
+        if(token == QXmlStreamReader::EndElement) {
+            if(xmlReader.name() == "head") inHead = false;
             continue;
         }
         //If token is StartElement - read it
         if(token == QXmlStreamReader::StartElement) {
 
-            if(xmlReader->name() == "head") {
+            if(xmlReader.name() == "head") {
+                inHead = true;
                 continue;
             }
 
-            if(xmlReader->name() == "page") {
+            if(xmlReader.name() == "page") {
                 pageIndex++;
                 continue;
             }
 
-            if(xmlReader->name() == "ui") {
-                if(mTermalPage < 0)
+            if(xmlReader.name() == "ui") {
+                if(parsedTermalPage < 0)
                 {
-                    const QString uiType = xmlReader->attributes().value("type").toString();
+                    const QString uiType = xmlReader.attributes().value("type").toString();
                     if(uiType == "ThermalPlot" || uiType == "TermalCentering")
-                        mTermalPage = pageIndex;
+                        parsedTermalPage = pageIndex;
                 }
                 continue;
             }
 
-            if(xmlReader->name() == "version") {
-                mVersion = xmlReader->readElementText().toInt();
+            if(xmlReader.name() == "version") {
+                parsedVersion = xmlReader.readElementText().toInt();
                 continue;
             }
 
-            if(xmlReader->name() == "pages") {
-                mPages = xmlReader->readElementText().toInt();
+            if(xmlReader.name() == "pages") {
+                parsedPages = xmlReader.readElementText().toInt();
                 continue;
             }
 
-            if(xmlReader->name() == "device") {
+            if(xmlReader.name() == "device") {
                 deviceTagFound = true;
-                QString device = xmlReader->readElementText();
-                bool landscape = (device == "400x300");
-                if (ApplicationManager::instance().landscapeMode() != landscape)
-                    ApplicationManager::instance().setLandscapeMode(landscape);
+                QString device = xmlReader.readElementText();
+                parsedLandscape = (device == "400x300");
+                continue;
+            }
+
+            if(inHead && xmlReader.name() == "colorMode") {
+                const QString rawMode = xmlReader.readElementText();
+                bool ok = false;
+                parsedColorMode = UiColorPolicy::parse(rawMode, ok);
+                if (!ok && mColourWarnings < 8) {
+                    ++mColourWarnings;
+                    qWarning("DynamicUi: invalid colorMode '%s'; using legacy (at most 8 warnings per DynamicUi instance)",
+                             qPrintable(rawMode));
+                }
                 continue;
             }
         }
     }
 
+    if (xmlReader.hasError()) {
+        qWarning("DynamicUi: XML error in '%s'; preserving previous layout and colorMode", qPrintable(savedUi));
+        return;
+    }
+
     // No <device> tag → default to portrait (vertical layout).
-    if (!deviceTagFound && ApplicationManager::instance().landscapeMode())
-        ApplicationManager::instance().setLandscapeMode(false);
+    if (!deviceTagFound) parsedLandscape = false;
+    if (ApplicationManager::instance().landscapeMode() != parsedLandscape)
+        ApplicationManager::instance().setLandscapeMode(parsedLandscape);
+
+    mVersion = parsedVersion;
+    mPages = parsedPages;
+    mTermalPage = parsedTermalPage;
+    mColorMode = parsedColorMode;
+    DisplayColors::setUiColorMode(mColorMode);
 
     mHeadScanned = true;
     qDebug()<<"DynamicUi: layout"<<savedUi<<"has"<<mPages<<"pages, thermal assistant on page"<<mTermalPage;
-
-    //close reader and flush file
-    xmlReader->clear();
-    xmlFile->close();
 }
 
 void DynamicUi::removeFocusFromElements()
@@ -674,6 +703,8 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
         ++mTypographyWarnings;
         qWarning("DynamicUi: invalid Box typography; using legacy font/layout (at most 8 warnings per DynamicUi instance)");
     }
+    descriptor.colourPanel = DisplayPanel::configuredPanel();
+    descriptor.colorMode = mColorMode;
     if (!parseBoxColours(descriptor, boxColours) && mColourWarnings < 8) {
         ++mColourWarnings;
         qWarning("DynamicUi: invalid Box colour or trigger attribute ignored (at most 8 warnings per DynamicUi instance)");

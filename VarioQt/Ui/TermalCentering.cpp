@@ -217,7 +217,7 @@ void TermalCentering::paintEvent(QPaintEvent *event)
             /* M7D RBW: a marker whose own recorded climb is strictly above
                +1.0 m/s is drawn red (outline and fill); every other marker,
                and every marker on mono, keeps the original black path. */
-            const bool strongClimb = DisplayColors::displayHasRed()
+            const bool strongClimb = DisplayColors::builtInRed()
                     && trail.at(i).verticalSpeed.value() > StrongClimbMps;
             if (strongClimb) {
                 painter.save();

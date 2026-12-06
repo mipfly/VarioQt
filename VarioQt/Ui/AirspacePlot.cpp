@@ -279,7 +279,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     const uchar* rgbBlack = imageBlack.constBits();
     uint32_t* rgbResult = (uint32_t*)imageResult.constBits();
 
-    const bool hasRed = DisplayColors::displayHasRed();
+    const bool hasRed = DisplayColors::builtInRed();
     for(int x=0;x<W;x++)
     {
         for(int y=0;y<H;y++)
@@ -325,7 +325,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     //painter.setFont(Vario::get8pxFont());
     painter.setPen(QColor("white"));
 
-    const QBrush violationBar(DisplayColors::displayHasRed() ? DisplayColors::alertColor() : QColor("black"));
+    const QBrush violationBar(DisplayColors::builtInRed() ? DisplayColors::alertColor() : QColor("black"));
     if(display=="violated")
     {
         int violationNumber = 1;
@@ -581,8 +581,8 @@ void AirSpacePlot::paintDemo()
         painter.save(); painter.setClipPath(path);
         QPen band(Qt::black,bandPx,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin);
         // M7D: solid red band on RBW, as the live view; mono keeps the dither.
-        band.setBrush(DisplayColors::displayHasRed() ? QBrush(DisplayColors::alertColor())
-                                                     : QBrush(Qt::black,Qt::Dense4Pattern));
+        band.setBrush(DisplayColors::builtInRed() ? QBrush(DisplayColors::alertColor())
+                                                  : QBrush(Qt::black,Qt::Dense4Pattern));
         painter.setPen(band); painter.setBrush(Qt::NoBrush); painter.drawPath(path);
         painter.restore(); painter.setPen(QPen(Qt::black,3)); painter.drawPath(path);
         // Equivalent course-line cross section, computed from this recorded

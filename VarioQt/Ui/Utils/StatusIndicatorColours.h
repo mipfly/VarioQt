@@ -28,10 +28,10 @@ inline bool batteryCritical(bool percentageValid, int percentage)
     return percentageValid && percentage >= 0 && percentage <= BatteryCriticalPercent;
 }
 
-// The alert colour applies: alert state and a panel that can show red.
+// The alert colour applies: alert state, panel that can show red, and Legacy UI colour mode.
 inline bool alert(bool alertState)
 {
-    return alertState && DisplayColors::displayHasRed();
+    return alertState && DisplayColors::builtInRed();
 }
 
 inline bool isInk(QRgb pixel)

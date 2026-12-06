@@ -52,7 +52,7 @@ void FanetPlusPlot::paintEvent(QPaintEvent *event)
                   trackedCraft.mslHeight(),
                   trackedCraft.verticalSpeed(),
                   trackedCraft.mslHeight().toMeters() > myHeightMeters
-                      ? (DisplayColors::displayHasRed() ? DisplayColors::alertColor() : QColor(Qt::black))
+                      ? (DisplayColors::builtInRed() ? DisplayColors::alertColor() : QColor(Qt::black))
                       : QColor(Qt::white) // M7D (BRW): traffic above is red on RBW
                   );
     }

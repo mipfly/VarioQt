@@ -6,6 +6,7 @@
 #include <QStringList>
 #include <QPointer>
 #include "Ui/BasicUiElement.h"
+#include "Ui/Utils/UiColorMode.h"
 class TermalingDetectorManager;
 
 class DynamicUi : public QObject
@@ -38,6 +39,7 @@ private:
     // First page carrying the thermal assistant, found by scanHead(); -1 means
     // this layout has none, so thermaling detection must not change page.
     int mTermalPage = -1;
+    UiColorMode mColorMode = UiColorMode::Legacy;
     bool mHeadScanned = false;
     int mActualPage = 1;
     bool mFunctionSet = false;

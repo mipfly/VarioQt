@@ -17,6 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "Ui/Utils/ButtonHints.h"
+#include "Ui/Utils/DisplayColors.h"
 #include "TrianglePlot.h"
 #include "Demo/DemoService.h"
 #include <QPainter>
@@ -199,7 +200,7 @@ void TrianglePlot::paintEvent(QPaintEvent *event)
 
     //Drawing OLC optimisation result
     painter.save();
-    painter.setPen(Qt::red);
+    painter.setPen(DisplayColors::builtInRed() ? Qt::red : Qt::black);
     poly.clear();
 
     foreach (Coord coord, pOLC->getOptimisedPoints(CContestMgr::TYPE_FAI_3_TPS)) {

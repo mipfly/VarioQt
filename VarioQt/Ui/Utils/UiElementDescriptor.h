@@ -4,6 +4,7 @@
 #include <QPoint>
 #include <QString>
 #include "Hardware/DisplayPanel.h"
+#include "Ui/Utils/UiColorMode.h"
 
 class UiElementDescriptor
 {
@@ -71,6 +72,7 @@ public:
     // panel when an explicit colour is present; the driver's dark theme is
     // never enabled in production (Fb2SPIThread::setDarkTheme has no caller).
     DisplayPanelType colourPanel = DisplayPanelType::Mono;
+    UiColorMode colorMode = UiColorMode::Legacy;
     bool colourDarkTheme = false;
 };
 

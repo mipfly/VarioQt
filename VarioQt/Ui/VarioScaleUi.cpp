@@ -305,7 +305,7 @@ void VarioScaleUi::drawBar(QPainter &painter) {
     if (mBarHeight != 0) {
         // M7D: a climbing bar is red on RBW; sink and mono stay black.
         painter.fillRect(x, mStart, 2 * barWidth / 3, mBarHeight,
-                         DisplayColors::displayHasRed() && mCmps > 0 ? DisplayColors::alertColor() : QColor(Qt::black));
+                         DisplayColors::builtInRed() && mCmps > 0 ? DisplayColors::alertColor() : QColor(Qt::black));
     }
 
     if (!mTextVisible) {

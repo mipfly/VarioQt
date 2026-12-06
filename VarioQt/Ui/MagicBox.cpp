@@ -232,10 +232,9 @@ void MagicBox::paintLegacy(QPaintEvent *event)
     if (!lc.isEmpty())
         ChamferUtils::applyClipPath(painter, W, H, lc);
 
-    const BoxColourFlags &style = colourFlags();
-    if (style.warmBackground)
-        painter.fillRect(0, 0, W, H, DisplayColors::warmWhite());
     const BoxColourScheme colours = colourScheme();
+    if (colours.warmBox)
+        painter.fillRect(0, 0, W, H, DisplayColors::warmWhite());
     const int bodyTop = mUiElementDescriptor.caption != "" ? 14 : 0;
     if (colours.bodyFill)
         painter.fillRect(0, bodyTop, W, H - bodyTop, colours.bodyBg);
