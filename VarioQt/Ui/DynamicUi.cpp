@@ -66,14 +66,45 @@ bool parseBoxTypography(UiElementDescriptor &descriptor, const QString &fontId, 
 const char *const BoxColourAttributes[] = {"captionFg", "captionBg", "valueFg", "valueBg",
                                            "trigger", "triggerThreshold",
                                            "triggerCaptionFg", "triggerCaptionBg", "triggerValueFg", "triggerValueBg"};
+const char *const CompassColourAttributes[] = {"waypointColor", "optimizedColor", "thermalColor", "windColor"};
+const char *const VarioScaleColourAttributes[] = {"climbColor", "sinkColor", "maxColor", "avgColor", "minColor"};
+const char *const ThermalColourAttributes[] = {"strongClimbColor", "trailColor", "strongClimbThreshold"};
+const char *const NaviColourAttributes[] = {"waypointColor", "optimizedColor", "thermalColor", "windColor", "gliderColor"};
 
 // Attribute values as read (null when absent).
-QStringList boxColourAttributes(const QXmlStreamAttributes &attribs)
+QStringList attributesForNames(const QXmlStreamAttributes &attribs, const char *const *names, int count)
 {
     QStringList values;
-    for (const char *name : BoxColourAttributes)
-        values << (attribs.hasAttribute(QLatin1String(name)) ? attribs.value(QLatin1String(name)).toString() : QString());
+    for (int i = 0; i < count; ++i) {
+        const QString name = QLatin1String(names[i]);
+        values << (attribs.hasAttribute(name) ? attribs.value(name).toString() : QString());
+    }
     return values;
+}
+
+QStringList boxColourAttributes(const QXmlStreamAttributes &attribs)
+{
+    return attributesForNames(attribs, BoxColourAttributes, int(sizeof(BoxColourAttributes) / sizeof(BoxColourAttributes[0])));
+}
+
+QStringList compassColourAttributes(const QXmlStreamAttributes &attribs)
+{
+    return attributesForNames(attribs, CompassColourAttributes, int(sizeof(CompassColourAttributes) / sizeof(CompassColourAttributes[0])));
+}
+
+QStringList varioScaleColourAttributes(const QXmlStreamAttributes &attribs)
+{
+    return attributesForNames(attribs, VarioScaleColourAttributes, int(sizeof(VarioScaleColourAttributes) / sizeof(VarioScaleColourAttributes[0])));
+}
+
+QStringList thermalColourAttributes(const QXmlStreamAttributes &attribs)
+{
+    return attributesForNames(attribs, ThermalColourAttributes, int(sizeof(ThermalColourAttributes) / sizeof(ThermalColourAttributes[0])));
+}
+
+QStringList naviColourAttributes(const QXmlStreamAttributes &attribs)
+{
+    return attributesForNames(attribs, NaviColourAttributes, int(sizeof(NaviColourAttributes) / sizeof(NaviColourAttributes[0])));
 }
 
 // Valid names set their role; absent or invalid ones leave it Unset.
@@ -122,6 +153,66 @@ bool parseBoxColours(UiElementDescriptor &descriptor, const QStringList &values)
 
     if (any || anyTrigger) descriptor.colourPanel = DisplayPanel::configuredPanel();
     return valid;
+}
+
+bool parseCompassColours(UiElementDescriptor &descriptor, const QStringList &values)
+{
+    UiElementDescriptor::BoxColour *const roles[] = {&descriptor.waypointColor, &descriptor.optimizedColor,
+                                                     &descriptor.thermalColor, &descriptor.windColor};
+    bool any = false;
+    return parseColourRoles(roles, values, 0, any);
+}
+
+bool parseVarioScaleColours(UiElementDescriptor &descriptor, const QStringList &values)
+{
+    UiElementDescriptor::BoxColour *const roles[] = {&descriptor.climbColor, &descriptor.sinkColor,
+                                                     &descriptor.maxColor, &descriptor.avgColor};
+    bool any = false;
+    bool valid = parseColourRoles(roles, values, 0, any);
+    UiElementDescriptor::BoxColour *const minRole[] = {&descriptor.minColor};
+    const QString minVal = values.value(4);
+    if (!minVal.isNull()) {
+        *minRole[0] = BoxColours::parse(minVal);
+        if (*minRole[0] == UiElementDescriptor::BoxColour::Unset) valid = false;
+    }
+    return valid;
+}
+
+bool parseColourList(UiElementDescriptor::BoxColour *const roles[], int count, const QStringList &values)
+{
+    bool valid = true;
+    for (int i = 0; i < count && i < values.size(); ++i) {
+        const QString &v = values.at(i);
+        if (v.isNull()) continue;
+        *roles[i] = BoxColours::parse(v);
+        if (*roles[i] == UiElementDescriptor::BoxColour::Unset) valid = false;
+    }
+    return valid;
+}
+
+bool parseThermalColours(UiElementDescriptor &descriptor, const QStringList &values)
+{
+    UiElementDescriptor::BoxColour *const roles[] = {&descriptor.strongClimbColor, &descriptor.trailColor};
+    bool valid = parseColourList(roles, 2, values);
+    const QString thresholdStr = values.value(2);
+    if (!thresholdStr.isNull()) {
+        double parsed = 1.0;
+        if (NumericTrigger::parseThreshold(thresholdStr, parsed) && parsed >= 0.0) {
+            descriptor.strongClimbThreshold = parsed;
+        } else {
+            descriptor.strongClimbThreshold = 1.0;
+            valid = false;
+        }
+    }
+    return valid;
+}
+
+bool parseNaviColours(UiElementDescriptor &descriptor, const QStringList &values)
+{
+    UiElementDescriptor::BoxColour *const roles[] = {&descriptor.waypointColor, &descriptor.optimizedColor,
+                                                     &descriptor.thermalColor, &descriptor.windColor,
+                                                     &descriptor.gliderColor};
+    return parseColourList(roles, 5, values);
 }
 }
 
@@ -627,7 +718,9 @@ void DynamicUi::showPage(int pageNumber)
                                             widthOk && heightOk,
                                             attribs.hasAttribute("centerSymbol") ? attribs.value("centerSymbol").toString() : QStringLiteral("current"),
                                             attribs.hasAttribute("windIndicator"), attribs.value("windIndicator").toString(),
-                                            boxColourAttributes(attribs)
+                                            boxColourAttributes(attribs) + compassColourAttributes(attribs)
+                                                + varioScaleColourAttributes(attribs) + thermalColourAttributes(attribs)
+                                                + naviColourAttributes(attribs)
                                             );
                             }
                         }
@@ -705,9 +798,27 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     }
     descriptor.colourPanel = DisplayPanel::configuredPanel();
     descriptor.colorMode = mColorMode;
-    if (!parseBoxColours(descriptor, boxColours) && mColourWarnings < 8) {
+    if (!parseBoxColours(descriptor, boxColours.mid(0, 10)) && mColourWarnings < 8) {
         ++mColourWarnings;
         qWarning("DynamicUi: invalid Box colour or trigger attribute ignored (at most 8 warnings per DynamicUi instance)");
+    }
+    if (type == QLatin1String("Compass") && !parseCompassColours(descriptor, boxColours.mid(10, 4)) && mColourWarnings < 8) {
+        ++mColourWarnings;
+        qWarning("DynamicUi: invalid Compass colour attribute ignored (at most 8 warnings per DynamicUi instance)");
+    }
+    if ((type == QLatin1String("Vario") || type == QLatin1String("VarioScale"))
+            && !parseVarioScaleColours(descriptor, boxColours.mid(14, 5)) && mColourWarnings < 8) {
+        ++mColourWarnings;
+        qWarning("DynamicUi: invalid VarioScale colour attribute ignored (at most 8 warnings per DynamicUi instance)");
+    }
+    if ((type == QLatin1String("TermalCentering") || type == QLatin1String("ThermalPlot"))
+            && !parseThermalColours(descriptor, boxColours.mid(19, 3)) && mColourWarnings < 8) {
+        ++mColourWarnings;
+        qWarning("DynamicUi: invalid ThermalPlot colour/threshold attribute ignored (at most 8 warnings per DynamicUi instance)");
+    }
+    if (type == QLatin1String("Navi") && !parseNaviColours(descriptor, boxColours.mid(22, 5)) && mColourWarnings < 8) {
+        ++mColourWarnings;
+        qWarning("DynamicUi: invalid Navi colour attribute ignored (at most 8 warnings per DynamicUi instance)");
     }
 
     BasicUiElement *el = nullptr;
@@ -746,6 +857,7 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
         navi->setShowWindSpeed(showWindSpeed=="true");
         navi->setCenterSymbol(centerSymbol);
         if (windIndicatorPresent) navi->setWindIndicator(windIndicator);
+        navi->setIndicatorColours(descriptor);
         navi->bindRuntime();
         el = navi;
     }

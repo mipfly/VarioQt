@@ -72,6 +72,7 @@ private:
     void drawLetters(QPainter &painter, const QVector<LocalChamfer> &lc);
     void drawArrow(QPainter &painter);
     void drawTaskArrow(QPainter &painter);
+    QColor indicatorColor(UiElementDescriptor::BoxColour color) const;
 protected:
     void resizeEvent(QResizeEvent *event);
     void paintEvent(QPaintEvent *event);

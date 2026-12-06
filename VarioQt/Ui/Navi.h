@@ -6,6 +6,7 @@
 #include <QString>
 #include <array>
 #include <memory>
+struct UiElementDescriptor;
 #ifdef NAVI_TESTING
 #include <QMap>
 #endif
@@ -62,6 +63,7 @@ public:
     void setShowWindSpeed(bool show);
     WindSpeedUnit windSpeedUnit() const;
     void setWindSpeedUnit(WindSpeedUnit unit, bool preferenceFallback = false);
+    void setIndicatorColours(const UiElementDescriptor &descriptor);
     Snapshot snapshot() const;
     void setSnapshot(const Snapshot &snapshot); // Bearings in absolute degrees; speed m/s.
     void resetState(); // Forget history, then re-evaluate the current snapshot.

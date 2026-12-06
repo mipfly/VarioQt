@@ -60,6 +60,19 @@ inline QColor rgb(Colour c)
     }
 }
 
+inline QColor resolveIndicatorColor(Colour explicitColor, DisplayPanelType panel,
+                                    UiColorMode mode, bool builtInDefaultRed = false)
+{
+    if (explicitColor != Colour::Unset) {
+        if (UiColorPolicy::xmlChromaticAllowed(panel, mode))
+            return rgb(explicitColor);
+        return QColor(Qt::black);
+    }
+    if (builtInDefaultRed && UiColorPolicy::builtInChromaticAllowed(panel, mode))
+        return DisplayColors::alertColor();
+    return QColor(Qt::black);
+}
+
 enum class Tone { Light, Dark, Red };
 
 /* How the panel shows the colour. Mono: the driver threshold makes black and

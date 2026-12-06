@@ -10,6 +10,7 @@
 #include "Avionics/WindManager.h"
 #include "Avionics/ThermalMap.h"
 #include "Ui/Utils/PixelStr.h"
+#include "Ui/Utils/BoxColourScheme.h"
 #include "Ui/Utils/DisplayColors.h"
 
 namespace
@@ -201,6 +202,14 @@ void TermalCentering::paintEvent(QPaintEvent *event)
     int pathMarkerSize = ApplicationManager::instance().termalCenteringUiSettings.pathMarkerSize();
     const bool windComp = windAvailable && ApplicationManager::instance().termalCenteringUiSettings.windCompensation();
 
+    const QColor strongClimbCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.strongClimbColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode, true);
+    const QColor trailCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.trailColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode, false);
+    const double strongThreshold = (std::isfinite(mUiElementDescriptor.strongClimbThreshold)
+                                    && mUiElementDescriptor.strongClimbThreshold >= 0.0)
+        ? mUiElementDescriptor.strongClimbThreshold : StrongClimbMps;
+
     for(i=startPoint;i<trail.count();i++)
     {
         if (trail.at(i).tMs < 0 || trail.at(i).tMs > now) continue;
@@ -214,15 +223,13 @@ void TermalCentering::paintEvent(QPaintEvent *event)
             double aob = center.bearingTo(pt);
             aob -= courseRadians;
             distance *= metersToPixels;
-            /* M7D RBW: a marker whose own recorded climb is strictly above
-               +1.0 m/s is drawn red (outline and fill); every other marker,
-               and every marker on mono, keeps the original black path. */
-            const bool strongClimb = DisplayColors::builtInRed()
-                    && trail.at(i).verticalSpeed.value() > StrongClimbMps;
-            if (strongClimb) {
+            const bool strongClimb = trail.at(i).verticalSpeed.value() > strongThreshold;
+            const QColor &markerColor = strongClimb ? strongClimbCol : trailCol;
+            const bool customColor = (markerColor != QColor(Qt::black));
+            if (customColor) {
                 painter.save();
-                painter.setPen(DisplayColors::alertColor());
-                painter.setBrush(DisplayColors::alertColor());
+                painter.setPen(markerColor);
+                painter.setBrush(markerColor);
             } else {
                 painter.setBrush(Qt::black);
             }
@@ -230,7 +237,7 @@ void TermalCentering::paintEvent(QPaintEvent *event)
                                        height()/2 - cos(aob)*distance),
                                 (int)(trail.at(i).verticalSpeed.value()* 100 * vspeedScaleCMPS + 1),
                                 (int)(trail.at(i).verticalSpeed.value()* 100 * vspeedScaleCMPS + 1));
-            if (strongClimb) painter.restore();
+            if (customColor) painter.restore();
         }
         else
         {
@@ -239,7 +246,14 @@ void TermalCentering::paintEvent(QPaintEvent *event)
             double aob = center.bearingTo(pt);
             aob -= courseRadians;
             distance *= metersToPixels;
-            painter.setBrush(Qt::black);
+            const bool customTrail = (trailCol != QColor(Qt::black));
+            if (customTrail) {
+                painter.save();
+                painter.setPen(trailCol);
+                painter.setBrush(trailCol);
+            } else {
+                painter.setBrush(Qt::black);
+            }
 
             if (pathMarkerSize == 1) {
                 painter.drawPoint(width()/2 + sin(aob)*distance,
@@ -247,6 +261,7 @@ void TermalCentering::paintEvent(QPaintEvent *event)
             } else {
                 painter.drawRect(width()/2 + sin(aob)*distance, height()/2 - cos(aob)*distance, pathMarkerSize, pathMarkerSize);
             }
+            if (customTrail) painter.restore();
         }
     }
 

@@ -1,7 +1,9 @@
 #include "Navi.h"
 #include "NaviCenterSymbolGeometry.h"
 #include "NaviWindIndicatorGeometry.h"
+#include "Utils/BoxColourScheme.h"
 #include "Utils/BoxTypographyFonts.h"
+#include "Utils/UiElementDescriptor.h"
 #include "UnitsUtils/UnitConverter.h"
 #include <limits>
 #include <QMap>
@@ -75,6 +77,13 @@ struct Navi::Private {
     QString windIndicator; // Empty: attribute absent, original wind arrow.
     bool showSpeed=false, aligned=false, unitFallback=false;
     WindSpeedUnit speedUnit=WindSpeedUnit::Kmh;
+    UiElementDescriptor::BoxColour waypointColor = UiElementDescriptor::BoxColour::Unset;
+    UiElementDescriptor::BoxColour optimizedColor = UiElementDescriptor::BoxColour::Unset;
+    UiElementDescriptor::BoxColour thermalColor = UiElementDescriptor::BoxColour::Unset;
+    UiElementDescriptor::BoxColour windColor = UiElementDescriptor::BoxColour::Unset;
+    UiElementDescriptor::BoxColour gliderColor = UiElementDescriptor::BoxColour::Unset;
+    DisplayPanelType colourPanel = DisplayPanelType::Mono;
+    UiColorMode colorMode = UiColorMode::Legacy;
     QString target;
     std::array<bool,4> hidden{{false,false,false,false}};
     QRawFont face;
@@ -103,6 +112,19 @@ struct Navi::Private {
             && !input.optimizedTarget.isEmpty();
     }
     bool windValid() const { return trackValid() && input.windFromValid && drawableAngle(input.windFrom-input.track); }
+    QRgb layerColor(const QString &name) const
+    {
+        auto resolve = [this](UiElementDescriptor::BoxColour c) {
+            return BoxColours::resolveIndicatorColor(c, colourPanel, colorMode).rgb();
+        };
+        if (name == QLatin1String("aircraft")) return resolve(gliderColor);
+        if (name == QLatin1String("raw-waypoint")) return resolve(waypointColor);
+        if (name == QLatin1String("optimized-waypoint")) return resolve(optimizedColor);
+        if (name == QLatin1String("last-lift-enclosure") || name == QLatin1String("last-lift-glyph"))
+            return resolve(thermalColor);
+        if (name == QLatin1String("wind-arrow")) return resolve(windColor);
+        return qRgb(0, 0, 0);
+    }
     void clearHistory() { aligned=false; target.clear(); hidden.fill(false); }
     void updateAlignment()
     {
@@ -318,9 +340,13 @@ struct Navi::Private {
                 add("value-wspd",[=](QPainter &p){p.drawImage(side-number.image.width(),captionHeight+1,number.image);});
             }
         }
-        // G6 black-mask union. Opaque white layer rectangles must never erase ink.
-        for (const auto &layer:result.layers) for (QPoint point:layer.points)
-            result.composite.setPixel(point,qRgb(0,0,0));
+        // G6 black-mask union, extended with per-layer COL-6 colour resolution.
+        // Opaque white layer rectangles never erase ink; only active layer points write.
+        for (const auto &layer:result.layers) {
+            const QRgb px = layerColor(layer.name);
+            for (QPoint point:layer.points)
+                result.composite.setPixel(point,px);
+        }
         return result;
     }
     void rebuild(bool advanceSuppression)
@@ -387,6 +413,25 @@ void Navi::setWindSpeedUnit(WindSpeedUnit unit, bool preferenceFallback)
     if (d->speedUnit==unit && d->unitFallback==preferenceFallback) return;
     d->speedUnit=unit; d->unitFallback=preferenceFallback;
     d->rebuild(false); update(); // Neither navigation latch advances.
+}
+void Navi::setIndicatorColours(const UiElementDescriptor &descriptor)
+{
+    if (d->waypointColor == descriptor.waypointColor
+        && d->optimizedColor == descriptor.optimizedColor
+        && d->thermalColor == descriptor.thermalColor
+        && d->windColor == descriptor.windColor
+        && d->gliderColor == descriptor.gliderColor
+        && d->colourPanel == descriptor.colourPanel
+        && d->colorMode == descriptor.colorMode)
+        return;
+    d->waypointColor = descriptor.waypointColor;
+    d->optimizedColor = descriptor.optimizedColor;
+    d->thermalColor = descriptor.thermalColor;
+    d->windColor = descriptor.windColor;
+    d->gliderColor = descriptor.gliderColor;
+    d->colourPanel = descriptor.colourPanel;
+    d->colorMode = descriptor.colorMode;
+    d->rebuild(false); update();
 }
 Navi::Snapshot Navi::snapshot() const { return d->input; }
 void Navi::setSnapshot(const Snapshot &snapshot)

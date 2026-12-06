@@ -7,6 +7,7 @@
 #include <QPainterPath>
 
 #include "Ui/Utils/PixelStr.h"
+#include "Ui/Utils/BoxColourScheme.h"
 #include "Ui/Utils/DisplayColors.h"
 #include "Application/ApplicationManager.h"
 
@@ -303,9 +304,12 @@ void VarioScaleUi::drawBar(QPainter &painter) {
     }
 
     if (mBarHeight != 0) {
-        // M7D: a climbing bar is red on RBW; sink and mono stay black.
-        painter.fillRect(x, mStart, 2 * barWidth / 3, mBarHeight,
-                         DisplayColors::builtInRed() && mCmps > 0 ? DisplayColors::alertColor() : QColor(Qt::black));
+        const QColor barColor = mCmps > 0
+            ? BoxColours::resolveIndicatorColor(mUiElementDescriptor.climbColor, mUiElementDescriptor.colourPanel,
+                                                mUiElementDescriptor.colorMode, true)
+            : BoxColours::resolveIndicatorColor(mUiElementDescriptor.sinkColor, mUiElementDescriptor.colourPanel,
+                                                mUiElementDescriptor.colorMode, false);
+        painter.fillRect(x, mStart, 2 * barWidth / 3, mBarHeight, barColor);
     }
 
     if (!mTextVisible) {
@@ -313,23 +317,39 @@ void VarioScaleUi::drawBar(QPainter &painter) {
         return;
     }
 
+    const QColor maxCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.maxColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
+    const QColor avgCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.avgColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
+    const QColor minCol = BoxColours::resolveIndicatorColor(
+        mUiElementDescriptor.minColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
+    const QPen savedPen = painter.pen();
+
     if (!optionalStatisticsAvailable()) {
+        painter.setPen(QPen(maxCol));
         PixelStr::drawStr(x-1,mMaxTextY,"--",mFontSizeLargeText,painter,Qt::AlignRight);
+        painter.setPen(QPen(avgCol));
         PixelStr::drawStr(x-1,height()/2,"--",mFontSizeAverage,painter,Qt::AlignRight);
+        painter.setPen(QPen(minCol));
         PixelStr::drawStr(x-1,mMinTextEndY-mFontSizeLargeText,"--",mFontSizeLargeText,painter,Qt::AlignRight);
+        painter.setPen(savedPen);
         return;
     }
 
     // ── Text labels and triangles (standard mode only) ────────────────────
 
+    painter.setPen(QPen(maxCol));
     PixelStr::drawStr(x-1, mMaxTextY,                        QString::number(mAverageMax.value(),'f',1), mFontSizeLargeText, painter, Qt::AlignRight);
     PixelStr::drawStr(x-1, mMaxTextY + mFontSizeSmallText,   "Max",                                       mFontSizeSmallText, painter, Qt::AlignRight);
 
+    painter.setPen(QPen(avgCol));
     PixelStr::drawStr(x-1, (height()/2)-mFontSizeAverage, QString::number(mAverage.value(),'f',1), mFontSizeAverage, painter, Qt::AlignRight);
     PixelStr::drawStr(x-1, (height()/2), mUiElementDescriptor.unit, mFontSizeSmallText, painter, Qt::AlignRight);
 
+    painter.setPen(QPen(minCol));
     PixelStr::drawStr(x-1, mMinTextEndY - 2*mFontSizeSmallText, QString::number(mAverageMin.value(),'f',1), mFontSizeLargeText, painter, Qt::AlignRight);
     PixelStr::drawStr(x-1, mMinTextEndY -   mFontSizeSmallText, "Min",                                       mFontSizeSmallText, painter, Qt::AlignRight);
+    painter.setPen(savedPen);
 
     // ── Climb / sink average triangles ───────────────────────────────────
     // Right-pointing triangle polygon: {0,-5}, {6,0}, {0,5}
@@ -342,7 +362,6 @@ void VarioScaleUi::drawBar(QPainter &painter) {
     triangle.append(QPoint(0,5));
 
     QBrush fillbrush;
-    fillbrush.setColor(Qt::black);
     fillbrush.setStyle(Qt::SolidPattern);
 
     QPainterPath trianglePath;
@@ -351,6 +370,7 @@ void VarioScaleUi::drawBar(QPainter &painter) {
     float climbAvg = passAverageClimb().value();
     if (!std::isnan(climbAvg) && climbAvg < 10)
     {
+        fillbrush.setColor(maxCol);
         QPainterPath trianglePathMax;
         trianglePathMax = trianglePath.translated(width()-8, height()/2);
         trianglePathMax.translate(0, climbAvg * -mStep);
@@ -360,6 +380,7 @@ void VarioScaleUi::drawBar(QPainter &painter) {
     float sinkAvg = passAverageSink().value();
     if (!std::isnan(sinkAvg) && sinkAvg > -10)
     {
+        fillbrush.setColor(minCol);
         QPainterPath trianglePathMin;
         trianglePathMin = trianglePath.translated(width()-8, height()/2);
         trianglePathMin.translate(0, sinkAvg * -mStep);

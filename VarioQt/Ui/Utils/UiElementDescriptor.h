@@ -68,6 +68,21 @@ public:
     BoxColour triggerCaptionBg = BoxColour::Unset;
     BoxColour triggerValueFg = BoxColour::Unset;
     BoxColour triggerValueBg = BoxColour::Unset;
+    // COL-4 optional Compass indicator colour roles.
+    BoxColour waypointColor = BoxColour::Unset;
+    BoxColour optimizedColor = BoxColour::Unset;
+    BoxColour thermalColor = BoxColour::Unset;
+    BoxColour windColor = BoxColour::Unset;
+    // COL-5 optional VarioScaleUi & ThermalPlot colour roles.
+    BoxColour climbColor = BoxColour::Unset;
+    BoxColour sinkColor = BoxColour::Unset;
+    BoxColour maxColor = BoxColour::Unset;
+    BoxColour avgColor = BoxColour::Unset;
+    BoxColour minColor = BoxColour::Unset;
+    BoxColour strongClimbColor = BoxColour::Unset;
+    BoxColour trailColor = BoxColour::Unset;
+    BoxColour gliderColor = BoxColour::Unset;
+    double strongClimbThreshold = 1.0;
     // Inputs of the explicit-colour display adaptation. DynamicUi sets the
     // panel when an explicit colour is present; the driver's dark theme is
     // never enabled in production (Fb2SPIThread::setDarkTheme has no caller).

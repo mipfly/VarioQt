@@ -9,6 +9,7 @@
 
 #include "Utils/ChamferUtils.h"
 #include "Utils/PixelStr.h"
+#include "Utils/BoxColourScheme.h"
 #include "Avionics/AircraftManager.h"
 #include "Application/ApplicationManager.h"
 #include "Avionics/WindManager.h"
@@ -536,13 +537,28 @@ void Compass::drawLetters(QPainter &painter, const QVector<LocalChamfer> &lc) {
     PixelStr::drawStr(xW, yW-8, "W", mFontSizeSmallText, painter,Qt::AlignHCenter);
     PixelStr::drawStr(xS, yS-8, "S", mFontSizeSmallText, painter,Qt::AlignHCenter);
 
-    if (liftAvailable())
+    if (liftAvailable()) {
+        const QPen savedPen = painter.pen();
+        painter.setPen(QPen(indicatorColor(mUiElementDescriptor.thermalColor)));
         PixelStr::drawStr(xT, yT-8, "T", mFontSizeSmallText, painter,Qt::AlignHCenter);
+        painter.setPen(savedPen);
+    }
 
-    painter.setBrush(Qt::black);
-    if (waypointAvailable())
+    if (waypointAvailable()) {
+        const QColor wpColor = indicatorColor(mUiElementDescriptor.waypointColor);
+        const QPen savedPen = painter.pen();
+        painter.setPen(QPen(wpColor));
+        painter.setBrush(wpColor);
         painter.drawEllipse(xWp-4,yWp-4,8,8);
-    painter.setBrush(Qt::transparent);
+        painter.setPen(savedPen);
+        painter.setBrush(Qt::transparent);
+    }
+}
+
+QColor Compass::indicatorColor(UiElementDescriptor::BoxColour color) const
+{
+    return BoxColours::resolveIndicatorColor(color, mUiElementDescriptor.colourPanel,
+                                             mUiElementDescriptor.colorMode);
 }
 
 void Compass::drawArrow(QPainter &painter) {
@@ -562,7 +578,7 @@ void Compass::drawArrow(QPainter &painter) {
         pt.setX(x + _xc);
         pt.setY(y + _yc);
     }
-    painter.setPen(QPen(QBrush("black"),2));
+    painter.setPen(QPen(QBrush(indicatorColor(mUiElementDescriptor.windColor)),2));
     painter.drawPolygon(arrPts, 4);
 }
 
@@ -592,7 +608,7 @@ void Compass::drawTaskArrow(QPainter &painter)
 
     }
 
-    painter.setPen(QPen(QBrush("black"),2));
+    painter.setPen(QPen(QBrush(indicatorColor(mUiElementDescriptor.optimizedColor)),2));
 
     painter.drawLine(arrPts[0],arrPts[1]);
     painter.drawLine(arrPts[2],arrPts[3]);
