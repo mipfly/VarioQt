@@ -1,4 +1,5 @@
-#include "DesktopIgc.h"
+#include "Desktop/DesktopIgc.h"
+#include "Desktop/DesktopSimClock.h"
 #include "mainui.h"
 #include "Application/ReplayService.h"
 #include "Application/VarioQSettings.h"
@@ -63,11 +64,12 @@ bool DesktopIgc::configure(const QStringList &args) {
     enabled=true;return true;
 }
 bool DesktopIgc::requested() { return enabled; }
+bool DesktopIgc::isValidationMode() { return validation; }
 bool DesktopIgc::entryAllowed() {
     return enabled && owner && owner->entryIntentValid()
         && !FlightDataSession::instance().recordingRequested();
 }
-DesktopIgc::DesktopIgc(mainui &window,QObject *parent) : QObject(parent),mWindow(window),
+DesktopIgc::DesktopIgc(mainui &window,QObject *parent, bool showToolDialog) : QObject(parent),mWindow(window),
     mService(new ReplayService(FlightDataRouter::instance(),SourceTransitionCoordinator::instance(),
         ReplayService::Capability::DesktopDevelopment,this)),mControls(new QDialog(&window,Qt::Tool)),mStatus(new QLabel(mControls)),mSpeed(new QComboBox(mControls)) {
     owner=mService;
@@ -95,12 +97,28 @@ DesktopIgc::DesktopIgc(mainui &window,QObject *parent) : QObject(parent),mWindow
     button("Stop",[this] { mService->stop(); });
     auto *path=new QLabel(fixture,mControls);path->setWordWrap(true);layout->addWidget(path);
     mControls->move(window.frameGeometry().right()+20,window.frameGeometry().top());
-    mControls->show();
+    if (showToolDialog) mControls->show();
     connect(&mPoll,&QTimer::timeout,this,[this] { poll(); });mPoll.start(200);
     connect(qApp,&QCoreApplication::aboutToQuit,this,[this] { mService->shutdown(); });
-    load();
+    if (!fixture.isEmpty()) load();
 }
 DesktopIgc::~DesktopIgc() { mService->shutdown();owner=nullptr;delete mControls; }
+bool DesktopIgc::loadFile(const QString &path) {
+    const QString canonical = QFileInfo(path).canonicalFilePath();
+    if (canonical.isEmpty()) return false;
+    fixture = canonical;
+    return load();
+}
+void DesktopIgc::play() { mService->play(); }
+void DesktopIgc::pause() { mService->pause(); }
+void DesktopIgc::resume() { mService->resume(); }
+void DesktopIgc::stop() { mService->stop(); }
+bool DesktopIgc::setRate(int rate) { return mService->setDesktopRate(rate); }
+int DesktopIgc::rate() const { return mService->rate(); }
+int DesktopIgc::serviceState() const { return int(mService->state()); }
+qint64 DesktopIgc::committedTimeMs() const { return mService->committedTimeMs(); }
+int DesktopIgc::committedCount() const { return mService->committedCount(); }
+QString DesktopIgc::currentFile() const { return fixture; }
 QJsonObject DesktopIgc::modelState() const {
     auto &router=FlightDataRouter::instance();auto &manager=AircraftManager::instance();auto &aircraft=manager.aircraft;
     auto &wind=WindManager::instance();auto &avg=VarioAverageManager::instance();auto &glide=GlideManager::instance();
@@ -128,8 +146,7 @@ QJsonObject DesktopIgc::modelState() const {
     return r;
 }
 bool DesktopIgc::load() {
-    // Revalidate pinned bytes before each requested load. The reader also owns
-    // descriptor identity/immutability checks while loading its snapshot.
+    if (fixture.isEmpty()) return false;
     QFile input(fixture);
     if (!input.open(QIODevice::ReadOnly) || input.size()>4*1024*1024) return false;
     const auto hash=QCryptographicHash::hash(input.readAll(),QCryptographicHash::Sha256).toHex();
@@ -157,6 +174,19 @@ void DesktopIgc::poll() {
     mStatus->setText(QString("%1 — %2x\nSource: %3 ms / %4 observations\n%5")
         .arg(states[int(mService->state())]).arg(mService->rate()).arg(mService->committedTimeMs()).arg(mService->committedCount()).arg(mService->detail()));
     const auto current=mService->state();
+    if (current==ReplayService::State::Playing || current==ReplayService::State::Paused) {
+        const qint64 srcMs = mService->committedTimeMs();
+        const QDateTime utc = FlightDataRouter::instance().sourceUtc();
+        if (utc.isValid() && srcMs >= 0) {
+            const qint64 delta = DesktopSimClock::instance().isActive()
+                ? qMax<qint64>(0, srcMs - DesktopSimClock::instance().recordingElapsedMs())
+                : 0;
+            DesktopSimClock::instance().syncFromSource(utc, srcMs, delta);
+            DesktopSimClock::instance().setPaused(current == ReplayService::State::Paused);
+        }
+    } else if (current==ReplayService::State::Idle || current==ReplayService::State::Ready) {
+        if (DesktopSimClock::instance().isActive()) DesktopSimClock::instance().reset();
+    }
     mSpeed->setEnabled(current==ReplayService::State::Idle || current==ReplayService::State::Loading
         || current==ReplayService::State::Ready || current==ReplayService::State::Playing || current==ReplayService::State::Paused);
     for (auto *button:mControls->findChildren<QPushButton*>()) {

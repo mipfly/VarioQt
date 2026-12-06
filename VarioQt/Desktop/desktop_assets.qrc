@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/desktop">
+        <file alias="device.png">device.png</file>
+    </qresource>
+</RCC>

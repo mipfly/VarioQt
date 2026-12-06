@@ -19,9 +19,21 @@ class DesktopIgc : public QObject {
 public:
     static bool configure(const QStringList &arguments);
     static bool requested();
+    static bool isValidationMode();
     static bool entryAllowed();
-    explicit DesktopIgc(mainui &window, QObject *parent);
+    explicit DesktopIgc(mainui &window, QObject *parent, bool showToolDialog = true);
     ~DesktopIgc() override;
+    bool loadFile(const QString &path);
+    void play();
+    void pause();
+    void resume();
+    void stop();
+    bool setRate(int rate);
+    int rate() const;
+    int serviceState() const;
+    qint64 committedTimeMs() const;
+    int committedCount() const;
+    QString currentFile() const;
 private:
     void poll();
     void capture(int index, int page);

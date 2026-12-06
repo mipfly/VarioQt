@@ -2,6 +2,9 @@
 #include "TimeManager.h"
 
 #include <QDebug>
+#ifdef VARIOQT_DESKTOP
+#include "Desktop/DesktopSimClock.h"
+#endif
 
 #ifdef __ARMEL__
 #include <sys/time.h>
@@ -104,6 +107,10 @@ void TimeManager::setFixDateTimeStr(QString fixDateStr, QString fixTimeStr)
                 return;
 
             QTime systemTime = QDateTime::currentDateTimeUtc().time();
+#ifdef VARIOQT_DESKTOP
+            if (DesktopSimClock::instance().isActive())
+                systemTime = DesktopSimClock::instance().currentUtcTime();
+#endif
             if (qAbs(fixTime.secsTo(systemTime)) > 1) {
                 QDate fixDate = parseFixDate();
                 if (fixDate.isValid())

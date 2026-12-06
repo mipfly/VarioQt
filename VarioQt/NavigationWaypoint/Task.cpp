@@ -29,6 +29,18 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "TaskManager.h"
 #include "Avionics/WindManager.h"
 #include "Avionics/VarioAverageManager.h"
+#ifdef VARIOQT_DESKTOP
+#include "Desktop/DesktopSimClock.h"
+#endif
+
+static QTime simCurrentLocalTime()
+{
+#ifdef VARIOQT_DESKTOP
+    if (DesktopSimClock::instance().isActive())
+        return DesktopSimClock::instance().currentLocalTime();
+#endif
+    return QTime::currentTime();
+}
 #include "NavigationUtils/ElevationManager.h"
 #include "Avionics/AircraftManager.h"
 #include "Avionics/FlightDataSession.h"
@@ -471,7 +483,7 @@ float Task::getSpeedToSSS()
 {
     if (!taskFlightOutputsAllowed()) return 0;
     if(navTargetIndex!=SSSIndex)return 0;
-    QTime now = QTime::currentTime();
+    QTime now = simCurrentLocalTime();
     if(now >= SSSTime)return 0;
     float h = now.secsTo(SSSTime);
     if(h<10)return 0;
@@ -685,7 +697,7 @@ float Task::getGlideGoal()
 QTime Task::getNextTimeGate()
 {
     if (!taskFlightOutputsAllowed()) return QTime();
-    QTime now = QTime::currentTime();
+    QTime now = simCurrentLocalTime();
     if(now < SSSTime)return SSSTime;
 
     for(int i=0;i<timeGates.count();i++)
@@ -699,7 +711,7 @@ bool Task::elapsedTimeAvailable() const
 {
     if (!taskFlightOutputsAllowed()) return false;
     if (turnPoints.isEmpty() || !SSSTime.isValid()) return false;
-    if (QTime::currentTime() < SSSTime || navTargetIndex == SSSIndex) return true;
+    if (simCurrentLocalTime() < SSSTime || navTargetIndex == SSSIndex) return true;
     return mStartAvailable && taskStartTime.isValid() && taskStartTimeVirtual.isValid();
 }
 
@@ -714,7 +726,7 @@ bool Task::navigationAvailable() const
 QTime Task::getElapsedTime()
 {
     if (!elapsedTimeAvailable()) return QTime();
-    QTime now = QTime::currentTime();
+    QTime now = simCurrentLocalTime();
     if(now<SSSTime)
     {
         QTime retTime = QTime(0,0);
@@ -849,15 +861,15 @@ void Task::checkProgress()
         Warning::showWarningSound(tr("TASK INFO"),tr("TP missed"),5,"turnpointMissed.wav");
     }
 
-    if(recomputeArrivalHeightTime.secsTo(QTime::currentTime())>10)
+    if(recomputeArrivalHeightTime.secsTo(simCurrentLocalTime())>10)
     {
         getHeightGoal();
-        recomputeArrivalHeightTime = QTime::currentTime();
+        recomputeArrivalHeightTime = simCurrentLocalTime();
     }
 
     if(!alarm5MinSSSActivated)
     {
-        QTime now = QTime::currentTime();
+        QTime now = simCurrentLocalTime();
         if(now.secsTo(SSSTime)<60*5)
         {
             alarm5MinSSSActivated = true;
@@ -867,7 +879,7 @@ void Task::checkProgress()
 
     if(!alarmSSSActivated)
     {
-        QTime now = QTime::currentTime();
+        QTime now = simCurrentLocalTime();
         if(now.secsTo(SSSTime)<0)
         {
             alarmSSSActivated = true;
@@ -884,7 +896,7 @@ void Task::checkProgress()
         SSSZoom = turnPoints[SSSIndex].isClose();
         if(SSSIndex<turnPoints.count() && SSSGoalReached)
         {
-            QTime now = QTime::currentTime();
+            QTime now = simCurrentLocalTime();
 
             if(now>SSSTime)
             {

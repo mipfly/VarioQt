@@ -24,14 +24,14 @@ public:
     void setDirection(PinDirection dir);
     void deassert();
     void setLongPressTimeout(int longPressTimeout, int poolInterval = 25);
-#if defined(VARIOQT_DESKTOP_SIMULATOR) && !defined(__ARMEL__)
+#if (defined(VARIOQT_DESKTOP) || defined(VARIOQT_DESKTOP_SIMULATOR)) && !defined(__ARMEL__)
     // Simulator pin level only; the production polling state machine is reused.
     void setSimulatorPressed(bool pressed) { mSimulatorPressed = pressed; }
     void cancelSimulatorHold() { mSimulatorPressed = false; mPressTime = 0; }
 #endif
 
 private:
-#if defined(VARIOQT_DESKTOP_SIMULATOR) && !defined(__ARMEL__)
+#if (defined(VARIOQT_DESKTOP) || defined(VARIOQT_DESKTOP_SIMULATOR)) && !defined(__ARMEL__)
     bool mSimulatorPressed = false;
 #endif
 #ifdef __ARMEL__

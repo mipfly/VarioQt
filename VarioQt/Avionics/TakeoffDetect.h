@@ -25,8 +25,8 @@ public:
     Evidence evidence() const; // owner-thread owned observation; never invokes timer
     bool flying() const;
     // A source/cache reset is not a landing; retain flight/cooldown provenance.
-    void resetSourceState() { mCount = 0; mFlying = false; }
-    void resetSourceHistory() { mCount = 0; } // silent, preserves ID/configuration
+    void resetSourceState() { mCount = 0; mFlying = false; mSimTickAccumMs = 0; }
+    void resetSourceHistory() { mCount = 0; mSimTickAccumMs = 0; } // silent, preserves ID/configuration
 
     int flightId() const;
 
@@ -43,6 +43,7 @@ private:
     bool mFlying = false;
     int mCount = 0;
     int mFlightId = 0;
+    qint64 mSimTickAccumMs = 0;
 
     const int mTakeoffLimit = 5;
     const int mLandLimit = 15;

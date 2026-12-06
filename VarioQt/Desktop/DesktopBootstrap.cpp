@@ -10,8 +10,15 @@
 #include <QDir>
 #include <QFileInfo>
 #include <cstdio>
+#include <unistd.h>
+#include <vector>
 #ifdef VARIOQT_DESKTOP_IGC
 #include "Desktop/DesktopIgc.h"
+#endif
+#include "Desktop/DesktopRawFeed.h"
+#include "Desktop/DesktopSession.h"
+#if defined(VARIOQT_DESKTOP) && !defined(VARIOQT_DESKTOP_SIMULATOR)
+#include "Desktop/DesktopShellWindow.h"
 #endif
 #ifdef VARIOQT_DESKTOP_SIMULATOR
 #include "Desktop/SimulatorInputBridge.h"
@@ -29,12 +36,26 @@ PlatformBootstrap::~PlatformBootstrap() = default;
 bool PlatformBootstrap::validateRuntime()
 {
     // Refuse accidental execution in the source/data tree or with host settings.
-    // Desktop/run.sh prepares this private working directory without global edits.
+    // Desktop/run.sh (or AppImage AppRun) prepares this private working directory.
     const QString runtime = QString::fromLocal8Bit(qgetenv("VARIOQT_DESKTOP_RUNTIME"));
-    if (runtime.isEmpty() || QDir::currentPath() != runtime ||
-        QString::fromLocal8Bit(qgetenv("XDG_CONFIG_HOME")) != runtime + "/config" ||
-        QString::fromLocal8Bit(qgetenv("HOME")) != runtime + "/home" ||
+    const bool appImageMode = (qgetenv("ONEX_SIM_APPIMAGE") == "1") && !qgetenv("APPDIR").isEmpty();
+    const QString canonRuntime = QDir(runtime).canonicalPath();
+    const QString canonCwd = QDir::current().canonicalPath();
+    if (runtime.isEmpty() || canonRuntime.isEmpty() || canonCwd != canonRuntime ||
         !QFileInfo(runtime + "/.varioqt-desktop-runtime").isFile()) {
+        std::fprintf(stderr, "VarioQtDesktop requires the private runtime prepared by Desktop/run.sh or AppRun\n");
+        return false;
+    }
+    if (appImageMode) {
+        if (QString::fromLocal8Bit(qgetenv("XDG_CONFIG_HOME")).isEmpty() ||
+            QString::fromLocal8Bit(qgetenv("XDG_DATA_HOME")).isEmpty()) {
+            std::fprintf(stderr, "VarioQtDesktop AppImage mode requires XDG_CONFIG_HOME and XDG_DATA_HOME\n");
+            return false;
+        }
+        return true;
+    }
+    if (QString::fromLocal8Bit(qgetenv("XDG_CONFIG_HOME")) != runtime + "/config" ||
+        QString::fromLocal8Bit(qgetenv("HOME")) != runtime + "/home") {
         std::fprintf(stderr, "VarioQtDesktop requires the private runtime prepared by Desktop/run.sh\n");
         return false;
     }
@@ -43,10 +64,36 @@ bool PlatformBootstrap::validateRuntime()
 
 bool PlatformBootstrap::configure(const QStringList &arguments)
 {
+    QStringList effArgs = arguments;
+    const int sessIdx = effArgs.indexOf(QStringLiteral("--desktop-session"));
+    if (sessIdx >= 0 && sessIdx + 1 < effArgs.size()) {
+        const QString sessPath = effArgs.at(sessIdx + 1);
+        DesktopSessionConfig cfg;
+        QString err;
+        if (!DesktopSession::loadFromFile(sessPath, cfg, err)) {
+            qCritical("Desktop session load failed: %s", qPrintable(err));
+            return false;
+        }
+        const auto rep = DesktopSession::validate(cfg);
+        if (!rep.ok) {
+            qCritical("Desktop session validation failed: %s", qPrintable(rep.errors.join(QStringLiteral("; "))));
+            return false;
+        }
+        QCoreApplication::setOrganizationName(QStringLiteral("Techswarm"));
+        QCoreApplication::setApplicationName(QStringLiteral("VarioQtDesktop"));
+        bool needsRestart = false;
+        if (!DesktopSession::applyToRuntime(cfg, cfg, needsRestart, err, false)) {
+            qCritical("Desktop session apply failed: %s", qPrintable(err));
+            return false;
+        }
+        effArgs = DesktopSession::buildCliArgsForSession(cfg);
+    }
+    if (!DesktopRawFeed::instance().configureFromArgs(effArgs)) return false;
 #ifdef VARIOQT_DESKTOP_IGC
-    return DesktopIgc::configure(arguments);
+    if (DesktopRawFeed::instance().requested() && effArgs.contains(QStringLiteral("--desktop-igc")))
+        return false;
+    return DesktopIgc::configure(effArgs);
 #else
-    Q_UNUSED(arguments);
     return true;
 #endif
 }
@@ -115,11 +162,41 @@ int PlatformBootstrap::exec(QApplication &a, mainui &w)
 #endif
 
 #ifdef VARIOQT_DESKTOP_IGC
-    DesktopIgc *desktopIgc = DesktopIgc::requested() ? new DesktopIgc(w, &a) : nullptr;
+    const bool useShell = !(DesktopIgc::requested() && DesktopIgc::isValidationMode())
+                          && a.arguments().contains(QStringLiteral("--desktop-sim"));
+    DesktopIgc *desktopIgc = (DesktopIgc::requested() && !useShell) ? new DesktopIgc(w, &a) : nullptr;
+#else
+    const bool useShell = a.arguments().contains(QStringLiteral("--desktop-sim"));
+#endif
+#if defined(VARIOQT_DESKTOP) && !defined(VARIOQT_DESKTOP_SIMULATOR) && !defined(VARIOQT_DOCSHOOTER)
+    std::unique_ptr<DesktopShellWindow> shell;
+    if (useShell) {
+        shell.reset(new DesktopShellWindow(w, a.arguments()));
+        shell->show();
+    }
 #endif
     int returnCode = a.exec();
 #ifdef VARIOQT_DESKTOP_IGC
     delete desktopIgc;
+#endif
+#if defined(VARIOQT_DESKTOP) && !defined(VARIOQT_DESKTOP_SIMULATOR) && !defined(VARIOQT_DOCSHOOTER)
+    shell.reset();
+    if (DesktopShellWindow::restartRequested()) {
+        const QStringList nextArgs = DesktopShellWindow::restartArgs();
+        DesktopShellWindow::clearRestartRequested();
+        const QByteArray exe = QCoreApplication::applicationFilePath().toLocal8Bit();
+        QList<QByteArray> rawArgs;
+        if (!nextArgs.isEmpty()) {
+            rawArgs << exe;
+            for (const QString &arg : nextArgs) rawArgs << arg.toLocal8Bit();
+        } else {
+            for (const QString &arg : a.arguments()) rawArgs << arg.toLocal8Bit();
+        }
+        std::vector<char *> argv;
+        for (const QByteArray &ba : rawArgs) argv.push_back(const_cast<char *>(ba.constData()));
+        argv.push_back(nullptr);
+        execv(exe.constData(), argv.data());
+    }
 #endif
 
     return returnCode;

@@ -2,6 +2,9 @@
 
 #include "Hardware/TimeManager.h"
 #include "Avionics/AircraftManager.h"
+#ifdef VARIOQT_DESKTOP
+#include "Desktop/DesktopSimClock.h"
+#endif
 
 ElapsedTimeBox::ElapsedTimeBox(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicTimeBox(uiDescriptor,parent)
 {
@@ -22,7 +25,13 @@ void ElapsedTimeBox::refreshTimerTick()
     }
     if(AircraftManager::instance().flying())
     {
-        int seconds = AircraftManager::instance().aircraft.takeoffTime().secsTo(QTime::currentTime());
+        QTime now = QTime::currentTime();
+#ifdef VARIOQT_DESKTOP
+        if (DesktopSimClock::instance().isActive())
+            now = DesktopSimClock::instance().currentLocalTime();
+#endif
+        int seconds = AircraftManager::instance().aircraft.takeoffTime().secsTo(now);
+        if (seconds < 0) seconds += 86400;
         setTime(QTime(0,0).addSecs(seconds));
     }
     else
@@ -30,6 +39,7 @@ void ElapsedTimeBox::refreshTimerTick()
         int seconds = AircraftManager::instance().aircraft.takeoffTime().secsTo(
                     AircraftManager::instance().aircraft.landTime()
                     );
+        if (seconds < 0) seconds += 86400;
         setTime(QTime(0,0).addSecs(seconds));
     }
 }

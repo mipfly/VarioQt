@@ -1,6 +1,6 @@
 #ifndef SIMULATORFLIGHTINPUT_H
 #define SIMULATORFLIGHTINPUT_H
-#if !defined(VARIOQT_DESKTOP_SIMULATOR) || !defined(VARIOQT_DESKTOP) || defined(__ARMEL__)
+#if (!defined(VARIOQT_DESKTOP_SIMULATOR) && !defined(VARIOQT_DESKTOP)) || defined(__ARMEL__)
 #error Simulator flight input is restricted to the native simulator build
 #endif
 #include <QString>

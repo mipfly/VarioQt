@@ -22,7 +22,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QFileInfo>
 #include <QTimer>
 #include <QThread>
-#ifdef VARIOQT_DESKTOP_SIMULATOR
+#if defined(VARIOQT_DESKTOP_SIMULATOR) || defined(VARIOQT_DESKTOP)
 #include "Desktop/SimulatorFlightInput.h"
 #endif
 
@@ -90,7 +90,7 @@ LocalServerConnection::LocalServerConnection(QString socketName, QObject *parent
 
 #endif
     connect(m_socket, SIGNAL(readyRead()), this, SLOT(readData()));
-#ifdef VARIOQT_DESKTOP_SIMULATOR
+#if defined(VARIOQT_DESKTOP_SIMULATOR) || defined(VARIOQT_DESKTOP)
     const QString injectedSocket = simulatorFlightSocket(socketName);
     if (!injectedSocket.isEmpty()) {
         observeSimulatorFlightInput(this, mRouter.data());

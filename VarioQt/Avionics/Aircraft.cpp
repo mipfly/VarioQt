@@ -3,6 +3,9 @@
 #include <QDebug>
 #include <cmath>
 #include <limits>
+#ifdef VARIOQT_DESKTOP
+#include "Desktop/DesktopSimClock.h"
+#endif
 
 namespace {
 quint64 primaryFieldCommit(const FlightDataRouter::FrameState &state, FlightDataRouter::Field field)
@@ -163,6 +166,10 @@ void Aircraft::doTakeoff()
     mMaxGpsHeight = mGpsHeight;
     mTakeoffCoord = mCoord;
     mTakeoffTime = QTime::currentTime();
+#ifdef VARIOQT_DESKTOP
+    if (DesktopSimClock::instance().isActive())
+        mTakeoffTime = DesktopSimClock::instance().currentLocalTime();
+#endif
     mTakeoffHeight = mGpsHeight;
     mTakeoffCoordAvailable = available(FlightDataRouter::Field::Coordinate) && mCoord.isValid();
     mTakeoffHeightAvailable = available(FlightDataRouter::Field::GpsAltitude);
@@ -172,6 +179,10 @@ void Aircraft::doTakeoff()
 void Aircraft::doLand()
 {
     mLandTime = QTime::currentTime();
+#ifdef VARIOQT_DESKTOP
+    if (DesktopSimClock::instance().isActive())
+        mLandTime = DesktopSimClock::instance().currentLocalTime();
+#endif
     mLandingMetadataAvailable = true;
 }
 

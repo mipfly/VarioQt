@@ -5,6 +5,9 @@
 #include <QThread>
 #include <QCoreApplication>
 #include <QTimer>
+#ifdef VARIOQT_DESKTOP
+#include "Desktop/DesktopSimClock.h"
+#endif
 
 FlightDataRouter::FlightDataRouter(FlightDataSession &session, QObject *parent, ReplayPublication replay)
     : QObject(parent), mReplayPublication(
@@ -78,7 +81,11 @@ bool FlightDataRouter::flightProcessingAllowed(Token source) const
 qint64 FlightDataRouter::nowMs() const
 {
     if (!mOwnsSession || mSessionLifetime.expired()) return -1;
-    return (mSession.isReplay() || mSession.isDemo()) ? mSourceNow : mLiveClock.elapsed();
+    if (mSession.isReplay() || mSession.isDemo()) return mSourceNow;
+#ifdef VARIOQT_DESKTOP
+    if (DesktopSimClock::instance().isActive()) return DesktopSimClock::instance().elapsedMs();
+#endif
+    return mLiveClock.elapsed();
 }
 QDateTime FlightDataRouter::sourceUtc() const
 {
@@ -277,7 +284,12 @@ bool FlightDataRouter::submit(Token token, const Delivery &d)
 LiveGpsObservation FlightDataRouter::qualifyLivePosition(Token token, const Delivery &d, bool good)
 {
     using S = LiveGpsObservation::Status;
-    LiveGpsObservation o; o.source=token; o.publishedAtMs=mLiveClock.elapsed();
+    LiveGpsObservation o; o.source=token;
+#ifdef VARIOQT_DESKTOP
+    o.publishedAtMs = DesktopSimClock::instance().isActive() ? DesktopSimClock::instance().elapsedMs() : mLiveClock.elapsed();
+#else
+    o.publishedAtMs=mLiveClock.elapsed();
+#endif
     if (mLivePositionSequence==std::numeric_limits<quint64>::max()) { o.status=S::IdentityExhausted; return o; }
     o.observationId=++mLivePositionSequence;
     if (!liveSideEffectsAllowed() || transitionPending()) { o.status=S::SourceUnavailable; return o; }
@@ -321,7 +333,12 @@ void FlightDataRouter::leavePublication() {
 }
 FlightDataRouter::Token FlightDataRouter::captureLiveReceipt() {
     if (!onOwnerThread()) return {Origin::Live, std::numeric_limits<quint64>::max()};
+#ifdef VARIOQT_DESKTOP
+    const qint64 t = DesktopSimClock::instance().isActive() ? DesktopSimClock::instance().elapsedMs() : mLiveClock.elapsed();
+    return {Origin::Live, mSession.generation(), ++mReceiptSequence, t};
+#else
     return {Origin::Live, mSession.generation(), ++mReceiptSequence, mLiveClock.elapsed()};
+#endif
 }
 FlightDataRouter::Token FlightDataRouter::transitionToken() const {
     if (!onOwnerThread()) return {Origin::Live, std::numeric_limits<quint64>::max()};

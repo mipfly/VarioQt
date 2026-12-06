@@ -9,6 +9,9 @@
 #include <QThread>
 #include <QScopedValueRollback>
 #include <utility>
+#ifdef VARIOQT_DESKTOP
+#include "Desktop/DesktopSimClock.h"
+#endif
 
 TakeoffDetect::Evidence TakeoffDetect::evidence() const {
     if (QThread::currentThread() != thread()) return Evidence();
@@ -28,8 +31,30 @@ TakeoffDetect::Evidence TakeoffDetect::evidence() const {
 TakeoffDetect::TakeoffDetect(QObject *parent, MonotonicNow now) : QObject(parent), mNow(std::move(now))
 {
     mLifecycleClock.start();
-    if (!mNow) mNow = [this] { return mLifecycleClock.elapsed(); };
-    connect(&m1SecondTimer,&QTimer::timeout,this,&TakeoffDetect::timerTick);
+    if (!mNow) {
+        mNow = [this] {
+#ifdef VARIOQT_DESKTOP
+            if (DesktopSimClock::instance().isActive())
+                return DesktopSimClock::instance().elapsedMs();
+#endif
+            return mLifecycleClock.elapsed();
+        };
+    }
+    connect(&m1SecondTimer,&QTimer::timeout,this,[this]() {
+#ifdef VARIOQT_DESKTOP
+        if (DesktopSimClock::instance().isActive()) return;
+#endif
+        timerTick();
+    });
+#ifdef VARIOQT_DESKTOP
+    connect(&DesktopSimClock::instance(), &DesktopSimClock::advanced, this, [this](qint64 stepMs) {
+        mSimTickAccumMs += stepMs;
+        while (mSimTickAccumMs >= 1000) {
+            mSimTickAccumMs -= 1000;
+            timerTick();
+        }
+    });
+#endif
     m1SecondTimer.start(1000);
 }
 
