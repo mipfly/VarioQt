@@ -29,8 +29,18 @@ done
 mkdir -p "$OUT_DIR"
 OUT_DIR=$(CDPATH= cd -- "$OUT_DIR" && pwd)
 
-echo "=== 1/4 Building VarioQtDesktop out-of-source ==="
-bash "$VQT_DIR/Desktop/sim_build.sh" "$BUILD_DIR"
+if [[ -n "${APPIMAGE_PREBUILT_BIN:-}" ]]; then
+    if [[ ! -x "$APPIMAGE_PREBUILT_BIN" ]]; then
+        echo "Missing prebuilt VarioQtDesktop: $APPIMAGE_PREBUILT_BIN" >&2
+        exit 2
+    fi
+    echo "=== 1/4 Reusing prebuilt VarioQtDesktop ==="
+    mkdir -p "$BUILD_DIR"
+    cp -- "$APPIMAGE_PREBUILT_BIN" "$BUILD_DIR/VarioQtDesktop"
+else
+    echo "=== 1/4 Building VarioQtDesktop out-of-source ==="
+    bash "$VQT_DIR/Desktop/sim_build.sh" "$BUILD_DIR"
+fi
 
 echo "=== 2/4 Staging AppDir ==="
 rm -rf "$APPDIR"
