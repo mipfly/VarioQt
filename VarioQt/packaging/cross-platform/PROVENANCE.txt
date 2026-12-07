@@ -1,0 +1,25 @@
+Application: OneX Simulator 1.1.0 (Cross-Platform Portable Distribution)
+Distribution Status: Local-only (not cleared for public redistribution)
+
+Linux x86_64 Executable (Accepted):
+- File: OneXSimulator-1.1.0-x86_64.AppImage
+- Size: 36796920 bytes
+- SHA-256: 25b4ae62a5e0eb907d881c3ff038a27f53867f1e03e28ccfe83d319a78aba01c
+- Source Revision: VarioQt 1dc8af940bc0f8dfba43f651e6b9218c6188acb7
+- Bundled Qt: Qt 5.15.15 (/usr/lib/x86_64-linux-gnu)
+- Host ABI Baseline: GLIBC >= 2.38, GLIBCXX >= 3.4.32
+
+Windows x64 Executable (Release Candidate — Native Runtime Validation Pending):
+- File: OneXSimulator-1.1.0-x64.exe
+- SHA-256: e86c50e710c3f34f759925e78b679cfa92b352fbdaaa71023dcd3e26055f111b
+- Embedded VarioQtDesktop.exe SHA-256: 59c3e89a39374fdc6b5a15391a9d6036664052f8c76204739b56d9205de78d9b
+- Toolchain: MXE x86_64-w64-mingw32.shared, GCC 15.3.0, Qt 5.15.19
+- Launcher Stub: repositories/varioqt/VarioQt/packaging/windows/win_launcher.c (Win32 GUI, imports only KERNEL32.dll, msvcrt.dll, SHELL32.dll, USER32.dll)
+- Bundled PE Closure: 31 redistributable DLLs + Qt plugins (qwindows, qoffscreen, qsqlite, qgif, qico, qjpeg, qsvg)
+
+Shared Offline Demonstration Resources:
+- resources/raw/raw.log: SHA-256 d8586e23b6d2511b1ae26fcf74889b1fe56e420062bdbd0f288a7be816fa9ebb (internal recorded telemetry fixture)
+- resources/igc/2026-09-26-NO-LOCATION-1.IGC (internal test replay fixture from OneX-Tests)
+- resources/maps/portugal_serra_estrela.mbtiles (local Serra da Estrela elevation/map MBTiles fixture; map attribution and redistribution clearance unverified)
+- resources/airspace/pt_asp_v1.txt (historical OpenAir airspace compilation; simulation only, see licenses/THIRD_PARTY_NOTICES.md B-VQ-3)
+- resources/ui/{default.xml,HDefault.xml,test.xml,testrbw.xml,col9a-portrait-rbw-explicit.xml,col9a-portrait-mono.xml,col9a-landscape-rbw-explicit.xml}

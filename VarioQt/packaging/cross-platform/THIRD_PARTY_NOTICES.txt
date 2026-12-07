@@ -1,0 +1,37 @@
+OneX Simulator 1.1.0 — Third-Party Notices and Redistribution Status
+
+IMPORTANT: This cross-platform distribution is LOCAL-ONLY. Public redistribution
+requirements are NOT fully satisfied; see unresolved items below and in
+licenses/THIRD_PARTY_NOTICES.md.
+
+1. Project Code and Source Availability
+- VarioQt / OneX Simulator: GNU GPL v3 or later (see licenses/GPL-3.0-VarioQt.txt
+  and licenses/THIRD_PARTY_NOTICES.md). Source code is maintained in the local
+  VarioQt repository (corresponding source for GPL/LGPL binaries is available from
+  the project repository / MXE build environment upon request for authorized users).
+- Embedded XCSoar math/geo utilities: GNU GPL v2 or later (compatible with GPL v3).
+- Embedded LK8000 OLC engine: GNU GPL v2 or later (compatible with GPL v3).
+- Embedded QkThings xmodem: GNU GPL v3 or later.
+
+2. Executable Payloads & Runtime Libraries
+- Linux AppImage: bundles Qt 5.15.15 (GNU LGPL v3 / GPL v3) and system/X11/ICU/
+  compression shared libraries deployed by linuxdeploy (copyright notices inside
+  AppDir/usr/share/doc/). AppImage tools (linuxdeploy, appimagetool, type2-runtime):
+  MIT License.
+- Windows x64 Standalone EXE: bundles Qt 5.15.19 (GNU LGPL v3 / GPL v3), MinGW-w64
+  runtime, libgcc/libstdc++ (GCC Runtime Library Exception), winpthreads (MIT),
+  ICU 78 (ICU License), OpenSSL (Apache-2.0), zlib (zlib License), FreeType (FTL/GPL),
+  HarfBuzz (MIT), GLib (LGPL-2.1+), libjpeg-turbo (IJG/BSD/zlib), libpng (libpng),
+  SQLite3 (Public Domain), bzip2, brotli (MIT), zstd (BSD-3-Clause), PCRE2 (BSD),
+  libiconv/gettext-libintl (LGPL). Embedded Win32 launcher uses zlib inflate.
+
+3. Shared Resources, Map Attribution & Outstanding Restrictions
+- Fonts: Pixel Operator (OFL-1.1), Roboto Condensed (Apache-2.0), Barlow Condensed
+  (OFL-1.1), DejaVu (Bitstream Vera).
+- Unresolved Fonts (B-VQ-2): VarioQt/fonts/Arial*.c and rescpy/resources/fonts/
+  MipFlyArial*.otb lack redistribution clearance (see licenses/THIRD_PARTY_NOTICES.md).
+- Historical Airspace (B-VQ-3): resources/airspace/pt_asp_v1.txt is a historical
+  OpenAir compilation for simulation only; redistribution clearance is unresolved.
+- Map/Elevation Data: resources/maps/portugal_serra_estrela.mbtiles is a local
+  Serra da Estrela elevation/map fixture whose upstream map tile/DEM attribution
+  and public redistribution rights have not been cleared.
