@@ -376,15 +376,15 @@ void Fb2SPIThread::st7306_init()
     const uint8_t boost_data[] = {0x01};
     st7306_write_cmd_with_data(ST7306_BSTEN, boost_data, 1);
 
-    // Gate Voltage Setting (VGH=12V, VGL=-5V)
-    const uint8_t gate_data[] = {0x11, 0x04};
+    // Gate Voltage Setting (VGH=+16.0V, VGL=-7.0V per ST7306 8.2.10, within LH420NB-F07 16.5V max)
+    const uint8_t gate_data[] = {0x10, 0x04};
     st7306_write_cmd_with_data(ST7306_GCTRL, gate_data, 2);
 
-    // VSH Setting
+    // VSH Setting (+5.00V)
     const uint8_t vsh_data[] = {0x41, 0x41, 0x41, 0x41};
     st7306_write_cmd_with_data(ST7306_VSHPCTRL, vsh_data, 4);
 
-    // VSL Setting (VSL=0)
+    // VSL Setting (VSL=+0.50V)
     const uint8_t vsl_data[] = {0x19, 0x19, 0x19, 0x19};
     st7306_write_cmd_with_data(ST7306_VSLPCTRL, vsl_data, 4);
 
@@ -483,8 +483,8 @@ void Fb2SPIThread::st7306_init_rbw()
     const uint8_t boost_data[] = {0x01};
     st7306_write_cmd_with_data(ST7306_BSTEN, boost_data, 1);
 
-    // VGH 17 V, VGL -10 V
-    const uint8_t gate_data[] = {0x12, 0x0A};
+    // VGH +16.0 V, VGL -10.0 V (ST7306 8.2.10, within YDP420H003-V3 16.5 V max; MipFly-approved)
+    const uint8_t gate_data[] = {0x10, 0x0A};
     st7306_write_cmd_with_data(ST7306_GCTRL, gate_data, 2);
     // VSHP 4.8 V
     const uint8_t vsh_data[] = {115, 0x3E, 0x3C, 0x3C};
