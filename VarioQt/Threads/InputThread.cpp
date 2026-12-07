@@ -22,6 +22,29 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QDebug>
 #include <QSettings>
 
+#if !defined(VARIOQT_DESKTOP) && !defined(Q_OS_WIN)
+#include <QElapsedTimer>
+#include <algorithm>
+#include <cerrno>
+#include <cstdint>
+#include <fcntl.h>
+#include <linux/input.h>
+#include <poll.h>
+#include <sys/eventfd.h>
+#include <unistd.h>
+
+namespace {
+constexpr int RetryDelayMs = 10000;
+constexpr int IdlePollMs = 10000;
+constexpr int FallbackPollMs = 100;
+#ifdef __ARMEL__
+constexpr char InputDevice[] = "/dev/input/event1";
+#else
+constexpr char InputDevice[] = "/dev/input/event13";
+#endif
+}
+#endif
+
 InputThread::InputThread()
 {
     //read key codes from settings
@@ -35,7 +58,33 @@ InputThread::InputThread()
     keyLongPress2 = settings.value("keyLongPress2",172).toInt();
     keyLongPress3 = settings.value("keyLongPress3",115).toInt();
 
-    init();
+#if !defined(VARIOQT_DESKTOP) && !defined(Q_OS_WIN)
+    mWakeFd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    if (mWakeFd < 0)
+        qWarning() << "InputThread wake descriptor unavailable, using timed polling:" << errno;
+#endif
+}
+
+InputThread::~InputThread()
+{
+    stop();
+    wait();
+#if !defined(VARIOQT_DESKTOP) && !defined(Q_OS_WIN)
+    if (mWakeFd >= 0)
+        close(mWakeFd);
+#endif
+}
+
+void InputThread::stop()
+{
+    StoppableThread::stop();
+#if !defined(VARIOQT_DESKTOP) && !defined(Q_OS_WIN)
+    // Stop is sticky for this thread instance. Leave the descriptor readable.
+    if (mWakeFd >= 0) {
+        const uint64_t wake = 1;
+        while (write(mWakeFd, &wake, sizeof wake) < 0 && errno == EINTR) {}
+    }
+#endif
 }
 
 void InputThread::setKeyShortPress1(int value)
@@ -110,38 +159,74 @@ void InputThread::saveSettings()
     settings.sync();
 }
 
-void InputThread::init()
+void InputThread::run()
 {
-#ifdef VARIOQT_DESKTOP
-    // Qt keyboard events provide desktop buttons; never open evdev.
-    return;
-#else
-#ifndef __ARMEL__
-    device = (char*)"/dev/input/event13";
-#else
-    device = (char*)"/dev/input/event1";
-#endif
-    if ((fd = open (device, O_RDONLY)) == -1){
-        qDebug()<<device<<" is not a vaild device.";
+#if !defined(VARIOQT_DESKTOP) && !defined(Q_OS_WIN)
+    while (!done) {
+        const int fd = open(InputDevice, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+        const int error = fd < 0 ? errno : 0;
+        ONEX_INPUT_EVENT("device", "evdev", "open", 0, fd < 0 ? -error : fd);
+        if (fd >= 0) {
+            readInput(fd);
+            close(fd); // Only the worker owns the evdev descriptor.
+        } else if (error == EINTR) {
+            continue;
+        } else {
+            qDebug() << "InputThread cannot open" << InputDevice << ":" << error;
+        }
+        if (!done) {
+            const int result = waitForInput(-1, RetryDelayMs);
+            if (result < 0) {
+                qWarning() << "InputThread cannot wait to reopen" << InputDevice << ":" << -result;
+                return;
+            }
+        }
     }
-    ONEX_INPUT_EVENT("device","evdev","open",0,fd<0?-errno:fd);
 #endif
 }
 
-void InputThread::run()
+#if !defined(VARIOQT_DESKTOP) && !defined(Q_OS_WIN)
+int InputThread::waitForInput(int fd, int timeoutMs) const
 {
-#ifdef VARIOQT_DESKTOP
-    return;
-#else
-    while (!done){
-        if ((rd = read (fd, ev, size * 64)) < size)
-        {
-            ONEX_INPUT_EVENT("device","evdev","read-error",0,errno);
-            qDebug()<<"Error reading input";
-            QThread::msleep(10000);
-            //try to reinitialise
-            init();
+    pollfd descriptors[] = {{fd, POLLIN, 0}, {mWakeFd, POLLIN, 0}};
+    QElapsedTimer elapsed;
+    elapsed.start();
+    while (!done && elapsed.elapsed() < timeoutMs) {
+        const int remaining = std::max(0, timeoutMs - int(elapsed.elapsed()));
+        const int waitMs = mWakeFd >= 0 ? remaining : std::min(remaining, FallbackPollMs);
+        const int ready = poll(descriptors, 2, waitMs);
+        if (ready > 0)
+            return descriptors[0].revents;
+        if (ready < 0 && errno != EINTR)
+            return -errno;
+    }
+    return 0;
+}
+
+void InputThread::readInput(int fd)
+{
+    input_event ev[64];
+    constexpr int size = sizeof(input_event);
+    while (!done) {
+        const int ready = waitForInput(fd, IdlePollMs);
+        if (done)
+            return;
+        if (ready < 0 || (ready & (POLLERR | POLLHUP | POLLNVAL))) {
+            ONEX_INPUT_EVENT("device", "evdev", "poll-error", 0, ready);
+            return;
+        }
+        if (!(ready & POLLIN))
             continue;
+
+        const ssize_t rd = read(fd, ev, sizeof ev);
+        if (done)
+            return;
+        if (rd < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK))
+            continue;
+        if (rd <= 0 || rd % size != 0) {
+            ONEX_INPUT_EVENT("device", "evdev", "read-error", 0, rd < 0 ? -errno : 0);
+            qDebug() << "InputThread lost input from" << InputDevice;
+            return;
         }
 
 #ifdef VARIOQT_INPUT_TRACE
@@ -157,10 +242,7 @@ void InputThread::run()
                 ev[i].value==1?"RawDown":"RawRepeat",button,code);
         }
 #endif
-        value = ev[0].value;
-
-
-        if (value != ' ' && ev[1].value == 1 && ev[1].type == 1){ // Only read the key press event
+        if (rd >= 2 * size && ev[0].value != ' ' && ev[1].value == 1 && ev[1].type == 1){ // Only read the key press event
             qDebug()<<ev[1].code;
 
             emit keyCode(ev[1].code);
@@ -177,6 +259,5 @@ void InputThread::run()
             }
         }
     }
-#endif
 }
-
+#endif

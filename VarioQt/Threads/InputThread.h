@@ -21,26 +21,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "Threads/StoppableThread.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-#include <errno.h>
-#include <fcntl.h>
-#include <dirent.h>
-#include <linux/input.h>
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <sys/select.h>
-#include <sys/time.h>
-#include <termios.h>
-#include <signal.h>
-
 class InputThread : public StoppableThread
 {
     Q_OBJECT
 public:
     InputThread();
+    ~InputThread() override;
     void setKeyShortPress1(int value);
     void setKeyShortPress2(int value);
     void setKeyShortPress3(int value);
@@ -52,7 +38,13 @@ public:
 
     void saveSettings();
 
+public slots:
+    void stop();
+
 private:
+    int waitForInput(int fd, int timeoutMs) const;
+    void readInput(int fd);
+    int mWakeFd = -1;
 
     int keyShortPress1;
     int keyShortPress2;
@@ -64,13 +56,6 @@ private:
 
     bool emitKeypress = true;
 
-
-    struct input_event ev[64];
-    int fd, rd, value, size = sizeof (struct input_event);
-    char name[256] = "Unknown";
-    char *device = NULL;
-
-    void init();
 
 protected:
     void run() Q_DECL_OVERRIDE;
