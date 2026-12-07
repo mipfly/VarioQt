@@ -13,6 +13,9 @@
 #include <thread>
 
 #include <fcntl.h>
+#ifndef O_CLOEXEC
+#define O_CLOEXEC 0
+#endif
 #include <pthread.h>
 #include <sched.h>
 #include <unistd.h>

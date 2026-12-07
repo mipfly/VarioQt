@@ -23,7 +23,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <condition_variable>
 #include <fstream>
 #include <mutex>
+#ifndef Q_OS_WIN
 #include <linux/fb.h> // framebuffer structs, defines etc.
+#endif
 
 #include "Utils/fbfmwk.h"
 #include "StoppableThread.h"

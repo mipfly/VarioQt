@@ -1,7 +1,31 @@
 #ifndef ST7306FRAMEBUFFERGEOMETRY_H
 #define ST7306FRAMEBUFFERGEOMETRY_H
 
+#ifdef Q_OS_WIN
+#ifndef FB_ACTIVATE_NOW
+#define FB_ACTIVATE_NOW 0
+#endif
+struct fb_bitfield {
+    uint32_t offset;
+    uint32_t length;
+    uint32_t msb_right;
+};
+struct fb_var_screeninfo {
+    uint32_t xres, yres;
+    uint32_t xres_virtual, yres_virtual;
+    uint32_t xoffset, yoffset;
+    uint32_t bits_per_pixel;
+    uint32_t grayscale;
+    fb_bitfield red, green, blue, transp;
+    uint32_t activate;
+};
+struct fb_fix_screeninfo {
+    uint32_t smem_len;
+    uint32_t line_length;
+};
+#else
 #include <linux/fb.h>
+#endif
 
 #include <cstdint>
 #include <cstring>
