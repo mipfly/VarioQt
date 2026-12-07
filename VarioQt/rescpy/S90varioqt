@@ -559,6 +559,11 @@ stop_logger() {
     stop_record "$LOGGERFILE"
 }
 
+record_application_exit() {
+    RAN=$(expr $(now_s) - "$BEFORE")
+    log_exit "$1${2:-}" "$RAN" || :
+}
+
 # A returned OS request is not physical completion. Keep a small overwritten
 # status and the stop marker, even after this supervisor generation exits.
 action_state() {
@@ -591,18 +596,41 @@ dispatch_action() {
     [ ! -f "$STOPFILE" ] && [ ! -e "$ACTIONFILE" ] && [ ! -L "$ACTIONFILE" ] || return 21
     case "$1" in
         10|11)
-            inhibit_action "$1" || {
-                action_state "action=$1 phase=inhibited reason=stop-marker-failed" || :
+            # Serialize ownership with start/stop and other terminal requests.
+            # Release before sync or the init request: rcK may call stop again.
+            terminal_polls=0
+            while ! lifecycle_acquire; do
+                [ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] &&
+                    [ ! -e "$ACTIONFILE" ] && [ ! -L "$ACTIONFILE" ] || return 21
+                terminal_polls=$((terminal_polls+1))
+                if [ "$terminal_polls" -lt "$REGISTER_POLLS" ]; then
+                    sleep 1
+                    continue
+                fi
+                # Leave boot-local inhibition on contention without replacing
+                # the evidence of a request already owned by another caller.
+                if [ ! -e "$ACTIONFILE" ] && [ ! -L "$ACTIONFILE" ]; then
+                    (umask 077; set -C; printf 'action=%s phase=uncertain reason=admission-failed\n' "$1" > "$ACTIONFILE") 2>/dev/null || :
+                fi
                 return 21
-            }
-            action_state "action=$1 phase=prepared" || return 21
+            done
+            terminal_prepared=0
+            if [ ! -e "$STOPFILE" ] && [ ! -L "$STOPFILE" ] &&
+               [ ! -e "$ACTIONFILE" ] && [ ! -L "$ACTIONFILE" ]; then
+                if inhibit_action "$1"; then
+                    action_state "action=$1 phase=prepared" && terminal_prepared=1
+                else
+                    action_state "action=$1 phase=inhibited reason=stop-marker-failed" || :
+                fi
+            fi
+            lifecycle_release && [ "$terminal_prepared" -eq 1 ] || return 21
             # Preserve the data-integrity flush; no pruning/version cleanup here.
             # sync and ordinary filesystem I/O have no guaranteed time bound.
             if ! sync; then
                 action_state "action=$1 phase=inhibited reason=flush-failed" || :
                 return 21
             fi
-            action_state "action=$1 phase=dispatching" || :
+            action_state "action=$1 phase=dispatching" || return 21
             case "$1" in
                 10) poweroff; request_status=$? ;;
                 11) reboot; request_status=$? ;;
@@ -702,8 +730,7 @@ run_fallback_versions() {
         run_application "$MIPFLY_MNT/VarioQt.$x"
         retcode=$?
         [ "$APP_ADMISSION_FAILED" -eq 0 ] || return 21
-        RAN=$(expr $(now_s) - $BEFORE)
-        log_exit "$retcode (fallback .$x)" "$RAN" || :
+        record_application_exit "$retcode" " (fallback .$x)"
 
         [ ! -f "$STOPFILE" ] || return 21
         dispatch_action "$retcode"
@@ -743,10 +770,8 @@ run_varioqt() {
         run_application "$VARIOQT_BIN" confirmTurnOn
         exitcode=$?
         [ "$APP_ADMISSION_FAILED" -eq 0 ] || return 1
-        RAN=$(expr $(now_s) - $BEFORE)
-
-        log_exit "$exitcode" "$RAN" || :
-        echo "VarioQt exited with code: $exitcode (ran for ${RAN}s)"
+        record_application_exit "$exitcode"
+        echo "VarioQt exited with code: $exitcode"
 
         if [ -f "$STOPFILE" ]; then
             echo "Stopped by request"
