@@ -6,7 +6,8 @@ VARIOQT_SOURCE_ROOT = $$clean_path($$PWD/..)
 # Project created by QtCreator 2020-11-10T13:29:52
 #
 #-------------------------------------------------
-QT       += core gui bluetooth network serialport sql dbus
+QT       += core gui bluetooth network serialport sql
+unix: QT += dbus
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
@@ -19,6 +20,7 @@ QMAKE_CXXFLAGS += -Wno-deprecated-copy
 QMAKE_CXXFLAGS += -Wno-expansion-to-defined
 
 INCLUDEPATH += $$[QT_SYSROOT]/usr/include/eigen3
+win32: INCLUDEPATH += /usr/include/eigen3
 
 #CONFIG += object_parallel_to_source
 
@@ -28,6 +30,7 @@ INCLUDEPATH += $$[QT_SYSROOT]/usr/include/eigen3
 # depend on your compiler). Please consult the documentation of the
 # deprecated API in order to know how to port your code away from it.
 DEFINES += QT_DEPRECATED_WARNINGS
+win32: DEFINES += _USE_MATH_DEFINES
 DEFINES += USE_MIPFLY_LOGGER
 
 # You can also make your code fail to compile if you use deprecated APIs.
@@ -740,7 +743,7 @@ TRANSLATIONS = french.ts swedish.ts italian.ts german.ts turkish.ts spanish.ts
 # -rdynamic puts the application's symbols in .dynsym so backtrace_symbols_fd()
 # can name the functions at crash time, and --build-id stamps the binary so a
 # report can still be tied to a build when file:line is wanted.
-QMAKE_LFLAGS += -rdynamic -Wl,--build-id=sha1
+unix: QMAKE_LFLAGS += -rdynamic -Wl,--build-id=sha1
 
 # An include file must not change source lookup relative to its own directory.
 for(path, SOURCES): VARIOQT_SHARED_SOURCES += $$absolute_path($$path, $$VARIOQT_SOURCE_ROOT)

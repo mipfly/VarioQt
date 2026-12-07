@@ -9,7 +9,9 @@
 #include <QLocalSocket>
 #include <algorithm>
 #include <cmath>
+#ifndef Q_OS_WIN
 #include <sys/stat.h>
+#endif
 
 namespace {
 QString rawArg(const QStringList &args, const QString &key)
@@ -150,9 +152,19 @@ bool DesktopRawFeed::configureFromArgs(const QStringList &args)
         return false;
     }
 
-    const QString runtime = QString::fromLocal8Bit(qgetenv("VARIOQT_DESKTOP_RUNTIME"));
+    const QString runtime = qEnvironmentVariable("VARIOQT_DESKTOP_RUNTIME");
     if (runtime.isEmpty()) return false;
-    const QString envSockDir = QString::fromLocal8Bit(qgetenv("VARIOQT_SIM_SOCKET_DIR"));
+#ifdef Q_OS_WIN
+    mSocketPath = QStringLiteral("onex-sim-flight-%1").arg(QCoreApplication::applicationPid());
+    mServer.setMaxPendingConnections(1);
+    mServer.setSocketOptions(QLocalServer::UserAccessOption);
+    if (!mServer.listen(mSocketPath)) {
+        qCritical("Desktop RAW private named pipe listen failed");
+        return false;
+    }
+    qputenv("VARIOQT_SIM_FLIGHT_SOCKET", mSocketPath.toUtf8());
+#else
+    const QString envSockDir = qEnvironmentVariable("VARIOQT_SIM_SOCKET_DIR");
     const QString sockDir = envSockDir.isEmpty() ? (runtime + QStringLiteral("/sim-sock")) : envSockDir;
     QDir().mkpath(sockDir);
     ::chmod(QFile::encodeName(sockDir).constData(), 0700);
@@ -167,6 +179,7 @@ bool DesktopRawFeed::configureFromArgs(const QStringList &args)
     }
     ::chmod(QFile::encodeName(mSocketPath).constData(), 0600);
     qputenv("VARIOQT_SIM_FLIGHT_SOCKET", mSocketPath.toLocal8Bit());
+#endif
     mRequested = true;
     return true;
 }

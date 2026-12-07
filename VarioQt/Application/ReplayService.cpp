@@ -1,9 +1,12 @@
 #include "ReplayService.h"
 #include <QFile>
+#include <QFileInfo>
 #include <QThread>
+#ifndef Q_OS_WIN
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
+#endif
 #include <limits>
 
 namespace {
@@ -11,6 +14,7 @@ using Error = ReplayService::Error;
 ReplayService::LoadResult loadFailure(Error error, const QString &detail = {}) {
     ReplayService::LoadResult r; r.error = error; r.detail = detail.left(512); return r;
 }
+#ifndef Q_OS_WIN
 bool sameObject(const struct stat &a, const struct stat &b) {
     return a.st_dev == b.st_dev && a.st_ino == b.st_ino;
 }
@@ -19,6 +23,7 @@ bool unchanged(const struct stat &a, const struct stat &b) {
         && a.st_mtim.tv_sec == b.st_mtim.tv_sec && a.st_mtim.tv_nsec == b.st_mtim.tv_nsec
         && a.st_ctim.tv_sec == b.st_ctim.tv_sec && a.st_ctim.tv_nsec == b.st_ctim.tv_nsec;
 }
+#endif
 }
 ReplayService::LoadResult ReplayService::loadRecording(const QString &path,
                                                     const std::function<bool()> &canceled) {
@@ -27,6 +32,14 @@ ReplayService::LoadResult ReplayService::loadRecording(const QString &path,
     if (path.isEmpty() || path.contains(QChar(0)) || bytes.size() > 4096)
         return loadFailure(Error::Path);
     if (canceled && canceled()) return loadFailure(Error::Canceled);
+    QFile file;
+#ifdef Q_OS_WIN
+    const QFileInfo fi(path);
+    if (!fi.exists()) return loadFailure(Error::Open);
+    if (fi.isSymLink() || !fi.isFile()) return loadFailure(Error::Nonregular);
+    file.setFileName(path);
+    if (!file.open(QIODevice::ReadOnly)) return loadFailure(Error::Open);
+#else
     struct stat before, opened, after;
     if (::lstat(bytes.constData(), &before)) return loadFailure(Error::Open);
     if (!S_ISREG(before.st_mode)) return loadFailure(Error::Nonregular);
@@ -35,10 +48,10 @@ ReplayService::LoadResult ReplayService::loadRecording(const QString &path,
     if (::fstat(fd, &opened) || !S_ISREG(opened.st_mode) || !unchanged(before,opened)) {
         ::close(fd); return loadFailure(Error::Identity);
     }
-    QFile file;
     if (!file.open(fd,QIODevice::ReadOnly,QFileDevice::AutoCloseHandle)) {
         ::close(fd); return loadFailure(Error::Open);
     }
+#endif
     IgcReplayReader::Limits limits;
     limits.maxInputBytes = 4*1024*1024; limits.maxRawRecords = 25000; limits.maxExtensions = 4;
     bool wasCanceled = false;
@@ -48,7 +61,9 @@ ReplayService::LoadResult ReplayService::loadRecording(const QString &path,
     };
     auto recording = IgcReplayReader::readOpenFile(file,limits,cancel);
     if (cancel()) return loadFailure(Error::Canceled);
+#ifndef Q_OS_WIN
     if (::fstat(file.handle(), &after) || !unchanged(opened,after)) return loadFailure(Error::Changed);
+#endif
     if (!recording.ok) return loadFailure(Error::Reader,recording.error);
     bool valid = false;
     for (const auto &sample : recording.samples) {

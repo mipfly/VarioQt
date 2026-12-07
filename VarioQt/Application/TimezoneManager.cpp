@@ -141,7 +141,12 @@ void TimezoneManager::setSystemTimezone(QString tzName)
 
     // Desktop persists only private QSettings and the process-local TZ.
     // 2. Apply immediately to this process (no reboot / re-exec needed).
+#ifdef Q_OS_WIN
+    qputenv("TZ", tzName.toUtf8());
+    _tzset();
+#else
     setenv("TZ", tzName.toUtf8().constData(), 1 /*overwrite*/);
+#endif
     tzset();
 
     qDebug() << "TimezoneManager: timezone set to" << tzName;

@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "BleGattServer.h"
+#ifndef Q_OS_WIN
 #include "BleUuids.h"
 #include "Hardware/BTUtil.h"
 
@@ -389,3 +390,4 @@ bool BleGattServer::hasSubscribers() const
             return true;
     return false;
 }
+#endif // !Q_OS_WIN

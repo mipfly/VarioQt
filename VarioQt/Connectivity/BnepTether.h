@@ -76,7 +76,9 @@ signals:
     void connectResult(bool ok, const QString &address, const QString &detail);
 
 private slots:
+#ifndef Q_OS_WIN
     void connectFinished(QDBusPendingCallWatcher *watcher);
+#endif
 
 private:
     static QString devicePath(const QString &address);

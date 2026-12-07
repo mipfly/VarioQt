@@ -4,9 +4,17 @@
 #include "Avionics/FlightDataSession.h"
 #include "VarioSound.h"
 
+#ifndef Q_OS_WIN
 #include <alsa/asoundlib.h>
 #include <alsa/pcm.h>
+#endif
+#ifndef _USE_MATH_DEFINES
+#define _USE_MATH_DEFINES
+#endif
 #include <math.h>
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 #include <cstring>
 
 #include <QDebug>
@@ -141,7 +149,7 @@ VarioSound::~VarioSound()
     // through R38 (1M), which also selects its (L+R)/2 mono mode. The only way to
     // idle the part is to stop BCLK/LRCLK, which idleStream() does.
     idleStream();
-#ifdef VARIOQT_DESKTOP
+#if defined(VARIOQT_DESKTOP) && !defined(Q_OS_WIN)
     if (handle) snd_pcm_close(handle);
 #endif
 }
@@ -337,6 +345,10 @@ void VarioSound::idleStream()
        is only here to stop BCLK and LRCLK so the MAX98357A powers its output
        stage down; a PCM that writes to a file has no amplifier to idle, so
        there is nothing to do and nothing worth crashing over. */
+#ifdef Q_OS_WIN
+    mStreamIdle = true;
+    return;
+#else
     if(mPcmIsFile)
     {
         mStreamIdle = true;
@@ -355,6 +367,7 @@ void VarioSound::idleStream()
     if(err < 0)
         qWarning() << "VarioSound: snd_pcm_drop failed:" << snd_strerror(err);
     mStreamIdle = true;
+#endif
 }
 
 void VarioSound::resumeStream()
@@ -362,6 +375,9 @@ void VarioSound::resumeStream()
 #ifdef VARIOQT_DESKTOP
     if (!handle) return;
 #endif
+#ifdef Q_OS_WIN
+    return;
+#else
     if(!mStreamIdle)return;
     if(mPcmIsFile)          // never dropped, so there is nothing to prepare
     {
@@ -377,6 +393,7 @@ void VarioSound::resumeStream()
         return;
     }
     mStreamIdle = false;
+#endif
 }
 
 void VarioSound::varioSoundInit()
@@ -384,7 +401,10 @@ void VarioSound::varioSoundInit()
 #ifdef VARIOQT_DESKTOP_IGC
     if (DesktopIgc::requested()) { computeSineWave1Hz(mSquare); return; }
 #endif
-#ifdef VARIOQT_DESKTOP
+#ifdef Q_OS_WIN
+    qWarning() << "Windows Desktop audio output disabled; UI remains available";
+    computeSineWave1Hz(mSquare);
+#elif defined(VARIOQT_DESKTOP)
     // Keep the same synthesis/mixer with a real PCM, or ALSA's null sink.
     auto openPcm = [this](const char *device) {
         int err = snd_pcm_open(&handle, device, SND_PCM_STREAM_PLAYBACK, 0);
@@ -490,6 +510,7 @@ void VarioSound::varioSoundTask()
         mReinitPostscale = 0;
         if(!mStreamIdle)
         {
+#ifndef Q_OS_WIN
             const int err = snd_pcm_prepare(handle);
             if(err < 0)
             {
@@ -499,6 +520,7 @@ void VarioSound::varioSoundTask()
                 mStreamIdle = true;
                 if (mDemoTone) mAudioInput.failDemo();
             }
+#endif
         }
     }
 
@@ -643,6 +665,10 @@ bool VarioSound::writeAudio(int samples, bool tone, QMutexLocker *lock) {
             discardRetiredReplayAlerts();
             break;
         }
+#ifdef Q_OS_WIN
+        frames = n;
+        written += qMax<long>(0, frames);
+#else
         frames = snd_pcm_writei(handle,buffer+pos,n);
         if (frames < 0) {
             const auto recovered = snd_pcm_recover(handle,frames,0);
@@ -654,6 +680,7 @@ bool VarioSound::writeAudio(int samples, bool tone, QMutexLocker *lock) {
             if (mDemoTone) mAudioInput.failDemo();
         }
         written += qMax<snd_pcm_sframes_t>(0,frames);
+#endif
         lock->relock();
         if (serviceReplayQuiescence(lock) || frames != n) break;
     }
@@ -721,6 +748,9 @@ bool VarioSound::serviceReplayQuiescence(QMutexLocker *lock) {
     const auto request=mQuiescence.request;
     lock->unlock();
     int error=0;
+#ifdef Q_OS_WIN
+    error=-ENODEV;
+#else
     if (!handle) error=-ENODEV;
     else if (mPcmIsFile) error=-ENOTSUP; // file/FIFO flushing cannot attest a drop
     else {
@@ -728,6 +758,7 @@ bool VarioSound::serviceReplayQuiescence(QMutexLocker *lock) {
         if (state==SND_PCM_STATE_OPEN || state==SND_PCM_STATE_DISCONNECTED) error=-ENODEV;
         else error=snd_pcm_drop(handle);
     }
+#endif
     mStreamIdle=true;
     lock->relock();
     if (mQuiescence.request==request && mQuiescenceHeld.load()) {

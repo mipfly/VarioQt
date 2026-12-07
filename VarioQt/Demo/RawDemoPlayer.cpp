@@ -6,21 +6,26 @@
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
 #include <QThread>
 #include <atomic>
 #include <cmath>
 #include <limits>
+#ifndef Q_OS_WIN
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
+#endif
 
 namespace {
 using Error = RawDemoPlayer::Error;
+#ifndef Q_OS_WIN
 bool sameFile(const struct stat &a, const struct stat &b) {
     return a.st_dev == b.st_dev && a.st_ino == b.st_ino && a.st_size == b.st_size
         && a.st_mtim.tv_sec == b.st_mtim.tv_sec && a.st_mtim.tv_nsec == b.st_mtim.tv_nsec
         && a.st_ctim.tv_sec == b.st_ctim.tv_sec && a.st_ctim.tv_nsec == b.st_ctim.tv_nsec;
 }
+#endif
 bool hexDigest(const QByteArray &s) {
     if (s.size() != 64) return false;
     for (char c : s) if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
@@ -51,7 +56,14 @@ public:
     QThread *owner;
     QFile file;
     QByteArray path, expected, digest;
+#ifndef Q_OS_WIN
     struct stat identity {};
+    qint64 fileSize() const { return qint64(identity.st_size); }
+#else
+    QString winPath;
+    qint64 winSize = 0;
+    qint64 fileSize() const { return winSize; }
+#endif
     std::atomic<bool> cancel{false};
     Limits limits;
     State state = State::Idle;
@@ -84,9 +96,14 @@ public:
         ++epoch; return true;
     }
     bool stable() const {
+#ifdef Q_OS_WIN
+        const QFileInfo fi(winPath);
+        return fi.exists() && fi.isFile() && !fi.isSymLink() && fi.size() == winSize && file.isOpen();
+#else
         struct stat named, opened;
         return !::lstat(path.constData(),&named) && !::fstat(file.handle(),&opened)
             && S_ISREG(named.st_mode) && sameFile(identity,named) && sameFile(identity,opened);
+#endif
     }
     qint64 elapsedAt(qint64 real) const {
         if (real < lastReal || real < anchor || real-anchor > std::numeric_limits<qint64>::max()-held)
@@ -169,14 +186,25 @@ bool RawDemoPlayer::begin(const QString &path, const Limits &limits, const QByte
     if (path.isEmpty() || path.size() > 4096 || path.contains(QChar(0))) return d->fail(Error::Path);
     d->path = QFile::encodeName(path);
     if (d->path.size() > 4096 || (!expected.isEmpty() && !hexDigest(expected))) return d->fail(Error::Path);
+#ifdef Q_OS_WIN
+    const QFileInfo fi(path);
+    if (!fi.exists()) return d->fail(Error::Open);
+    if (fi.isSymLink() || !fi.isFile()) return d->fail(Error::FileType);
+    if (fi.size() <= 0 || fi.size() > limits.maxInputBytes) return d->fail(Error::Size);
+    d->winPath = path;
+    d->winSize = fi.size();
+    d->file.setFileName(path);
+    if (!d->file.open(QIODevice::ReadOnly | QIODevice::Unbuffered)) return d->fail(Error::Open);
+#else
     if (::lstat(d->path.constData(),&d->identity)) return d->fail(Error::Open);
     if (!S_ISREG(d->identity.st_mode)) return d->fail(Error::FileType);
-    if (d->identity.st_size <= 0 || d->identity.st_size > limits.maxInputBytes) return d->fail(Error::Size);
+    if (d->fileSize() <= 0 || d->fileSize() > limits.maxInputBytes) return d->fail(Error::Size);
     const int fd = ::open(d->path.constData(),O_RDONLY|O_CLOEXEC|O_NOFOLLOW|O_NONBLOCK);
     if (fd < 0) return d->fail(Error::Open);
     if (!d->file.open(fd,QIODevice::ReadOnly|QIODevice::Unbuffered,QFileDevice::AutoCloseHandle)) {
         ::close(fd); return d->fail(Error::Open);
     }
+#endif
     if (!d->stable()) return d->fail(Error::Changed);
     d->expected = expected; d->state = State::Validating; return true;
 }
@@ -214,7 +242,7 @@ RawDemoPlayer::Turn RawDemoPlayer::turn() {
                 if (!turn.observations.isEmpty()) break; // Never mix epochs in a batch.
                 if (!d->startScan()) break;
             }
-            if (d->file.pos() == d->identity.st_size) { d->finishScan(real); break; }
+            if (d->file.pos() == d->fileSize()) { d->finishScan(real); break; }
             const qint64 offset = d->file.pos();
             const QByteArray line = d->file.readLine(257);
             ++turn.recordsRead; turn.bytesRead += line.size();
@@ -249,7 +277,7 @@ RawDemoPlayer::Turn RawDemoPlayer::turn() {
                 turn.observations.append(d->pending); d->hasPending = false; continue;
             }
         }
-        if (d->file.pos() == d->identity.st_size) {
+        if (d->file.pos() == d->fileSize()) {
             if (!d->stable()) { d->fail(Error::Changed); break; }
             const QByteArray digest = d->hash.result().toHex();
             if (d->state == State::Validating) {

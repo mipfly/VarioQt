@@ -168,9 +168,13 @@ bool stageSymlinkOrCopy(const QString &srcPath, const QString &destPath, bool pr
 {
     QFile::remove(destPath);
     QDir().mkpath(QFileInfo(destPath).absolutePath());
+#ifndef Q_OS_WIN
     if (!preferCopy) {
         if (QFile::link(srcPath, destPath)) return true;
     }
+#else
+    Q_UNUSED(preferCopy);
+#endif
     if (QFile::copy(srcPath, destPath)) return true;
     err = QStringLiteral("Failed to stage resource '%1' to '%2'").arg(srcPath, destPath);
     return false;
@@ -220,7 +224,7 @@ bool DesktopSession::validateUiXml(const QString &path, bool &landscapeOut, bool
 DesktopSessionConfig DesktopSession::currentFromRuntime(const QStringList &cliArgs)
 {
     DesktopSessionConfig cfg;
-    const QString rt = QString::fromLocal8Bit(qgetenv("VARIOQT_DESKTOP_RUNTIME"));
+    const QString rt = qEnvironmentVariable("VARIOQT_DESKTOP_RUNTIME");
     const QDir rtDir(rt);
 
     if (DesktopRawFeed::instance().requested()) {
@@ -293,7 +297,7 @@ DesktopValidationReport DesktopSession::validate(const DesktopSessionConfig &cfg
     }
 
     if (!cfg.uiProfile.isEmpty()) {
-        const QString rt = QString::fromLocal8Bit(qgetenv("VARIOQT_DESKTOP_RUNTIME"));
+        const QString rt = qEnvironmentVariable("VARIOQT_DESKTOP_RUNTIME");
         const QString uiPath = QFileInfo(cfg.uiProfile).isAbsolute()
             ? cfg.uiProfile
             : QDir(rt + QStringLiteral("/ui")).filePath(cfg.uiProfile);
@@ -472,7 +476,7 @@ bool DesktopSession::loadFromFile(const QString &filePath, DesktopSessionConfig 
 
 QString DesktopSession::lastValidSessionFile()
 {
-    const QString rt = QString::fromLocal8Bit(qgetenv("VARIOQT_DESKTOP_RUNTIME"));
+    const QString rt = qEnvironmentVariable("VARIOQT_DESKTOP_RUNTIME");
     return rt + QStringLiteral("/last-session.json");
 }
 
@@ -490,7 +494,7 @@ bool DesktopSession::loadLastValid(DesktopSessionConfig &cfgOut, QString &errorO
 bool DesktopSession::applyToRuntime(const DesktopSessionConfig &cfg, const DesktopSessionConfig &prevCfg,
                                     bool &needsRestartOut, QString &errorOut, bool liveReload)
 {
-    const QString rt = QString::fromLocal8Bit(qgetenv("VARIOQT_DESKTOP_RUNTIME"));
+    const QString rt = qEnvironmentVariable("VARIOQT_DESKTOP_RUNTIME");
     if (rt.isEmpty()) {
         errorOut = QStringLiteral("VARIOQT_DESKTOP_RUNTIME is not set.");
         return false;

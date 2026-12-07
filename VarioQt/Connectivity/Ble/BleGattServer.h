@@ -25,6 +25,23 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QMap>
 #include <QStringList>
 #include <QVariantMap>
+#ifdef Q_OS_WIN
+#include <QObject>
+#include <QString>
+
+class BleGattServer : public QObject
+{
+    Q_OBJECT
+public:
+    explicit BleGattServer(QObject *parent = nullptr) : QObject(parent) {}
+    static BleGattServer *fab(QObject * = nullptr) { return nullptr; }
+    void start() {}
+    bool hasSubscribers() const { return false; }
+
+public slots:
+    void broadcast(const QString &) {}
+};
+#else
 #include <QDBusConnection>
 #include <QDBusObjectPath>
 #include <QDBusAbstractAdaptor>
@@ -242,5 +259,6 @@ private:
     QList<BleCharacteristic *> mNotifyChars;
     bool mStarted = false;
 };
+#endif // !Q_OS_WIN
 
 #endif // BLEGATTSERVER_H

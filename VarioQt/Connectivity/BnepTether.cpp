@@ -18,6 +18,17 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "BnepTether.h"
 
+#ifdef Q_OS_WIN
+BnepTether::BnepTether(QObject *parent) : QObject(parent) {}
+void BnepTether::prepareNetworkManager() {}
+QStringList BnepTether::tetherCandidates() { return {}; }
+QString BnepTether::preferredAddress() { return {}; }
+void BnepTether::setPreferredAddress(const QString &) {}
+void BnepTether::connectTo(const QString &) {}
+void BnepTether::connectAny() {}
+void BnepTether::dropLink() {}
+bool BnepTether::linkUp() { return false; }
+#else
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusMetaType>
@@ -235,3 +246,4 @@ void BnepTether::dropLink()
     mLinkedTo.clear();
 #endif
 }
+#endif // !Q_OS_WIN

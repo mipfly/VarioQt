@@ -6,8 +6,10 @@
 #include "AudioQuiescence.h"
 #include "Avionics/FlightWarningToken.h"
 
+#ifndef Q_OS_WIN
 #include <alsa/asoundlib.h>
 #include <alsa/pcm.h>
+#endif
 
 #include <QHash>
 #include <QVector>
@@ -89,7 +91,11 @@ private:
     int mConfigFileComputedFreq = 0;
 
     char const *mDevice = (char*)"default";
+#ifndef Q_OS_WIN
     snd_output_t* output = NULL;
+#else
+    void* output = NULL;
+#endif
     int16_t buffer1Hz[BUFFER_LEN];
     int16_t buffer[BUFFER_LEN];
     int fs = BUFFER_LEN;
@@ -98,14 +104,22 @@ private:
     // the mixer output to a FIFO instead of a sound card.
     bool mPcmIsFile = false;
 
+#ifndef Q_OS_WIN
     snd_pcm_t* handle = nullptr;
+#else
+    void* handle = nullptr;
+#endif
     // Serialize setters, mixer configuration, waveform and alert handoff.
     QMutex mStateMutex;
     std::atomic<bool> mStopRequested{false};
     QElapsedTimer mDesktopCycleTimer;
     void paceDesktopAudio(int samples);
 
+#ifndef Q_OS_WIN
     snd_pcm_sframes_t frames;
+#else
+    long frames = 0;
+#endif
 
     // Output level as a gain (0..1) applied to generated samples. Written from
     // the main thread (setVolumePercent), read from the audio thread.

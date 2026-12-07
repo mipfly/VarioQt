@@ -1,10 +1,13 @@
 #include "WaypointFilePolicy.h"
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QSet>
+#ifndef Q_OS_WIN
 #include <sys/stat.h>
 #include <unistd.h>
 #include <cerrno>
+#endif
 
 namespace {
 QString spelling(QString path)
@@ -41,8 +44,9 @@ Resolution resolve(const QString &path)
         // Keep final alias names as well as their referents: the reserved name
         // remains protected even when TAKEOFFS.csv itself is a dangling link.
         if (pending.isEmpty()) result.destinations.insert(spelling(candidate));
-        struct stat info;
         const QByteArray encoded = QFile::encodeName(candidate);
+#ifndef Q_OS_WIN
+        struct stat info;
         if (::lstat(encoded.constData(), &info) == 0) {
             if (S_ISLNK(info.st_mode)) {
                 // Bound cycles and expansion. Read raw text: Qt symLinkTarget
@@ -62,6 +66,10 @@ Resolution resolve(const QString &path)
             result.failed = true;
             return result;
         }
+#else
+        Q_UNUSED(encoded);
+        Q_UNUSED(links);
+#endif
         // Missing final components still have an identity by destination path.
         // Resolve links before later '..', never by a lexical cleanPath first.
         current = candidate;
@@ -71,10 +79,16 @@ Resolution resolve(const QString &path)
 }
 bool sameFile(const QString &a, const QString &b)
 {
+#ifdef Q_OS_WIN
+    const QString ca = QFileInfo(a).canonicalFilePath();
+    const QString cb = QFileInfo(b).canonicalFilePath();
+    return !ca.isEmpty() && ca.compare(cb, Qt::CaseInsensitive) == 0;
+#else
     struct stat left, right;
     return ::stat(QFile::encodeName(a).constData(), &left) == 0
             && ::stat(QFile::encodeName(b).constData(), &right) == 0
             && left.st_dev == right.st_dev && left.st_ino == right.st_ino;
+#endif
 }
 }
 

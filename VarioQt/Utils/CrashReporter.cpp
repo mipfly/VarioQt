@@ -1,5 +1,6 @@
 #include "CrashReporter.h"
 
+#ifndef Q_OS_WIN
 #include <execinfo.h>
 #include <signal.h>
 #include <unistd.h>
@@ -10,11 +11,13 @@
 #include <link.h>
 #include <elf.h>
 #include <ucontext.h>
+#endif
 
 #include <QDir>
 #include <QDateTime>
 #include <QDebug>
 
+#ifndef Q_OS_WIN
 namespace
 {
 
@@ -277,9 +280,15 @@ int buildIdCallback(struct dl_phdr_info *info, size_t size, void *data)
 }
 
 } // namespace
+#endif // !Q_OS_WIN
 
 void CrashReporter::install(const QString &reportDir, const QString &appVersion)
 {
+#ifdef Q_OS_WIN
+    Q_UNUSED(reportDir);
+    Q_UNUSED(appVersion);
+    return;
+#else
     if(gInstalled)return;
 
     QDir().mkpath(reportDir);
@@ -332,4 +341,5 @@ void CrashReporter::install(const QString &reportDir, const QString &appVersion)
 
     gInstalled = true;
     qDebug() << "CrashReporter: reports ->" << gReportPath << "build id" << buildId;
+#endif
 }

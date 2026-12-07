@@ -9,8 +9,12 @@
 #include <QApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QProcess>
+#include <QStandardPaths>
 #include <cstdio>
+#ifndef Q_OS_WIN
 #include <unistd.h>
+#endif
 #include <vector>
 #ifdef VARIOQT_DESKTOP_IGC
 #include "Desktop/DesktopIgc.h"
@@ -36,30 +40,39 @@ PlatformBootstrap::~PlatformBootstrap() = default;
 bool PlatformBootstrap::validateRuntime()
 {
     // Refuse accidental execution in the source/data tree or with host settings.
-    // Desktop/run.sh (or AppImage AppRun) prepares this private working directory.
-    const QString runtime = QString::fromLocal8Bit(qgetenv("VARIOQT_DESKTOP_RUNTIME"));
+    // Desktop/run.sh (or AppImage AppRun / Windows portable wrapper) prepares this private working directory.
+    const QString runtime = qEnvironmentVariable("VARIOQT_DESKTOP_RUNTIME");
     const bool appImageMode = (qgetenv("ONEX_SIM_APPIMAGE") == "1") && !qgetenv("APPDIR").isEmpty();
+    const bool portableMode = (qgetenv("ONEX_SIM_PORTABLE") == "1");
     const QString canonRuntime = QDir(runtime).canonicalPath();
     const QString canonCwd = QDir::current().canonicalPath();
     if (runtime.isEmpty() || canonRuntime.isEmpty() || canonCwd != canonRuntime ||
         !QFileInfo(runtime + "/.varioqt-desktop-runtime").isFile()) {
-        std::fprintf(stderr, "VarioQtDesktop requires the private runtime prepared by Desktop/run.sh or AppRun\n");
+        std::fprintf(stderr, "VarioQtDesktop requires the private runtime prepared by Desktop/run.sh, AppRun, or the portable launcher\n");
         return false;
     }
     if (appImageMode) {
-        if (QString::fromLocal8Bit(qgetenv("XDG_CONFIG_HOME")).isEmpty() ||
-            QString::fromLocal8Bit(qgetenv("XDG_DATA_HOME")).isEmpty()) {
+        if (qEnvironmentVariable("XDG_CONFIG_HOME").isEmpty() ||
+            qEnvironmentVariable("XDG_DATA_HOME").isEmpty()) {
             std::fprintf(stderr, "VarioQtDesktop AppImage mode requires XDG_CONFIG_HOME and XDG_DATA_HOME\n");
             return false;
         }
         return true;
     }
-    if (QString::fromLocal8Bit(qgetenv("XDG_CONFIG_HOME")) != runtime + "/config" ||
-        QString::fromLocal8Bit(qgetenv("HOME")) != runtime + "/home") {
+#ifdef Q_OS_WIN
+    if (portableMode || !QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation).isEmpty()) {
+        return true;
+    }
+    return false;
+#else
+    Q_UNUSED(portableMode);
+    if (qEnvironmentVariable("XDG_CONFIG_HOME") != runtime + "/config" ||
+        qEnvironmentVariable("HOME") != runtime + "/home") {
         std::fprintf(stderr, "VarioQtDesktop requires the private runtime prepared by Desktop/run.sh\n");
         return false;
     }
     return true;
+#endif
 }
 
 bool PlatformBootstrap::configure(const QStringList &arguments)
@@ -184,6 +197,11 @@ int PlatformBootstrap::exec(QApplication &a, mainui &w)
     if (DesktopShellWindow::restartRequested()) {
         const QStringList nextArgs = DesktopShellWindow::restartArgs();
         DesktopShellWindow::clearRestartRequested();
+#ifdef Q_OS_WIN
+        const QStringList launchArgs = !nextArgs.isEmpty() ? nextArgs : QStringList(a.arguments().mid(1));
+        QProcess::startDetached(QCoreApplication::applicationFilePath(), launchArgs, QDir::currentPath());
+        return returnCode;
+#else
         const QByteArray exe = QCoreApplication::applicationFilePath().toLocal8Bit();
         QList<QByteArray> rawArgs;
         if (!nextArgs.isEmpty()) {
@@ -196,6 +214,7 @@ int PlatformBootstrap::exec(QApplication &a, mainui &w)
         for (const QByteArray &ba : rawArgs) argv.push_back(const_cast<char *>(ba.constData()));
         argv.push_back(nullptr);
         execv(exe.constData(), argv.data());
+#endif
     }
 #endif
 

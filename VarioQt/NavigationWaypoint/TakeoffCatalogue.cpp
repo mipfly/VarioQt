@@ -3,9 +3,13 @@
 #include <QFile>
 #include <cmath>
 #include <cerrno>
+#ifndef Q_OS_WIN
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#else
+#include <QFileInfo>
+#endif
 #include <utility>
 
 namespace {
@@ -193,6 +197,14 @@ TakeoffCatalogue TakeoffCatalogue::loadFile(const QString &path)
 {
     if (path.isEmpty() || path.contains(QChar(0)))
         return failure(Status::Unreadable, Issue::InvalidPath);
+#ifdef Q_OS_WIN
+    const QFileInfo fi(path);
+    if (!fi.exists()) return failure(Status::Missing, Issue::InspectionFailed);
+    if (fi.isSymLink() || !fi.isFile()) return failure(Status::Invalid, Issue::NotRegularFile);
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return failure(Status::Unreadable, Issue::OpenFailed);
+    return parse(file);
+#else
     const QByteArray nativePath = QFile::encodeName(path);
     struct stat inspected;
     if (::lstat(nativePath.constData(), &inspected) != 0)
@@ -223,4 +235,5 @@ TakeoffCatalogue TakeoffCatalogue::loadFile(const QString &path)
         return failure(Status::Unreadable, Issue::OpenFailed);
     }
     return parse(file);
+#endif
 }

@@ -29,7 +29,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QSslError>
 #include <QUdpSocket>
 #include <QDateTime>
+#ifndef Q_OS_WIN
 #include <sys/time.h>
+#endif
 
 #ifdef __ARMEL__
 const QString NetUtils::host = "https://mipfly.com/";
