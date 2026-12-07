@@ -63,11 +63,12 @@ public:
 
     bool hasSavedProfile(const QString &ssid) const;
 
-    /* Connect using the password NetworkManager already stores for the network. */
+    /* Connect using the password NetworkManager already stores for the network.
+       A failed attempt never changes the profile on disk. */
     Result connectSaved(const QString &ssid) const;
 
-    /* Connect using this password, replacing any stored one. An empty password
-       means an open network. */
+    /* Connect using this password. An empty password means an open network. A
+       stored profile is replaced only after the new password has connected. */
     Result connectWithPassword(const QString &ssid, const QString &password) const;
 
     Result disconnect(const QString &ssid) const;
@@ -78,13 +79,14 @@ public:
     /* Name of the WiFi profile currently activated, empty when none is. */
     QString activeProfile() const;
 
-    /* NetworkManager configures wpa_supplicant with "bgscan=simple:30:-65:300"
-       for every profile that is not tied to one access point, so a connected
-       link is swept off-channel every 300 s. This adapter does not survive that
-       sweep: it stops receiving while still reporting itself associated, and
-       only a firmware reload — a USB re-enumeration — brings it back. Naming the
-       access point we are already on makes NetworkManager leave bgscan out of
-       the supplicant configuration entirely.
+    /* NetworkManager configures wpa_supplicant with "bgscan=simple" for every
+       profile that is not tied to one access point ("30:-70:86400", or
+       "30:-65:300" once several access points have been seen or with 802.1X).
+       This adapter did not survive the off-channel sweep: it stopped receiving
+       while still reporting itself associated, and only a firmware reload — a
+       USB re-enumeration — brought it back. Naming the access point we are
+       already on makes NetworkManager leave bgscan out of the supplicant
+       configuration entirely.
 
        Returns true when the profile had to be changed, which re-activates it. */
     bool pinToAccessPoint(const QString &ssid) const;
@@ -94,15 +96,43 @@ public:
     static bool        run(const QStringList &args, QString &output, int timeoutMs);
 
 private:
-    QString            activeBssid() const;
-    QString            profileBssid(const QString &ssid) const;
-    bool               setProfileBssid(const QString &ssid, const QString &bssid) const;
+    struct AccessPoint
+    {
+        QString bssid;
+        QString security;   // as nmcli prints it, empty for an open network
+        int     signal = 0;
+    };
+
+    /* Access points currently advertising this SSID. Sweeps the band only when
+       the cached list does not contain what was asked for. */
+    QList<AccessPoint> accessPoints(const QString &ssid, const QString &wanted) const;
+
+    Result connectSavedProfile(const QString &ssid) const;
+    Result createProfile(const QString &ssid, const QString &password) const;
+    Result replacePassword(const QString &ssid, const QString &password) const;
+
+    /* Apply changes in memory only, activate, and write them to disk only after
+       the link is confirmed on that access point. On failure the previous values
+       are put back in memory; the file on disk is never touched. */
+    Result trialConnect(const QString &ssid, const QString &bssid,
+                        const QStringList &changes, const QStringList &previous) const;
+
+    /* A profile is selected by its name, or by UUID where `by` says so. */
+    bool    activate(const QString &profile, QString &output, const char *by = "id") const;
+    bool    modifyProfile(const QString &profile, const QStringList &changes, bool temporary,
+                          const char *by = "id") const;
+    bool    profileValue(const QString &profile, const QString &property, QString &value,
+                         const char *by = "id") const;
+    void    removeCreatedProfile(const QString &uuid) const;
+    QString activeUuid() const;
+    bool    pinUnlocked(const QString &ssid) const;
+    QString activeBssid() const;
     static QStringList splitTerse(const QString &line);
     static QStringList terseLines(const QString &output);
     static Result      success(const QString &message);
     static Result      failure(const QString &output);
 
-    QStringList savedProfiles() const;
+    QStringList savedProfiles(bool *listed = nullptr) const;
 };
 
 #endif // WIFIMANAGER_H
