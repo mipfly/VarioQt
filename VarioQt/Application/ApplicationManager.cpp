@@ -67,16 +67,6 @@ void ApplicationManager::showGpsStatusPage()
     }
 }
 
-bool ApplicationManager::getTtyMode() const
-{
-    return mTtyMode;
-}
-
-void ApplicationManager::setTtyMode(bool ttyMode)
-{
-    mTtyMode = ttyMode;
-}
-
 int ApplicationManager::getUpButton()
 {
     return 2+(int)mLandscapeMode;

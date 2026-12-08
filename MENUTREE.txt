@@ -41,7 +41,6 @@
 				-WiFi		-[[[TBD]]]
 				-Account
 				-Live-[On/Off]
-				-Activate tty
 				-Telemetry	-GPSPostscale-[X]
 						-VarioPostscale-[X]
 						-Back

@@ -32,7 +32,6 @@ protected:
         WiFi,
         Account,
         MassStorage,
-        Tty,
         GpsStatus,
         MenuBack
     };
@@ -49,7 +48,6 @@ private:
     AccountConnectionManager mAccountConnectionManager;
 
     void connectToAccount();
-    void activateTty();
 private slots:
     void internetAvailable(bool connected);
     void accountConnectionFinished(bool success);

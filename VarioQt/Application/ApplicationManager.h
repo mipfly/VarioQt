@@ -14,7 +14,6 @@ class ApplicationManager : public QObject
     explicit ApplicationManager(QObject *parent = nullptr);
     virtual ~ApplicationManager() {}
     QList<QWidget *> mOrderedWindgetList;
-    bool mTtyMode = false;
     bool mLandscapeMode = true;
 
 public:
@@ -37,8 +36,6 @@ public:
     void deleteWidget(QWidget *wdg);
     QWidget *getLastWidget();
     bool isActiveWidget(QWidget *wdg);
-    bool getTtyMode() const;
-    void setTtyMode(bool ttyMode);
 
     /* Shows the satellite view on the main screen. Lives here because the menu
        has no handle on the main window, the same reason updateOrientation()
