@@ -33,6 +33,9 @@ public:
     void requestDemo() { emit demoRequested(); }
     void goBack();
     void resetToRoot();
+    void setRootMenu(MenuListModel *model);
+    void setCloseOnRootBack(bool close) { mCloseOnRootBack = close; }
+    int currentRow() const;
     void checkDescAtLastIndex();
     void selectIndex(int index);
     /* For menus that update themselves: only the one on screen moves the cursor. */
@@ -65,6 +68,7 @@ private:
     VisibilityPhase mVisibilityPhase = VisibilityPhase::Hidden;
     bool mWantsVisible = false;
     bool mRegistered = false; // Actual ApplicationManager entry/GPIO connections only.
+    bool mCloseOnRootBack = false;
     QPointer<QDialog> mEmbeddedDialog;
     // Serialize child close/show callbacks. Null is a dismissal request;
     // newer requests supersede older ones, which are explicitly retired.

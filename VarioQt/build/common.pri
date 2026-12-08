@@ -138,9 +138,11 @@ SOURCES += \
     Hardware/DisplayPanel.cpp \
     MenuDialog.cpp \
     MenuListModel.cpp \
+    Menu/EndFlightMenu.cpp \
     Menu/MainMenu.cpp \
     Ui/Boxes/BasicSpeedBox.cpp \
     Ui/DynamicUi.cpp \
+    Ui/SettingsHoldController.cpp \
     Ui/BasicUiElement.cpp \
     Ui/Boxes/BasicHeightBox.cpp \
     Ui/Boxes/BasicDistanceBox.cpp \
@@ -485,9 +487,11 @@ HEADERS += \
     Hardware/MipFlyOne.h \
     MenuDialog.h \
     MenuListModel.h \
+    Menu/EndFlightMenu.h \
     Menu/MainMenu.h \
     Ui/Boxes/BasicSpeedBox.h \
     Ui/DynamicUi.h \
+    Ui/SettingsHoldController.h \
     Ui/BasicUiElement.h \
     Ui/Boxes/BasicHeightBox.h \
     Ui/Boxes/BasicDistanceBox.h \

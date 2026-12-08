@@ -20,6 +20,7 @@ TakeoffDetect::Evidence TakeoffDetect::evidence() const {
     value.evaluating = mEvaluating; value.flying = mFlying; value.pendingCount = mCount;
     value.flightActive = mFlightActive;
     value.landingPending = mLandingPending; value.landingCompleted = mLandingCompleted;
+    value.manualLandingInhibited = mManualLandingInhibited;
     if (mLandingCompleted) {
         const qint64 now = mNow();
         if (mLandingAtMs < 0 || now < mLandingAtMs) value.known = false;
@@ -61,6 +62,31 @@ TakeoffDetect::TakeoffDetect(QObject *parent, MonotonicNow now) : QObject(parent
 bool TakeoffDetect::flying() const
 {
     return mFlying;
+}
+
+bool TakeoffDetect::manualLand()
+{
+    if (!FlightDataSession::instance().allowsFlightSideEffects()
+            || !AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()) {
+        return false;
+    }
+    if (!mFlying) {
+        return false;
+    }
+    mCount = 0;
+    mFlying = false;
+    mManualLandingInhibited = true;
+    mRearmRestCount = 0;
+    const quint64 landingCycle = mFlightCycle;
+    mLandingAtMs = mNow();
+    if (mLandingAtMs < 0) mLifecycleKnown = false;
+    const QScopedValueRollback<bool> landing(mLandingPending, true);
+    emit landed();
+    if (mFlightCycle == landingCycle && !mFlying) {
+        mFlightActive = false;
+        mLandingCompleted = true;
+    }
+    return true;
 }
 
 int TakeoffDetect::flightId() const
@@ -112,6 +138,22 @@ void TakeoffDetect::timerTick()
         if (!source.available(FlightDataRouter::Field::Fix)
                 || !source.available(FlightDataRouter::Field::GroundSpeed)
                 || !source.available(FlightDataRouter::Field::VerticalSpeed)) {
+            mCount = 0;
+            mRearmRestCount = 0;
+            return;
+        }
+        if (mManualLandingInhibited) {
+            if (NmeaParserManager::instance().gpsDataGood()
+                    && speed.toKilometersPerHour() < 3.0
+                    && qAbs(vSpeed.value()) < 0.5) {
+                mRearmRestCount++;
+                if (mRearmRestCount >= mRearmLimit) {
+                    mManualLandingInhibited = false;
+                    mRearmRestCount = 0;
+                }
+            } else {
+                mRearmRestCount = 0;
+            }
             mCount = 0;
             return;
         }

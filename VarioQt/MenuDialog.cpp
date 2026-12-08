@@ -391,6 +391,8 @@ void MenuDialog::gpioPressed(int btn)
     if (btn == 1) {
         if (crtMenu->parentMenu() != nullptr) {
             goBack();
+        } else if (mCloseOnRootBack) {
+            hide();
         }
     }
 }
@@ -453,6 +455,26 @@ void MenuDialog::choicePressed(const QModelIndex &index)
     } else if (crtMenu->parentMenu() != nullptr) {
         goBack();
     }
+}
+
+int MenuDialog::currentRow() const
+{
+    return ui->listView->currentIndex().row();
+}
+
+void MenuDialog::setRootMenu(MenuListModel *model)
+{
+    if (!model) return;
+    crtMenu = model;
+    disconnect(rowChangeConn);
+    disconnect(dlgRowChangeConn);
+    ui->listView->setModel(crtMenu);
+    int row = 0;
+    while (row != ui->listView->model()->rowCount() && crtMenu->typeForIndex(row) == MenuListModel::MenuType::Caption) row++;
+    ui->listView->setCurrentIndex(crtMenu->index(row));
+    checkDescAtIndex(row);
+    rowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, crtMenu, &MenuListModel::rowChanged);
+    dlgRowChangeConn = connect(ui->listView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &MenuDialog::rowChanged);
 }
 
 void MenuDialog::setupUI()
@@ -526,6 +548,13 @@ void MenuDialog::showEvent(QShowEvent *event)
         return;
     }
     mRegistered = true;
+
+    if (mCloseOnRootBack && crtMenu) {
+        int row = 0;
+        while (row != ui->listView->model()->rowCount() && crtMenu->typeForIndex(row) == MenuListModel::MenuType::Caption) row++;
+        ui->listView->setCurrentIndex(crtMenu->index(row));
+        checkDescAtIndex(row);
+    }
 
     connect(&HardwareManager::instance(),&HardwareManager::gpioPressed,this,&MenuDialog::gpioPressed);
     connect(&HardwareManager::instance(),&HardwareManager::gpioLongPressed,this,&MenuDialog::gpioLongPressed);

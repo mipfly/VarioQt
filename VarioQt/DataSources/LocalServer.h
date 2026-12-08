@@ -49,7 +49,8 @@ public:
     explicit LocalServerConnection(QString socketName, QObject *parent = nullptr,
                                    FlightDataRouter *router = nullptr);
 
-    void sendMessage(QByteArray msg);
+    bool sendMessage(QByteArray msg);
+    bool isConnected() const { return m_socket && m_socket->state() == QLocalSocket::ConnectedState; }
 
     void pushFakeData(QString msg);
 

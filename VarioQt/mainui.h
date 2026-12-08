@@ -5,7 +5,9 @@
 #include <QWidget>
 
 #include "MenuDialog.h"
+#include "Menu/EndFlightMenu.h"
 #include "Ui/DynamicUi.h"
+#include "Ui/SettingsHoldController.h"
 #include "RotatableWidget.h"
 #include "Demo/DemoUiController.h"
 #include "Demo/DemoIndicator.h"
@@ -29,6 +31,8 @@ public:
 #ifdef VARIOQT_DESKTOP_IGC
     DynamicUi &desktopReplayPages() { return mDynamicUi; }
 #endif
+    MenuDialog &endFlightDialog() { return mEndFlightDialog; }
+    SettingsHoldController &settingsHoldController() { return mSettingsHold; }
 
 public slots:
     void gpioPressed(int btn);
@@ -46,6 +50,9 @@ public slots:
     void displayInfo(QString file);
 private:
     MenuDialog menuDialog;
+    MenuDialog mEndFlightDialog;
+    EndFlightMenu mEndFlightMenu;
+    SettingsHoldController mSettingsHold;
     Ui::mainui *ui;
     DynamicUi mDynamicUi;
     DemoUiController *mDemo = nullptr;

@@ -26,13 +26,23 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Desktop/SimulatorFlightInput.h"
 #endif
 
-void LocalServerConnection::sendMessage(QByteArray msg)
+bool LocalServerConnection::sendMessage(QByteArray msg)
 {
 #ifdef VARIOQT_DESKTOP
     Q_UNUSED(msg); // Desktop never commands the instrument logger.
+    return false;
 #else
-    m_socket->write(msg);
+    if (!m_socket || m_socket->state() != QLocalSocket::ConnectedState) {
+        qWarning() << "Logger socket unavailable for command" << mName;
+        return false;
+    }
+    const qint64 written = m_socket->write(msg);
+    if (written != msg.size()) {
+        qWarning() << "Failed to write complete command to" << mName << written << msg.size();
+        return false;
+    }
     m_socket->flush();
+    return m_socket->state() == QLocalSocket::ConnectedState;
 #endif
 }
 

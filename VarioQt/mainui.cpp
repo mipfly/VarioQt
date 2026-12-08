@@ -25,6 +25,15 @@
 mainui::mainui(QWidget *parent) :
     QWidget(parent),
     menuDialog(this, MenuDialog::Presentation::Embedded),
+    mEndFlightDialog(this, MenuDialog::Presentation::Embedded),
+    mEndFlightMenu(nullptr, this),
+    mSettingsHold([this]() {
+        return ApplicationManager::instance().isActiveWidget(this)
+            && FlightDataSession::instance().state() == FlightDataSession::State::Live
+            && AircraftManager::instance().flying()
+            && (!mDemo || !mDemo->active())
+            && !mEndFlightDialog.isVisible();
+    }, this),
     ui(new Ui::mainui),
     mDynamicUi(this)
 {
@@ -75,6 +84,44 @@ mainui::mainui(QWidget *parent) :
 #endif
     connect(&UpdateManager::instance(),&UpdateManager::newMessage,this,&mainui::displayMessage);
     connect(&UpdateManager::instance(),&UpdateManager::success,this,&mainui::updateSuccessfullProcess);
+
+    mEndFlightDialog.setRootMenu(&mEndFlightMenu);
+    mEndFlightDialog.setCloseOnRootBack(true);
+    connect(&mSettingsHold, &SettingsHoldController::holdConfirmed, this, [this]() {
+        if (!ApplicationManager::instance().isActiveWidget(this)) return;
+        if (FlightDataSession::instance().state() != FlightDataSession::State::Live) return;
+        if (!AircraftManager::instance().flying()) return;
+        mEndFlightDialog.move(this->frameGeometry().x() + (this->width() - mEndFlightDialog.width()) / 2,
+                              this->frameGeometry().y() + (this->height() - mEndFlightDialog.height()) / 2);
+        mEndFlightDialog.show();
+    });
+    connect(&mEndFlightMenu, &EndFlightMenu::confirmed, this, []() {
+        const bool terminated = AircraftManager::instance().takeoffDetect.manualLand();
+#if defined(USE_MIPFLY_LOGGER) && !defined(VARIOQT_DESKTOP)
+        if (terminated && !HardwareManager::instance().lastStopRecordingDispatched()) {
+            Warning::showWarning(tr("END FLIGHT"), tr("Logger unavailable"), 5);
+        }
+#else
+        Q_UNUSED(terminated);
+#endif
+    });
+    connect(&AircraftManager::instance().takeoffDetect, &TakeoffDetect::landed, this, [this]() {
+        mSettingsHold.cancel();
+        if (mEndFlightDialog.isVisible()) {
+            mEndFlightDialog.hide();
+        }
+    });
+    connect(&FlightDataRouter::instance(), &FlightDataRouter::sourceResetRequired, this, [this]() {
+        mSettingsHold.cancel();
+        if (mEndFlightDialog.isVisible()) {
+            mEndFlightDialog.hide();
+        }
+    });
+    connect(&ApplicationManager::instance(), &ApplicationManager::activeWidgetChanged, this, [this]() {
+        if (!ApplicationManager::instance().isActiveWidget(this)) {
+            mSettingsHold.cancel();
+        }
+    });
 
     mDynamicUi.bindThermalDetector(TermalingDetectorManager::instance());
     // Reconcile after menu/dialog registration has settled, without polling.
@@ -130,6 +177,7 @@ void mainui::gpioPressed(int btn)
         }
         if(btn == 1)
         {
+            if (mSettingsHold.onSettingsShortPress()) return;
             mDynamicUi.keyF();
         }
     }
@@ -148,6 +196,7 @@ void mainui::gpioLongPressed(int btn)
     {
         if(btn == 1)
         {
+            if (mSettingsHold.onSettingsLongPress()) return;
             menuDialog.move(this->frameGeometry().x() + (this->width() - menuDialog.width()) / 2, this->frameGeometry().y() + (this->height() - menuDialog.height()) / 2);
             menuDialog.checkDescAtLastIndex();
             menuDialog.show();
@@ -206,6 +255,9 @@ void mainui::gpioDown(int btn)
 #endif
     if (ApplicationManager::instance().isActiveWidget(this) && mDemo)
         mDemo->button(btn,DemoUiController::Event::Down);
+    if (btn == 1) {
+        mSettingsHold.onSettingsDown();
+    }
 }
 void mainui::gpioReleased(int btn)
 {
@@ -215,6 +267,9 @@ void mainui::gpioReleased(int btn)
     ButtonInputTrace::event("ui.admit","bus","Released",btn,0,inputContext);
 #endif
     if (mDemo) mDemo->button(btn,DemoUiController::Event::Released);
+    if (btn == 1) {
+        mSettingsHold.onSettingsReleased();
+    }
     if (btn >= 1 && btn <= 3)
         menuDialog.setProperty("demoRetiredButtons",menuDialog.property("demoRetiredButtons").toUInt() & ~(1u<<btn));
 }

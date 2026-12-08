@@ -428,12 +428,20 @@ void HardwareManager::startRec(QString igcName)
     qDebug()<<msg;
 }
 
-void HardwareManager::stopRec()
+bool HardwareManager::stopRec()
 {
-    if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
+    if (!FlightDataSession::instance().allowsFlightSideEffects()) {
+        mLastStopRecordingDispatched = false;
+        return false;
+    }
     FlightDataSession::instance().noteStopRecordingRequested();
-    loggerServ.sendMessage("$STOPREC\r\n");
-    qDebug()<<"$STOPREC\r\n";
+    const bool sent = loggerServ.sendMessage("$STOPREC\r\n");
+    mLastStopRecordingDispatched = sent;
+    qDebug() << "$STOPREC\r\n" << "dispatched=" << sent;
+    if (!sent) {
+        emit recordingStopFailed();
+    }
+    return sent;
 }
 
 void HardwareManager::requestSerialNumber()
@@ -575,7 +583,9 @@ void HardwareManager::doLand()
     if (!FlightDataSession::instance().allowsFlightSideEffects()) return;
 #ifdef USE_MIPFLY_LOGGER
     qDebug()<<"STOP RECORDING USING MIPFLY_LOGGER";
-    stopRec();
+    if (!stopRec()) {
+        qWarning() << "MipFlyLogger unavailable during landing; STOPREC not sent";
+    }
 #endif
 }
 

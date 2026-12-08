@@ -39,6 +39,7 @@ private:
     RawWebReplay mRawWebReplay;
     RawLogger mRawLogger;
     FanetPlusInterface mFanetPlusInterface;
+    bool mLastStopRecordingDispatched = false;
 
 public:
 #ifdef __ARMEL__
@@ -68,7 +69,8 @@ public:
     void enableReceive();
     void disableReceive();
     void startRec(QString igcName);
-    void stopRec();
+    bool stopRec();
+    bool lastStopRecordingDispatched() const { return mLastStopRecordingDispatched; }
     void requestSerialNumber();
     void requestXCal();
     void requestYCal();
@@ -85,6 +87,7 @@ signals:
     void gpioDown(int button);
     void gpioReleased(int button);
     void gpioRepeatedPressed(int button);
+    void recordingStopFailed();
 
 private slots:
     void doTakeoff();
