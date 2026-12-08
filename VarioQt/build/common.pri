@@ -78,6 +78,8 @@ SOURCES += \
     Menu/General/UnitInputMenu.cpp \
     RotatableWidget.cpp \
     Ui/Gpsstat.cpp \
+    Ui/GpsStatView.cpp \
+    Nmea/SatelliteState.cpp \
     Ui/VarioScaleUi.cpp \
     Utils/MagnetometerCompensation.cpp \
     Utils/UiFileList.cpp \
@@ -410,6 +412,8 @@ HEADERS += \
     Menu/General/UnitInputMenu.h \
     RotatableWidget.h \
     Ui/Gpsstat.h \
+    Ui/GpsStatView.h \
+    Nmea/SatelliteState.h \
     Ui/VarioScaleUi.h \
     Utils/MagnetometerCompensation.h \
     Utils/Matrix3X3.h \

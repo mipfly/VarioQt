@@ -43,7 +43,7 @@ void LocalServerConnection::pushFakeData(QString msg)
     if (QThread::currentThread() != thread()) {
         // Preserve the legacy developer worker at boot without reading mutable
         // generation off-thread or restamping its queued text on arrival.
-        const FlightAcquisitionItem item{{FlightSourceOrigin::Live, 0}, msg};
+        const FlightAcquisitionItem item{{FlightSourceOrigin::Live, 0}, msg, mChannel};
         QTimer::singleShot(0, this, [this, item] {
             if (!mRouter || !mRouter->accepts(item.token, FlightDataRouter::Field::Fix)) return;
             PublicationScope scope(mRouter.data());
@@ -54,7 +54,7 @@ void LocalServerConnection::pushFakeData(QString msg)
     }
     if (!mRouter) return;
     PublicationScope scope(mRouter.data());
-    emit acquisitionReady({mRouter->captureLiveReceipt(), msg});
+    emit acquisitionReady({mRouter->captureLiveReceipt(), msg, mChannel});
     if (mRouter) emit dataReady(msg);
 #else
     Q_UNUSED(msg); // Fake acquisition is unavailable in production builds.
@@ -68,7 +68,8 @@ void LocalServerConnection::setActive(bool newActive)
 
 LocalServerConnection::LocalServerConnection(QString socketName, QObject *parent, FlightDataRouter *router)
     : QObject(parent), mRouter(router ? router : &FlightDataRouter::instance()),
-      mParticipant("socket-ingress:" + socketName)
+      mParticipant("socket-ingress:" + socketName),
+      mChannel(socketName.endsWith("ServerGPS") ? FlightIngress::Receiver : FlightIngress::Vario)
 {
     qRegisterMetaType<FlightAcquisitionItem>();
     mRouter->registerResetParticipant(mParticipant, this, [this](FlightDataRouter::Token token) {
@@ -135,7 +136,7 @@ void LocalServerConnection::readData()
         while (mLines.takeLine(buffer)) {
             if (mActive) {
                 const QString line(buffer);
-                emit acquisitionReady({mLineToken, line});
+                emit acquisitionReady({mLineToken, line, mChannel});
                 if (!mRouter) return;
                 emit dataReady(line);
             }

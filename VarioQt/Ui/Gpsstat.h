@@ -1,26 +1,26 @@
 #ifndef GPSSTAT_H
 #define GPSSTAT_H
 
+#include <QElapsedTimer>
+#include <QTimer>
 #include <QWidget>
-#include <QMap>
-#include <QString>
+#include <functional>
 #include "BasicUiElement.h"
 #include "Utils/UiElementDescriptor.h"
+#include "Avionics/FlightAcquisition.h"
+#include "Nmea/SatelliteState.h"
 
-struct SatelliteInfo {
-    int prn;           // Satellite PRN number
-    int snr;           // Signal-to-Noise Ratio (0-99)
-    QString system;    // "GPS", "GLA", "GAL", "BDS"
-    bool tracked;      // Whether satellite is being tracked
-
-    SatelliteInfo() : prn(0), snr(0), system(""), tracked(false) {}
-};
-
+// GPS STATUS page: feeds the internal receiver's accepted sentences into
+// SatelliteState and draws its current snapshot.
 class GpsStat : public BasicUiElement
 {
     Q_OBJECT
 public:
     explicit GpsStat(UiElementDescriptor uiDescriptor, QWidget *parent = nullptr);
+
+    // Monotonic milliseconds; replaceable so expiry can be tested.
+    void setClock(std::function<qint64()> clock) { mClock = clock; }
+    SatelliteState::Snapshot snapshot() const;
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -28,30 +28,17 @@ protected:
     void hideEvent(QHideEvent *event) override;
 
 private slots:
-    void parseGpsMessage(const QString &msg);
+    void acceptSentence(const FlightAcquisitionItem &item);
+    void expireState();
 
 private:
-    bool parseGSV(const QString &msg, const QString &system);
-    void parseGGA(const QString &msg);
-    void parseGSA(const QString &msg);
-    void drawSatelliteBars(QPainter &painter);
-    void drawFixStatus(QPainter &painter);
+    void reset();
 
-    QMap<int, SatelliteInfo> mSatellites;  // Key: unique sat ID (prn + system offset)
-
-    int mFontSize;
-    int mBarHeight;
-    int mBarSpacing;
-    int mMaxBarWidth;
-    int mLabelWidth;
-
-    // Fix status information
-    QString mFixType;      // "2D", "3D", "NO FIX"
-    QString mFixQuality;   // "GPS", "DGPS", "RTK", etc.
-    float mHdop;
-    float mPdop;
-    float mVdop;
-
+    SatelliteState mState;
+    QElapsedTimer mElapsed;
+    QTimer mExpiryTimer;
+    std::function<qint64()> mClock;
+    quint64 mGeneration = 0;
     UiElementDescriptor mUiElementDescriptor;
 };
 

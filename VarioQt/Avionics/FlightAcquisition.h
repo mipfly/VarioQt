@@ -16,9 +16,15 @@ struct FlightSourceToken {
                       quint64 g = 0, quint64 r = 0, qint64 at = -1)
         : origin(o), generation(g), receivedAtMs(at), receipt(r) {}
 };
+// Physical ingress of a line; consumers that must not mix receivers filter on it.
+enum class FlightIngress : quint8 { Unspecified, Receiver, Vario, External };
 struct FlightAcquisitionItem {
     FlightSourceToken token;
     QString line;
+    FlightIngress channel;
+    FlightAcquisitionItem(FlightSourceToken t = FlightSourceToken(), const QString &l = QString(),
+                          FlightIngress c = FlightIngress::Unspecified)
+        : token(t), line(l), channel(c) {}
 };
 Q_DECLARE_METATYPE(FlightAcquisitionItem)
 

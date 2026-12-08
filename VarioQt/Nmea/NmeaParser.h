@@ -46,6 +46,8 @@ signals:
     void flightFieldUnavailable(int field); // FlightDataRouter::Field index
     void gpsMessageReceived(const QString &msg);
     void gpsMessageReceivedInternal(const QString &msg);
+    // Same admission as above, with the original source token and ingress.
+    void gnssSentenceAccepted(const FlightAcquisitionItem &item);
     void fixCoordonateReceived(Coord coord);
     void fixSpeedReceived(Speed speed);
     void fixCourseReceived(Angle degree);

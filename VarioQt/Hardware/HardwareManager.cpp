@@ -171,7 +171,10 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     {
         NmeaParser *parser = &NmeaParserManager::instance().parser;
         connect(mBleCentral, &BleCentralHub::acquisitionReady, parser,
-                [parser](const QString &, FlightAcquisitionItem item){ parser->parseAcquisition(item); }, Qt::DirectConnection);
+                [parser](const QString &, FlightAcquisitionItem item){
+                    item.channel = FlightIngress::External;
+                    parser->parseAcquisition(item);
+                }, Qt::DirectConnection);
     }
 
     //connect parser signals=======================================================================

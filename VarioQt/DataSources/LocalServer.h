@@ -32,6 +32,7 @@ private:
     bool mReading = false;
     QPointer<FlightDataRouter> mRouter;
     QString mParticipant;
+    FlightIngress mChannel;
     AcquisitionLineBuffer mLines;
     FlightDataRouter::Token mLineToken;
     void retireIngress(FlightDataRouter::Token token);

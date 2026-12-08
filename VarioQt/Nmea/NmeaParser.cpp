@@ -518,6 +518,8 @@ void NmeaParser::parseSentence(const FlightAcquisitionItem &item)
     const QString msg = item.line;
     emit gpsMessageReceivedInternal(msg);
     if (mWasRouterBound && !mRouter) return;
+    emit gnssSentenceAccepted(item);
+    if (mWasRouterBound && !mRouter) return;
 #ifdef GPS_PASS_ALL
     gpsMessageReceived(msg);
     if (mWasRouterBound && !mRouter) return;
