@@ -348,6 +348,7 @@ SOURCES += \
     Menu/General/RemoteSetupMenu.cpp \
     Connectivity/LiveTracking.cpp \
     Connectivity/ConnectivityManager.cpp \
+    Connectivity/WifiStartup.cpp \
     Avionics/AirSpeed.cpp \
     Menu/Avionics/AirSpeedMenu.cpp \
     Ui/Boxes/TrueAirSpeedBox.cpp \
@@ -703,6 +704,7 @@ HEADERS += \
     Menu/General/RemoteSetupMenu.h \
     Connectivity/LiveTracking.h \
     Connectivity/ConnectivityManager.h \
+    Connectivity/WifiStartup.h \
     Avionics/AirSpeed.h \
     Menu/Avionics/AirSpeedMenu.h \
     Ui/Boxes/TrueAirSpeedBox.h \

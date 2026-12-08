@@ -21,6 +21,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QApplication>
 #include <QDebug>
 
+#include "Connectivity/ConnectivityManager.h"
 #include "MenuDialog.h"
 #include "Ui/ChooseInput.h"
 #include "Ui/TextInput.h"
@@ -212,7 +213,10 @@ void WiFiDeviceMenu::execAtIndex(int index, MenuDialog &menuDialog)
         {
             BusyMessage busy(tr("WiFi"),
                              turnOn ? tr("Turning on...") : tr("Turning off..."));
+            ConnectivityManager::instance().settleWifiStartup();
             result = mWiFi.setRadioEnabled(turnOn);
+            if (result.ok)
+                ConnectivityManager::instance().wifiRadioChosen();
             mRadioEnabled = mWiFi.radioEnabled();
         }
 

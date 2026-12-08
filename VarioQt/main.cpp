@@ -2,6 +2,7 @@
 #include "Avionics/FlightDataSession.h"
 #include "mainui.h"
 #include <QApplication>
+#include <QTimer>
 #include <QSslSocket>
 #include <QImageReader>
 #include <QDir>
@@ -128,6 +129,11 @@ int main(int argc, char *argv[])
     a.installTranslator(&ApplicationManager::instance().translator);
     w.show();
     w.activateWindow();
+
+    // ApplicationReady: delivered by the running event loop, after every
+    // service and the main window above have been constructed.
+    QTimer::singleShot(0, &ConnectivityManager::instance(),
+                       &ConnectivityManager::applicationReady);
 
     int returnCode = platform.exec(a, w);
 

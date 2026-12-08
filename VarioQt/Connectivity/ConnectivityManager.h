@@ -7,6 +7,7 @@
 #include <QFuture>
 #include "LiveTracking.h"
 #include "WiFiManager.h"
+#include "WifiStartup.h"
 
 class ConnectivityManager : public QObject
 {
@@ -22,15 +23,20 @@ public:
     }
 
     LiveTracking liveTracking;
+
+    /* Call around a radio switch made by the user, so that deferred activation
+       neither overrides it nor undoes it after a restart of the application. */
+    void settleWifiStartup()  { mWifiStartup.settle(); }
+    void wifiRadioChosen()    { mWifiStartup.release(); }
 signals:
 
 public slots:
+    /* The instrument is initialised and the event loop is running: turn WiFi on
+       (first start of this boot only) and begin monitoring. Repeated calls do
+       nothing. It does not mean that a first frame has reached the display. */
+    void applicationReady();
 
 private slots:
-    /* Force the radio on (start-up state persists across reboots) and begin
-       monitoring. Deferred off the constructor so it never blocks start-up. */
-    void startWifiPolicy();
-
     /* Periodic: once WiFi has been disconnected for five continuous minutes,
        take the radio down so it stops background-scanning. Re-arms — the user
        can wake it from the WiFi menu and it gets a fresh five minutes. */
@@ -48,6 +54,7 @@ private:
     void ensurePinnedToAccessPoint();
 
     WiFiManager   mWiFi;
+    WifiStartup   mWifiStartup;
     QFuture<void> mPinFuture;
     QTimer        mWifiIdleTimer;
     QElapsedTimer mDisconnectedSince;

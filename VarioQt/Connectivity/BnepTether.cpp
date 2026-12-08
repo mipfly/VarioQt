@@ -37,7 +37,6 @@ bool BnepTether::linkUp() { return false; }
 #include <QDBusReply>
 #include <QDebug>
 #include <QFile>
-#include <QNetworkInterface>
 #include <unistd.h>
 
 #include "Application/VarioQSettings.h"
@@ -152,7 +151,11 @@ void BnepTether::setPreferredAddress(const QString &address)
 
 bool BnepTether::linkUp()
 {
-    return QNetworkInterface::interfaceFromName(LinkInterface).isValid();
+    // Presence of the interface, as QNetworkInterface::interfaceFromName()
+    // reported it, but without its netlink dump of every interface: this runs on
+    // the UI thread and such a dump never returns if the network stack is stuck.
+    return QFile::exists(QStringLiteral("/sys/class/net/%1/ifindex")
+                         .arg(QLatin1String(LinkInterface)));
 }
 
 QString BnepTether::devicePath(const QString &address)

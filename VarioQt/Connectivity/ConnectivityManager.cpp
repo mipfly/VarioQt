@@ -2,31 +2,43 @@
 
 #include <QtConcurrent/QtConcurrent>
 
-ConnectivityManager::ConnectivityManager(QObject *parent) : QObject(parent)
+/* On a tmpfs: absent after every boot. */
+static const char *WifiReleasedMarker = "/run/onex/wifi-released";
+
+ConnectivityManager::ConnectivityManager(QObject *parent)
+    : QObject(parent),
+      mWifiStartup([]() { return WiFiManager().setRadioEnabled(true).ok; },
+                   QString::fromLatin1(WifiReleasedMarker))
 {
     mWifiIdleTimer.setInterval(WifiIdleCheckMs);
     connect(&mWifiIdleTimer, &QTimer::timeout,
             this, &ConnectivityManager::checkWifiIdle);
-
-    // Run the start-up bring-up once the event loop is going, so the blocking
-    // nmcli call never delays boot. (This ctor runs before QApplication::exec.)
-#ifndef VARIOQT_DESKTOP
-    QTimer::singleShot(2000, this, &ConnectivityManager::startWifiPolicy);
-#endif
 }
 
-void ConnectivityManager::startWifiPolicy()
+void ConnectivityManager::applicationReady()
 {
-    // WiFi is always on at start-up: the radio's off-state persists across
-    // reboots (rfkill), so a previous power-save shutdown would otherwise leave
-    // it down. Turn it on, then start the idle monitor with a fresh window.
-    mWiFi.setRadioEnabled(true);
+#ifndef VARIOQT_DESKTOP
+    if (mWifiIdleTimer.isActive())
+        return;
+
+    // WiFi is on after every boot: NetworkManager keeps the radio's off-state
+    // and the system holds it off until now. Turned on from a worker thread.
+    mWifiStartup.applicationReady();
     mDisconnectedSince.start();
     mWifiIdleTimer.start();
+#endif
 }
 
 void ConnectivityManager::checkWifiIdle()
 {
+    // Activation failed (NetworkManager unavailable, for instance): try again
+    // from the worker thread, without querying anything from this one.
+    if (mWifiStartup.pending()) {
+        mWifiStartup.retry();
+        mDisconnectedSince.restart();
+        return;
+    }
+
     // Connected, or already off: keep the window reset so a later disconnect —
     // or the user waking the radio from the menu — always gets a full 5 minutes.
     if (mWiFi.connected() || !mWiFi.radioEnabled()) {
