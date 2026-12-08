@@ -82,7 +82,10 @@ void TakeoffDetect::timerTick()
     Speed vSpeed = AircraftManager::instance().aircraft.verticalSpeed();
     if(mFlying)
     {
-        if (speed.toKilometersPerHour() < 3.0 && qAbs(vSpeed.value()) < 0.5) {
+        // A remembered speed is no evidence of landing: only current GNSS counts.
+        if (source.available(FlightDataRouter::Field::Fix)
+                && source.available(FlightDataRouter::Field::GroundSpeed)
+                && speed.toKilometersPerHour() < 3.0 && qAbs(vSpeed.value()) < 0.5) {
             mCount++;
             if (mCount == mLandLimit) {
                 // Glider landed

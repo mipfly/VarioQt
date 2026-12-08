@@ -150,6 +150,10 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &LocalServerConnection::acquisitionReady,
             &NmeaParserManager::instance().parser,
             &NmeaParser::parseAcquisition, Qt::DirectConnection);
+    connect(&gpsServ,
+            &LocalServerConnection::linkLost,
+            &NmeaParserManager::instance().parser,
+            &NmeaParser::navigationLinkLost, Qt::DirectConnection);
     connect(&varioServ,
             &LocalServerConnection::acquisitionReady,
             &NmeaParserManager::instance().parser,

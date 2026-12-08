@@ -1,4 +1,6 @@
 #include "NmeaParser.h"
+#include "NmeaChecksum.h"
+#include <QCoreApplication>
 #include "Avionics/FlightDataSession.h"
 #include "Avionics/FlightDataRouter.h"
 #include <QThread>
@@ -20,15 +22,95 @@
 #include "UnitsUtils/Degree.h"
 #include "UnitsUtils/Height.h"
 
-NmeaParser::NmeaParser(QObject *parent) : QObject(parent)
+NmeaParser::NmeaParser(QObject *parent) : QObject(parent), mExpiryTimer(this)
 {
+    mClock.start();
+    mExpiryTimer.setInterval(200);
+    connect(&mExpiryTimer, &QTimer::timeout, this, &NmeaParser::expireNavigation);
+}
 
+qint64 NmeaParser::monotonicNow() const
+{
+    if (mNow) return mNow();
+    return mRouter ? mRouter->nowMs() : mClock.elapsed();
+}
+
+void NmeaParser::watchFreshness()
+{
+    if (QCoreApplication::instance() && !mExpiryTimer.isActive()) mExpiryTimer.start();
+}
+
+void NmeaParser::resetFlightValidity()
+{
+    mFixValid = false;
+    mRmcAt = mGgaAt = mGgaNoFixAt = -1;
+    mHeldRmc.clear();
+    mExpiryTimer.stop();
+}
+
+// A loss is a LIVE observation of its own; Replay and DEMO never receive it.
+bool NmeaParser::beginLossPublication()
+{
+    if (!mWasRouterBound) return true;
+    if (!mRouter || mRouter->transitionPending()) return false;
+    const auto token = mRouter->captureLiveReceipt();
+    if (!mRouter->accepts(token, FlightDataRouter::Field::Fix)) return false;
+    mDeliveryToken = token;
+    return true;
+}
+
+void NmeaParser::loseNavigation()
+{
+    mFixValid = false;
+    mRmcAt = mGgaAt = mGgaNoFixAt = -1;
+    mHeldRmc.clear();
+    if (!beginLossPublication()) return;
+    PublicationScope publication(mRouter.data());
+    emit fixSignalGood(false); // also retires position, speed, course and altitude
+    emit flightFieldUnavailable(int(FlightDataRouter::Field::Hdop));
+    emit flightFieldUnavailable(int(FlightDataRouter::Field::Geoid));
+    emit receiverDataLost();
+}
+
+void NmeaParser::expireNavigation()
+{
+    if (QThread::currentThread() != thread() || mParsing) return;
+    const qint64 now = monotonicNow();
+    const auto stale = [now](qint64 at) { return at >= 0 && (now < at || now - at > NavigationTimeoutMs); };
+    if (stale(mGgaNoFixAt)) { mGgaNoFixAt = -1; mHeldRmc.clear(); }
+    if (stale(mRmcAt)) {
+        loseNavigation();
+    } else if (stale(mGgaAt)) {
+        mGgaAt = -1;
+        if (beginLossPublication()) {
+            PublicationScope publication(mRouter.data());
+            for (auto field : {FlightDataRouter::Field::Coordinate, FlightDataRouter::Field::GpsAltitude,
+                               FlightDataRouter::Field::Hdop, FlightDataRouter::Field::Geoid})
+                emit flightFieldUnavailable(int(field));
+        }
+    }
+    if (mRmcAt < 0 && mGgaAt < 0 && mGgaNoFixAt < 0) mExpiryTimer.stop();
+}
+
+void NmeaParser::navigationLinkLost()
+{
+    if (QThread::currentThread() != thread()) return;
+    // Lines of the closed connection that are still queued must not revive it.
+    for (int i = mPendingAcquisition.size() - 1; i >= 0; --i)
+        if (mPendingAcquisition.at(i).channel == FlightIngress::Receiver) mPendingAcquisition.removeAt(i);
+    if (mRmcChannel == FlightIngress::External) return; // an external source supplies navigation
+    if (mRmcAt < 0 && mGgaAt < 0) { mFixValid = false; mGgaNoFixAt = -1; mHeldRmc.clear(); return; }
+    loseNavigation();
 }
 
 void NmeaParser::processRMC(QString msg)
 {
     QStringList tokens = msg.split(",");
     if (tokens.size() < 10) { mFixValid = false; emit fixSignalGood(false); return; }
+    mRmcAt = monotonicNow();
+    mHeldRmc.clear();
+    mRmcChannel = mChannel;
+    watchFreshness();
     emit fixDataGood();
     Speed fixSpeed;
     Angle fixCourse;
@@ -48,6 +130,10 @@ void NmeaParser::processRMC(QString msg)
         }
     }
     if (!mFixValid) { emit fixSignalGood(false); return; }
+    // A current GGA without fix outranks an RMC claiming one.
+    if (mGgaNoFixAt >= 0 && monotonicNow() - mGgaNoFixAt <= NavigationTimeoutMs) {
+        mFixValid = false; mHeldRmc = msg; return;
+    }
     if(tokens.at(7)!="")
     {
         float v = tokens.at(7).toFloat(&speedGood);
@@ -57,7 +143,7 @@ void NmeaParser::processRMC(QString msg)
     if(tokens.at(8)!="")
     {
         float v = tokens.at(8).toFloat(&courseGood);
-        courseGood = courseGood && std::isfinite(v);
+        courseGood = courseGood && std::isfinite(v) && v >= 0 && v <= 360;
         fixCourse = Angle::fromDegrees(v);
     }
     if(tokens.at(9)!="")
@@ -197,16 +283,37 @@ void NmeaParser::processSVAR(QString msg)
 
 void NmeaParser::processGGA(QString msg)
 {
-    if(!mFixValid)return;
     QStringList tokens = msg.split(",");
     if (tokens.size() < 10) {
+        if (!mFixValid) return;
         emit flightFieldUnavailable(int(FlightDataRouter::Field::Coordinate));
         emit flightFieldUnavailable(int(FlightDataRouter::Field::GpsAltitude));
         return;
     }
     bool qualityOk = false;
     const int quality = tokens.at(6).toInt(&qualityOk);
-    if (!qualityOk || quality <= 0) { emit fixSignalGood(false); return; }
+    if (!qualityOk || quality <= 0) {
+        mGgaNoFixAt = monotonicNow();
+        mGgaAt = -1;
+        watchFreshness();
+        if (mFixValid) { mFixValid = false; emit fixSignalGood(false); }
+        return;
+    }
+    // GGA agrees again: apply the RMC that was held back, keeping its receipt time.
+    mGgaNoFixAt = -1;
+    if (!mHeldRmc.isEmpty()) {
+        const QString held = mHeldRmc;
+        const qint64 receivedAt = mRmcAt;
+        if (monotonicNow() - receivedAt <= NavigationTimeoutMs) {
+            processRMC(held);
+            mRmcAt = receivedAt;
+            if (mWasRouterBound && !mRouter) return;
+        }
+        mHeldRmc.clear();
+    }
+    if(!mFixValid)return;
+    mGgaAt = monotonicNow();
+    watchFreshness();
     Coord fixCoord;
     bool fixGood = true;
     Height height;
@@ -515,6 +622,7 @@ void NmeaParser::parseSentence(const FlightAcquisitionItem &item)
 {
     if (item.token.generation != mDeliveryToken.generation) resetFlightValidity();
     mDeliveryToken = item.token;
+    mChannel = item.channel;
     const QString msg = item.line;
     emit gpsMessageReceivedInternal(msg);
     if (mWasRouterBound && !mRouter) return;
@@ -530,7 +638,8 @@ void NmeaParser::parseSentence(const FlightAcquisitionItem &item)
         emit gpsMessageReceived(msg);
         if (mWasRouterBound && !mRouter) return;
 #endif
-        processRMC(msg);
+        // Navigation state accepts checksum-valid sentences only.
+        if (nmeaChecksumValid(msg.toLatin1())) processRMC(msg.left(msg.lastIndexOf('*')));
     }
     if(msg.startsWith("$GNGGA"))
     {
@@ -538,7 +647,8 @@ void NmeaParser::parseSentence(const FlightAcquisitionItem &item)
         emit gpsMessageReceived(msg);
         if (mWasRouterBound && !mRouter) return;
 #endif
-        processGGA(msg);
+        // Navigation state accepts checksum-valid sentences only.
+        if (nmeaChecksumValid(msg.toLatin1())) processGGA(msg.left(msg.lastIndexOf('*')));
     }
     if(msg.startsWith("$GVARRAW"))
     {

@@ -224,6 +224,8 @@ private:
     bool mTypedGeometry = false, mReplayConfigurationLocked = false;
     bool configurationMutable() const;
     bool mCenterAvailable = false, mCourseAvailable = false, mStartAvailable = false;
+    bool mPositionSuspended = false; // LIVE position outage; progress is kept
+    void suspendPosition();
     Coord center;
     Angle course;
 

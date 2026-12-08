@@ -96,9 +96,11 @@ bool AircraftManager::prepareHistoryTime(qint64 timestampMs, bool typed, bool di
         resetSelectedHistory(); return false;
     }
     // Match the existing IGC continuity bound; do not bridge recording gaps.
-    if (discontinuity || typed != mHistoryTyped
-            || (mHistoryTimeMs >= 0 && timestampMs - mHistoryTimeMs > 5000))
+    const bool gap = mHistoryTimeMs >= 0 && timestampMs - mHistoryTimeMs > 5000;
+    if (discontinuity || typed != mHistoryTyped || (typed && gap))
         resetSelectedHistory();
+    else if (gap)
+        WindManager::instance().resetSourceState(); // LIVE trail and thermals are kept
     mHistoryTyped = typed; mHistoryTimeMs = timestampMs;
     ThermalMap::instance().advanceTo(timestampMs);
     return mHistoryRouter && aircraft.flightProcessingAllowed();
@@ -209,7 +211,13 @@ bool AircraftManager::bindFlightProcessing(FlightDataRouter &router)
         [this](int field) {
             using F = FlightDataRouter::Field;
             const auto f = static_cast<F>(field);
-            if (f == F::Fix) resetSelectedHistory();
+            const bool live = mHistoryRouter
+                && mHistoryRouter->transitionToken().origin == FlightSourceOrigin::Live;
+            if (live && (f == F::Fix || f == F::Coordinate)) {
+                flightTrail.invalidateInputs(); // trail and thermals survive an outage
+                if (f == F::Fix) WindManager::instance().resetSourceState();
+            }
+            else if (f == F::Fix) resetSelectedHistory();
             else if (f == F::Coordinate) resetPositionHistory();
             else if (f == F::Course || f == F::GroundSpeed || f == F::SpeedCourse)
                 WindManager::instance().resetSourceState();

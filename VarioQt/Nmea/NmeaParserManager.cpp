@@ -15,6 +15,10 @@ NmeaParserManager::NmeaParserManager(QObject *parent) : QObject(parent)
     connect(&router,&FlightDataRouter::fixSignalGood,this,&NmeaParserManager::fixSignalGoodReceived, Qt::DirectConnection);
     connect(&router,&FlightDataRouter::fixHdopReceived,this,&NmeaParserManager::fixHdopReceived, Qt::DirectConnection);
 
+    connect(&parser, &NmeaParser::receiverDataLost, this, [this] {
+        mGpsDataGood = false; mGpsSignalGood = false;
+    }, Qt::DirectConnection);
+
     connect(&parser,&NmeaParser::varioSerialNumberReceived,this,&NmeaParserManager::varioSerialNumberReceived);
     connect(&parser,&NmeaParser::varioFirmwareVersionReceived,this,&NmeaParserManager::varioFirmwareReceived);
 }

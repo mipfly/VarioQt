@@ -103,6 +103,8 @@ MapPlot::MapPlot(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiEle
 
     connect(&AircraftManager::instance().aircraft, &Aircraft::coordChanged, this, &MapPlot::setCenter);
     connect(&AircraftManager::instance().aircraft, &Aircraft::courseChanged, this, &MapPlot::setHeading);
+    connect(&FlightDataRouter::instance(), &FlightDataRouter::sourceFieldUnavailable,
+            this, [this](int) { update(); });
 
     mapCenter = AircraftManager::instance().aircraft.coord();
 
@@ -465,6 +467,8 @@ void MapPlot::paintEvent(QPaintEvent *event)
     qDebug() << "blit:" << t.elapsed() << "ms";
 
     // Aircraft position arrow
+    // No heading arrow without a current fix; the map stays at the last position.
+    if (aircraft.flightDataRouter() && !aircraft.flightDataRouter()->available(FlightDataRouter::Field::Fix)) return;
     if (aircraft.sourceStateWasReset() && !aircraft.available(FlightDataRouter::Field::Course)) return;
     QPainter p2(this);
     const int _xc = width() / 2;

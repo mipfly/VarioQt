@@ -77,7 +77,24 @@ LocalServerConnection::LocalServerConnection(QString socketName, QObject *parent
     });
     m_socket = new QLocalSocket(this);
     m_socket->abort();
+    mName = socketName;
+    mRetry.setSingleShot(true);
+    connect(&mRetry, &QTimer::timeout, this, &LocalServerConnection::openLink);
+    connect(m_socket, SIGNAL(readyRead()), this, SLOT(readData()));
 #ifndef VARIOQT_DESKTOP
+    bool injected = false;
+#ifdef VARIOQT_DESKTOP_SIMULATOR
+    injected = socketName == QLatin1String("/tmp/MipFlyLoggerServerGPS")
+        && !qEnvironmentVariable("VARIOQT_SIM_FLIGHT_SOCKET").isEmpty();
+#endif
+    if (injected) {
+        // Opened below, on the private simulator socket.
+    } else if (mChannel == FlightIngress::Receiver) {
+        // Never blocks: an absent server is retried from the event loop.
+        mRecover = true;
+        connect(m_socket, &QLocalSocket::stateChanged, this, &LocalServerConnection::linkStateChanged);
+        openLink();
+    } else {
     m_socket->connectToServer(socketName);
 
     // Wait for connection with timeout (e.g., 1000ms)
@@ -88,26 +105,83 @@ LocalServerConnection::LocalServerConnection(QString socketName, QObject *parent
     } else {
         qDebug() << "Successfully connected to" << socketName;
     }
-
+    }
 #endif
-    connect(m_socket, SIGNAL(readyRead()), this, SLOT(readData()));
 #if defined(VARIOQT_DESKTOP_SIMULATOR) || defined(VARIOQT_DESKTOP)
-    const QString injectedSocket = simulatorFlightSocket(socketName);
-    if (!injectedSocket.isEmpty()) {
+    if (mChannel == FlightIngress::Receiver && socketName == QLatin1String("/tmp/MipFlyLoggerServerGPS")
+            && !qEnvironmentVariable("VARIOQT_SIM_FLIGHT_SOCKET").isEmpty()) {
         observeSimulatorFlightInput(this, mRouter.data());
-        connect(m_socket, &QLocalSocket::connected, this, [injectedSocket] {
-            qInfo() << "SIM_FLIGHT_CONNECTED" << injectedSocket;
+        connect(m_socket, &QLocalSocket::connected, this, [this] {
+            qInfo() << "SIM_FLIGHT_CONNECTED" << m_socket->serverName();
         });
         connect(m_socket, &QLocalSocket::errorOccurred, this,
                 [this](QLocalSocket::LocalSocketError) { qWarning() << "SIM_FLIGHT_ERROR" << m_socket->errorString(); });
-        connect(m_socket, &QLocalSocket::disconnected, this, [this] {
-            mLines.retire(); qInfo() << "SIM_FLIGHT_DISCONNECTED no automatic reconnect";
-        });
+        connect(m_socket, &QLocalSocket::disconnected, this, [] { qInfo() << "SIM_FLIGHT_DISCONNECTED"; });
         // Asynchronous startup; all parsing and receipt stamping stays in readData.
-        m_socket->connectToServer(injectedSocket, QIODevice::ReadOnly);
+        mRecover = true;
+        connect(m_socket, &QLocalSocket::stateChanged, this, &LocalServerConnection::linkStateChanged);
+        openLink();
     }
 #endif
     qDebug() << "#######Setup done!" << socketName;
+}
+
+LocalServerConnection::~LocalServerConnection()
+{
+    mRecover = false;
+    mRetry.stop();
+    m_socket->disconnect(this); // no state callbacks while being destroyed
+}
+
+void LocalServerConnection::setRetryIntervals(int firstMs, int maxMs)
+{
+    mFirstRetryMs = mNextRetryMs = firstMs;
+    mMaxRetryMs = maxMs;
+    if (mRetry.isActive()) mRetry.start(mNextRetryMs);
+}
+
+void LocalServerConnection::openLink()
+{
+    if (!mRecover || m_socket->state() != QLocalSocket::UnconnectedState) return;
+    QString path = mName;
+#ifdef VARIOQT_DESKTOP
+    path = simulatorFlightSocket(mName); // the private socket is checked again every time
+    if (!path.isEmpty()) m_socket->connectToServer(path, QIODevice::ReadOnly);
+#else
+#ifdef VARIOQT_DESKTOP_SIMULATOR
+    if (mName == QLatin1String("/tmp/MipFlyLoggerServerGPS")
+            && !qEnvironmentVariable("VARIOQT_SIM_FLIGHT_SOCKET").isEmpty()) {
+        path = simulatorFlightSocket(mName);
+        if (path.isEmpty()) { scheduleRetry(); return; }
+        m_socket->connectToServer(path, QIODevice::ReadOnly);
+    } else
+#endif
+    m_socket->connectToServer(path);
+#endif
+    if (m_socket->state() == QLocalSocket::UnconnectedState) scheduleRetry();
+}
+
+void LocalServerConnection::scheduleRetry()
+{
+    if (!mRecover || mRetry.isActive()) return;
+    mRetry.start(mNextRetryMs);
+    mNextRetryMs = qMin(mNextRetryMs * 2, mMaxRetryMs);
+}
+
+void LocalServerConnection::linkStateChanged(QLocalSocket::LocalSocketState state)
+{
+    if (state == QLocalSocket::ConnectedState) {
+        mLinked = true;
+        mRetry.stop();
+        mNextRetryMs = mFirstRetryMs;
+    } else if (state == QLocalSocket::UnconnectedState) {
+        if (mLinked) {
+            mLinked = false;
+            mLines = AcquisitionLineBuffer(); // a partial line never joins the next connection
+            emit linkLost();
+        }
+        scheduleRetry();
+    }
 }
 
 void LocalServerConnection::retireIngress(FlightDataRouter::Token)

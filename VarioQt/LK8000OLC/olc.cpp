@@ -45,9 +45,8 @@ void OLC::processGpsCoord(Coord coord)
     if (mRouter) {
         auto &aircraft = AircraftManager::instance().aircraft;
         if (!mRouter->publicationActive() || !aircraft.legacyFlightOutputsAllowed()) return;
-        if (!mRouter->available(FlightDataRouter::Field::Fix) || !coord.hasGpsHeight()) {
-            resetSourceState(); return;
-        }
+        // An outage adds no point; the flight collected so far is kept.
+        if (!mRouter->available(FlightDataRouter::Field::Fix) || !coord.hasGpsHeight()) return;
         if (aircraft.usingTypedCompatibility()) return;
         if (mTypedInput) resetSourceState();
         pushObservation(coord, coord.gpsHeight(), mRouter->nowMs(),
@@ -128,7 +127,8 @@ void OLC::pushObservation(Coord position, double altitude, qint64 timeMs,
             || (reference != Ref::DeviceReportedMsl && reference != Ref::GnssEllipsoid)) {
         resetSourceState(); return;
     }
-    if (mObservedMs >= 0 && (timeMs < mObservedMs || timeMs - mObservedMs > 5000
+    // Only typed history is cut at a gap; a LIVE flight continues across it.
+    if (mObservedMs >= 0 && (timeMs < mObservedMs || (mTypedInput && timeMs - mObservedMs > 5000)
             || reference != mReference)) resetSourceState();
     if (timeMs == mObservedMs) return;
     mTemporal = true; mReference = reference;
@@ -186,8 +186,10 @@ bool OLC::bindFlightProcessing(FlightDataRouter &router)
             pushObservation(aircraft.coord(), altitude->meters, time, altitude->reference);
         }, Qt::DirectConnection);
     mConnections << connect(&router, &R::sourceFieldUnavailable, this, [this](int field) {
-        if (field == int(R::Field::Fix) || field == int(R::Field::Coordinate) || field == int(R::Field::GpsAltitude))
-            resetSourceState();
+        if (field == int(R::Field::Fix) || field == int(R::Field::Coordinate) || field == int(R::Field::GpsAltitude)) {
+            if (mTypedInput || !mRouter || mRouter->transitionToken().origin != FlightSourceOrigin::Live)
+                resetSourceState();
+        }
     }, Qt::DirectConnection);
     mConnections << connect(&router, &R::sourceResetRequired, this, [this](quint64) { resetSourceState(); }, Qt::DirectConnection);
     mConnections << connect(&router, &QObject::destroyed, this, [this] { resetSourceState(); }, Qt::DirectConnection);

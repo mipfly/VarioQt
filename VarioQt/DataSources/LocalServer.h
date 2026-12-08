@@ -21,6 +21,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QObject>
 #include <QtNetwork/QLocalSocket>
+#include <QTimer>
 #include "Avionics/FlightDataRouter.h"
 
 class LocalServerConnection : public QObject
@@ -36,6 +37,14 @@ private:
     AcquisitionLineBuffer mLines;
     FlightDataRouter::Token mLineToken;
     void retireIngress(FlightDataRouter::Token token);
+    // Automatic recovery, used by the internal receiver connection only.
+    QString mName;
+    bool mRecover = false, mLinked = false;
+    QTimer mRetry;
+    int mFirstRetryMs = 1000, mMaxRetryMs = 5000, mNextRetryMs = 1000;
+    void openLink();
+    void scheduleRetry();
+    void linkStateChanged(QLocalSocket::LocalSocketState state);
 public:
     explicit LocalServerConnection(QString socketName, QObject *parent = nullptr,
                                    FlightDataRouter *router = nullptr);
@@ -45,10 +54,14 @@ public:
     void pushFakeData(QString msg);
 
     void setActive(bool newActive);
+    void setRetryIntervals(int firstMs, int maxMs); // tests shorten the waits
+    bool retryPending() const { return mRetry.isActive(); }
+    ~LocalServerConnection() override;
 
 signals:
     void dataReady(QString data); // compatibility/physical diagnostics
     void acquisitionReady(FlightAcquisitionItem item);
+    void linkLost(); // an established receiver connection dropped
 
 public slots:
     void readData();

@@ -414,6 +414,7 @@ HEADERS += \
     Ui/Gpsstat.h \
     Ui/GpsStatView.h \
     Nmea/SatelliteState.h \
+    Nmea/NmeaChecksum.h \
     Ui/VarioScaleUi.h \
     Utils/MagnetometerCompensation.h \
     Utils/Matrix3X3.h \

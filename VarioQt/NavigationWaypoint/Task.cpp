@@ -391,6 +391,7 @@ void Task::setCenter(Coord value)
         mPositionTime = mProcessingRouter->nowMs();
     center = value;
     mCenterAvailable = value.isValid();
+    if (mCenterAvailable) mPositionSuspended = false;
 }
 
 void Task::doTakeoff()
@@ -849,7 +850,7 @@ void Task::checkProgress()
     if(turnPoints.count()<2)return;
     if(navTargetIndex>=turnPoints.count())return;
 
-    if(getDistWp() < 250)
+    if(!mPositionSuspended && getDistWp() < 250)
     {
         //we are attempting to get to the wp
         mTurnPointNearWarningActive = true;
@@ -861,7 +862,7 @@ void Task::checkProgress()
         Warning::showWarningSound(tr("TASK INFO"),tr("TP missed"),5,"turnpointMissed.wav");
     }
 
-    if(recomputeArrivalHeightTime.secsTo(simCurrentLocalTime())>10)
+    if(!mPositionSuspended && recomputeArrivalHeightTime.secsTo(simCurrentLocalTime())>10)
     {
         getHeightGoal();
         recomputeArrivalHeightTime = simCurrentLocalTime();
@@ -888,6 +889,7 @@ void Task::checkProgress()
         }
     }
 
+    if(mPositionSuspended)return; // time alarms above still run
     if(navTargetIndex == SSSIndex || navTargetIndex == SSSIndex+1)
     {
         //we are still at or arround start
@@ -1121,8 +1123,17 @@ QDataStream &operator>>(QDataStream &in, Task &task)
     return in;
 }
 
+void Task::suspendPosition()
+{
+    mPositionSuspended = true;
+    mCenterAvailable = mCourseAvailable = false;
+    mPositionTime = -1;
+    mTurnPointNearWarningActive = false; // a jump after the gap is not a missed TP
+}
+
 void Task::resetSourceState()
 {
+    mPositionSuspended = false;
     mProcessingTime = mPositionTime = -1; mProcessingSegment = 0; mTypedGeometry = false;
     center = Coord(); course = Angle();
     mCenterAvailable = mCourseAvailable = mStartAvailable = false;
@@ -1200,7 +1211,11 @@ bool Task::bindFlightProcessing(FlightDataRouter &router)
                 && !mProcessingRouter->replayRestorationPending()) mReplayConfigurationLocked = false;
     }, Qt::DirectConnection);
     mProcessingConnections << connect(&router, &R::sourceFieldUnavailable, this, [this](int field) {
-        if (field == int(R::Field::Coordinate) || field == int(R::Field::Fix)) resetSourceState();
+        if (field == int(R::Field::Coordinate) || field == int(R::Field::Fix)) {
+            if (mProcessingRouter && mProcessingRouter->transitionToken().origin == FlightSourceOrigin::Live)
+                suspendPosition();
+            else resetSourceState();
+        }
         else if (field == int(R::Field::Course)) mCourseAvailable = false;
     }, Qt::DirectConnection);
     mProcessingConnections << connect(&router, &QObject::destroyed, this, [this] { resetSourceState(); }, Qt::DirectConnection);

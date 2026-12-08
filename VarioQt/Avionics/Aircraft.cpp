@@ -367,8 +367,8 @@ void Aircraft::invalidateSourceField(int field)
         for (F f : {F::Coordinate, F::GroundSpeed, F::Course, F::GpsAltitude, F::SpeedCourse})
             mAvailable[int(f)] = false;
     }
-    // Retain numeric LIVE values on ordinary fix loss: baseline landing uses
-    // the last stopped speed. Only a source transition discards the storage.
+    // Retain numeric LIVE values on ordinary fix loss; they are marked
+    // unavailable above. Only a source transition discards the storage.
 }
 
 void Aircraft::setSpeedCourse(Speed speed, Angle course)

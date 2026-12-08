@@ -4,6 +4,9 @@
 #include <QObject>
 #include <QDate>
 #include <QQueue>
+#include <QTimer>
+#include <QElapsedTimer>
+#include <functional>
 #include "Avionics/FlightDataRouter.h"
 
 #include "NavigationUtils/Coord.h"
@@ -16,12 +19,27 @@ class NmeaParser : public QObject
     Q_OBJECT
 public:
     explicit NmeaParser(QObject *parent = nullptr);
+    // LIVE RMC/GGA stay current for this long (10 periods at 5 Hz, 2 at 1 Hz).
+    static const qint64 NavigationTimeoutMs = 2000;
+    void setMonotonicClock(std::function<qint64()> now) { mNow = now; }
     FlightDataRouter::Token deliveryToken() const { return mDeliveryToken; }
     bool bindFlightRouter(FlightDataRouter &router);
-    void resetFlightValidity() { mFixValid = false; }
+    void resetFlightValidity();
 
 private:
     bool mFixValid = false;
+    // Monotonic receipt of the last well-formed RMC, GGA with a fix, and GGA
+    // reporting no fix; -1 when nothing current is held.
+    qint64 mRmcAt = -1, mGgaAt = -1, mGgaNoFixAt = -1;
+    QString mHeldRmc; // RMC "A" waiting for GGA to stop reporting no fix
+    FlightIngress mChannel = FlightIngress::Receiver, mRmcChannel = FlightIngress::Receiver;
+    std::function<qint64()> mNow;
+    QElapsedTimer mClock;
+    QTimer mExpiryTimer;
+    qint64 monotonicNow() const;
+    void watchFreshness();
+    bool beginLossPublication();
+    void loseNavigation();
     FlightDataRouter::Token mDeliveryToken;
     QPointer<FlightDataRouter> mRouter;
     bool mWasRouterBound = false;
@@ -43,6 +61,7 @@ private:
     void processGBAT(QString msg);
 
 signals:
+    void receiverDataLost(); // no current RMC: silence or lost receiver link
     void flightFieldUnavailable(int field); // FlightDataRouter::Field index
     void gpsMessageReceived(const QString &msg);
     void gpsMessageReceivedInternal(const QString &msg);
@@ -97,6 +116,9 @@ public slots:
     // acquire a new generation at parse time; production uses parseAcquisition.
     void parseMessage(QString msg);
     void parseAcquisition(FlightAcquisitionItem item);
+    // Runs on a timer, so data expires even when nothing arrives.
+    void expireNavigation();
+    void navigationLinkLost(); // the internal receiver connection dropped
 };
 
 #endif // NMEAPARSER_H
