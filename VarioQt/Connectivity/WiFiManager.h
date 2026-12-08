@@ -33,7 +33,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
    or $ are passed through verbatim.
 
    Every call blocks until nmcli exits or the timeout expires. Connecting can
-   take tens of seconds, so callers are expected to show a busy indicator. */
+   take tens of seconds, so the GUI goes through WifiService instead. */
 class WiFiManager
 {
     Q_DECLARE_TR_FUNCTIONS(WiFiManager)
@@ -45,13 +45,15 @@ public:
         QString message;   // short and already translated — ready to show as-is
     };
 
-    bool adapterAvailable() const;
+    /* State of the WiFi device as NetworkManager reports it ("connected",
+       "unavailable", ...), empty when there is none or the query failed. */
+    QString deviceState(bool *ok = nullptr) const;
 
     /* Master WiFi radio switch (rfkill, via NetworkManager). Turning it off
        stops the background scanning that otherwise runs forever whenever no
        known network is in range. The combo WiFi/BT module stays powered for
        Bluetooth — only the WiFi radio goes down. */
-    bool   radioEnabled() const;
+    bool   radioEnabled(bool *ok = nullptr) const;   // ok: the query answered
     Result setRadioEnabled(bool on) const;
 
     /* True while the WiFi device holds an active connection. */
@@ -59,7 +61,7 @@ public:
 
     /* With rescan the adapter sweeps the band again, which takes a few seconds;
        without it nmcli returns the list it already has cached. */
-    QList<Ssid> scan(bool rescan = false) const;
+    QList<Ssid> scan(bool rescan = false, bool *ok = nullptr) const;   // ok: nmcli succeeded
 
     bool hasSavedProfile(const QString &ssid) const;
 
@@ -94,6 +96,11 @@ public:
     /* Run nmcli with these arguments, capturing stdout+stderr. Shared with the
        other NetworkManager users (Bluetooth tethering) — it is nmcli-generic. */
     static bool        run(const QStringList &args, QString &output, int timeoutMs);
+
+    /* For quitting: running and later commands fail at once. A trial cut short
+       this way has changed nothing on disk, as after a power cut. */
+    static void        abortCommands(bool abort = true);
+    static bool        aborting();
 
 private:
     struct AccessPoint

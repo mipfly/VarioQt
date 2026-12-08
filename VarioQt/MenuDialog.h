@@ -35,6 +35,8 @@ public:
     void resetToRoot();
     void checkDescAtLastIndex();
     void selectIndex(int index);
+    /* For menus that update themselves: only the one on screen moves the cursor. */
+    const MenuListModel *currentMenu() const { return crtMenu; }
     void goToNav(BasicUiElement* taskPlot);
     void goToFAI(BasicUiElement* trianglePlot);
     void goToAirspace();

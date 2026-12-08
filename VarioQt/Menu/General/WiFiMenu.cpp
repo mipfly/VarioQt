@@ -18,7 +18,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "WiFiMenu.h"
 
-#include <QApplication>
 #include <QDebug>
 
 #include "Connectivity/ConnectivityManager.h"
@@ -35,47 +34,24 @@ enum
     WiFiDeviceMenuFirstNetwork
 };
 
-namespace {
-
-/* Scanning and connecting block for seconds at a time. This puts a message on
-   screen for as long as it is in scope, so the device does not look wedged.
-   GPIO is ignored: a button press must not dismiss it mid-operation. */
-class BusyMessage
-{
-public:
-    BusyMessage(const QString &caption, const QString &message)
-    {
-        mWarning = new Warning();
-        mWarning->setCaption(caption);
-        mWarning->setMessage(message);
-        mWarning->setTimeout(0);        // no auto-close: the scope owns it
-        mWarning->setIgnoreGpio(true);
-        mWarning->show();
-        QApplication::processEvents();  // paint it before we block
-    }
-
-    ~BusyMessage()
-    {
-        mWarning->close();
-        delete mWarning;
-    }
-
-private:
-    Warning *mWarning;
-};
-
-} // namespace
+typedef WifiService::Activity Activity;
 
 WiFiDeviceMenu::WiFiDeviceMenu(MenuListModel *parentMenu, QObject *parent)
-    : MenuListModel(parentMenu, parent)
+    : MenuListModel(parentMenu, parent),
+      mWiFi(ConnectivityManager::instance().wifi()),
+      mNetworks(mWiFi.state().networks)
 {
-    mAdapterAvailable = mWiFi.adapterAvailable();
-    mRadioEnabled     = mWiFi.radioEnabled();
+    // Qt drops these with the menu, so nothing reports to a menu that is gone.
+    connect(&mWiFi, &WifiService::changed, this, &WiFiDeviceMenu::stateChanged);
+    connect(&mWiFi, &WifiService::finished, this, &WiFiDeviceMenu::operationFinished);
+
+    mPoll.setInterval(PollMs);
+    connect(&mPoll, &QTimer::timeout, this, &WiFiDeviceMenu::poll);
 }
 
 WiFiDeviceMenu::~WiFiDeviceMenu()
 {
-
+    closeBusy();
 }
 
 int WiFiDeviceMenu::rowCount(const QModelIndex &parent) const
@@ -99,7 +75,10 @@ const QString WiFiDeviceMenu::captionForIndex(int index) const
     case WiFiDeviceMenuUpdate:
         return QString(tr("WiFi search"));
     case WiFiDeviceMenuRadio:
-        return mRadioEnabled ? QString(tr("Radio - On")) : QString(tr("Radio - Off"));
+        if (!mWiFi.state().known || mWiFi.activity() == Activity::TurningOn
+                                 || mWiFi.activity() == Activity::TurningOff)
+            return QString(tr("Radio - ..."));
+        return mWiFi.state().radio ? QString(tr("Radio - On")) : QString(tr("Radio - Off"));
     case WiFiDeviceMenuBack:
         return QString(tr("Back"));
     }
@@ -117,20 +96,110 @@ const QString WiFiDeviceMenu::captionForIndex(int index) const
 
 void WiFiDeviceMenu::before(MenuDialog &menuDialog)
 {
-    Q_UNUSED ( menuDialog )
+    mDialog = &menuDialog;
 
-    // Entering the menu reads NetworkManager's cached list, which is instant.
-    // "WiFi search" is there for when the user wants the adapter to sweep again.
-    refresh(false);
+    // The rows are set before the view takes this model.
+    mNetworks = mWiFi.state().networks;
 
-    /* Nothing cached — normally only right after boot, before the adapter has
-       swept once. Sweeping here is the difference between the menu being usable
-       and looking broken, so it is worth the wait as long as it is visible.
-       Skip it when the radio is off: it would just block on an empty sweep. */
-    if (mNetworks.isEmpty() && mAdapterAvailable && mRadioEnabled) {
-        BusyMessage busy(tr("WiFi"), tr("Scanning..."));
-        refresh(true);
+    // Read the current state; the answer arrives through stateChanged(). The
+    // radio is left as it is.
+    mFirstScanDue = true;
+    mWiFi.refresh();
+    mPoll.start();
+}
+
+bool WiFiDeviceMenu::onScreen() const
+{
+    return mDialog && mDialog->isVisible() && mDialog->currentMenu() == this;
+}
+
+void WiFiDeviceMenu::poll()
+{
+    if (onScreen())
+        mWiFi.refresh();
+}
+
+void WiFiDeviceMenu::stateChanged()
+{
+    const QList<Ssid> &fresh = mWiFi.state().networks;
+
+    bool sameRows = fresh.size() == mNetworks.size();
+    for (int i = 0; sameRows && i < fresh.size(); ++i)
+        sameRows = fresh[i].getName() == mNetworks[i].getName();
+
+    if (sameRows) {
+        mNetworks = fresh;   // asterisk, signal and status only
+        emit dataChanged(index(0, 0), index(rowCount(QModelIndex()) - 1, 0));
+    } else {
+        // Keep the cursor on the same row or network across the rebuild.
+        int row = savedIndex();
+        const Ssid *selected = networkAt(row);
+        const QString name = selected ? selected->getName() : QString();
+
+        beginResetModel();
+        mNetworks = fresh;
+        endResetModel();
+
+        for (int i = 0; !name.isEmpty() && i < mNetworks.size(); ++i) {
+            if (mNetworks[i].getName() == name)
+                row = WiFiDeviceMenuFirstNetwork + i;
+        }
+        if (onScreen())
+            mDialog->selectIndex(qBound(0, row, rowCount(QModelIndex()) - 1));
     }
+    if (onScreen())
+        mDialog->checkDescAtLastIndex();
+
+    if (mBusy && mWiFi.activity() == Activity::Scanning)
+        mBusy->setMessage(tr("Scanning..."));
+
+    // On entering, sweep once if the radio is on and nothing is cached.
+    if (mFirstScanDue && mWiFi.state().known && mWiFi.activity() == Activity::Idle) {
+        mFirstScanDue = false;
+        if (onScreen() && mWiFi.state().adapter && mWiFi.state().radio && mNetworks.isEmpty())
+            started(mWiFi.scan(), tr("Scanning..."));
+    }
+}
+
+void WiFiDeviceMenu::operationFinished(const QString &message)
+{
+    closeBusy();
+    if (onScreen() && !message.isEmpty())
+        warn(message);
+}
+
+void WiFiDeviceMenu::showBusy(const QString &message)
+{
+    closeBusy();
+
+    mBusy = new Warning();
+    mBusy->setCaption(tr("WiFi"));
+    mBusy->setMessage(message);
+    mBusy->setTimeout(120);     // outlasts a connection attempt; deletes itself
+    mBusy->show();
+}
+
+void WiFiDeviceMenu::closeBusy()
+{
+    if (!mBusy)
+        return;
+
+    mBusy->close();
+    mBusy->deleteLater();
+    mBusy.clear();
+}
+
+void WiFiDeviceMenu::started(bool accepted, const QString &message)
+{
+    if (accepted)
+        showBusy(message);
+    else
+        warn(tr("Please wait"));
+}
+
+void WiFiDeviceMenu::warn(const QString &message)
+{
+    Warning::showWarning(tr("WiFi"), message);
 }
 
 MenuListModel::MenuType WiFiDeviceMenu::typeForIndex(int index) const
@@ -147,13 +216,21 @@ const QString WiFiDeviceMenu::descAtIndex(int index) const
 {
     switch (index) {
     case WiFiDeviceMenuUpdate:
-        if (!mAdapterAvailable)
+        if (!mWiFi.state().known)
+            return QString(tr("No network service"));
+        if (!mWiFi.state().adapter)
             return QString(tr("No WiFi adapter available"));
-        if (!mRadioEnabled)
+        if (!mWiFi.state().radio)
             return QString(tr("WiFi radio is off"));
+        if (mWiFi.activity() == Activity::Scanning)
+            return QString(tr("Scanning..."));
+        if (mWiFi.scanState() == WifiService::ScanState::Failed)
+            return QString(tr("Scan failed"));
+        if (mWiFi.scanState() == WifiService::ScanState::Succeeded && mNetworks.isEmpty())
+            return QString(tr("No networks"));
         return QString(tr("Rescan WiFi networks"));
     case WiFiDeviceMenuRadio:
-        return mRadioEnabled
+        return mWiFi.state().radio
                ? QString(tr("Turn the WiFi radio off to save power"))
                : QString(tr("Turn the WiFi radio back on"));
     case WiFiDeviceMenuBack:
@@ -185,69 +262,58 @@ const QString WiFiDeviceMenu::descAtIndex(int index) const
 
 void WiFiDeviceMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
+    const WifiService::State &state = mWiFi.state();
+
+    if (index == WiFiDeviceMenuBack)
+        return;
+
+    if (!state.known) {
+        mWiFi.refresh();
+        warn(tr("No network service"));
+        return;
+    }
+    if (!state.adapter) {
+        warn(tr("No adapter"));
+        return;
+    }
+
     switch (index) {
     case WiFiDeviceMenuUpdate:
-    {
-        if (!mAdapterAvailable) {
-            Warning::showWarning(tr("WiFi"), tr("No adapter"));
+        if (!state.radio) {
+            warn(tr("Radio off"));
             return;
         }
-        if (!mRadioEnabled) {
-            Warning::showWarning(tr("WiFi"), tr("Radio off"));
-            return;
-        }
-
-        BusyMessage busy(tr("WiFi"), tr("Scanning..."));
-        refresh(true);
+        started(mWiFi.scan(), tr("Scanning..."));
         break;
-    }
     case WiFiDeviceMenuRadio:
     {
-        if (!mAdapterAvailable) {
-            Warning::showWarning(tr("WiFi"), tr("No adapter"));
-            return;
-        }
-
-        const bool turnOn = !mRadioEnabled;
-        WiFiManager::Result result;
-        {
-            BusyMessage busy(tr("WiFi"),
-                             turnOn ? tr("Turning on...") : tr("Turning off..."));
-            ConnectivityManager::instance().settleWifiStartup();
-            result = mWiFi.setRadioEnabled(turnOn);
-            if (result.ok)
-                ConnectivityManager::instance().wifiRadioChosen();
-            mRadioEnabled = mWiFi.radioEnabled();
-        }
-
-        // Coming back on, sweep so networks appear; going off, drop the stale list.
-        if (mRadioEnabled) {
-            BusyMessage busy(tr("WiFi"), tr("Scanning..."));
-            refresh(true);
-        } else {
-            refresh(false);
-        }
-
-        report(result);
+        // While a switch is under way, choosing the row reverses it.
+        const bool turnOn = !(mWiFi.activity() == Activity::TurningOn ||
+                              (mWiFi.activity() != Activity::TurningOff && state.radio));
+        started(mWiFi.setRadio(turnOn), turnOn ? tr("Turning on...") : tr("Turning off..."));
         break;
     }
-    case WiFiDeviceMenuBack:
-        return;
     default:
     {
         const Ssid *network = networkAt(index);
         if (network == nullptr)
             return;
+        if (mWiFi.activity() != Activity::Idle) {
+            warn(tr("Please wait"));
+            return;
+        }
 
-        // Every action below rescans, which rebuilds mNetworks — so work off a
-        // copy rather than a pointer into the list we are about to replace.
+        // The list can change while a dialog is open, so work off a copy.
+        const QPointer<WiFiDeviceMenu> self(this);
         chooseAction(Ssid(*network));
+        if (!self)
+            return;
         break;
     }
     }
 
-    // refresh() reset the model, which drops the view's selection; put the
-    // cursor back where the user left it.
+    // A rebuild of the model drops the view's selection; put the cursor back
+    // where the user left it.
     menuDialog.selectIndex(qMin(index, rowCount(QModelIndex()) - 1));
 }
 
@@ -255,13 +321,6 @@ MenuListModel* WiFiDeviceMenu::modelForIndex(int index)
 {
     Q_UNUSED ( index )
     return nullptr;
-}
-
-void WiFiDeviceMenu::refresh(bool rescan)
-{
-    beginResetModel();
-    mNetworks = mAdapterAvailable ? mWiFi.scan(rescan) : QList<Ssid>();
-    endResetModel();
 }
 
 /* What a network offers depends on how much we already know about it: an open
@@ -294,16 +353,19 @@ void WiFiDeviceMenu::chooseAction(const Ssid &network)
         ci->setChouse3(tr("Forget"));
     }
 
+    const QPointer<WiFiDeviceMenu> self(this);
     ci->exec();
 
     const int selected = ci->choice();
     delete ci;
+    if (!self)
+        return;
 
     if (network.isConnected()) {
         if (selected == 1)
-            disconnectFrom(network);
+            started(mWiFi.disconnectFrom(network.getName()), tr("Disconnecting..."));
         else if (selected == 2 && network.isSaved())
-            forget(network);
+            started(mWiFi.forget(network.getName()), tr("Please wait"));
         return;
     }
 
@@ -315,7 +377,7 @@ void WiFiDeviceMenu::chooseAction(const Ssid &network)
         connectTo(network, true);
         break;
     case 3:
-        forget(network);
+        started(mWiFi.forget(network.getName()), tr("Please wait"));
         break;
     default:
         break;      // long press cancels
@@ -329,42 +391,18 @@ void WiFiDeviceMenu::connectTo(const Ssid &network, bool askForNewPassword)
     const bool needPassword = network.isProtected()
                               && (askForNewPassword || !network.isSaved());
 
+    const QPointer<WiFiDeviceMenu> self(this);
     if (needPassword && !askForPassword(network, password))
         return;
+    if (!self)
+        return;
 
-    WiFiManager::Result result;
-    {
-        BusyMessage busy(tr("WiFi"), tr("Connecting..."));
-
-        // A remembered network connects on its stored secret; anything else — a
-        // password just typed, or an open network — connects explicitly.
-        result = (!needPassword && network.isSaved())
-                 ? mWiFi.connectSaved(network.getName())
-                 : mWiFi.connectWithPassword(network.getName(), password);
-    }
-
-    refresh(false);
-    report(result);
-}
-
-void WiFiDeviceMenu::disconnectFrom(const Ssid &network)
-{
-    WiFiManager::Result result;
-    {
-        BusyMessage busy(tr("WiFi"), tr("Disconnecting..."));
-        result = mWiFi.disconnect(network.getName());
-    }
-
-    refresh(false);
-    report(result);
-}
-
-void WiFiDeviceMenu::forget(const Ssid &network)
-{
-    const WiFiManager::Result result = mWiFi.forget(network.getName());
-
-    refresh(false);
-    report(result);
+    // A remembered network connects on its stored secret; anything else — a
+    // password just typed, or an open network — connects explicitly.
+    started((!needPassword && network.isSaved())
+            ? mWiFi.connectSaved(network.getName())
+            : mWiFi.connectWithPassword(network.getName(), password),
+            tr("Connecting..."));
 }
 
 /* Returns false when the user backed out — now an explicit signal from the
@@ -384,9 +422,4 @@ bool WiFiDeviceMenu::askForPassword(const Ssid &network, QString &password) cons
     delete ti;
 
     return accepted && !password.isEmpty();
-}
-
-void WiFiDeviceMenu::report(const WiFiManager::Result &result)
-{
-    Warning::showWarning(tr("WiFi"), result.message);
 }

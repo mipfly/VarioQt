@@ -3,11 +3,10 @@
 
 #include <QObject>
 #include <QTimer>
-#include <QElapsedTimer>
 #include <QFuture>
 #include "LiveTracking.h"
 #include "WiFiManager.h"
-#include "WifiStartup.h"
+#include "WifiService.h"
 
 class ConnectivityManager : public QObject
 {
@@ -24,23 +23,15 @@ public:
 
     LiveTracking liveTracking;
 
-    /* Call around a radio switch made by the user, so that deferred activation
-       neither overrides it nor undoes it after a restart of the application. */
-    void settleWifiStartup()  { mWifiStartup.settle(); }
-    void wifiRadioChosen()    { mWifiStartup.release(); }
+    /* All WiFi operations of the user interface go through this. */
+    WifiService &wifi()  { return mWifiService; }
 signals:
 
 public slots:
-    /* The instrument is initialised and the event loop is running: turn WiFi on
-       (first start of this boot only) and begin monitoring. Repeated calls do
-       nothing. It does not mean that a first frame has reached the display. */
+    /* The event loop is running: begin monitoring. The radio is not touched:
+       the system boots with it off and only the user turns it on. Repeated
+       calls do nothing. */
     void applicationReady();
-
-private slots:
-    /* Periodic: once WiFi has been disconnected for five continuous minutes,
-       take the radio down so it stops background-scanning. Re-arms — the user
-       can wake it from the WiFi menu and it gets a fresh five minutes. */
-    void checkWifiIdle();
 
 private:
     /* NetworkManager auto-connects on its own — at start-up, and again whenever
@@ -54,13 +45,11 @@ private:
     void ensurePinnedToAccessPoint();
 
     WiFiManager   mWiFi;
-    WifiStartup   mWifiStartup;
+    WifiService   mWifiService;
     QFuture<void> mPinFuture;
     QTimer        mWifiIdleTimer;
-    QElapsedTimer mDisconnectedSince;
 
     static const int WifiIdleCheckMs  = 60 * 1000;
-    static const int WifiIdleLimitMs  = 5 * 60 * 1000;
 };
 
 #endif // NETSTATMANAGER_H

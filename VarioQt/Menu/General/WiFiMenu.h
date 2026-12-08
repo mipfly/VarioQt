@@ -20,10 +20,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define WIFIDEVICEMENU_H
 #include "MenuListModel.h"
 #include <QList>
+#include <QPointer>
 #include <QString>
+#include <QTimer>
 
 #include "Connectivity/Ssid.h"
-#include "Connectivity/WiFiManager.h"
+#include "Connectivity/WifiService.h"
+
+class Warning;
 
 class WiFiDeviceMenu : public MenuListModel
 {
@@ -44,20 +48,32 @@ private:
        rows and for any index the current list no longer covers. */
     const Ssid *networkAt(int index) const;
 
-    void refresh(bool rescan);
+    void stateChanged();
+    void operationFinished(const QString &message);
+    void poll();
+    bool onScreen() const;
 
     void chooseAction(const Ssid &network);
     void connectTo(const Ssid &network, bool askForNewPassword);
-    void disconnectFrom(const Ssid &network);
-    void forget(const Ssid &network);
+
+    /* A message that stays while an operation runs. A button dismisses it; the
+       operation goes on and the menu stays usable. */
+    void showBusy(const QString &message);
+    void closeBusy();
+    /* Show the busy message if the operation was accepted, else say why not. */
+    void started(bool accepted, const QString &message);
 
     bool askForPassword(const Ssid &network, QString &password) const;
-    static void report(const WiFiManager::Result &result);
+    static void warn(const QString &message);
 
-    WiFiManager mWiFi;
-    QList<Ssid> mNetworks;
-    bool        mAdapterAvailable = false;
-    bool        mRadioEnabled = true;
+    static const int PollMs = 3000;   // cached list only: no sweep of the band
+
+    WifiService          &mWiFi;
+    QList<Ssid>           mNetworks;  // the rows currently in the model
+    QPointer<MenuDialog>  mDialog;
+    QPointer<Warning>     mBusy;
+    QTimer                mPoll;
+    bool                  mFirstScanDue = false;
 };
 
 #endif // WIFIDEVICE_H

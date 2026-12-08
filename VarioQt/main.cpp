@@ -131,7 +131,8 @@ int main(int argc, char *argv[])
     w.activateWindow();
 
     // ApplicationReady: delivered by the running event loop, after every
-    // service and the main window above have been constructed.
+    // service and the main window above have been constructed. Starts the WiFi
+    // monitor; it does not switch the radio.
     QTimer::singleShot(0, &ConnectivityManager::instance(),
                        &ConnectivityManager::applicationReady);
 

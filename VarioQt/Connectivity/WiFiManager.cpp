@@ -19,8 +19,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "WiFiManager.h"
 
 #include <algorithm>
+#include <atomic>
 
 #include <QDebug>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QMutex>
 #include <QProcess>
@@ -51,6 +53,8 @@ const char *WepProperty     = "802-11-wireless-security.wep-key0";
 /* The connectivity poll pins from a worker thread. It must not write a profile
    to disk while a trial from the menu holds unvalidated values in memory. */
 QMutex profileMutex;
+
+std::atomic<bool> abortRequested(false);
 
 #ifndef VARIOQT_DESKTOP
 /* Arguments that follow these words are secrets and never reach the log. */
@@ -87,6 +91,16 @@ bool compatible(const QString &keyMgmt, const QString &security)
 
 } // namespace
 
+void WiFiManager::abortCommands(bool abort)
+{
+    abortRequested = abort;
+}
+
+bool WiFiManager::aborting()
+{
+    return abortRequested;
+}
+
 bool WiFiManager::run(const QStringList &args, QString &output, int timeoutMs)
 {
 #ifdef VARIOQT_DESKTOP
@@ -95,6 +109,11 @@ bool WiFiManager::run(const QStringList &args, QString &output, int timeoutMs)
     output = tr("Unavailable on desktop");
     return false;
 #else
+    if (abortRequested) {
+        output = tr("Timed out");
+        return false;
+    }
+
     QProcess nmcli;
     nmcli.setProcessChannelMode(QProcess::MergedChannels);
     nmcli.start(NmcliProgram, args);
@@ -107,7 +126,15 @@ bool WiFiManager::run(const QStringList &args, QString &output, int timeoutMs)
         return false;
     }
 
-    if (!nmcli.waitForFinished(timeoutMs)) {
+    // In slices, so that quitting does not wait for a long activation.
+    QElapsedTimer elapsed;
+    elapsed.start();
+    bool finished = nmcli.waitForFinished(100);
+    while (!finished && nmcli.state() != QProcess::NotRunning &&
+           !abortRequested && elapsed.elapsed() < timeoutMs)
+        finished = nmcli.waitForFinished(100);
+
+    if (!finished && nmcli.state() != QProcess::NotRunning) {
         nmcli.kill();
         nmcli.waitForFinished(1000);
         output = tr("Timed out");
@@ -212,23 +239,33 @@ WiFiManager::Result WiFiManager::failure(const QString &output)
     return result;
 }
 
-bool WiFiManager::adapterAvailable() const
+QString WiFiManager::deviceState(bool *ok) const
 {
     QString output;
-    if (!run(QStringList() << "-t" << "-f" << "TYPE" << "device" << "status",
-             output, QueryTimeoutMs))
-        return false;
+    const bool answered = run(QStringList() << "-t" << "-f" << "TYPE,STATE" << "device" << "status",
+                              output, QueryTimeoutMs);
+    if (ok)
+        *ok = answered;
+    if (!answered)
+        return QString();
 
-    return terseLines(output).contains("wifi", Qt::CaseInsensitive);
+    for (const QString &line : terseLines(output)) {
+        const QStringList fields = splitTerse(line);
+        if (fields.size() >= 2 && fields[0].compare("wifi", Qt::CaseInsensitive) == 0)
+            return fields[1];
+    }
+
+    return QString();
 }
 
-bool WiFiManager::radioEnabled() const
+bool WiFiManager::radioEnabled(bool *ok) const
 {
     QString output;
-    if (!run(QStringList() << "radio" << "wifi", output, QueryTimeoutMs))
-        return false;
+    const bool answered = run(QStringList() << "radio" << "wifi", output, QueryTimeoutMs);
+    if (ok)
+        *ok = answered;
 
-    return output.trimmed().compare("enabled", Qt::CaseInsensitive) == 0;
+    return answered && output.trimmed().compare("enabled", Qt::CaseInsensitive) == 0;
 }
 
 WiFiManager::Result WiFiManager::setRadioEnabled(bool on) const
@@ -284,12 +321,12 @@ bool WiFiManager::hasSavedProfile(const QString &ssid) const
     return savedProfiles().contains(ssid);
 }
 
-QList<Ssid> WiFiManager::scan(bool rescan) const
+QList<Ssid> WiFiManager::scan(bool rescan, bool *ok) const
 {
     /* --rescan has to be explicit. Left to itself nmcli sweeps the band whenever
        it considers the cached list stale, and blocks until that finishes — about
-       5.6 s on this adapter, against 0.12 s for the cache. Since this runs on
-       the GUI thread, that difference is the UI freezing. */
+       5.6 s on this adapter, against 0.12 s for the cache, which is why
+       polling uses the cache only. */
     QStringList args;
     if (rescan)
         args << "--wait" << QString::number(RescanWaitSec);
@@ -298,7 +335,10 @@ QList<Ssid> WiFiManager::scan(bool rescan) const
          << "--rescan" << (rescan ? "yes" : "no");
 
     QString output;
-    if (!run(args, output, rescan ? RescanTimeoutMs : QueryTimeoutMs))
+    const bool listed = run(args, output, rescan ? RescanTimeoutMs : QueryTimeoutMs);
+    if (ok)
+        *ok = listed;
+    if (!listed)
         return QList<Ssid>();
 
     const QStringList saved = savedProfiles();
