@@ -1,6 +1,7 @@
 #include "GpsStatView.h"
 
 #include <QPainter>
+#include <algorithm>
 
 #include "Utils/PixelStr.h"
 #include "Utils/ChamferUtils.h"
@@ -16,6 +17,28 @@ const int UsedX = 55;        // "U" column, right of the widest label
 const int BarX = 69;
 const int ValueWidth = 24;   // numeric C/N0
 const int FullScale = 65;
+
+// Display order of the constellations, independent of the state's own enum.
+int rank(SatelliteState::System system)
+{
+    using System = SatelliteState::System;
+    switch (system) {
+    case System::Gps: return 0;
+    case System::Galileo: return 1;
+    case System::Glonass: return 2;
+    case System::BeiDou: return 3;
+    case System::Sbas: return 4;
+    case System::Qzss: return 5;
+    case System::NavIc: return 6;
+    }
+    return 7;
+}
+
+bool inDisplayOrder(const SatelliteState::Satellite &a, const SatelliteState::Satellite &b)
+{
+    const int left = rank(a.id.system), right = rank(b.id.system);
+    return left != right ? left < right : a.id.number < b.id.number;
+}
 
 QString count(bool known, int value) { return known ? QString::number(value) : QString("--"); }
 QString dop(double value) { return value < 0 ? QString("--") : QString::number(value, 'f', 1); }
@@ -54,6 +77,22 @@ GpsStatView::Layout GpsStatView::layout(const QSize &size)
     return result;
 }
 
+QVector<SatelliteState::Satellite> GpsStatView::rows(const SatelliteState::Snapshot &state,
+                                                     int capacity)
+{
+    QVector<SatelliteState::Satellite> result;
+    for (const SatelliteState::Satellite &satellite : state.satellites)
+        if (satellite.cn0 > 0) result.append(satellite);
+    // Equal signals at the cut-off are decided by display order.
+    std::sort(result.begin(), result.end(),
+              [](const SatelliteState::Satellite &a, const SatelliteState::Satellite &b) {
+                  return a.cn0 != b.cn0 ? a.cn0 > b.cn0 : inDisplayOrder(a, b);
+              });
+    if (result.size() > capacity) result.resize(qMax(0, capacity));
+    std::sort(result.begin(), result.end(), inDisplayOrder);
+    return result;
+}
+
 void GpsStatView::paint(QPainter &painter, const QSize &size, const QPoint &position,
                         bool landscape, const SatelliteState::Snapshot &state)
 {
@@ -70,17 +109,17 @@ void GpsStatView::paint(QPainter &painter, const QSize &size, const QPoint &posi
                           .arg(count(state.viewKnown, state.signal))
                           .arg(used), FontSize, painter, Qt::AlignHCenter);
 
-    // The list is already strongest first; satellites without signal sort last.
     const Layout page = layout(size);
-    const int shown = qMin(state.signal, page.capacity);
+    const QVector<SatelliteState::Satellite> listed = rows(state, page.capacity);
+    const int shown = listed.size();
     const int colWidth = width / page.columns;
     const int span = colWidth - BarX - ValueWidth - 8;
-    const int rows = qMax(1, qMin(page.rows, (shown + page.columns - 1) / page.columns));
+    const int perColumn = qMax(1, qMin(page.rows, (shown + page.columns - 1) / page.columns));
 
     for (int i = 0; i < shown; ++i) {
-        const SatelliteState::Satellite &satellite = state.satellites.at(i);
-        const int left = (i / rows) * colWidth + 5;
-        const int y = RowsTop + (i % rows) * RowPitch;
+        const SatelliteState::Satellite &satellite = listed.at(i);
+        const int left = (i / perColumn) * colWidth + 5;
+        const int y = RowsTop + (i % perColumn) * RowPitch;
 
         PixelStr::drawStr(left, y, SatelliteState::label(satellite.id), FontSize, painter);
         if (satellite.usage == SatelliteState::Usage::Used)
