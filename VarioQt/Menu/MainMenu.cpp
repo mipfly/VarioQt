@@ -3,7 +3,8 @@
 #include "Utils/PowerOffManager.h"
 #include "Ui/ChooseInput.h"
 #include "Ui/Warning.h"
-#include "Ui/ChangeLog.h"
+#include "Ui/AboutDialog.h"
+#include "Application/BuildInfo.h"
 #include "Menu/Sound/SoundMenu.h"
 #include "Menu/General/GeneralMenu.h"
 #include "Menu/FlightsMenu.h"
@@ -113,14 +114,14 @@ const QString MainMenu::descAtIndex(int index) const
         return QString(tr("Flight algorithms related settings"));
     case About:
     {
-        QString ret = Version::VarioQTVersion()+"\n";
+        QString ret = Version::VarioQTVersion()+" ("+BuildInfo::commitShort()+(BuildInfo::modified() ? "*" : "")+")\n";
         ret += Version::OSVersion()+"\n";
         ret += Version::getFirmwareVersion()+"\n";
 
 
         ret+= "id = " + AccountConnectionManager().accountId();
 
-        ret += "\n\n"+(QString)__DATE__ + " " + (QString)__TIME__"\n";
+        ret += "\n\n"+BuildInfo::dateTimeUtc()+"\n";
         ret += NmeaParserManager::instance().varioSerialNumber();
 
         return ret;
@@ -140,7 +141,7 @@ void MainMenu::execAtIndex(int index, MenuDialog &menuDialog)
         if (SimulationPolicy::demoAvailable()) menuDialog.requestDemo();
         break;
     case About:
-        ChangeLog::showNotes();
+        AboutDialog::showAbout();
         break;
     case TurnOff:
     {

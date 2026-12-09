@@ -1,0 +1,2 @@
+# `git archive` replaces the placeholder with the archived commit (see VarioQt/build/buildinfo.sh).
+SOURCE_IDENTITY export-subst

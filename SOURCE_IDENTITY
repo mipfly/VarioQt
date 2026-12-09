@@ -1,0 +1,6 @@
+# Source identity for builds that have no .git directory (git archive / staged export).
+# In a Git checkout this line stays a placeholder and Git itself is consulted instead.
+# `git archive` replaces it with the archived commit. The staging tool may add
+# `manifest=SOURCE_MANIFEST.sha256`, a checksum list of the exported files, so that
+# later modifications are detected. Read by VarioQt/build/buildinfo.sh; do not edit.
+commit=$Format:%H$

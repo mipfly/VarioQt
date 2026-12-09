@@ -35,7 +35,7 @@ class QTextEdit;
    version number ("V2.2.3") or a date ("2026-09-18") opens that release.
 
    Shown once, on the first start after an update, and on demand from the
-   About entry. Up/down scroll the text a line at a time, button 1 closes,
+   About page (button 4). Up/down scroll the text a line at a time, button 1 closes,
    button 4 steps back one release, down to the oldest in the file. */
 class ChangeLog : public QDialog
 {
