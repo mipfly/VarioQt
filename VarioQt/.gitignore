@@ -6,3 +6,4 @@ build/
 !/build/*.pri
 !/build/onex-release-guard.h
 
+!/build/buildinfo.sh
