@@ -60,6 +60,9 @@ helper, which copies the resources and falls back to null sound output:
 
 `VarioQt/Desktop/README.md` describes the helper and the keyboard controls.
 
+The OneX ARM target is LIVE-only: DEMO and Replay sources are built only by the
+Desktop and Simulator targets (`build/simulation.pri`); the ARM project files reject them.
+
 ## Cross-compiling for the instrument
 
 ### Getting the SDK

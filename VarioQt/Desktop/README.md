@@ -182,3 +182,5 @@ python3 VarioQt/UnitTests/DesktopPlaybackSpeed/run_application.py \
 The test-only observer clicks actual controls, records every production model
 observation and captures existing Navi/thermal pages. It is not part of the
 application binary and never supplies flight values.
+
+DEMO and Replay exist only in this Desktop/Simulator target; the OneX ARM build is LIVE-only (`build/simulation.pri` is not part of it).
