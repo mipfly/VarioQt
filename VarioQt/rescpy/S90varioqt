@@ -349,6 +349,13 @@ SCRIPT_NEW="/etc/.S90varioqt.new"
 MIN_RUN_S=15
 MAX_FAST_FAILS=3
 
+# An executable (current, recovery or pending upgrade) must be at least this big
+# and carry these bytes 2-4 ("ELF") to be installed or run as a recovery version.
+EXE_MIN_BYTES=1000000
+EXE_MAGIC=ELF
+# Free space kept in reserve while an upgrade stages its copies.
+EXE_FREE_MARGIN_KB=4096
+
 # Core dumps are off by default. Each one is ~120 MB written to the data
 # partition, which delays the respawn by about ten seconds, and there is no gdb
 # on the instrument to read it — the application's own crash report carries the
@@ -408,21 +415,245 @@ mount_mipfly() {
     fi
 }
 
+# --- VarioQt executable retention policy (FALLBACK-1A) ------------------------
+# Exactly two permanent names exist on the data partition: VarioQt (current) and
+# VarioQt.1 (the single known-good, compatible recovery executable). Every other
+# VarioQt.* name is either a transaction temporary that lives only while an
+# upgrade is in flight (VarioQt.new, VarioQt.1.new, VarioQt.tx, VarioQt.tx.tmp),
+# the pending artifact (VarioQt.upg / VarioQt.upg.rejected), or an unmanaged
+# historical file that is reported and never selected or deleted.
+vq_names() {
+    VQ_FB="$MIPFLY_MNT/VarioQt.1"
+    VQ_UPG="$MIPFLY_MNT/VarioQt.upg"
+    VQ_REJ="$MIPFLY_MNT/VarioQt.upg.rejected"
+    VQ_NEW="$MIPFLY_MNT/VarioQt.new"
+    VQ_FBNEW="$MIPFLY_MNT/VarioQt.1.new"
+    VQ_TX="$MIPFLY_MNT/VarioQt.tx"
+    VQ_TXTMP="$MIPFLY_MNT/VarioQt.tx.tmp"
+}
+
+vq_note() {
+    echo "VarioQt binaries: $*"
+}
+
+# Identity used only to tell transaction states apart: full MD5 of a regular
+# file, or "none". Not a security measure.
+vq_hash() {
+    vq_h=
+    if [ -f "$1" ] && [ ! -L "$1" ]; then
+        vq_h=$(md5sum "$1" 2>/dev/null | cut -c1-32)
+    fi
+    echo "${vq_h:-none}"
+}
+
+# A usable executable: regular file, not a link, plausible size and ELF magic
+# (bytes 2-4 are "ELF"). A truncated or foreign file is never installed or run
+# as a recovery version.
+exe_valid() {
+    [ -f "$1" ] && [ ! -L "$1" ] || return 1
+    vq_size=$(wc -c < "$1" 2>/dev/null) || return 1
+    [ "${vq_size:-0}" -ge "$EXE_MIN_BYTES" ] || return 1
+    [ -z "$EXE_MAGIC" ] || [ "$(head -c 4 "$1" 2>/dev/null | tail -c 3)" = "$EXE_MAGIC" ]
+}
+
+vq_free_kb() {
+    set -- $(df -k "$MIPFLY_MNT" 2>/dev/null | tail -n 1)
+    echo "${4:-0}"
+}
+
+# The recovery executable is trusted only when it is valid and the data
+# partition does not also hold files of the legacy numbered scheme
+# (VarioQt.2, VarioQt.3, ...), in which VarioQt.1 was the OLDEST backup.
+vq_fallback_ok() {
+    exe_valid "$VQ_FB" || return 1
+    for vq_f in "$MIPFLY_MNT"/VarioQt.[0-9]*; do
+        [ -e "$vq_f" ] || continue
+        case "${vq_f##*/}" in
+            VarioQt.1) ;;
+            VarioQt.*[!0-9]*) ;;
+            *) return 1 ;;
+        esac
+    done
+    return 0
+}
+
+vq_report_unmanaged() {
+    for vq_f in "$MIPFLY_MNT"/VarioQt.*; do
+        [ -e "$vq_f" ] || [ -L "$vq_f" ] || continue
+        case "${vq_f##*/}" in
+            VarioQt.1|VarioQt.upg|VarioQt.upg.rejected|VarioQt.new|VarioQt.1.new|VarioQt.tx|VarioQt.tx.tmp) ;;
+            *) vq_note "unmanaged file preserved, never used as a recovery version: ${vq_f##*/}" ;;
+        esac
+    done
+}
+
+vq_abort_tx() {
+    rm -f "$VQ_NEW" "$VQ_FBNEW" "$VQ_TXTMP" "$VQ_TX"
+    sync
+}
+
+# Transaction record: one line "onex-vq-tx1 cur=H new=H fb=H" (H = vq_hash value),
+# written to a temporary name and renamed, so a partial record is never visible.
+vq_read_tx() {
+    [ -f "$VQ_TX" ] && [ ! -L "$VQ_TX" ] || return 1
+    vq_line=
+    read -r vq_line < "$VQ_TX" || [ -n "$vq_line" ] || return 1
+    set -- $vq_line
+    [ "$#" -eq 4 ] && [ "$1" = onex-vq-tx1 ] || return 1
+    TX_CUR=${2#cur=}; TX_NEW=${3#new=}; TX_FB=${4#fb=}
+    for vq_v in "$TX_CUR" "$TX_NEW" "$TX_FB"; do
+        [ "$vq_v" = none ] && continue
+        case "$vq_v" in *[!0-9a-f]*) return 1 ;; esac
+        [ "${#vq_v}" -eq 32 ] || return 1
+    done
+    [ "$TX_NEW" != none ]
+}
+
+# Converge an upgrade transaction (record present) to its final state. It is
+# driven only by the identities in the record and by what is actually on disk,
+# so the same code completes a fresh upgrade and recovers from an interruption
+# at any step. Returns 0 (complete), 2 (abandoned, installed files untouched) or
+# 1 (unfinished, record kept). Final state: VarioQt = new, VarioQt.1 = previous current.
+#   1. VarioQt.new      verified copy of the artifact        (before the record)
+#   2. VarioQt.1.new    verified copy of the current VarioQt (recovery slot staging)
+#   3. VarioQt.new -> VarioQt            atomic replace: current is never missing
+#   4. VarioQt.1.new -> VarioQt.1        atomic replace: the old recovery
+#                                        executable is dropped only here
+#   5. remove artifact, temporaries and record
+vq_commit() {
+    vq_hc=$(vq_hash "$VARIOQT_BIN")
+    if [ "$vq_hc" != "$TX_NEW" ]; then
+        if [ "$(vq_hash "$VQ_NEW")" != "$TX_NEW" ]; then
+            if [ "$(vq_hash "$VQ_UPG")" = "$TX_NEW" ]; then
+                rm -f "$VQ_NEW"
+                if ! { cp "$VQ_UPG" "$VQ_NEW" && sync && [ "$(vq_hash "$VQ_NEW")" = "$TX_NEW" ]; }; then
+                    rm -f "$VQ_NEW"
+                    vq_note "cannot restage the upgrade; installed executables untouched, record kept"
+                    return 1
+                fi
+            else
+                vq_note "upgrade artifact is gone before installation; transaction abandoned"
+                vq_abort_tx
+                return 2
+            fi
+        fi
+        if [ "$TX_CUR" != none ] && [ "$(vq_hash "$VQ_FB")" != "$TX_CUR" ] &&
+           [ "$(vq_hash "$VQ_FBNEW")" != "$TX_CUR" ]; then
+            if [ "$vq_hc" = "$TX_CUR" ]; then
+                rm -f "$VQ_FBNEW"
+                if ! { cp "$VARIOQT_BIN" "$VQ_FBNEW" && sync && [ "$(vq_hash "$VQ_FBNEW")" = "$TX_CUR" ]; }; then
+                    vq_note "cannot preserve the previous executable; transaction abandoned, nothing replaced"
+                    vq_abort_tx
+                    return 2
+                fi
+            else
+                # The current file matches neither recorded version: there is
+                # nothing trustworthy to move into the recovery slot.
+                TX_CUR=none
+            fi
+        fi
+        if ! { mv -f "$VQ_NEW" "$VARIOQT_BIN" && sync; }; then
+            vq_note "cannot install the new executable; record kept for recovery"
+            return 1
+        fi
+    fi
+    if [ "$TX_CUR" != none ] && [ "$(vq_hash "$VQ_FB")" != "$TX_CUR" ]; then
+        if [ "$(vq_hash "$VQ_FBNEW")" = "$TX_CUR" ]; then
+            if ! { mv -f "$VQ_FBNEW" "$VQ_FB" && sync; }; then
+                vq_note "cannot place the recovery executable; record kept for recovery"
+                return 1
+            fi
+        else
+            vq_note "previous executable not available; recovery slot left unchanged"
+        fi
+    fi
+    [ "$(vq_hash "$VQ_UPG")" != "$TX_NEW" ] || rm -f "$VQ_UPG"
+    rm -f "$VQ_FBNEW" "$VQ_NEW" "$VQ_TXTMP" "$VQ_TX"
+    sync
+    vq_note "upgrade complete"
+    return 0
+}
+
+# Normalise the executables at start-up, before anything runs from the data
+# partition. Resumes an interrupted upgrade, discards uncommitted temporaries,
+# and restores a missing or invalid current executable from VarioQt.1.
+recover_binaries() {
+    vq_names
+    vq_rc=0
+    if [ -e "$VQ_TX" ] || [ -L "$VQ_TX" ]; then
+        if vq_read_tx; then
+            vq_note "resuming an interrupted upgrade"
+            # 0 = completed, 2 = abandoned cleanly (installed files untouched),
+            # 1 = could not finish (record kept; upgrades blocked until it can).
+            vq_commit
+            [ "$?" -ne 1 ] || vq_rc=1
+        else
+            vq_note "unreadable upgrade record: all files preserved for inspection, upgrades blocked"
+            log_error 'invalid VarioQt transaction record' || :
+            vq_rc=1
+        fi
+    else
+        rm -f "$VQ_NEW" "$VQ_FBNEW" "$VQ_TXTMP"
+    fi
+    if ! exe_valid "$VARIOQT_BIN"; then
+        if [ ! -e "$VQ_TX" ] && vq_fallback_ok; then
+            vq_note "current executable missing or invalid: promoting VarioQt.1"
+            { mv -f "$VQ_FB" "$VARIOQT_BIN" && sync; } || vq_rc=1
+        else
+            vq_note "no valid current executable and no usable recovery executable"
+            [ "$vq_rc" -ne 0 ] || vq_rc=2
+        fi
+    fi
+    vq_report_unmanaged
+    return "$vq_rc"
+}
+
 # Handle VarioQt upgrade
 handle_upgrade() {
-    if [ -f "$MIPFLY_MNT/VarioQt.upg" ]; then
-        echo "Upgrade found, processing..."
-
-        # Find highest version number
-        MAX=$(ls "$MIPFLY_MNT"/VarioQt.* 2>/dev/null | cut -d\. -f2 | sort -V | grep -v "Q" | grep -v "u" | tail -1)
-        NEXT=$(expr ${MAX:-0} + 1)
-
-        echo "Backing up current version as VarioQt.$NEXT"
-        mv "$MIPFLY_MNT/VarioQt" "$MIPFLY_MNT/VarioQt.$NEXT"
-        cp "$MIPFLY_MNT/VarioQt.upg" "$MIPFLY_MNT/VarioQt"
-        rm "$MIPFLY_MNT/VarioQt.upg"
+    vq_names
+    recover_binaries
+    # 1 = blocked (unreadable record or failed resume); 2 = no usable current
+    # executable, which an upgrade may legitimately repair.
+    [ "$?" -ne 1 ] || return 1
+    [ -e "$VQ_UPG" ] || [ -L "$VQ_UPG" ] || return 0
+    vq_note "upgrade found"
+    if ! exe_valid "$VQ_UPG"; then
+        vq_note "rejected: VarioQt.upg is not a valid executable; kept as VarioQt.upg.rejected"
+        mv -f "$VQ_UPG" "$VQ_REJ"
         sync
+        return 1
     fi
+    vq_hu=$(vq_hash "$VQ_UPG")
+    vq_hc=$(vq_hash "$VARIOQT_BIN")
+    if [ "$vq_hu" = "$vq_hc" ]; then
+        vq_note "artifact is identical to the installed executable; nothing to do"
+        rm -f "$VQ_UPG"
+        sync
+        return 0
+    fi
+    vq_usz=$(wc -c < "$VQ_UPG")
+    vq_csz=$(wc -c < "$VARIOQT_BIN" 2>/dev/null)
+    vq_need=$(( (${vq_usz:-0} + ${vq_csz:-0}) / 1024 + EXE_FREE_MARGIN_KB ))
+    if [ "$(vq_free_kb)" -lt "$vq_need" ]; then
+        vq_note "insufficient free space (need ${vq_need} KB); upgrade left pending, executables untouched"
+        return 1
+    fi
+    rm -f "$VQ_NEW" "$VQ_FBNEW" "$VQ_TXTMP"
+    if ! { cp "$VQ_UPG" "$VQ_NEW" && chmod 755 "$VQ_NEW" && sync && [ "$(vq_hash "$VQ_NEW")" = "$vq_hu" ]; }; then
+        rm -f "$VQ_NEW"
+        vq_note "cannot stage the upgrade; executables untouched, artifact kept"
+        return 1
+    fi
+    if exe_valid "$VARIOQT_BIN"; then TX_CUR=$vq_hc; else TX_CUR=none; fi
+    TX_NEW=$vq_hu
+    if vq_fallback_ok; then TX_FB=$(vq_hash "$VQ_FB"); else TX_FB=none; fi
+    if ! { printf 'onex-vq-tx1 cur=%s new=%s fb=%s\n' "$TX_CUR" "$TX_NEW" "$TX_FB" > "$VQ_TXTMP" &&
+           sync && mv -f "$VQ_TXTMP" "$VQ_TX" && sync; }; then
+        rm -f "$VQ_NEW" "$VQ_TXTMP" "$VQ_TX"
+        vq_note "cannot write the transaction record; executables untouched"
+        return 1
+    fi
+    vq_commit
 }
 
 # Handle an update to this script itself.
@@ -477,16 +708,6 @@ install_script_upgrade() {
         echo "Script upgrade FAILED to stage, keeping the running one"
         rm -f "$SCRIPT_NEW"
     fi
-}
-
-# Cleanup old versions (keep only 5 most recent)
-cleanup_old_versions() {
-    LISTA=$(ls "$MIPFLY_MNT"/VarioQt.* 2>/dev/null | cut -d\. -f2 | sort -Vr | grep -v "Q" | tail -n +6 | tr '\n' ' ')
-    for x in $LISTA; do
-        echo "Deleting old version: VarioQt.$x"
-        rm -f "$MIPFLY_MNT/VarioQt.$x"
-    done
-    sync
 }
 
 # Keep the crash directory bounded: the newest 20 reports and 2 cores.
@@ -711,43 +932,46 @@ enter_mass_storage() {
     return "$usb_logger_result"
 }
 
-# Try the previous binaries after repeated fast crashes, and keep the one that
-# survives: without this a bad upgrade would crash-loop for ever.
+# Recover after repeated fast crashes: run the single recovery executable
+# VarioQt.1. If it survives, it replaces the failing current executable by one
+# atomic rename and the failed executable is NOT kept as a recovery version
+# (its identity stays in the exit log). If it fails too, nothing is changed.
 run_fallback_versions() {
-    echo "Running fallback versions..."
-
-    if [ -f "$VARIOQT_BIN" ]; then
-        cp "$VARIOQT_BIN" "$MIPFLY_MNT/VarioQt.r"
-        sync
+    vq_names
+    echo "Running fallback version..."
+    if ! vq_fallback_ok; then
+        echo "No usable fallback version (VarioQt.1 missing, invalid or ambiguous)"
+        return 0
     fi
+    [ ! -f "$STOPFILE" ] && [ ! -e "$ACTIONFILE" ] && [ ! -L "$ACTIONFILE" ] || return 21
+    echo "Trying fallback version: VarioQt.1"
+    RUN_BINSUM=$(md5sum "$VQ_FB" 2>/dev/null | cut -c1-8)
+    BEFORE=$(now_s)
+    run_application "$VQ_FB"
+    retcode=$?
+    [ "$APP_ADMISSION_FAILED" -eq 0 ] || return 21
+    record_application_exit "$retcode" " (fallback .1)"
 
-    LISTA=$(ls "$MIPFLY_MNT"/VarioQt.* 2>/dev/null | cut -d\. -f2 | sort -Vr | grep -v "Q" | grep -v "upg" | grep -v "r" | tr '\n' ' ')
-    for x in $LISTA; do
-        [ ! -f "$STOPFILE" ] && [ ! -e "$ACTIONFILE" ] && [ ! -L "$ACTIONFILE" ] || return 21
-        echo "Trying fallback version: VarioQt.$x"
-        RUN_BINSUM=$(md5sum "$MIPFLY_MNT/VarioQt.$x" 2>/dev/null | cut -c1-8)
-        BEFORE=$(now_s)
-        run_application "$MIPFLY_MNT/VarioQt.$x"
-        retcode=$?
-        [ "$APP_ADMISSION_FAILED" -eq 0 ] || return 21
-        record_application_exit "$retcode" " (fallback .$x)"
+    [ ! -f "$STOPFILE" ] || return 21
+    dispatch_action "$retcode"
+    action_result=$?
+    [ "$action_result" -eq 0 ] || return "$action_result"
+    # A completed USB transition is not a fallback quality/promotion sample.
+    [ "$retcode" -ne 140 ] || return 0
 
-        [ ! -f "$STOPFILE" ] || return 21
-        dispatch_action "$retcode"
-        action_result=$?
-        [ "$action_result" -eq 0 ] || return "$action_result"
-        # A completed USB transition is not a fallback quality/promotion sample.
-        [ "$retcode" -ne 140 ] || return 0
-
-        # Survived long enough to be usable: promote it and carry on with it.
-        if [ "$RAN" -ge "$MIN_RUN_S" ]; then
-            echo "Fallback version $x works, promoting it"
-            cp "$MIPFLY_MNT/VarioQt.$x" "$VARIOQT_BIN"
+    # Survived long enough to be usable: promote it and carry on with it.
+    if [ "$RAN" -ge "$MIN_RUN_S" ]; then
+        if mv -f "$VQ_FB" "$VARIOQT_BIN"; then
             sync
-            return
+            echo "Fallback version works, promoted to VarioQt (the failed executable is not retained)"
+            log_exit "fallback-promoted" "$RAN" || :
+        else
+            echo "Fallback promotion failed; both executables left in place"
         fi
-    done
-    echo "No fallback version survived"
+        return 0
+    fi
+    echo "Fallback version failed as well; executables left unchanged"
+    return 0
 }
 
 # Run VarioQt, and keep it running. Any exit that is not an explicit request to
