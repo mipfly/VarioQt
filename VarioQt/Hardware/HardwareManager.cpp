@@ -455,11 +455,11 @@ bool HardwareManager::stopRec()
 void HardwareManager::reportRecordingCommand(const char *command, LocalServerConnection::CommandResult result)
 {
     if (result == LocalServerConnection::CommandResult::Written) return;
-    const bool start = qstrcmp(command, "STARTREC") == 0;
     const bool uncertain = result == LocalServerConnection::CommandResult::Uncertain;
     qWarning() << "Recording command" << command
                << (uncertain ? "transmission uncertain" : "not sent: logger command socket unavailable");
 #ifndef VARIOQT_DESKTOP
+    const bool start = qstrcmp(command, "STARTREC") == 0;
     Warning::showWarning(start ? tr("REC START") : tr("REC STOP"),
                          uncertain ? tr("Command uncertain") : tr("Command not sent"), 5);
 #endif
