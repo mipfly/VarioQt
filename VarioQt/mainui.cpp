@@ -94,13 +94,8 @@ mainui::mainui(QWidget *parent) :
     });
     connect(&mEndFlightMenu, &EndFlightMenu::confirmed, this, []() {
         const bool terminated = AircraftManager::instance().takeoffDetect.manualLand();
-#if defined(USE_MIPFLY_LOGGER) && !defined(VARIOQT_DESKTOP)
-        if (terminated && !HardwareManager::instance().lastStopRecordingDispatched()) {
-            Warning::showWarning(tr("END FLIGHT"), tr("Logger unavailable"), 5);
-        }
-#else
+        // A failed STOPREC is reported by HardwareManager for automatic and manual landings alike.
         Q_UNUSED(terminated);
-#endif
     });
     connect(&AircraftManager::instance().takeoffDetect, &TakeoffDetect::landed, this, [this]() {
         mSettingsHold.cancel();

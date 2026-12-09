@@ -27,6 +27,7 @@
 #include <Eigen/Geometry>
 #include "Hardware/VarioPower.h"
 #include "Hardware/BatteryRuntime.h"
+#include "Ui/Warning.h"
 
 
 HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
@@ -424,7 +425,10 @@ void HardwareManager::startRec(QString igcName)
     if (igcName.isEmpty()) return;
     QString msg = "$STARTREC,flights/"+igcName+"\r\n";
     FlightDataSession::instance().noteRecordingRequested();
-    loggerServ.sendMessage(msg.toLocal8Bit());
+    const auto startResult = loggerServ.sendCommand(msg.toLocal8Bit());
+    if (startResult == LocalServerConnection::CommandResult::NotConnected)
+        FlightDataSession::instance().noteStopRecordingRequested(); // nothing was sent
+    reportRecordingCommand("STARTREC", startResult);
     qDebug()<<msg;
 }
 
@@ -435,13 +439,30 @@ bool HardwareManager::stopRec()
         return false;
     }
     FlightDataSession::instance().noteStopRecordingRequested();
-    const bool sent = loggerServ.sendMessage("$STOPREC\r\n");
+    const auto result = loggerServ.sendCommand("$STOPREC\r\n");
+    const bool sent = result == LocalServerConnection::CommandResult::Written;
     mLastStopRecordingDispatched = sent;
     qDebug() << "$STOPREC\r\n" << "dispatched=" << sent;
+    if (result == LocalServerConnection::CommandResult::NotConnected)
+        FlightDataSession::instance().noteRecordingRequested(); // the logger was not told to stop
+    reportRecordingCommand("STOPREC", result);
     if (!sent) {
         emit recordingStopFailed();
     }
     return sent;
+}
+
+void HardwareManager::reportRecordingCommand(const char *command, LocalServerConnection::CommandResult result)
+{
+    if (result == LocalServerConnection::CommandResult::Written) return;
+    const bool start = qstrcmp(command, "STARTREC") == 0;
+    const bool uncertain = result == LocalServerConnection::CommandResult::Uncertain;
+    qWarning() << "Recording command" << command
+               << (uncertain ? "transmission uncertain" : "not sent: logger command socket unavailable");
+#ifndef VARIOQT_DESKTOP
+    Warning::showWarning(start ? tr("REC START") : tr("REC STOP"),
+                         uncertain ? tr("Command uncertain") : tr("Command not sent"), 5);
+#endif
 }
 
 void HardwareManager::requestSerialNumber()

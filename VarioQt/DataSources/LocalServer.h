@@ -50,6 +50,12 @@ public:
                                    FlightDataRouter *router = nullptr);
 
     bool sendMessage(QByteArray msg);
+    // Recording commands (Cmd channel). Written means the whole command was flushed to the
+    // local socket: not that the logger processed it. NotConnected: nothing was written.
+    // Uncertain: a short write, write error, unflushed remainder or a drop during the write;
+    // the connection is then dropped so no fragment or queued command can join a later one.
+    enum class CommandResult { Written, NotConnected, Uncertain };
+    CommandResult sendCommand(QByteArray msg);
     bool isConnected() const { return m_socket && m_socket->state() == QLocalSocket::ConnectedState; }
 
     void pushFakeData(QString msg);

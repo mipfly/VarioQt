@@ -46,6 +46,36 @@ bool LocalServerConnection::sendMessage(QByteArray msg)
 #endif
 }
 
+LocalServerConnection::CommandResult LocalServerConnection::sendCommand(QByteArray msg)
+{
+#ifdef VARIOQT_DESKTOP
+    Q_UNUSED(msg); // Desktop never commands the instrument logger.
+    return CommandResult::NotConnected;
+#else
+    if (!m_socket || m_socket->state() != QLocalSocket::ConnectedState) {
+        qWarning() << "Logger command not sent, socket unavailable" << mName;
+        return CommandResult::NotConnected;
+    }
+    const qint64 written = m_socket->write(msg);
+    if (written != msg.size()) {
+        qWarning() << "Logger command write incomplete" << mName << written << msg.size();
+        m_socket->abort(); // discard any queued fragment; the link recovers on its own
+        return CommandResult::Uncertain;
+    }
+    m_socket->flush();
+    if (m_socket->bytesToWrite() > 0) {
+        qWarning() << "Logger command not fully flushed" << mName << m_socket->bytesToWrite();
+        m_socket->abort();
+        return CommandResult::Uncertain;
+    }
+    if (m_socket->state() != QLocalSocket::ConnectedState) {
+        qWarning() << "Logger command link dropped during write" << mName;
+        return CommandResult::Uncertain;
+    }
+    return CommandResult::Written;
+#endif
+}
+
 void LocalServerConnection::pushFakeData(QString msg)
 {
 #if defined(VARIOQT_DOCSHOOTER) || defined(LOCAL_REPLAY)
@@ -99,8 +129,9 @@ LocalServerConnection::LocalServerConnection(QString socketName, QObject *parent
 #endif
     if (injected) {
         // Opened below, on the private simulator socket.
-    } else if (mChannel == FlightIngress::Receiver) {
-        // Never blocks: an absent server is retried from the event loop.
+    } else if (mChannel == FlightIngress::Receiver || socketName.endsWith(QLatin1String("ServerCmd"))) {
+        // Never blocks: an absent server is retried from the event loop. The Cmd channel uses
+        // the same recovery on its own socket; reconnecting sends nothing (no queue, no replay).
         mRecover = true;
         connect(m_socket, &QLocalSocket::stateChanged, this, &LocalServerConnection::linkStateChanged);
         openLink();

@@ -74,6 +74,8 @@ public:
     void disableReceive();
     void startRec(QString igcName);
     bool stopRec();
+    // Local transmission outcome only: success never means the logger started or finalized a file.
+    void reportRecordingCommand(const char *command, LocalServerConnection::CommandResult result);
     bool lastStopRecordingDispatched() const { return mLastStopRecordingDispatched; }
     void requestSerialNumber();
     void requestXCal();
