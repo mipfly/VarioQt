@@ -129,9 +129,11 @@ LocalServerConnection::LocalServerConnection(QString socketName, QObject *parent
 #endif
     if (injected) {
         // Opened below, on the private simulator socket.
-    } else if (mChannel == FlightIngress::Receiver || socketName.endsWith(QLatin1String("ServerCmd"))) {
-        // Never blocks: an absent server is retried from the event loop. The Cmd channel uses
-        // the same recovery on its own socket; reconnecting sends nothing (no queue, no replay).
+    } else if (mChannel == FlightIngress::Receiver || socketName.endsWith(QLatin1String("ServerCmd"))
+               || socketName.endsWith(QLatin1String("ServerVario"))) {
+        // Never blocks: an absent server is retried from the event loop. The Cmd and Vario
+        // channels use the same recovery on their own sockets, each with its own timer and
+        // back-off; reconnecting sends nothing (no queue, no replay, no configuration).
         mRecover = true;
         connect(m_socket, &QLocalSocket::stateChanged, this, &LocalServerConnection::linkStateChanged);
         openLink();

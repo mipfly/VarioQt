@@ -37,7 +37,7 @@ private:
     AcquisitionLineBuffer mLines;
     FlightDataRouter::Token mLineToken;
     void retireIngress(FlightDataRouter::Token token);
-    // Automatic recovery, used by the internal receiver connection only.
+    // Automatic recovery: receiver (GPS), Cmd and Vario connections.
     QString mName;
     bool mRecover = false, mLinked = false;
     QTimer mRetry;
@@ -68,7 +68,7 @@ public:
 signals:
     void dataReady(QString data); // compatibility/physical diagnostics
     void acquisitionReady(FlightAcquisitionItem item);
-    void linkLost(); // an established receiver connection dropped
+    void linkLost(); // an established receiver or vario connection dropped
 
 public slots:
     void readData();
