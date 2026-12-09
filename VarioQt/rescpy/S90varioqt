@@ -298,6 +298,7 @@ run_application() {
         return 125
     fi
     application_pid=$spawned_child
+    if [ "$1" = "$VARIOQT_BIN" ]; then vq_stamp_watch "$application_pid" "$spawned_start"; fi
     lifecycle_release || return 125
     APP_ADMISSION_FAILED=0
     wait "$application_pid"
@@ -420,7 +421,8 @@ mount_mipfly() {
 # VarioQt.1 (the single known-good, compatible recovery executable). Every other
 # VarioQt.* name is either a transaction temporary that lives only while an
 # upgrade is in flight (VarioQt.new, VarioQt.1.new, VarioQt.tx, VarioQt.tx.tmp),
-# the pending artifact (VarioQt.upg / VarioQt.upg.rejected), or an unmanaged
+# the pending artifact (VarioQt.upg / VarioQt.upg.rejected), the one-line
+# startup-stability marker VarioQt.ok (+ VarioQt.ok.tmp while it is written), or an unmanaged
 # historical file that is reported and never selected or deleted.
 vq_names() {
     VQ_FB="$MIPFLY_MNT/VarioQt.1"
@@ -430,6 +432,8 @@ vq_names() {
     VQ_FBNEW="$MIPFLY_MNT/VarioQt.1.new"
     VQ_TX="$MIPFLY_MNT/VarioQt.tx"
     VQ_TXTMP="$MIPFLY_MNT/VarioQt.tx.tmp"
+    VQ_OK="$MIPFLY_MNT/VarioQt.ok"
+    VQ_OKTMP="$MIPFLY_MNT/VarioQt.ok.tmp"
 }
 
 vq_note() {
@@ -446,14 +450,88 @@ vq_hash() {
     echo "${vq_h:-none}"
 }
 
-# A usable executable: regular file, not a link, plausible size and ELF magic
-# (bytes 2-4 are "ELF"). A truncated or foreign file is never installed or run
-# as a recovery version.
+# Structural validation of an OneX ARM executable (not authenticity, not runtime
+# compatibility). Regular file, not a link, plausible size, and a consistent
+# 32-bit little-endian ARM EABI5 ELF header (ET_EXEC or ET_DYN, as produced by the
+# OneX toolchain) whose program- and section-header tables lie inside the file, so
+# a truncated copy is rejected. EXE_MAGIC empty = skip the header checks (host tests).
 exe_valid() {
     [ -f "$1" ] && [ ! -L "$1" ] || return 1
     vq_size=$(wc -c < "$1" 2>/dev/null) || return 1
     [ "${vq_size:-0}" -ge "$EXE_MIN_BYTES" ] || return 1
-    [ -z "$EXE_MAGIC" ] || [ "$(head -c 4 "$1" 2>/dev/null | tail -c 3)" = "$EXE_MAGIC" ]
+    [ -n "$EXE_MAGIC" ] || return 0
+    set -- "$1" $(od -An -tu1 -N 52 "$1" 2>/dev/null)
+    [ "$#" -eq 53 ] || return 1
+    shift
+    # $1..${52} are header bytes 1..52 (decimal)
+    [ "$1" = 127 ] || return 1
+    [ "$2$3$4" = "697670" ] || return 1                       # "ELF"
+    [ "$5" = 1 ] && [ "$6" = 1 ] && [ "$7" = 1 ] || return 1   # ELF32, little endian, version 1
+    [ "$8" = 0 ] || [ "$8" = 3 ] || return 1                  # System V / GNU Linux OS ABI
+    [ "${18}" = 0 ] && { [ "${17}" = 2 ] || [ "${17}" = 3 ]; } || return 1   # ET_EXEC / ET_DYN
+    [ "${19}" = 40 ] && [ "${20}" = 0 ] || return 1               # EM_ARM
+    [ "${21}" = 1 ] && [ "${22}${23}${24}" = "000" ] || return 1      # e_version
+    [ "${40}" = 5 ] || return 1                                 # EABI version 5
+    [ "${41}" = 52 ] && [ "${42}" = 0 ] || return 1               # e_ehsize
+    [ "${43}" = 32 ] && [ "${44}" = 0 ] || return 1               # e_phentsize
+    [ "${47}" = 40 ] && [ "${48}" = 0 ] || return 1               # e_shentsize
+    vq_phoff=$(( ${29} + ${30} * 256 + ${31} * 65536 + ${32} * 16777216 ))
+    vq_phnum=$(( ${45} + ${46} * 256 ))
+    vq_shoff=$(( ${33} + ${34} * 256 + ${35} * 65536 + ${36} * 16777216 ))
+    vq_shnum=$(( ${49} + ${50} * 256 ))
+    [ "$vq_phnum" -gt 0 ] && [ "$vq_phoff" -ge 52 ] || return 1
+    [ $(( vq_phoff + vq_phnum * 32 )) -le "$vq_size" ] || return 1
+    [ "$vq_shnum" -gt 0 ] && [ "$vq_shoff" -ge 52 ] || return 1
+    [ $(( vq_shoff + vq_shnum * 40 )) -le "$vq_size" ]
+}
+
+# --- startup-stability marker -------------------------------------------------
+# VarioQt.ok holds "onex-vq-ok1 <md5>" for the one executable that has been seen
+# running for MIN_RUN_S seconds. It proves startup stability only, not correctness.
+# A marker whose identity differs from the current file is stale and means
+# "not validated"; a missing/malformed/unreadable marker also means "not validated".
+vq_stamp() {
+    vq_sh=$(vq_hash "$1")
+    [ "$vq_sh" != none ] || return 1
+    printf 'onex-vq-ok1 %s\n' "$vq_sh" > "$VQ_OKTMP" && sync &&
+        mv -f "$VQ_OKTMP" "$VQ_OK" && sync || { rm -f "$VQ_OKTMP"; return 1; }
+}
+
+# True when the marker names exactly the identity of regular file $1.
+vq_stable() {
+    vq_target=$1
+    [ -f "$VQ_OK" ] && [ ! -L "$VQ_OK" ] || return 1
+    vq_line=
+    read -r vq_line < "$VQ_OK" || [ -n "$vq_line" ] || return 1
+    set -- $vq_line
+    [ "$#" -eq 2 ] && [ "$1" = onex-vq-ok1 ] || return 1
+    [ "$2" = "$(vq_hash "$vq_target")" ] && [ "$2" != none ]
+}
+
+# One-time adoption for installations that predate the marker: the executable
+# present when the marker is absent was validated by the owner. Never done while
+# an upgrade record exists, and never replaces an existing (even malformed) marker.
+vq_adopt() {
+    [ ! -e "$VQ_OK" ] && [ ! -L "$VQ_OK" ] || return 0
+    exe_valid "$VARIOQT_BIN" || return 0
+    if vq_stamp "$VARIOQT_BIN"; then
+        vq_note "startup-stability marker initialised for the installed executable"
+    fi
+}
+
+# Marks the application started from $VARIOQT_BIN once it is still the same live
+# process after MIN_RUN_S seconds. A short-lived subshell, not a monitor.
+vq_stamp_watch() {
+    (
+        exec </dev/null >/dev/null 2>&1
+        trap - EXIT INT TERM
+        trap '' HUP
+        lifecycle_reset
+        vq_names
+        sleep "$MIN_RUN_S"
+        [ "$(process_token "$1" 2>/dev/null)" = "$2" ] || exit 0
+        vq_stable "$VARIOQT_BIN" || vq_stamp "$VARIOQT_BIN"
+    ) &
 }
 
 vq_free_kb() {
@@ -481,7 +559,7 @@ vq_report_unmanaged() {
     for vq_f in "$MIPFLY_MNT"/VarioQt.*; do
         [ -e "$vq_f" ] || [ -L "$vq_f" ] || continue
         case "${vq_f##*/}" in
-            VarioQt.1|VarioQt.upg|VarioQt.upg.rejected|VarioQt.new|VarioQt.1.new|VarioQt.tx|VarioQt.tx.tmp) ;;
+            VarioQt.1|VarioQt.upg|VarioQt.upg.rejected|VarioQt.new|VarioQt.1.new|VarioQt.tx|VarioQt.tx.tmp|VarioQt.ok|VarioQt.ok.tmp) ;;
             *) vq_note "unmanaged file preserved, never used as a recovery version: ${vq_f##*/}" ;;
         esac
     done
@@ -593,12 +671,17 @@ recover_binaries() {
             vq_rc=1
         fi
     else
-        rm -f "$VQ_NEW" "$VQ_FBNEW" "$VQ_TXTMP"
+        rm -f "$VQ_NEW" "$VQ_FBNEW" "$VQ_TXTMP" "$VQ_OKTMP"
+        vq_adopt
     fi
     if ! exe_valid "$VARIOQT_BIN"; then
         if [ ! -e "$VQ_TX" ] && vq_fallback_ok; then
             vq_note "current executable missing or invalid: promoting VarioQt.1"
-            { mv -f "$VQ_FB" "$VARIOQT_BIN" && sync; } || vq_rc=1
+            if { mv -f "$VQ_FB" "$VARIOQT_BIN" && sync; }; then
+                vq_stamp "$VARIOQT_BIN" || :   # VarioQt.1 is the known-good slot
+            else
+                vq_rc=1
+            fi
         else
             vq_note "no valid current executable and no usable recovery executable"
             [ "$vq_rc" -ne 0 ] || vq_rc=2
@@ -644,7 +727,10 @@ handle_upgrade() {
         vq_note "cannot stage the upgrade; executables untouched, artifact kept"
         return 1
     fi
-    if exe_valid "$VARIOQT_BIN"; then TX_CUR=$vq_hc; else TX_CUR=none; fi
+    # Only a startup-stable current executable may enter the recovery slot. An
+    # unvalidated one (not yet run MIN_RUN_S) is replaced and the existing
+    # known-good VarioQt.1 is kept (TX_CUR=none leaves the slot unchanged).
+    if exe_valid "$VARIOQT_BIN" && vq_stable "$VARIOQT_BIN"; then TX_CUR=$vq_hc; else TX_CUR=none; fi
     TX_NEW=$vq_hu
     if vq_fallback_ok; then TX_FB=$(vq_hash "$VQ_FB"); else TX_FB=none; fi
     if ! { printf 'onex-vq-tx1 cur=%s new=%s fb=%s\n' "$TX_CUR" "$TX_NEW" "$TX_FB" > "$VQ_TXTMP" &&
@@ -963,6 +1049,7 @@ run_fallback_versions() {
     if [ "$RAN" -ge "$MIN_RUN_S" ]; then
         if mv -f "$VQ_FB" "$VARIOQT_BIN"; then
             sync
+            vq_stamp "$VARIOQT_BIN" || :
             echo "Fallback version works, promoted to VarioQt (the failed executable is not retained)"
             log_exit "fallback-promoted" "$RAN" || :
         else
