@@ -1,4 +1,5 @@
 #include "Application/PlaybackPolicy.h"
+#include "Application/SimulationPolicy.h"
 #include "FlightDataSession.h"
 
 // Implemented separately: the runtime policy can be tested without managers,
@@ -22,7 +23,7 @@ FlightDataSession &FlightDataSession::instance()
 
 bool FlightDataSession::enterReplay()
 {
-    if (mBoundaryRetired.load()) return false;
+    if (!SimulationPolicy::sessionEntryAllowed() || mBoundaryRetired.load()) return false;
     if ((mTransitionGuard && !mTransitionGuard()) || mTransitioning) return false;
     if (isReplay()) return true;
     const bool noData = PlaybackPolicy::noDataReplayEntry(mBoundaryOwner);
@@ -84,7 +85,7 @@ void FlightDataSession::noteStopRecordingRequested()
 // supplies no policy: production activation remains disabled through D2-B.
 bool FlightDataSession::enterDemo()
 {
-    if (state() != State::Live || recordingRequested() || ((!mDemoEntryCheck || !mDemoEntryCheck())
+    if (!SimulationPolicy::sessionEntryAllowed() || state() != State::Live || recordingRequested() || ((!mDemoEntryCheck || !mDemoEntryCheck())
             && (!mDemoMenuGuard || !mDemoMenuGuard()))) return false;
     return demoBoundary(State::Demo);
 }

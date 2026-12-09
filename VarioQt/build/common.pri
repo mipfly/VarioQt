@@ -41,14 +41,7 @@ DEFINES += USE_MIPFLY_LOGGER
 
 SOURCES += \
     Application/FlightModelBindings.cpp \
-    Demo/RawDemoPlayer.cpp \
-    Demo/RawDemoRecord.cpp \
-    Demo/RawDemoDecoder.cpp \
-    Demo/DemoPresentation.cpp \
     Demo/DemoFlightHistory.cpp \
-    Demo/DemoService.cpp \
-    Demo/DemoUiController.cpp \
-    Demo/DemoIndicator.cpp \
     Avionics/FlightSourceStateReset.cpp \
     Avionics/FlightDataRouter.cpp \
     Avionics/LiveXcSession.cpp \
@@ -63,14 +56,8 @@ SOURCES += \
     Utils/LiveXcJobService.cpp \
     IGC/IgcReplayReader.cpp \
     IGC/IgcReplaySample.cpp \
-    Replay/IgcFrameAdapter.cpp \
-    Replay/ReplayEligibility.cpp \
-    Replay/ReplayClock.cpp \
-    Replay/PlaybackScheduler.cpp \
-    Application/ReplayService.cpp \
     Application/TimezoneManager.cpp \
     Connectivity/xmodem.cpp \
-    DataSources/LocalReplay.cpp \
     Menu/General/LanguageMenu.cpp \
     Menu/General/LocalizationMenu.cpp \
     Menu/General/TimezoneMenu.cpp \
@@ -111,7 +98,6 @@ SOURCES += \
     Sound/VarioMixerFile.cpp \
     Sound/VarioSound.cpp \
     Sound/VarioAudioInput.cpp \
-    Sound/DemoAudioAdapter.cpp \
     Sound/SoundManager.cpp \
     Utils/FileList.cpp \
     Sound/SoundManagerFiles.cpp \
@@ -335,7 +321,6 @@ SOURCES += \
     Menu/Map/AirspaceListMenu.cpp \
     Connectivity/Ssid.cpp \
     Connectivity/WiFiManager.cpp \
-    DataSources/RawWebReplay.cpp \
     DataSources/RawLogger.cpp \
     Hardware/FanetPlusInterface.cpp \
     DataSources/FanetPlusBinaryParser.cpp \
@@ -372,14 +357,7 @@ HEADERS += \
     Application/PlatformServices.h \
     Application/FlightModelBindings.h \
     Application/PlatformBootstrap.h \
-    Demo/RawDemoPlayer.h \
-    Demo/RawDemoRecord.h \
-    Demo/RawDemoDecoder.h \
-    Demo/DemoPresentation.h \
     Demo/DemoFlightHistory.h \
-    Demo/DemoService.h \
-    Demo/DemoUiController.h \
-    Demo/DemoIndicator.h \
     Avionics/FlightSourceStateReset.h \
     Avionics/FlightDataRouter.h \
     Avionics/LiveGpsObservation.h \
@@ -395,17 +373,11 @@ HEADERS += \
     Utils/LiveXcJobService.h \
     IGC/IgcReplayReader.h \
     IGC/IgcReplaySample.h \
-    Replay/IgcFrameAdapter.h \
-    Replay/ReplayEligibility.h \
     Sound/AudioQuiescence.h \
     Avionics/FlightWarningToken.h \
     Replay/ReplaySessionSafety.h \
-    Replay/ReplayClock.h \
-    Replay/PlaybackScheduler.h \
-    Application/ReplayService.h \
     Application/TimezoneManager.h \
     Connectivity/xmodem.h \
-    DataSources/LocalReplay.h \
     GlobalDefines.h \
     Menu/General/LanguageMenu.h \
     Menu/General/LocalizationMenu.h \
@@ -441,7 +413,6 @@ HEADERS += \
     Sound/VarioMixerFile.h \
     Sound/VarioSound.h \
     Sound/VarioAudioInput.h \
-    Sound/DemoAudioAdapter.h \
     Demo/DemoAudioState.h \
     Sound/SoundManager.h \
     Utils/FileList.h \
@@ -696,7 +667,6 @@ HEADERS += \
     Menu/Map/AirspaceListMenu.h \
     Connectivity/Ssid.h \
     Connectivity/WiFiManager.h \
-    DataSources/RawWebReplay.h \
     DataSources/RawLogger.h \
     Hardware/FanetPlusInterface.h \
     DataSources/FanetPlusBinaryParser.h \

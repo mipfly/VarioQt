@@ -9,7 +9,9 @@ class BatteryRuntime;
 #include "SysGpio.h"
 #include "GpioEmulator.h"
 #include "DataSources/LocalServer.h"
+#ifdef VARIOQT_DOCSHOOTER
 #include "DataSources/RawWebReplay.h"
+#endif
 #include "Connectivity/Ble/BleCentralHub.h"
 #include "DataSources/RawLogger.h"
 #include "Hardware/FanetPlusInterface.h"
@@ -36,7 +38,9 @@ private:
     void connectTakeoffSignals();
     void connectAirspaceThreadSignals();
 
-    RawWebReplay mRawWebReplay;
+#ifdef VARIOQT_DOCSHOOTER
+    RawWebReplay mRawWebReplay; // developer-only DocShooter replay; absent from OneX
+#endif
     RawLogger mRawLogger;
     FanetPlusInterface mFanetPlusInterface;
     bool mLastStopRecordingDispatched = false;

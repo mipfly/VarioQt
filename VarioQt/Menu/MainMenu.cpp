@@ -13,6 +13,7 @@
 #include "Avionics/AvionicsMenu.h"
 #include "Map/MapNavigationMenu.h"
 #include "Task/TaskMenu.h"
+#include "Application/SimulationPolicy.h"
 
 MainMenu::MainMenu(const MenuDialog &menuDialog,
                    MenuListModel *parentMenu,
@@ -24,7 +25,8 @@ MainMenu::MainMenu(const MenuDialog &menuDialog,
 int MainMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 9;
+    // DEMO is the last entry: absent on targets whose policy has no DEMO.
+    return SimulationPolicy::demoAvailable() ? 9 : 8;
 }
 
 const QString MainMenu::captionForIndex(int index) const
@@ -32,7 +34,7 @@ const QString MainMenu::captionForIndex(int index) const
     switch(index)
     {
     case Demo:
-        return QStringLiteral("DEMO");
+        return SimulationPolicy::demoMenuCaption();
     case Sound:
         return QString(tr("Sound"));
     case General:
@@ -96,7 +98,7 @@ const QString MainMenu::descAtIndex(int index) const
 {
     switch(index) {
     case Demo:
-        return tr("Recorded raw.log demonstration; no recording or transmission");
+        return SimulationPolicy::demoMenuDescription();
     case Sound:
         return QString(tr("Sound options"));
     case General:
@@ -135,7 +137,7 @@ void MainMenu::execAtIndex(int index, MenuDialog &menuDialog)
     Q_UNUSED ( menuDialog )
     switch (index) {
     case Demo:
-        menuDialog.requestDemo();
+        if (SimulationPolicy::demoAvailable()) menuDialog.requestDemo();
         break;
     case About:
         ChangeLog::showNotes();

@@ -9,8 +9,8 @@
 #include "Ui/DynamicUi.h"
 #include "Ui/SettingsHoldController.h"
 #include "RotatableWidget.h"
-#include "Demo/DemoUiController.h"
-#include "Demo/DemoIndicator.h"
+#include "Demo/DemoUiHost.h"
+#include <memory>
 
 namespace Ui {
 class mainui;
@@ -55,8 +55,7 @@ private:
     SettingsHoldController mSettingsHold;
     Ui::mainui *ui;
     DynamicUi mDynamicUi;
-    DemoUiController *mDemo = nullptr;
-    DemoIndicator *mDemoIndicator = nullptr;
+    DemoUiHost *mDemo = nullptr; // null on targets without DEMO (OneX)
     void placeDemoIndicator();
 
 protected:

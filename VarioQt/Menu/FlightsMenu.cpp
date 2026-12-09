@@ -9,6 +9,7 @@
 #include "Ui/FlightAnalyticsDialog.h"
 #include "Utils/FlightSummary.h"
 #include "Utils/FlightSummaryLog.h"
+#include "Application/SimulationPolicy.h"
 
 // MenuDialog deletes child models when restoring their parent. The QObject
 // parent also ensures cleanup if FlightsMenu is destroyed while the child is active.
@@ -19,9 +20,9 @@ public:
         : MenuListModel(flights, flights), mFlights(flights), mFilename(filename) {}
     int rowCount(const QModelIndex &parent) const override
     {
-        return parent.isValid() ? 0 : 5;
+        return parent.isValid() ? 0 : (SimulationPolicy::replayActionAvailable() ? 5 : 4);
     }
-    MenuType typeForIndex(int index) const override { return index == 4 ? Back : Choice; }
+    MenuType typeForIndex(int index) const override { return index == rowCount(QModelIndex()) - 1 ? Back : Choice; }
     void before(MenuDialog &menuDialog) override { Q_UNUSED(menuDialog) }
     const QString descAtIndex(int index) const override
     {
@@ -31,14 +32,14 @@ public:
     void execAtIndex(int index, MenuDialog &menuDialog) override
     {
         // Dispatch may delete this model via goBack. No member access afterward.
-        mFlights->executeFlightAction(mFilename, index, menuDialog);
+        mFlights->executeFlightAction(mFilename, actionForRow(index), menuDialog);
     }
 protected:
     const QString captionForIndex(int index) const override
     {
-        switch (index) {
+        switch (actionForRow(index)) {
         case 0: return tr("Analytics");
-        case 1: return tr("Replay");
+        case 1: return SimulationPolicy::replayActionCaption();
         case 2: return tr("Delete");
         case 3: return tr("Upload");
         case 4: return tr("Back");
@@ -46,6 +47,9 @@ protected:
         }
     }
 private:
+    // Rows after Analytics shift up by one when the platform has no Replay action;
+    // the action codes themselves (0 Analytics, 1 Replay, 2 Delete, 3 Upload, 4 Back) are fixed.
+    static int actionForRow(int row) { return (row >= 1 && !SimulationPolicy::replayActionAvailable()) ? row + 1 : row; }
     FlightsMenu *mFlights;
     const QString mFilename;
 };
@@ -100,7 +104,7 @@ void FlightsMenu::executeFlightAction(QString filename, int action, MenuDialog &
         return;
     }
     if (action == 1) {
-        Warning::showWarning(tr("Replay"), tr("Replay not available yet"), 3);
+        SimulationPolicy::replayActionRequested();
         return;
     }
     if (action == 2) {

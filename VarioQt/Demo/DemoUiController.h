@@ -1,6 +1,7 @@
 #ifndef DEMOUICONTROLLER_H
 #define DEMOUICONTROLLER_H
 #include "DemoService.h"
+#include "DemoUiHost.h"
 #include "Hardware/ButtonInputTrace.h"
 
 // Presentation/physical-control adapter, not a second playback clock. Only this
@@ -8,13 +9,8 @@
 class DemoUiController : public QObject {
 public:
     enum class State { Idle, Preparing, Play, SeekArmed, FF, Rew, Stopping, Error };
-    enum class Event { Down, Short, Long, Released };
-    struct Hooks {
-        std::function<bool()> canEnter, shutdownRequested;
-        std::function<void(int)> navigate;
-        std::function<void(const QString &)> changed;
-        std::function<void(const QString &)> returned; // empty = ordinary exit
-    };
+    using Event = DemoUiHost::Event;
+    using Hooks = DemoUiHost::Hooks;
     DemoUiController(DemoService &service, Hooks hooks, QObject *parent = nullptr);
     ~DemoUiController();
 #ifdef VARIOQT_INPUT_TRACE

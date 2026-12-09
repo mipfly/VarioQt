@@ -7,8 +7,6 @@
 
 #include "VarioSound.h"
 #include <memory>
-class DemoAudioAdapter;
-class DemoService;
 class FlightDataRouter;
 
 
@@ -25,7 +23,8 @@ public:
         return instance;
     }
 
-    bool bindDemoAudio(DemoService &service, FlightDataRouter &router);
+    // Binds the platform's DEMO audio adapter; a platform without DEMO binds nothing.
+    bool bindDemoAudio(FlightDataRouter &router);
     int volumePercentage() const;
     void setVolumePercentage(int volumePercentage);
 
@@ -56,7 +55,7 @@ public:
 private:
     explicit SoundManager(QObject *parent = nullptr);
     VarioSound mVarioSound;
-    std::unique_ptr<DemoAudioAdapter> mDemoAudio;
+    std::unique_ptr<QObject> mDemoAudio;
 
 
     const QString mConfigFilePath;

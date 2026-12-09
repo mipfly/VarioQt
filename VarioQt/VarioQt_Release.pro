@@ -17,3 +17,5 @@ CONFIG += force_debug_info
 CONFIG += separate_debug_info
 LIBS += -lgpiod
 #CONFIG+=debug
+# Re-check inputs added after the common include (LIVE-only guard).
+include($$PWD/build/onex-input-guard.pri)

@@ -2,7 +2,7 @@
 #ifdef VARIOQT_DESKTOP_IGC
 #include "Desktop/DesktopIgc.h"
 #endif
-#include "Demo/DemoService.h"
+#include "Application/SimulationPolicy.h"
 #include <limits>
 
 #include <cmath>
@@ -18,9 +18,9 @@ inline int fractionOf(int value, int numerator, int denominator) {
 }
 
 VarioScale::VarioScale(UiElementDescriptor uiDescriptor, QWidget *parent, DemoFlightHistory *demo)
-    : VarioScaleUi(uiDescriptor,parent), mDemo(demo ? demo : &DemoService::instance().history())
+    : VarioScaleUi(uiDescriptor,parent), mDemo(demo ? demo : SimulationPolicy::demoHistory())
 {
-    connect(mDemo.data(),&DemoFlightHistory::changed,this,&VarioScale::refreshDemo);
+    if (mDemo) connect(mDemo.data(),&DemoFlightHistory::changed,this,&VarioScale::refreshDemo);
     refreshDemo();
 #ifdef VARIOQT_DESKTOP_IGC
     // Typed IGC does not emit the legacy scalar verticalSpeedChanged signal.

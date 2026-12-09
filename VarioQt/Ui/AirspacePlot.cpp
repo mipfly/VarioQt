@@ -20,7 +20,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Ui/Utils/BoxColourScheme.h"
 #include "Ui/Utils/DisplayColors.h"
 #include "AirspacePlot.h"
-#include "Demo/DemoService.h"
+#include "Application/SimulationPolicy.h"
 #include "Airspace/OpenAirParser.h"
 #include <QWidget>
 #include <QPainter>
@@ -45,8 +45,8 @@ double AirSpacePlot::_metersToPixels = 0.0025;
 
 AirSpacePlot::AirSpacePlot(UiElementDescriptor uiDescriptor, QWidget *parent, DemoFlightHistory *history):BasicUiElement(parent)
 {
-    mDemoHistory = history ? history : &DemoService::instance().history();
-    connect(mDemoHistory, &DemoFlightHistory::changed, this, [this] { requestRepaint(); });
+    mDemoHistory = history ? history : SimulationPolicy::demoHistory();
+    if (mDemoHistory) connect(mDemoHistory, &DemoFlightHistory::changed, this, [this] { requestRepaint(); });
     VarioQSettings settings;
 
     mUiElementDescriptor = uiDescriptor;

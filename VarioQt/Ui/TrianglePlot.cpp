@@ -20,7 +20,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Ui/Utils/BoxColourScheme.h"
 #include "Ui/Utils/DisplayColors.h"
 #include "TrianglePlot.h"
-#include "Demo/DemoService.h"
+#include "Application/SimulationPolicy.h"
 #include <QPainter>
 #include <QDebug>
 #include <QtMath>
@@ -35,8 +35,8 @@ double TrianglePlot::_metersToPixels = 0.05;
 
 TrianglePlot::TrianglePlot(UiElementDescriptor uiDescriptor, QWidget *parent, DemoFlightHistory *history) : BasicUiElement(parent)
 {
-    mDemoHistory = history ? history : &DemoService::instance().history();
-    connect(mDemoHistory, &DemoFlightHistory::changed, this, [this] { update(); });
+    mDemoHistory = history ? history : SimulationPolicy::demoHistory();
+    if (mDemoHistory) connect(mDemoHistory, &DemoFlightHistory::changed, this, [this] { update(); });
     setObjectName("TrianglePlot");
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);

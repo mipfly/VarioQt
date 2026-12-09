@@ -18,6 +18,7 @@
 #include "Avionics/AircraftManager.h"
 #include "Utils/PowerOffManager.h"
 #include "Application/VarioQSettings.h"
+#include "Application/SimulationPolicy.h"
 #include <QResizeEvent>
 #include <QFont>
 #include <QFontMetrics>
@@ -48,8 +49,7 @@ mainui::mainui(QWidget *parent) :
     connect(&HardwareManager::instance(),&HardwareManager::gpioDown,this,&mainui::gpioDown);
 
     connect(&HardwareManager::instance(),&HardwareManager::gpioReleased,this,&mainui::gpioReleased);
-    mDemoIndicator = new DemoIndicator(this);
-    DemoUiController::Hooks demo;
+    DemoUiHost::Hooks demo;
     demo.canEnter = [] {
         auto &session = FlightDataSession::instance();
         return session.state() == FlightDataSession::State::Live && !session.recordingRequested()
@@ -62,16 +62,13 @@ mainui::mainui(QWidget *parent) :
         if (button == 2) mDynamicUi.keyPrew(); else mDynamicUi.keyNext();
         placeDemoIndicator();
     };
-    demo.changed = [this](const QString &text) {
-        mDemoIndicator->setCounter(text);
-    };
     demo.returned = [this](const QString &error) {
         menuDialog.setProperty("demoRetiredButtons",mDemo->heldButtons() & ((1u<<2)|(1u<<3)));
         if (PowerOffManager::instance().intent() != PowerOffManager::Intent::None) return;
         menuDialog.show(); // preserve current menu model/index; no reset-to-root
-        if (!error.isEmpty()) Warning::showWarning(tr("DEMO"),error,5);
+        Q_UNUSED(error) // the platform host reports a failed return after this hook
     };
-    mDemo = new DemoUiController(DemoService::instance(),std::move(demo),this);
+    mDemo = SimulationPolicy::createDemoUi(this,std::move(demo));
     connect(&menuDialog,&MenuDialog::demoRequested,this,&mainui::startDemo);
     mDynamicUi.showPage(1);
 
@@ -160,7 +157,7 @@ void mainui::gpioPressed(int btn)
     ButtonInputTrace::event("ui.admit","bus","Short",btn,0,inputContext);
 #endif
     if (ApplicationManager::instance().isActiveWidget(this) && mDemo
-            && mDemo->button(btn,DemoUiController::Event::Short)) return;
+            && mDemo->button(btn,DemoUiHost::Event::Short)) return;
     if(ApplicationManager::instance().isActiveWidget(this))
     {
         if(btn==2)
@@ -191,7 +188,7 @@ void mainui::gpioLongPressed(int btn)
     ButtonInputTrace::event("ui.admit","bus","Long",btn,0,inputContext);
 #endif
     if (ApplicationManager::instance().isActiveWidget(this) && mDemo
-            && mDemo->button(btn,DemoUiController::Event::Long)) return;
+            && mDemo->button(btn,DemoUiHost::Event::Long)) return;
     if(ApplicationManager::instance().isActiveWidget(this))
     {
         if(btn == 1)
@@ -254,7 +251,7 @@ void mainui::gpioDown(int btn)
     ButtonInputTrace::event("ui.admit","bus","Down",btn,0,inputContext);
 #endif
     if (ApplicationManager::instance().isActiveWidget(this) && mDemo)
-        mDemo->button(btn,DemoUiController::Event::Down);
+        mDemo->button(btn,DemoUiHost::Event::Down);
     if (btn == 1) {
         mSettingsHold.onSettingsDown();
     }
@@ -266,7 +263,7 @@ void mainui::gpioReleased(int btn)
     inputContext.active=ApplicationManager::instance().isActiveWidget(this);
     ButtonInputTrace::event("ui.admit","bus","Released",btn,0,inputContext);
 #endif
-    if (mDemo) mDemo->button(btn,DemoUiController::Event::Released);
+    if (mDemo) mDemo->button(btn,DemoUiHost::Event::Released);
     if (btn == 1) {
         mSettingsHold.onSettingsReleased();
     }
@@ -276,17 +273,12 @@ void mainui::gpioReleased(int btn)
 void mainui::startDemo()
 {
     if (!ApplicationManager::instance().isActiveWidget(&menuDialog)) return;
-    VarioQSettings settings;
-    const QString path = settings.value("Demo/RawLogPath",QStringLiteral("/mnt/mipfly/demo/raw.log")).toString();
-    if (!mDemo->launch(path,ApplicationManager::instance().getUpButton())) {
-        Warning::showWarning(tr("DEMO"),tr("Unavailable: flight, recording, source, shutdown or recording path"),5);
-        return;
-    }
-    menuDialog.hide();
+    if (!mDemo) return; // no DEMO on this target; nothing is read or launched
+    if (mDemo->launchFromSettings(ApplicationManager::instance().getUpButton())) menuDialog.hide();
 }
 void mainui::placeDemoIndicator()
 {
-    if (mDemoIndicator) mDemoIndicator->place();
+    if (mDemo) mDemo->place();
 }
 void mainui::resizeEvent(QResizeEvent *event)
 {

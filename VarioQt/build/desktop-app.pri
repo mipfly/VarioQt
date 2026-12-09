@@ -3,6 +3,7 @@
 contains(DEFINES, "^(__ARMEL__|__arm__|__aarch64__)(=.*)?$"): error("Desktop cannot use ARM defines")
 contains(DEFINES, LOCAL_REPLAY): error("LOCAL_REPLAY is not a Desktop foundation feature")
 include($$PWD/common.pri)
+include($$PWD/simulation.pri)
 SOURCES += $$VARIOQT_SOURCE_ROOT/Desktop/DesktopReplayServicePolicy.cpp
 SOURCES += $$VARIOQT_SOURCE_ROOT/Desktop/DesktopPlaybackPolicy.cpp
 SOURCES += $$VARIOQT_SOURCE_ROOT/Desktop/DesktopServices.cpp

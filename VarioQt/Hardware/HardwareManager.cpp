@@ -6,7 +6,6 @@
 #include "Application/TakeoffLocationService.h"
 #include "HardwareManager.h"
 #include "Avionics/SourceTransitionCoordinator.h"
-#include "Demo/DemoService.h"
 
 #include "MipFlyOne.h"
 #include "Threads/Fb2SPIThread.h"
@@ -35,7 +34,9 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     btn2(MipFlyOne::GPIO2,2),
     btn3(MipFlyOne::GPIO3,3),
     btnPower(MipFlyOne::GPIO_POWER,4),
+#ifdef VARIOQT_DOCSHOOTER
     mRawWebReplay("resources/raw.log"),
+#endif
     gpsServ("/tmp/MipFlyLoggerServerGPS"),
     varioServ("/tmp/MipFlyLoggerServerVario"),
     loggerServ("/tmp/MipFlyLoggerServerCmd")
@@ -324,8 +325,7 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
     if (mBleCentral) sourceRouter.requireResetParticipants({"ble-ingress"});
     GroundSpeedAverage::instance(); // mandatory registration independent of pages
     SourceTransitionCoordinator::instance();
-    if (!SoundManager::instance().bindDemoAudio(DemoService::instance(),sourceRouter))
-        qWarning() << "DEMO audio binding unavailable; DEMO tones remain inhibited";
+    SoundManager::instance().bindDemoAudio(sourceRouter);
     connectTakeoffSignals();
     connectAirspaceThreadSignals();
 

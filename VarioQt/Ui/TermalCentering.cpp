@@ -1,5 +1,5 @@
 #include "TermalCentering.h"
-#include "Demo/DemoService.h"
+#include "Application/SimulationPolicy.h"
 
 #include <QPainter>
 #include <QDebug>
@@ -48,7 +48,7 @@ Coord drifted(const FlightTrailPoint &point, qint64 now, bool windComp, const Th
 
 
 TermalCentering::TermalCentering(UiElementDescriptor uiDescriptor, QWidget *parent, DemoFlightHistory *demo)
-    : BasicUiElement(parent), mDemo(demo ? demo : &DemoService::instance().history())
+    : BasicUiElement(parent), mDemo(demo ? demo : SimulationPolicy::demoHistory())
 {
     auto &aircraft = AircraftManager::instance().aircraft;
     mSourceRouter = aircraft.flightDataRouter();
@@ -68,7 +68,7 @@ TermalCentering::TermalCentering(UiElementDescriptor uiDescriptor, QWidget *pare
     connect(&aircraft, &Aircraft::primaryCompatibilityCommitted, this,
             [this](quint64) { refreshSource(); }, Qt::DirectConnection);
 
-    connect(mDemo.data(),&DemoFlightHistory::changed,this,&TermalCentering::refreshDemo);
+    if (mDemo) connect(mDemo.data(),&DemoFlightHistory::changed,this,&TermalCentering::refreshDemo);
     if ((mDemo && mDemo->demoActive())) refreshDemo();
     else refreshSource();
 

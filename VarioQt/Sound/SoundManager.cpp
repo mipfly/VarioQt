@@ -5,7 +5,7 @@
 #include <QDebug>
 #include <QTimer>
 #include "SoundManager.h"
-#include "DemoAudioAdapter.h"
+#include "Application/SimulationPolicy.h"
 
 #include "Application/VarioQSettings.h"
 #include <QString>
@@ -194,10 +194,10 @@ void SoundManager::setVolumePercentage(int volumePercentage)
     // which is what actually lets the amplifier idle.
 }
 
-bool SoundManager::bindDemoAudio(DemoService &service, FlightDataRouter &router) {
+bool SoundManager::bindDemoAudio(FlightDataRouter &router) {
     if (mDemoAudio) return false;
-    mDemoAudio.reset(new DemoAudioAdapter(service,router,mVarioSound.audioInput()));
-    return mDemoAudio->bound();
+    mDemoAudio.reset(SimulationPolicy::createDemoAudio(router,mVarioSound.audioInput()));
+    return mDemoAudio != nullptr;
 }
 
 void SoundManager::playFlightFile(QString filename, FlightWarningToken producer)

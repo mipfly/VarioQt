@@ -8,7 +8,7 @@ for(flag, VARIOQT_FLAG_VARIABLES) {
 }
 
 include($$PWD/common.pri)
-SOURCES += $$VARIOQT_SOURCE_ROOT/Platforms/OneX/OneXReplayServicePolicy.cpp
+SOURCES += $$VARIOQT_SOURCE_ROOT/Platforms/OneX/OneXSimulationPolicy.cpp
 SOURCES += $$VARIOQT_SOURCE_ROOT/Platforms/OneX/OneXPlaybackPolicy.cpp
 SOURCES += $$VARIOQT_SOURCE_ROOT/Platforms/OneX/OneXServices.cpp
 TEMPLATE = app
@@ -26,10 +26,6 @@ equals(VARIOQT_ARM_RELEASE, true) {
     QMAKE_CXXFLAGS += -include $$shell_quote($$VARIOQT_SOURCE_ROOT/build/onex-release-guard.h)
 }
 
-# Also inspect caller-supplied inputs; shared IGC/FlightAnalytics remain legitimate.
-VARIOQT_INPUT_VARIABLES = SOURCES HEADERS FORMS RESOURCES
-for(input, VARIOQT_INPUT_VARIABLES) {
-    for(path, $$input) {
-        contains(path, ".*(Desktop/|UnitTests/|Doc/DocShooter).*"): error("OneX input list contains host/test code")
-    }
-}
+# Input guard (host/test code and active DEMO/Replay components). Evaluated here and
+# again at the end of each OneX project file, so late additions cannot bypass it.
+include($$PWD/onex-input-guard.pri)
