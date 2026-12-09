@@ -491,36 +491,22 @@ exe_valid() {
 # A marker whose identity differs from the current file is stale and means
 # "not validated"; a missing/malformed/unreadable marker also means "not validated".
 vq_stamp() {
-    vq_sh=$(vq_hash "$1")
-    [ "$vq_sh" != none ] || return 1
-    printf 'onex-vq-ok1 %s\n' "$vq_sh" > "$VQ_OKTMP" && sync &&
+    [ ! -L "$VQ_OK" ] && { [ ! -e "$VQ_OK" ] || [ -f "$VQ_OK" ]; } || return 1
+    [ ! -e "$VQ_OKTMP" ] && [ ! -L "$VQ_OKTMP" ] || return 1
+    printf 'onex-vq-ok1 %s\n' "$1" > "$VQ_OKTMP" && sync &&
         mv -f "$VQ_OKTMP" "$VQ_OK" && sync || { rm -f "$VQ_OKTMP"; return 1; }
 }
 
 # True when the marker names exactly the identity of regular file $1.
 vq_stable() {
-    vq_target=$1
     [ -f "$VQ_OK" ] && [ ! -L "$VQ_OK" ] || return 1
-    vq_line=
-    read -r vq_line < "$VQ_OK" || [ -n "$vq_line" ] || return 1
-    set -- $vq_line
-    [ "$#" -eq 2 ] && [ "$1" = onex-vq-ok1 ] || return 1
-    [ "$2" = "$(vq_hash "$vq_target")" ] && [ "$2" != none ]
+    vq_digest=$(vq_hash "$1")
+    [ "$vq_digest" != none ] && printf 'onex-vq-ok1 %s\n' "$vq_digest" | cmp -s "$VQ_OK" -
 }
 
-# One-time adoption for installations that predate the marker: the executable
-# present when the marker is absent was validated by the owner. Never done while
-# an upgrade record exists, and never replaces an existing (even malformed) marker.
-vq_adopt() {
-    [ ! -e "$VQ_OK" ] && [ ! -L "$VQ_OK" ] || return 0
-    exe_valid "$VARIOQT_BIN" || return 0
-    if vq_stamp "$VARIOQT_BIN"; then
-        vq_note "startup-stability marker initialised for the installed executable"
-    fi
-}
-
-# Marks the application started from $VARIOQT_BIN once it is still the same live
-# process after MIN_RUN_S seconds. A short-lived subshell, not a monitor.
+# Start the stability interval after exec, when the registered process is actually
+# running the installed executable. Stamp the running image, never a replacement
+# that happens to be at the installed path when the interval ends.
 vq_stamp_watch() {
     (
         exec </dev/null >/dev/null 2>&1
@@ -528,9 +514,21 @@ vq_stamp_watch() {
         trap '' HUP
         lifecycle_reset
         vq_names
-        sleep "$MIN_RUN_S"
+        vq_polls=0
+        while ! [ "/proc/$1/exe" -ef "$VARIOQT_BIN" ]; do
+            [ "$(process_token "$1" 2>/dev/null)" = "$2" ] || exit 0
+            vq_polls=$((vq_polls+1))
+            [ "$vq_polls" -lt "$REGISTER_POLLS" ] || exit 0
+            sleep 1 || exit 0
+        done
         [ "$(process_token "$1" 2>/dev/null)" = "$2" ] || exit 0
-        vq_stable "$VARIOQT_BIN" || vq_stamp "$VARIOQT_BIN"
+        sleep "$MIN_RUN_S" || exit 0
+        [ "/proc/$1/exe" -ef "$VARIOQT_BIN" ] || exit 0
+        vq_stable "$VARIOQT_BIN" && exit 0
+        vq_image=$(md5sum "/proc/$1/exe" 2>/dev/null) || exit 0
+        [ "$(process_token "$1" 2>/dev/null)" = "$2" ] || exit 0
+        [ "/proc/$1/exe" -ef "$VARIOQT_BIN" ] || exit 0
+        vq_stamp "${vq_image%% *}"
     ) &
 }
 
@@ -652,9 +650,7 @@ vq_commit() {
     return 0
 }
 
-# Normalise the executables at start-up, before anything runs from the data
-# partition. Resumes an interrupted upgrade, discards uncommitted temporaries,
-# and restores a missing or invalid current executable from VarioQt.1.
+# Resume an interrupted upgrade or discard uncommitted temporaries.
 recover_binaries() {
     vq_names
     vq_rc=0
@@ -672,32 +668,28 @@ recover_binaries() {
         fi
     else
         rm -f "$VQ_NEW" "$VQ_FBNEW" "$VQ_TXTMP" "$VQ_OKTMP"
-        vq_adopt
-    fi
-    if ! exe_valid "$VARIOQT_BIN"; then
-        if [ ! -e "$VQ_TX" ] && vq_fallback_ok; then
-            vq_note "current executable missing or invalid: promoting VarioQt.1"
-            if { mv -f "$VQ_FB" "$VARIOQT_BIN" && sync; }; then
-                vq_stamp "$VARIOQT_BIN" || :   # VarioQt.1 is the known-good slot
-            else
-                vq_rc=1
-            fi
-        else
-            vq_note "no valid current executable and no usable recovery executable"
-            [ "$vq_rc" -ne 0 ] || vq_rc=2
-        fi
     fi
     vq_report_unmanaged
     return "$vq_rc"
 }
 
-# Handle VarioQt upgrade
 handle_upgrade() {
-    vq_names
-    recover_binaries
-    # 1 = blocked (unreadable record or failed resume); 2 = no usable current
-    # executable, which an upgrade may legitimately repair.
-    [ "$?" -ne 1 ] || return 1
+    recover_binaries || return 1
+    # A pending upgrade can repair a missing current without consuming VarioQt.1.
+    apply_binary_upgrade
+    upgrade_result=$?
+    if ! exe_valid "$VARIOQT_BIN"; then
+        if [ ! -e "$VQ_TX" ] && [ ! -L "$VQ_TX" ] && vq_fallback_ok; then
+            vq_note "current executable missing or invalid: promoting VarioQt.1"
+            mv -f "$VQ_FB" "$VARIOQT_BIN" && sync || return 1
+        else
+            vq_note "no valid current executable and no usable recovery executable"
+        fi
+    fi
+    return "$upgrade_result"
+}
+
+apply_binary_upgrade() {
     [ -e "$VQ_UPG" ] || [ -L "$VQ_UPG" ] || return 0
     vq_note "upgrade found"
     if ! exe_valid "$VQ_UPG"; then
@@ -1045,11 +1037,11 @@ run_fallback_versions() {
     # A completed USB transition is not a fallback quality/promotion sample.
     [ "$retcode" -ne 140 ] || return 0
 
-    # Survived long enough to be usable: promote it and carry on with it.
+    # Promote after the existing runtime check. The next launch as current
+    # records startup stability if it passes the live-process interval.
     if [ "$RAN" -ge "$MIN_RUN_S" ]; then
         if mv -f "$VQ_FB" "$VARIOQT_BIN"; then
             sync
-            vq_stamp "$VARIOQT_BIN" || :
             echo "Fallback version works, promoted to VarioQt (the failed executable is not retained)"
             log_exit "fallback-promoted" "$RAN" || :
         else
