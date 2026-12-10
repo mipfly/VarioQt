@@ -2,10 +2,8 @@
 #define BOOTLOADERMENU_H
 
 #include "MenuListModel.h"
-#include <QtConcurrent/QtConcurrent>
 #include "Ui/Warning.h"
 
-#include "Hardware/Bootloader.h"
 #include "Utils/MagnetometerCompensation.h"
 
 class MenuDialog;
@@ -38,17 +36,9 @@ protected:
         MenuBack
     };
 private:
-    Bootloader *bl = nullptr;
-
-    QFuture<bool> future;
-    QFutureWatcher<bool> *watcher;
-
     MagnetometerCompensation magComp;
-    Warning *w;
 
 private slots:
-    void futureFinished();
-    void updateProgress(int percentage);
     void handleCompensation(const Eigen::Vector3f &hardIronOffset, const Eigen::Matrix3f &softIronMatrix);
 };
 

@@ -2,11 +2,133 @@
 
 #include "Hardware/HardwareManager.h"
 #include "Nmea/NmeaParserManager.h"
+#include "Hardware/FirmwareUpdateController.h"
+
+#ifndef VARIOQT_DESKTOP
+#include "Avionics/AircraftManager.h"
+#include "Avionics/FlightDataSession.h"
+#include "Hardware/SysGpio.h"
+#include "Ui/ChooseInput.h"
+#include <QCoreApplication>
+#include <QPointer>
+#include <memory>
+
+// MCU-2A/2B binding of the Flash Std. operation to the running instrument.
+namespace {
+QString fwTr(const char *text) { return QCoreApplication::translate("FirmwareUpdateController", text); }
+
+class SysGpioResetLine : public McuResetLine
+{
+public:
+    explicit SysGpioResetLine(int pin) : mPin(pin, -1) {}
+    void prepare() override { mPin.writePin(1); mPin.setDirection(SysGpio::PinDirection::Output); }
+    void set(int level) override { mPin.writePin(level); }
+private:
+    SysGpio mPin; // destroyed on the worker thread: the line is handed back as an input
+};
+
+FirmwareUpdateHost::CommandResult hostResult(LocalServerConnection::CommandResult result)
+{
+    switch (result) {
+    case LocalServerConnection::CommandResult::Written: return FirmwareUpdateHost::CommandResult::Written;
+    case LocalServerConnection::CommandResult::NotConnected: return FirmwareUpdateHost::CommandResult::NotConnected;
+    case LocalServerConnection::CommandResult::Uncertain: break;
+    }
+    return FirmwareUpdateHost::CommandResult::Uncertain;
+}
+
+class LiveFirmwareUpdateHost : public FirmwareUpdateHost
+{
+public:
+    CommandResult suspendSensorLink() override { return hostResult(HardwareManager::instance().disableReceive()); }
+    CommandResult resumeSensorLink() override { return hostResult(HardwareManager::instance().enableReceive()); }
+    QString blockReason() const override
+    {
+        const TakeoffDetect::Evidence flight = AircraftManager::instance().takeoffDetect.evidence();
+        if (flight.flying || flight.flightActive || flight.landingPending) return fwTr("Flight active");
+        if (FlightDataSession::instance().recordingRequested()) return fwTr("Recording active");
+        return QString();
+    }
+    Bootloader::Platform platform() override
+    {
+        static SteadyMcuClock clock;
+        const int pin = HardwareManager::instance().RESETPINNUMBER;
+        Bootloader::Platform p;
+        p.makeSerial = []() { return makeQtMcuSerialLink(QStringLiteral("/dev/ttyS0")); };
+        p.makeReset = [pin]() { return std::unique_ptr<McuResetLine>(new SysGpioResetLine(pin)); };
+        p.useReset = pin >= 0;
+        p.clock = &clock;
+        return p;
+    }
+};
+
+FirmwareUpdateController &firmwareUpdate()
+{
+    static LiveFirmwareUpdateHost host;
+    static FirmwareUpdateController *controller = nullptr;
+    if (!controller) {
+        controller = new FirmwareUpdateController(host, qApp); // outlives every menu instance
+        QObject::connect(&NmeaParserManager::instance().parser, &NmeaParser::varioVerticalSpeedChanged,
+                         controller, [](Speed) { if (controller) controller->noteSensorSample(); });
+        QObject::connect(controller, &FirmwareUpdateController::finished, controller,
+                         [](FirmwareUpdateController::Summary summary) {
+            const QPair<QString, QString> text = FirmwareUpdateController::userMessage(summary);
+            Warning::showWarningSound(text.first, text.second, 10);
+        });
+    }
+    return *controller;
+}
+
+void requestFlashStandard()
+{
+    FirmwareUpdateController &controller = firmwareUpdate();
+    if (FirmwareUpdateController::anyActive()) return;
+    static LiveFirmwareUpdateHost probe;
+    const QString blocked = probe.blockReason();
+    if (!blocked.isEmpty()) {
+        Warning::showWarning(fwTr("Not started"), blocked, 5);
+        return;
+    }
+    // Validate the file before the logger or the MCU is touched.
+    QByteArray firmware;
+    QString error;
+    if (!FirmwareUpdateController::loadFirmware(QStringLiteral("MipFlyOne.binenc"), &firmware, &error)) {
+        Warning::showWarning(fwTr("Not started"), error, 5);
+        return;
+    }
+    ChooseInput confirm;
+    confirm.setCaption(fwTr("Flash MCU"));
+    confirm.setValue(fwTr("Confirm?"));
+    confirm.setChouse1(fwTr("Cancel"));
+    confirm.setChouse3(fwTr("Ok"));
+    confirm.exec();
+    if (confirm.choice() != 3 || FirmwareUpdateController::anyActive()) return;
+
+    QPointer<Warning> busy = new Warning();
+    busy->setTimeout(0);
+    busy->setIgnoreGpio(true);
+    busy->setCaption(fwTr("Bootloading"));
+    busy->setMessage(fwTr("Busy"));
+    busy->show();
+    auto progress = QObject::connect(&controller, &FirmwareUpdateController::progress, busy.data(),
+                                     [busy](int percent) { if (busy) busy->setMessage(QString::number(percent) + "%"); });
+    auto stage = QObject::connect(&controller, &FirmwareUpdateController::stageChanged, busy.data(),
+                                  [busy](QString text) { if (busy) busy->setMessage(text); });
+    auto done = std::make_shared<QMetaObject::Connection>();
+    *done = QObject::connect(&controller, &FirmwareUpdateController::finished, busy.data(),
+                             [busy, progress, stage, done](FirmwareUpdateController::Summary) {
+        QObject::disconnect(progress);
+        QObject::disconnect(stage);
+        QObject::disconnect(*done);
+        if (busy) { busy->hide(); busy->deleteLater(); }
+    });
+    if (!controller.start(firmware) && busy) { busy->hide(); busy->deleteLater(); }
+}
+}
+#endif
 
 BootloaderMenu::BootloaderMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent)
 {
-    watcher = new QFutureWatcher<bool>();
-    connect(watcher,SIGNAL(finished()),this,SLOT(futureFinished()));
 }
 
 int BootloaderMenu::rowCount(const QModelIndex &parent) const
@@ -41,25 +163,6 @@ void BootloaderMenu::handleCompensation(const  Eigen::Vector3f &hardIronOffset, 
     HardwareManager::instance().sendMagCal(hardIronOffset,softIronMatrix);
 }
 
-void BootloaderMenu::futureFinished()
-{
-    if(bl!=nullptr)
-    {
-        w->hide();
-        w->deleteLater();
-        bl->close();
-        bl->deleteLater();
-        HardwareManager::instance().enableReceive();
-    }
-    if(future.result() == true)Warning::showWarningSound("Bootloading","Done!");
-    else Warning::showWarningSound("Bootloading","Fail!");
-}
-
-void BootloaderMenu::updateProgress(int percentage)
-{
-    w->setMessage(QString::number(percentage)+"%");
-}
-
 MenuListModel::MenuType BootloaderMenu::typeForIndex(int index) const
 {
     if (index == FlashStandard) {
@@ -77,7 +180,7 @@ MenuListModel::MenuType BootloaderMenu::typeForIndex(int index) const
     if (index == CalibrateMag) {
         return Choice;
     }
-    if(future.isRunning())return Choice;
+    if(FirmwareUpdateController::anyActive())return Choice; // menu cannot be left while flashing
 
     return Back;
 }
@@ -95,21 +198,10 @@ void BootloaderMenu::execAtIndex(int index, MenuDialog &menuDialog)
     Warning::showWarning(tr("Firmware"), tr("Unavailable on desktop"), 2);
 #else
     Q_UNUSED ( menuDialog )
-    if(future.isRunning())return;
+    if(FirmwareUpdateController::anyActive())return; // every entry is inert while flashing
     if(index == FlashStandard)
     {
-        w = new Warning();
-        w->setTimeout(0);
-        w->setIgnoreGpio(true);
-        w->setCaption("Bootloading");
-        w->setMessage("Busy");
-        w->show();
-        HardwareManager::instance().disableReceive();
-        bl = new Bootloader(HardwareManager::instance().RESETPINNUMBER,"MipFlyOne.binenc","/dev/ttyS0");
-        connect(bl,SIGNAL(progress(int)),this,SLOT(updateProgress(int)));
-        bl->init();
-        future=QtConcurrent::run(bl,&Bootloader::flash);
-        watcher->setFuture(future);
+        requestFlashStandard();
     }
     if(index == CalibrateZ)
     {

@@ -219,6 +219,7 @@ SOURCES += \
     Application/Version.cpp \
     Application/BuildInfo.cpp \
     Hardware/Bootloader.cpp \
+    Hardware/FirmwareUpdateController.cpp \
     Menu/General/BootloaderMenu.cpp \
     Application/UpdateManager.cpp \
     Utils/IgcFileList.cpp \
@@ -558,6 +559,7 @@ HEADERS += \
     Application/Version.h \
     Application/BuildInfo.h \
     Hardware/Bootloader.h \
+    Hardware/FirmwareUpdateController.h \
     Menu/General/BootloaderMenu.h \
     Application/UpdateManager.h \
     Utils/IgcFileList.h \

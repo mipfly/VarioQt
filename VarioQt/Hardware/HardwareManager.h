@@ -70,8 +70,10 @@ public:
     // Cached detached snapshot; application-thread consumers only.
     BatteryProvider::Snapshot batterySnapshot() const;
 
-    void enableReceive();
-    void disableReceive();
+    // $CRECEN / $CRECDIS on the logger Cmd channel. Written = flushed to the local socket,
+    // not an acknowledgement that the logger reopened or released the serial ports.
+    LocalServerConnection::CommandResult enableReceive();
+    LocalServerConnection::CommandResult disableReceive();
     void startRec(QString igcName);
     bool stopRec();
     // Local transmission outcome only: success never means the logger started or finalized a file.

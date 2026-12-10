@@ -407,16 +407,18 @@ FanetPlusInterface& HardwareManager::fanetPlusInterface()
     return mFanetPlusInterface;
 }
 
-void HardwareManager::enableReceive()
+LocalServerConnection::CommandResult HardwareManager::enableReceive()
 {
-    loggerServ.sendMessage("$CRECEN\r\n");
-    qDebug()<<"$CRECEN\r\n";
+    const auto result = loggerServ.sendCommand("$CRECEN\r\n");
+    qDebug() << "$CRECEN\r\n" << "written=" << (result == LocalServerConnection::CommandResult::Written);
+    return result;
 }
 
-void HardwareManager::disableReceive()
+LocalServerConnection::CommandResult HardwareManager::disableReceive()
 {
-    loggerServ.sendMessage("$CRECDIS\r\n");
-    qDebug()<<"$CRECDIS\r\n";
+    const auto result = loggerServ.sendCommand("$CRECDIS\r\n");
+    qDebug() << "$CRECDIS\r\n" << "written=" << (result == LocalServerConnection::CommandResult::Written);
+    return result;
 }
 
 void HardwareManager::startRec(QString igcName)
