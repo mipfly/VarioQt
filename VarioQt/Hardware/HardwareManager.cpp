@@ -390,16 +390,10 @@ void HardwareManager::connectTakeoffSignals()
 
 void HardwareManager::connectAirspaceThreadSignals()
 {
-    connect(&AircraftManager::instance().aircraft,
-            &Aircraft::mslHeightChanged,
-            &AirspaceManager::instance().airspaceThread,
-            &AirSpaceThread::setAltitude
-            );
-    connect(&AircraftManager::instance().aircraft,
-            &Aircraft::coordChanged,
-            &AirspaceManager::instance().airspaceThread,
-            &AirSpaceThread::setCenter
-            );
+    auto &airspace = AirspaceManager::instance().airspaceThread;
+    airspace.bindNavigation(FlightDataRouter::instance(), NmeaParserManager::instance().parser);
+    connect(&varioServ, &LocalServerConnection::linkLost, &airspace, &AirSpaceThread::barometricLinkLost,
+            Qt::DirectConnection);
 }
 
 FanetPlusInterface& HardwareManager::fanetPlusInterface()

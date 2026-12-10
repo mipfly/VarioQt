@@ -40,6 +40,19 @@ void NmeaParser::watchFreshness()
     if (QCoreApplication::instance() && !mExpiryTimer.isActive()) mExpiryTimer.start();
 }
 
+QDeadlineTimer NmeaParser::navigationDeadline() const
+{
+    if (QThread::currentThread() != thread() || !mFixValid || mRmcAt < 0 || mGgaAt < 0)
+        return {};
+    const qint64 now = monotonicNow();
+    if (now < mRmcAt || now < mGgaAt)
+        return {};
+    const qint64 age = now - qMin(mRmcAt, mGgaAt);
+    if (age >= NavigationTimeoutMs)
+        return {};
+    return QDeadlineTimer(NavigationTimeoutMs - age, Qt::PreciseTimer);
+}
+
 void NmeaParser::resetFlightValidity()
 {
     mFixValid = false;

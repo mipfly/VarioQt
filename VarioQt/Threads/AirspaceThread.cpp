@@ -20,9 +20,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Airspace/OpenAirParser.h"
 #include <QDebug>
 #include "Application/VarioQSettings.h"
+#include "Nmea/NmeaParser.h"
 #include "Sound/SoundManager.h"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <utility>
 
 AirSpaceThread::AirSpaceThread(MonotonicNow now) : mWarningNow(std::move(now))
@@ -78,24 +80,156 @@ AirSpaceThread::~AirSpaceThread()
     saveSettings();
 }
 
-void AirSpaceThread::setCenter(Coord coord)
+void AirSpaceThread::bindNavigation(FlightDataRouter &router, NmeaParser &parser)
 {
-    const auto producer=FlightWarningToken::capture();
-    if (accessible.tryLock()) {
-        mCenterProducer=producer;
-        mapCenter = coord;
-        accessible.unlock();
+    using F = FlightDataRouter::Field;
+    Q_ASSERT(router.onOwnerThread() && thread() == router.thread() && parser.thread() == router.thread());
+    connect(&router, &FlightDataRouter::fixCoordonateReceived, this,
+            [this, &router, &parser](Coord position) {
+        if (router.available(F::Fix) && router.available(F::Coordinate))
+            acceptPosition(FlightWarningToken::capture(), &position, parser.navigationDeadline());
+    }, Qt::DirectConnection);
+    connect(&router, &FlightDataRouter::fixSignalGood, this,
+            [this, &router, &parser](bool good) {
+        if (good && router.available(F::Fix) && router.available(F::Coordinate))
+            acceptPosition(FlightWarningToken::capture(), nullptr, parser.navigationDeadline());
+    }, Qt::DirectConnection);
+    connect(&router, &FlightDataRouter::varioMslHeightChanged, this, [this](Height altitude) {
+        acceptAltitude(FlightWarningToken::capture(), altitude);
+    }, Qt::DirectConnection);
+    connect(&router, &FlightDataRouter::sourceFieldUnavailable, this, [this](int field) {
+        if (field == int(F::Fix) || field == int(F::Coordinate))
+            retirePosition();
+        else if (field == int(F::BarometricAltitude))
+            barometricLinkLost();
+    }, Qt::DirectConnection);
+    connect(&router, &FlightDataRouter::sourceResetRequired, this, &AirSpaceThread::resetNavigation,
+            Qt::DirectConnection);
+    connect(&router, &QObject::destroyed, this, &AirSpaceThread::resetNavigation,
+            Qt::DirectConnection);
+}
+
+void AirSpaceThread::retireEvaluation()
+{
+    if (mInputValidity)
+        mInputValidity->deadlineNs.store(0);
+    mInputValidity.reset();
+    mEvaluation = Evaluation();
+    mEvaluationProducer = FlightWarningToken();
+}
+
+void AirSpaceThread::prepareInput(FlightWarningToken source)
+{
+    if (!mInput.source.valid || mInput.source.generation != source.generation) {
+        retireEvaluation();
+        mInput = NavigationInput();
+        mInput.source = source;
+    }
+    retireExpiredPosition();
+}
+
+void AirSpaceThread::retireExpiredPosition()
+{
+    if (mInput.positionAvailable && mInput.positionDeadline.hasExpired()) {
+        retireEvaluation();
+        mInput.positionAvailable = false;
+        mInput.altitudeAvailable = false;
     }
 }
 
-void AirSpaceThread::setAltitude(Height h)
+void AirSpaceThread::refreshInputValidity()
 {
-    const auto producer=FlightWarningToken::capture();
-    if (accessible.tryLock()) {
-        mAltitudeProducer=producer;
-        altitudeMeters = h.toMeters();
-        accessible.unlock();
+    if (!mInput.positionAvailable || !mInput.altitudeAvailable)
+        return;
+    if (mInputValidity && !mInputValidity->current())
+        retireEvaluation();
+    if (!mInputValidity)
+        mInputValidity = std::make_shared<FlightWarningToken::InputValidity>();
+    mInputValidity->deadlineNs.store(mInput.positionDeadline.deadlineNSecs());
+}
+
+void AirSpaceThread::acceptPosition(FlightWarningToken source, const Coord *position, QDeadlineTimer deadline)
+{
+    QMutexLocker lock(&mInputMutex);
+    if (!source.current())
+        return;
+    const bool hadEvaluation = mEvaluationProducer.valid;
+    prepareInput(source);
+    if (deadline.hasExpired()) {
+        if (mInput.positionAvailable) {
+            retireEvaluation();
+            mInput.positionAvailable = false;
+            mInput.altitudeAvailable = false;
+        }
+    } else {
+        if (position) {
+            mInput.position = *position;
+            mInput.positionAvailable = true;
+        }
+        // RMC can renew the deadline of an existing eligible GGA. It cannot
+        // restore a position after invalidation or expiry.
+        mInput.positionDeadline = deadline;
+        refreshInputValidity();
     }
+    const bool retired = hadEvaluation && !mEvaluationProducer.valid;
+    lock.unlock();
+    if (retired)
+        emit evaluationChanged();
+}
+
+void AirSpaceThread::acceptAltitude(FlightWarningToken source, Height altitude)
+{
+    QMutexLocker lock(&mInputMutex);
+    if (!source.current())
+        return;
+    const bool hadEvaluation = mEvaluationProducer.valid;
+    prepareInput(source);
+    const double meters = altitude.toMeters();
+    if (!std::isfinite(meters) || meters < std::numeric_limits<int>::min()
+            || meters > std::numeric_limits<int>::max()) {
+        retireEvaluation();
+        mInput.altitudeAvailable = false;
+    } else {
+        mInput.altitudeMeters = static_cast<int>(meters);
+        mInput.altitudeAvailable = true;
+        refreshInputValidity();
+    }
+    const bool retired = hadEvaluation && !mEvaluationProducer.valid;
+    lock.unlock();
+    if (retired)
+        emit evaluationChanged();
+}
+
+void AirSpaceThread::retirePosition()
+{
+    {
+        QMutexLocker lock(&mInputMutex);
+        retireEvaluation();
+        if (mInput.positionAvailable)
+            mInput.altitudeAvailable = false;
+        mInput.positionAvailable = false;
+    }
+    emit evaluationChanged();
+}
+
+void AirSpaceThread::barometricLinkLost()
+{
+    {
+        QMutexLocker lock(&mInputMutex);
+        retireEvaluation();
+        mInput.altitudeAvailable = false;
+    }
+    emit evaluationChanged();
+}
+
+void AirSpaceThread::resetNavigation()
+{
+    {
+        QMutexLocker lock(&mInputMutex);
+        retireEvaluation();
+        mInput = NavigationInput();
+    }
+    emit evaluationChanged();
 }
 
 void AirSpaceThread::run()
@@ -238,8 +372,13 @@ void AirSpaceThread::clearIgnoredAirspaces()
 
 QList<AirspaceViolation> AirSpaceThread::violatedAirspaces()
 {
-    QMutexLocker lock(&mIgnoreMutex);
-    return mViolationProducer.current() ? mViolations : QList<AirspaceViolation>();
+    return evaluation().violations;
+}
+
+AirSpaceThread::Evaluation AirSpaceThread::evaluation() const
+{
+    QMutexLocker lock(&mInputMutex);
+    return mEvaluationProducer.current() ? mEvaluation : Evaluation();
 }
 
 bool AirSpaceThread::isIgnored(const AirSpace &as) const
@@ -254,19 +393,24 @@ bool AirSpaceThread::isIgnored(const AirSpace &as) const
 
 void AirSpaceThread::reset()
 {
-    QMutexLocker lock(&accessible);
-    delete _p;
-    _p = nullptr;
-    mWarningPolicy.reset();
-    QMutexLocker ignoreLock(&mIgnoreMutex);
-    mViolations.clear();
+    {
+        QMutexLocker lock(&accessible);
+        delete _p;
+        _p = nullptr;
+        mWarningPolicy.reset();
+        QMutexLocker inputLock(&mInputMutex);
+        retireExpiredPosition();
+        retireEvaluation();
+        refreshInputValidity();
+    }
+    emit evaluationChanged();
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
 // process() — called every 10 s while holding accessible
 // ──────────────────────────────────────────────────────────────────────────────
 
-void AirSpaceThread::calculate()
+void AirSpaceThread::calculate(const NavigationInput &input, FlightWarningToken producer)
 {
     VarioQSettings settings;
 
@@ -321,6 +465,7 @@ void AirSpaceThread::calculate()
     }
 
     AirspaceWarningPolicy::Conflicts conflicts;
+    const bool evaluate = producer.current();
 
     for (int i = 0; i < _p->airSpaceUnits.count(); i++) {
         AirSpace &as = _p->airSpaceUnits[i];
@@ -357,7 +502,7 @@ void AirSpaceThread::calculate()
                 continue;
             }
 
-            severity = std::max(severity, assessConflicts(i, local));
+            severity = std::max(severity, assessConflicts(i, local, evaluate));
         }
         if (severity != OK) {
             const QString key = igKey(as.aFile, as.aName);
@@ -365,9 +510,8 @@ void AirSpaceThread::calculate()
         }
     }
 
-    // ── Publish the list of violated airspaces for the airspace menu ─────────
-    {
-        QList<AirspaceViolation> violations;
+    QList<AirspaceViolation> violations;
+    if (evaluate) {
         for (const AirSpace &as : _p->airSpaceUnits) {
             if (as.getDistance() != AirSpaceDistanceType::VIOLATED)
                 continue;
@@ -378,20 +522,42 @@ void AirSpaceThread::calculate()
                           + "  " + as.aLowStr + " -> " + as.aHiStr;
             violations.append(v);
         }
-        QMutexLocker lock(&mIgnoreMutex);
-        mViolations = violations;
-        mViolationProducer=mWorkProducer;
     }
+    publishEvaluation(input, producer, std::move(conflicts), std::move(violations));
+}
 
-    switch (mWarningPolicy.evaluate(std::move(conflicts), mWorkProducer, mWarningNow())) {
+void AirSpaceThread::publishEvaluation(const NavigationInput &input, FlightWarningToken producer,
+                                       AirspaceWarningPolicy::Conflicts conflicts,
+                                       QList<AirspaceViolation> violations)
+{
+    AirSpaceDistanceType warning = OK;
+    {
+        QMutexLocker lock(&mInputMutex);
+        if (!producer.current() || input.positionDeadline.hasExpired()) {
+            mEvaluation = Evaluation();
+            mEvaluationProducer = FlightWarningToken();
+            mWarningPolicy.reset();
+        } else {
+            if (mEvaluationProducer.inputValidity != producer.inputValidity)
+                mWarningPolicy.reset();
+            mEvaluation.state = conflicts.isEmpty() ? Evaluation::State::Clear : Evaluation::State::Conflict;
+            mEvaluation.violations = std::move(violations);
+            mEvaluationProducer = producer;
+            warning = mWarningPolicy.evaluate(std::move(conflicts), producer, mWarningNow());
+        }
+    }
+    emit evaluationChanged();
+    if (!producer.current())
+        return;
+    switch (warning) {
     case NEAR:
-        SoundManager::instance().playFlightFile("airspaceNear.wav", mWorkProducer);
+        SoundManager::instance().playFlightFile("airspaceNear.wav", producer);
         break;
     case VERYNEAR:
-        SoundManager::instance().playFlightFile("airspaceVeryNear.wav", mWorkProducer);
+        SoundManager::instance().playFlightFile("airspaceVeryNear.wav", producer);
         break;
     case VIOLATED:
-        SoundManager::instance().playFlightFile("airspaceViolated.wav", mWorkProducer);
+        SoundManager::instance().playFlightFile("airspaceViolated.wav", producer);
         break;
     case OK:
         break;
@@ -402,16 +568,19 @@ void AirSpaceThread::calculate()
 // assessConflicts — horizontal + vertical proximity check
 // ──────────────────────────────────────────────────────────────────────────────
 
-AirSpaceDistanceType AirSpaceThread::assessConflicts(int idx, const QPainterPath &local)
+AirSpaceDistanceType AirSpaceThread::assessConflicts(int idx, const QPainterPath &local, bool evaluate)
 {
     AirSpace &as = _p->airSpaceUnits[idx];
 
     // ── Horizontal proximity ─────────────────────────────────────────────────
     AirSpaceDistanceType hDist = AirSpaceDistanceType::OK;
 
-    if (pathDrawDistance.intersects(local)) {
-        as.setDrawable(true);
+    const bool drawable = pathDrawDistance.intersects(local);
+    as.setDrawable(drawable);
+    if (!evaluate)
+        return OK;
 
+    if (drawable) {
         if (pathNear.intersects(local)) {
             hDist = AirSpaceDistanceType::NEAR;
 
@@ -422,8 +591,6 @@ AirSpaceDistanceType AirSpaceThread::assessConflicts(int idx, const QPainterPath
                     hDist = AirSpaceDistanceType::VIOLATED;
             }
         }
-    } else {
-        as.setDrawable(false);
     }
 
     // ── Vertical proximity (only matters when horizontally close) ────────────
@@ -470,10 +637,21 @@ void AirSpaceThread::process() {
         if (mQuiescence.held) return;
         mWorkInFlight=true;
     }
-    mWorkProducer=mCenterProducer;
-    mWorkProducer.valid=mWorkProducer.valid && mAltitudeProducer.valid
-        && mWorkProducer.generation==mAltitudeProducer.generation;
-    calculate();
+    NavigationInput input;
+    FlightWarningToken producer;
+    {
+        QMutexLocker lock(&mInputMutex);
+        retireExpiredPosition();
+        input = mInput;
+        if (mInputValidity) {
+            producer = input.source;
+            producer.inputValidity = mInputValidity;
+        }
+    }
+    if (input.positionAvailable)
+        mapCenter = input.position;
+    altitudeMeters = input.altitudeMeters;
+    calculate(input, producer);
     {
         QMutexLocker lock(&mWorkMutex);
         mWorkInFlight=false; // all synchronous publications/callbacks returned

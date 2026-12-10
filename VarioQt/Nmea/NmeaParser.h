@@ -6,6 +6,7 @@
 #include <QQueue>
 #include <QTimer>
 #include <QElapsedTimer>
+#include <QDeadlineTimer>
 #include <functional>
 #include "Avionics/FlightDataRouter.h"
 
@@ -21,6 +22,7 @@ public:
     explicit NmeaParser(QObject *parent = nullptr);
     // LIVE RMC/GGA stay current for this long (10 periods at 5 Hz, 2 at 1 Hz).
     static const qint64 NavigationTimeoutMs = 2000;
+    QDeadlineTimer navigationDeadline() const; // owner-thread projection of GPS-4 freshness
     void setMonotonicClock(std::function<qint64()> now) { mNow = now; }
     FlightDataRouter::Token deliveryToken() const { return mDeliveryToken; }
     bool bindFlightRouter(FlightDataRouter &router);

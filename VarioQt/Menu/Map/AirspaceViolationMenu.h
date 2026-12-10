@@ -46,6 +46,9 @@ private:
     // Index of the trailing "Back" row (== number of listed rows above it).
     int backIndex() const;
 
+    void refreshEvaluation();
+
+    AirSpaceThread::Evaluation::State mState = AirSpaceThread::Evaluation::State::Unavailable;
     QList<AirspaceViolation> mViolations;
 };
 

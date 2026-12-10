@@ -39,9 +39,23 @@ enum
 };
 
 AirspaceViolationMenu::AirspaceViolationMenu(MenuListModel *parentMenu, QObject *parent)
-    : MenuListModel(parentMenu, parent),
-      mViolations(AirspaceManager::instance().airspaceThread.violatedAirspaces())
+    : MenuListModel(parentMenu, parent)
 {
+    auto &airspace = AirspaceManager::instance().airspaceThread;
+    connect(&airspace, &AirSpaceThread::evaluationChanged, this, &AirspaceViolationMenu::refreshEvaluation,
+            Qt::QueuedConnection);
+    refreshEvaluation();
+}
+
+void AirspaceViolationMenu::refreshEvaluation()
+{
+    const auto result = AirspaceManager::instance().airspaceThread.evaluation();
+    if (mState == result.state && mViolations == result.violations)
+        return;
+    beginResetModel();
+    mState = result.state;
+    mViolations = result.violations;
+    endResetModel();
 }
 
 int AirspaceViolationMenu::backIndex() const
@@ -73,13 +87,15 @@ const QString AirspaceViolationMenu::captionForIndex(int index) const
     }
 
     if (mViolations.isEmpty())
-        return QString(tr("None"));
+        return mState == AirSpaceThread::Evaluation::State::Unavailable ? tr("Unavailable") : tr("None");
 
     return mViolations[index - RowFirstViolated].name;
 }
 
 MenuListModel::MenuType AirspaceViolationMenu::typeForIndex(int index) const
 {
+    if (index < 0 || index > backIndex())
+        return Caption;
     if (index == backIndex())
         return Back;
 
@@ -99,10 +115,13 @@ MenuListModel::MenuType AirspaceViolationMenu::typeForIndex(int index) const
 void AirspaceViolationMenu::before(MenuDialog &menuDialog)
 {
     Q_UNUSED ( menuDialog )
+    refreshEvaluation();
 }
 
 const QString AirspaceViolationMenu::descAtIndex(int index) const
 {
+    if (index < 0 || index > backIndex())
+        return {};
     if (index == backIndex())
         return QString(tr("Back"));
 
@@ -116,7 +135,8 @@ const QString AirspaceViolationMenu::descAtIndex(int index) const
     }
 
     if (mViolations.isEmpty())
-        return QString(tr("Not inside any airspace"));
+        return mState == AirSpaceThread::Evaluation::State::Unavailable
+            ? tr("Airspace evaluation unavailable") : tr("Not inside any airspace");
 
     const AirspaceViolation &v = mViolations[index - RowFirstViolated];
     return v.name + "\n" + v.description + "\n" + v.file;
@@ -144,27 +164,31 @@ void AirspaceViolationMenu::execAtIndex(int index, MenuDialog &menuDialog)
     if (v >= mViolations.count())
         return;
 
-    const QString file = mViolations[v].file;
-    const QString name = mViolations[v].name;
+    const AirspaceViolation violation = mViolations[v];
+    auto &airspace = AirspaceManager::instance().airspaceThread;
+    const auto isCurrent = [&] { return airspace.evaluation().violations.contains(violation); };
+    if (!isCurrent())
+        return;
 
     ChooseInput *ci = new ChooseInput;
     ci->setCaption(tr("Ignore"));
-    ci->setValue(name);
+    ci->setValue(violation.name);
     ci->setChouse1(tr("Ignore"));
     ci->setChouse3(tr("Cancel"));
     ci->exec();
     const int choice = ci->choice();
     delete ci;
 
-    if (choice != 1)
+    if (choice != 1 || !isCurrent())
         return;
 
-    AirspaceManager::instance().airspaceThread.ignoreAirspace(file, name);
+    airspace.ignoreAirspace(violation.file, violation.name);
 
     // Drop it from the on-screen list straight away; the thread stops warning
     // about it from its next cycle.
-    mViolations.removeAt(v);
-    emit dataChanged(QModelIndex(), QModelIndex());
+    beginResetModel();
+    mViolations.removeOne(violation);
+    endResetModel();
 
     Warning::showWarning(tr("Airspace"), tr("Ignored"), 1);
 }

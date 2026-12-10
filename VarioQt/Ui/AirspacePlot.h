@@ -48,9 +48,10 @@ private:
     void requestRepaint();
 
     AirSpaceThread *airSpaceThreadP;
-    void paintSideView(QPainter &paint, QPainter &paintBlack);
+    void paintSideView(QPainter &paint, QPainter &paintBlack, bool evaluationAvailable);
 
-    void paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainter &painter, QPainter &painterBlack);
+    void paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainter &painter, QPainter &painterBlack,
+                           bool evaluationAvailable);
     void paintAirspaceLocal();
 protected:
     void timerEvent(QTimerEvent *event) Q_DECL_OVERRIDE;

@@ -127,17 +127,22 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     if (!AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()) {
         QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
     }
-    mapCenter = AircraftManager::instance().aircraft.coord();
-    course = AircraftManager::instance().aircraft.course().toDegrees();
+    const auto &aircraft = AircraftManager::instance().aircraft;
+    course = aircraft.course().toDegrees();
     qDebug() << QTime::currentTime().toString();
     QPainter painter(this);
     bool airspaceFrontUp = AirspaceManager::instance().airspaceThread.getAirspaceFrontUp();
 
+    QMutexLocker geometryLock(&airSpaceThreadP->accessible);
+    const bool evaluationAvailable = airSpaceThreadP->evaluation().state
+        != AirSpaceThread::Evaluation::State::Unavailable;
     _p = airSpaceThreadP->_p;
-
-    if(_p == nullptr)return;
-
-    airSpaceThreadP->accessible.lock();
+    if (!_p) {
+        painter.drawText(rect(), Qt::AlignCenter, tr("Airspace unavailable"));
+        return;
+    }
+    mapCenter = aircraft.available(FlightDataRouter::Field::Coordinate) ? aircraft.coord()
+                                                                        : airSpaceThreadP->mapCenter;
 
     painter.setPen(QPen(QColor("black")));
     int i;
@@ -206,7 +211,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         paint.restore();
     }
     //if warning period print first near airspaces followed by violated airspaces
-    if(blinkPostscale%5==0)
+    if(evaluationAvailable && blinkPostscale%5==0)
     {
         for(i=0;i<_p->airSpaceUnits.count();i++)
         {
@@ -272,7 +277,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
 
     if(display=="side")
     {
-        paintSideView(paint,paintBlack);
+        paintSideView(paint,paintBlack,evaluationAvailable);
     }
 
 
@@ -343,7 +348,6 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
 
     painter.drawImage(0,0,imageResult);
 
-    airSpaceThreadP->accessible.unlock();
     painter.setBrush(gliderCol);
     painter.drawEllipse(width()/2-4,height()/2-4,8,8);
 
@@ -351,7 +355,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     painter.setPen(QColor("white"));
 
     const QBrush violationBar(violationCol);
-    if(display=="violated")
+    if(evaluationAvailable && display=="violated")
     {
         int violationNumber = 1;
         //painter.fillRect(1,height()-10*violationNumber,width(),10,QBrush("black"));
@@ -378,6 +382,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         }
     }
 
+    geometryLock.unlock();
     // In zoom mode the two buttons that change the scale label themselves,
     // against the edge of the case they sit on.
     if(gotFocus)
@@ -442,14 +447,22 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     mapScale.setTargetWidth(50);
     mapScale.paint(5,0);
 
-    if(display=="side")
+    if(display=="side" && evaluationAvailable)
     {
         paintAirspaceLocal();
     }
 
+    if (!evaluationAvailable) {
+        const int labelHeight = painter.fontMetrics().height() + 4;
+        const QRect label(0, height() - labelHeight, width(), labelHeight);
+        painter.fillRect(label, Qt::white);
+        painter.setPen(Qt::black);
+        painter.drawText(label, Qt::AlignCenter, tr("Airspace unavailable"));
+    }
+
 }
 
-void AirSpacePlot::paintSideView(QPainter &paint,QPainter &paintBlack)
+void AirSpacePlot::paintSideView(QPainter &paint,QPainter &paintBlack, bool evaluationAvailable)
 {
     //painter.drawImage(0,0,image);
     int i;
@@ -479,7 +492,7 @@ void AirSpacePlot::paintSideView(QPainter &paint,QPainter &paintBlack)
             {
                 if(xMin != 10000 || xMax != -10000)
                 {
-                    paintAirspaceSide(i,xMin,xMax,paint,paintBlack);
+                    paintAirspaceSide(i,xMin,xMax,paint,paintBlack,evaluationAvailable);
                     xMin = 10000;
                     xMax = -10000;
                 }
@@ -492,7 +505,7 @@ void AirSpacePlot::paintSideView(QPainter &paint,QPainter &paintBlack)
         }
         if(xMin != 10000 || xMax != -10000)
         {
-            paintAirspaceSide(i,xMin,xMax,paint,paintBlack);
+            paintAirspaceSide(i,xMin,xMax,paint,paintBlack,evaluationAvailable);
         }
     }
 
@@ -511,7 +524,8 @@ void AirSpacePlot::setDisplay(const QString &value)
         display = value;
 }
 
-void AirSpacePlot::paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainter &painter, QPainter &painterBlack)
+void AirSpacePlot::paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainter &painter,
+                                    QPainter &painterBlack, bool evaluationAvailable)
 {
     const int W = width();
     const int H = height();
@@ -521,7 +535,7 @@ void AirSpacePlot::paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainte
     int bottom = _p->airSpaceUnits[airspaceId].getALowMeters()/div;
     if(top>80)top = 80;
     if(bottom>80)bottom=80;
-    if(_p->airSpaceUnits[airspaceId].getDistance()==VIOLATED)
+    if(evaluationAvailable && _p->airSpaceUnits[airspaceId].getDistance()==VIOLATED)
     {
         painter.setPen(QPen(QBrush(Qt::black),4));
         painter.drawRect(xMin+offsetX+2,H-top+2,xMax-xMin-4,top-bottom-4);

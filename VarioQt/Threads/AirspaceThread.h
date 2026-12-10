@@ -36,6 +36,10 @@ struct AirspaceViolation
     QString name;
     QString file;          // source OpenAir file
     QString description;   // e.g. "A  GND -> FL95"
+
+    bool operator==(const AirspaceViolation &other) const {
+        return name == other.name && file == other.file && description == other.description;
+    }
 };
 
 class AirSpaceThread : public StoppableThread
@@ -88,7 +92,15 @@ public:
     QList<AirspaceViolation> allAirspaces();
 
     // Snapshot of the airspaces currently in violation, for the airspace menu.
+    struct Evaluation {
+        enum class State { Unavailable, Clear, Conflict };
+        State state = State::Unavailable;
+        QList<AirspaceViolation> violations;
+    };
+    Evaluation evaluation() const;
     QList<AirspaceViolation> violatedAirspaces();
+    void bindNavigation(FlightDataRouter &router, class NmeaParser &parser);
+    void barometricLinkLost();
 
     void reset();
     struct Quiescence {
@@ -99,18 +111,39 @@ public:
     Quiescence quiescence() const;
     bool releaseQuiescence(quint64 request);
 
-public slots:
-    void setCenter(Coord coord);
-    void setAltitude(Height h);
+signals:
+    void evaluationChanged();
 
 protected:
     void run() Q_DECL_OVERRIDE;
 private:
-    void calculate();
+    struct NavigationInput {
+        FlightWarningToken source;
+        Coord position;
+        int altitudeMeters = 0;
+        bool positionAvailable = false;
+        bool altitudeAvailable = false;
+        QDeadlineTimer positionDeadline;
+    };
+    void acceptPosition(FlightWarningToken source, const Coord *position, QDeadlineTimer deadline);
+    void acceptAltitude(FlightWarningToken source, Height altitude);
+    void retirePosition();
+    void resetNavigation();
+    void prepareInput(FlightWarningToken source); // mInputMutex held
+    void retireExpiredPosition();                 // mInputMutex held
+    void retireEvaluation();                      // mInputMutex held
+    void refreshInputValidity();                  // mInputMutex held
+    void calculate(const NavigationInput &input, FlightWarningToken producer);
+    void publishEvaluation(const NavigationInput &input, FlightWarningToken producer,
+                           AirspaceWarningPolicy::Conflicts conflicts, QList<AirspaceViolation> violations);
+    mutable QMutex mInputMutex;
+    NavigationInput mInput;
+    std::shared_ptr<FlightWarningToken::InputValidity> mInputValidity;
+    Evaluation mEvaluation;
+    FlightWarningToken mEvaluationProducer;
     mutable QMutex mWorkMutex;
     Quiescence mQuiescence;
     bool mWorkInFlight=false;
-    FlightWarningToken mCenterProducer, mAltitudeProducer, mWorkProducer, mViolationProducer;
     QPainterPath pathNear;
     QPainterPath pathVeryNear;
     QPainterPath pathDrawDistance;
@@ -128,7 +161,7 @@ private:
     QElapsedTimer mWarningClock;
     MonotonicNow mWarningNow;
 
-    // Ignore settings and the published violation snapshot. Guarded by their own
+    // Ignore settings are guarded by their own
     // light mutex so the menu (main thread) never blocks on the ~10 s `process()`
     // holding `accessible`.
     mutable QMutex mIgnoreMutex;
@@ -142,14 +175,13 @@ private:
     bool        mIgnoreTmz    = false;
     // Ignored entities, each encoded as "file\x1fname" (see igKey()).
     QStringList mIgnoredKeys;
-    QList<AirspaceViolation> mViolations;
     // Set whenever the ignore settings change, to force a full drawable
     // re-evaluation on the next cycle so restored airspaces reappear.
     bool        mForceDrawAssert = false;
 
     bool isIgnored(const AirSpace &as) const;
 
-    AirSpaceDistanceType assessConflicts(int idx, const QPainterPath &local);
+    AirSpaceDistanceType assessConflicts(int idx, const QPainterPath &local, bool evaluate);
 };
 
 #endif // AIRSPACETHREAD_H
