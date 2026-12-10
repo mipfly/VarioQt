@@ -21,10 +21,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QDebug>
 #include "Application/VarioQSettings.h"
 #include "Sound/SoundManager.h"
+#include <algorithm>
 #include <cmath>
+#include <utility>
 
-AirSpaceThread::AirSpaceThread()
+AirSpaceThread::AirSpaceThread(MonotonicNow now) : mWarningNow(std::move(now))
 {
+    mWarningClock.start();
+    if (!mWarningNow)
+        mWarningNow = [this] { return mWarningClock.elapsed(); };
+
     VarioQSettings settings;
 
     double lat = settings.value("AircraftManager/LastLat", 42.21).toDouble();
@@ -248,8 +254,12 @@ bool AirSpaceThread::isIgnored(const AirSpace &as) const
 
 void AirSpaceThread::reset()
 {
+    QMutexLocker lock(&accessible);
     delete _p;
     _p = nullptr;
+    mWarningPolicy.reset();
+    QMutexLocker ignoreLock(&mIgnoreMutex);
+    mViolations.clear();
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -310,21 +320,23 @@ void AirSpaceThread::calculate()
         }
     }
 
-    violationLevel = AirSpaceDistanceType::OK;
+    AirspaceWarningPolicy::Conflicts conflicts;
 
     for (int i = 0; i < _p->airSpaceUnits.count(); i++) {
+        AirSpace &as = _p->airSpaceUnits[i];
         // Ignored airspaces (by class E/F/G or by name) raise no warning and are
         // not drawn.
-        if (isIgnored(_p->airSpaceUnits[i])) {
-            _p->airSpaceUnits[i].setDistance(AirSpaceDistanceType::OK);
-            _p->airSpaceUnits[i].setDrawable(false);
+        if (isIgnored(as)) {
+            as.setDistance(OK);
+            as.setDrawable(false);
             continue;
         }
 
-        if (!_p->airSpaceUnits[i].isDrawable() && !drawAssert)
+        if (!as.isDrawable() && !drawAssert)
             continue;
 
-        for (const AirSpacePrimitive &prim : _p->airSpaceUnits[i].aPrimitives) {
+        AirSpaceDistanceType severity = OK;
+        for (const AirSpacePrimitive &prim : as.aPrimitives) {
             QPainterPath local;
             local.setFillRule(Qt::WindingFill);
 
@@ -345,7 +357,11 @@ void AirSpaceThread::calculate()
                 continue;
             }
 
-            assessConflicts(i, local, drawAssert);
+            severity = std::max(severity, assessConflicts(i, local));
+        }
+        if (severity != OK) {
+            const QString key = igKey(as.aFile, as.aName);
+            conflicts.insert(key, std::max(severity, conflicts.value(key, OK)));
         }
     }
 
@@ -367,31 +383,18 @@ void AirSpaceThread::calculate()
         mViolationProducer=mWorkProducer;
     }
 
-    // ── Play warning sounds ──────────────────────────────────────────────────
-    // Sounds replay after kSoundCooldownCycles quiet cycles to avoid
-    // drowning the pilot if they linger near / inside airspace.
-    bool shouldAlert = (soundCooldown <= 0);
-
-    if (mWorkProducer.current() && violationLevel != AirSpaceDistanceType::OK) {
-        if (shouldAlert) {
-            switch (violationLevel) {
-            case AirSpaceDistanceType::NEAR:
-                SoundManager::instance().playFlightFile("airspaceNear.wav",mWorkProducer);
-                break;
-            case AirSpaceDistanceType::VERYNEAR:
-                SoundManager::instance().playFlightFile("airspaceVeryNear.wav",mWorkProducer);
-                break;
-            case AirSpaceDistanceType::VIOLATED:
-                SoundManager::instance().playFlightFile("airspaceViolated.wav",mWorkProducer);
-                break;
-            default: break;
-            }
-            soundCooldown = kSoundCooldownCycles;
-        } else {
-            soundCooldown--;
-        }
-    } else {
-        soundCooldown = 0;
+    switch (mWarningPolicy.evaluate(std::move(conflicts), mWorkProducer, mWarningNow())) {
+    case NEAR:
+        SoundManager::instance().playFlightFile("airspaceNear.wav", mWorkProducer);
+        break;
+    case VERYNEAR:
+        SoundManager::instance().playFlightFile("airspaceVeryNear.wav", mWorkProducer);
+        break;
+    case VIOLATED:
+        SoundManager::instance().playFlightFile("airspaceViolated.wav", mWorkProducer);
+        break;
+    case OK:
+        break;
     }
 }
 
@@ -399,10 +402,8 @@ void AirSpaceThread::calculate()
 // assessConflicts — horizontal + vertical proximity check
 // ──────────────────────────────────────────────────────────────────────────────
 
-void AirSpaceThread::assessConflicts(int idx, const QPainterPath &local, bool drawAssert)
+AirSpaceDistanceType AirSpaceThread::assessConflicts(int idx, const QPainterPath &local)
 {
-    Q_UNUSED(drawAssert)
-
     AirSpace &as = _p->airSpaceUnits[idx];
 
     // ── Horizontal proximity ─────────────────────────────────────────────────
@@ -458,10 +459,7 @@ void AirSpaceThread::assessConflicts(int idx, const QPainterPath &local, bool dr
     // Update the stored distance for this airspace (used by the plot widget).
     as.setDistance(violation);
 
-    // Always propagate to the global violation level — even if the distance
-    // hasn't changed since last cycle, so sustained incursions keep alerting.
-    if (violation > violationLevel)
-        violationLevel = violation;
+    return violation;
 }
 
 void AirSpaceThread::process() {

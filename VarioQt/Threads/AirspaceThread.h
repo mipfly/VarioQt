@@ -22,10 +22,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "StoppableThread.h"
 #include "Avionics/FlightWarningToken.h"
 #include "NavigationUtils/Coord.h"
-#include "Airspace/OpenAirParser.h"
+#include "Airspace/AirspaceWarningPolicy.h"
+#include <QElapsedTimer>
 #include "UnitsUtils/Height.h"
 #include <QMutex>
 #include <QStringList>
+#include <functional>
 
 // One currently-violated airspace, published for the airspace menu to read
 // without touching the live parse under the heavy `accessible` lock.
@@ -42,14 +44,14 @@ class AirSpaceThread : public StoppableThread
     void process();
 public:
     QMutex accessible;
-    AirSpaceThread();
+    using MonotonicNow = std::function<qint64()>;
+    explicit AirSpaceThread(MonotonicNow now = {});
     ~AirSpaceThread();
 
     Coord mapCenter;
     Coord drawableAssert;
     int altitudeMeters;
     OpenAirParser *_p = nullptr;
-    AirSpaceDistanceType violationLevel = AirSpaceDistanceType::OK;
 
     float getNear() const;
     void setNear(float value);
@@ -121,10 +123,10 @@ private:
     int   drawDistance = 100000;
     float verticalWarningMeters;
 
-    // How many process() cycles have elapsed since the last sound was played
-    // per violation level.  Sounds replay after kSoundCooldownCycles cycles.
-    static const int kSoundCooldownCycles = 12; // 12×10s = 120s
-    int soundCooldown = 0;
+    // Policy and parser share the accessible mutex for evaluation and reload.
+    AirspaceWarningPolicy mWarningPolicy;
+    QElapsedTimer mWarningClock;
+    MonotonicNow mWarningNow;
 
     // Ignore settings and the published violation snapshot. Guarded by their own
     // light mutex so the menu (main thread) never blocks on the ~10 s `process()`
@@ -147,7 +149,7 @@ private:
 
     bool isIgnored(const AirSpace &as) const;
 
-    void assessConflicts(int idx, const QPainterPath &local, bool drawAssert);
+    AirSpaceDistanceType assessConflicts(int idx, const QPainterPath &local);
 };
 
 #endif // AIRSPACETHREAD_H

@@ -241,6 +241,7 @@ SOURCES += \
     Maps/MapUtils.cpp \
     Threads/AirspaceThread.cpp \
     Airspace/OpenAirParser.cpp \
+    Airspace/AirspaceWarningPolicy.cpp \
     xcsoar/Math/Angle.cpp \
     xcsoar/Math/ARange.cpp \
     Ui/AirspacePlot.cpp \
@@ -581,6 +582,7 @@ HEADERS += \
     Maps/MapUtils.h \
     Threads/AirspaceThread.h \
     Airspace/OpenAirParser.h \
+    Airspace/AirspaceWarningPolicy.h \
     xcsoar/Math/Angle.hpp \
     xcsoar/Math/ARange.hpp \
     xcsoar/Math/Constants.hpp \
