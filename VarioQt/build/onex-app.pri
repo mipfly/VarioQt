@@ -14,7 +14,9 @@ SOURCES += $$VARIOQT_SOURCE_ROOT/Platforms/OneX/OneXServices.cpp
 TEMPLATE = app
 TARGET = VarioQt
 SOURCES += $$VARIOQT_SOURCE_ROOT/Threads/Fb2SPIThread.cpp \
-           $$VARIOQT_SOURCE_ROOT/Platforms/OneX/OneXBootstrap.cpp
+           $$VARIOQT_SOURCE_ROOT/Platforms/OneX/OneXBootstrap.cpp \
+           $$VARIOQT_SOURCE_ROOT/Platforms/OneX/OneXLaunchProvenance.cpp
+HEADERS += $$VARIOQT_SOURCE_ROOT/Platforms/OneX/OneXLaunchProvenance.h
 
 # Preserve legacy metadata for the plain entry point only; Release is not a test build.
 !equals(VARIOQT_ARM_RELEASE, true): CONFIG += sanitizer

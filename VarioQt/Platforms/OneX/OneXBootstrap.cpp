@@ -1,4 +1,5 @@
 #include "Application/PlatformBootstrap.h"
+#include "OneXLaunchProvenance.h"
 #if defined(VARIOQT_DESKTOP) || defined(VARIOQT_DESKTOP_IGC) || defined(VARIOQT_DESKTOP_SIMULATOR)
 #error OneX bootstrap cannot be compiled in a Desktop target
 #endif
@@ -14,7 +15,11 @@ PlatformBootstrap::PlatformBootstrap() = default;
 PlatformBootstrap::~PlatformBootstrap() = default;
 
 bool PlatformBootstrap::validateRuntime() { return true; }
-bool PlatformBootstrap::configure(const QStringList &) { return true; }
+bool PlatformBootstrap::configure(const QStringList &)
+{
+    OneX::launchProvenance();
+    return true;
+}
 
 void PlatformBootstrap::initializeApplication()
 {

@@ -9,6 +9,8 @@ IDENTITYFILE="/var/run/varioqt.identity"
 STOPFILE="/var/run/varioqt.stop"
 LOCKDIR="/var/run/varioqt.lifecycle-lock"
 APPFILE="/var/run/varioqt.application"
+INITIAL_LAUNCH_FILE="/run/varioqt.initial-launch"
+BOOT_ID_FILE="/proc/sys/kernel/random/boot_id"
 LOGGERFILE="/var/run/varioqt.logger"
 # Poll counts, not guaranteed wall-clock deadlines (I/O may itself block).
 STOP_POLLS=15
@@ -242,10 +244,27 @@ stop_record() {
     return 1
 }
 
+register_initial_launch() (
+    [ ! -e "$INITIAL_LAUNCH_FILE" ] && [ ! -L "$INITIAL_LAUNCH_FILE" ] || return 1
+    IFS= read -r boot_id < "$BOOT_ID_FILE" || return 1
+    printf '%s\n' "$boot_id" | LC_ALL=C grep -Ex '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}' >/dev/null || return 1
+    launch_record="$boot_id $1 $2"
+    umask 077
+    set -C
+    printf '%s\n' "$launch_record" > "$INITIAL_LAUNCH_FILE" || return 1
+    [ -f "$INITIAL_LAUNCH_FILE" ] && [ ! -L "$INITIAL_LAUNCH_FILE" ] &&
+        [ "$(cat "$INITIAL_LAUNCH_FILE")" = "$launch_record" ]
+)
+
 # Caller holds the lifecycle lock. The child cannot exec before publication;
 # interruption before publication leaves a lock and a non-executing child.
 spawn_owned() {
     spawn_file=$1; shift
+    local initial_launch=
+    if [ "$spawn_file" = "$APPFILE" ] && [ "$1" = --initial-boot ]; then
+        initial_launch=1
+        shift
+    fi
     [ ! -e "$spawn_file" ] && [ ! -L "$spawn_file" ] || return 1
     (
         exec </dev/null >/dev/null 2>&1
@@ -260,6 +279,9 @@ spawn_owned() {
                 [ ! -f "$STOPFILE" ] || exit 1
                 ulimit -c "$CORE_LIMIT"
                 cd "$MIPFLY_MNT" || exit 1
+                if [ "$initial_launch" = 1 ] && register_initial_launch "$spawned_pid" "$spawned_token"; then
+                    set -- "$@" --onex-initial-boot-launch
+                fi
                 exec "$@"
                 exit 127
             fi
@@ -274,6 +296,11 @@ spawn_owned() {
 
 # All application forks share service admission, including fallback launches.
 run_application() {
+    local boot_option=
+    if [ "$1" = --initial-boot ]; then
+        boot_option=$1
+        shift
+    fi
     APP_ADMISSION_FAILED=1
     attempts=0
     while ! lifecycle_acquire; do
@@ -293,7 +320,7 @@ run_application() {
     rm -f "$APPFILE" || { lifecycle_release; return 125; }
     # Exclude admission contention from the monotonic fast-failure sample.
     BEFORE=$(now_s)
-    if ! spawn_owned "$APPFILE" "$@"; then
+    if ! spawn_owned "$APPFILE" ${boot_option:+"$boot_option"} "$@"; then
         lifecycle_release
         return 125
     fi
@@ -326,7 +353,7 @@ supervisor_main() {
            [ "$(cat "$IDENTITYFILE" 2>/dev/null)" = "$SUPERVISOR_PID:$SUPERVISOR_TOKEN" ]; then
             trap 'lifecycle_cleanup 2>/dev/null || :' EXIT
             trap 'exit 143' TERM
-            run_varioqt
+            run_varioqt "${1:-}"
             return $?
         fi
         ready=$((ready+1))
@@ -1070,7 +1097,12 @@ run_varioqt() {
         RUN_BINSUM=$(md5sum "$VARIOQT_BIN" 2>/dev/null | cut -c1-8)
         BEFORE=$(now_s)
         echo "Running VarioQt..."
-        run_application "$VARIOQT_BIN" confirmTurnOn
+        if [ "${1:-}" = 1 ]; then
+            set --
+            run_application --initial-boot "$VARIOQT_BIN" confirmTurnOn
+        else
+            run_application "$VARIOQT_BIN" confirmTurnOn
+        fi
         exitcode=$?
         [ "$APP_ADMISSION_FAILED" -eq 0 ] || return 1
         record_application_exit "$exitcode"
@@ -1154,7 +1186,7 @@ start_locked() {
 
     sleep 3
 
-    supervisor_main </dev/null >/dev/null 2>&1 &
+    supervisor_main "${1:-}" </dev/null >/dev/null 2>&1 &
     child_pid=$!
     child_token=$(process_token "$child_pid") || return 1
     if ! (umask 077; printf '%s:%s\n' "$child_pid" "$child_token" > "$IDENTITYFILE" &&
@@ -1206,7 +1238,7 @@ lifecycle_transition() {
         return 1
     fi
     case "$1" in
-        start) start_locked; transition_result=$? ;;
+        start) start_locked "${2:-}"; transition_result=$? ;;
         stop) stop_locked; transition_result=$? ;;
         restart) stop_locked && start_locked; transition_result=$? ;;
     esac
@@ -1215,9 +1247,13 @@ lifecycle_transition() {
     return "$transition_result"
 }
 
-start() { lifecycle_transition start; }
-stop() { lifecycle_transition stop; }
-restart() { lifecycle_transition restart; }
+start() {
+    local sysinit_boot=${ONEX_SYSINIT_BOOT:-}
+    unset ONEX_SYSINIT_BOOT
+    lifecycle_transition start "$sysinit_boot"
+}
+stop() { unset ONEX_SYSINIT_BOOT; lifecycle_transition stop; }
+restart() { unset ONEX_SYSINIT_BOOT; lifecycle_transition restart; }
 
 case "$1" in
     start)
