@@ -12,6 +12,8 @@ APPFILE="/var/run/varioqt.application"
 INITIAL_LAUNCH_FILE="/run/varioqt.initial-launch"
 BOOT_ID_FILE="/proc/sys/kernel/random/boot_id"
 LOGGERFILE="/var/run/varioqt.logger"
+LOGGER_PREVIOUS_FILE="/var/run/varioqt.logger.previous"
+LOGGER_QUIET_POLLS=5
 # Poll counts, not guaranteed wall-clock deadlines (I/O may itself block).
 STOP_POLLS=15
 REGISTER_POLLS=5
@@ -1007,14 +1009,18 @@ log_exit() {
 STARTUP_DIR=/run/varioqt.startup
 STARTUP_ACTIVE=0
 
+startup_private_directory() {
+    if [ ! -e "$STARTUP_DIR" ] && [ ! -L "$STARTUP_DIR" ]; then
+        (umask 077; mkdir "$STARTUP_DIR") 2>/dev/null || return 1
+    fi
+    [ -d "$STARTUP_DIR" ] && [ ! -L "$STARTUP_DIR" ] || return 1
+    set -- $(ls -ldn "$STARTUP_DIR" 2>/dev/null)
+    [ "$1" = drwx------ ] && [ "$3" = "$(id -u)" ]
+}
+
 startup_begin() {
     STARTUP_ACTIVE=0 CAPTURE_STARTED=0
-    if [ ! -e "$STARTUP_DIR" ] && [ ! -L "$STARTUP_DIR" ]; then
-        (umask 077; mkdir "$STARTUP_DIR") 2>/dev/null || return 0
-    fi
-    [ -d "$STARTUP_DIR" ] && [ ! -L "$STARTUP_DIR" ] || return 0
-    set -- $(ls -ldn "$STARTUP_DIR" 2>/dev/null)
-    [ "$1" = drwx------ ] && [ "$3" = "$(id -u)" ] || return 0
+    startup_private_directory || return 0
     STARTUP_SEQUENCE=$((${STARTUP_SEQUENCE:-0}+1))
     STARTUP_CAPTURE_ID="$$:$STARTUP_SEQUENCE"
     STARTUP_ACTIVE=1 STARTUP_PHASE=acquire STARTUP_CHILD_STATUS=unknown STARTUP_CAUSE_RC=unknown STARTUP_CAUSE_PHASE=none STARTUP_HARDWARE_RC=unknown
@@ -1092,12 +1098,118 @@ startup_capture_close() {
     CAPTURE_READY=0
 }
 
+# Retain a verified prior identity across separate stop/start invocations. The
+# lifecycle lock serializes this boot-local record; no command includes a name.
+logger_remember_previous() {
+    local previous_record="$record_pid:$record_token"
+    [ ! -L "$LOGGER_PREVIOUS_FILE" ] &&
+        { [ ! -e "$LOGGER_PREVIOUS_FILE" ] || [ -f "$LOGGER_PREVIOUS_FILE" ]; } || return 1
+    logger_previous_identity || return 1
+    [ ! -e "$LOGGER_PREVIOUS_FILE.new.$$" ] && [ ! -L "$LOGGER_PREVIOUS_FILE.new.$$" ] || return 1
+    (umask 077; set -C; printf '%s\n' "$previous_record" > "$LOGGER_PREVIOUS_FILE.new.$$") || return 1
+    mv -f "$LOGGER_PREVIOUS_FILE.new.$$" "$LOGGER_PREVIOUS_FILE"
+}
+
+logger_previous_identity() {
+    logger_previous_pid= logger_previous_token=
+    [ ! -L "$LOGGER_PREVIOUS_FILE" ] || return 1
+    [ -e "$LOGGER_PREVIOUS_FILE" ] || return 0
+    [ -f "$LOGGER_PREVIOUS_FILE" ] || return 1
+    local previous_record previous_pid previous_token
+    previous_record=$(cat "$LOGGER_PREVIOUS_FILE") || return 1
+    previous_pid=${previous_record%%:*}; previous_token=${previous_record#*:}
+    case "$previous_pid:$previous_token" in *[!0-9:]*|:*|*:) return 1 ;; esac
+    [ "$previous_record" = "$previous_pid:$previous_token" ] && [ "$previous_pid" -gt 1 ] || return 1
+    logger_previous_pid=$previous_pid logger_previous_token=$previous_token
+}
+
+# The closed binary counts occurrences, not processes, in precisely "ps aux".
+# Shell-only matching keeps the name and the process table out of monitor argv
+# and persistent diagnostics. Zombies may have an empty cmdline but remain in ps.
+logger_singleton_matches() {
+    local snapshot name
+    logger_matches=unknown
+    snapshot=$(ps aux 2>/dev/null) || return 1
+    name=Mip; name=${name}FlyLogger
+    logger_matches=0
+    while :; do
+        case "$snapshot" in
+            *"$name"*) logger_matches=$((logger_matches+1)); snapshot=${snapshot#*"$name"} ;;
+            *) break ;;
+        esac
+    done
+}
+
+logger_quiescence_note() {
+    # Also available on the USB path, where STARTUP_ACTIVE remains disabled.
+    startup_private_directory || return 0
+    [ ! -e "$STARTUP_DIR/quiescence.$$" ] && [ ! -L "$STARTUP_DIR/quiescence.$$" ] || return 0
+    (
+        umask 077; set -C
+        printf 'reason=%s polls=%s matches=%s previous=%s pid=%s token=%s\n' \
+            "$1" "${logger_quiet_polls:-0}" "${logger_matches:-unknown}" \
+            "${logger_previous_state:-unknown}" "${logger_previous_pid:-none}" \
+            "${logger_previous_token:-none}" > "$STARTUP_DIR/quiescence.$$"
+    ) 2>/dev/null && mv -f "$STARTUP_DIR/quiescence.$$" "$STARTUP_DIR/logger-quiescence" 2>/dev/null || return 0
+    if [ "$1" != clear ]; then
+        [ ! -e "$STARTUP_DIR/quiescence-failure.$$" ] && [ ! -L "$STARTUP_DIR/quiescence-failure.$$" ] || return 0
+        ln "$STARTUP_DIR/logger-quiescence" "$STARTUP_DIR/quiescence-failure.$$" 2>/dev/null &&
+            mv -f "$STARTUP_DIR/quiescence-failure.$$" "$STARTUP_DIR/logger-quiescence.failure" 2>/dev/null || :
+    fi
+    return 0
+}
+
+logger_quiescent() {
+    logger_quiet_polls=0 logger_matches=unknown logger_previous_state=none
+    if ! logger_previous_identity; then
+        logger_quiescence_note history-unsafe
+        startup_note logger-history 2
+        return 1
+    fi
+    while :; do
+        logger_previous_state=none
+        if [ -n "$logger_previous_pid" ]; then
+            if logger_visible_token=$(process_token "$logger_previous_pid"); then
+                if [ "$logger_visible_token" = "$logger_previous_token" ]; then
+                    logger_previous_state=visible
+                else
+                    logger_previous_state=reused
+                fi
+            elif [ -d "/proc/$logger_previous_pid" ]; then
+                logger_previous_state=unknown
+            else
+                logger_previous_state=absent
+            fi
+        fi
+        if ! logger_singleton_matches; then
+            logger_quiescence_note ps-failed
+            startup_note logger-process-scan 2
+            return 1
+        fi
+        case "$logger_previous_state:$logger_matches" in
+            none:0|absent:0|reused:0) logger_quiescence_note clear; return 0 ;;
+        esac
+        if [ "$logger_quiet_polls" -ge "$LOGGER_QUIET_POLLS" ]; then
+            logger_quiescence_note timeout
+            startup_note logger-quiescence-timeout 1
+            return 1
+        fi
+        logger_quiet_polls=$((logger_quiet_polls+1))
+        sleep 1
+    done
+}
+
 # Start MipFlyLogger
 start_logger() {
     startup_note logger-check 0
     [ -x "$LOGGER_BIN" ] || { startup_note logger-executable 1; log_error 'logger missing or not executable'; return 1; }
     record_state "$LOGGERFILE"; logger_state=$?
     [ "$logger_state" -eq 1 ] || { startup_note logger-prior "$logger_state"; return 1; }
+    if [ -n "$record_pid" ]; then
+        logger_remember_previous || { startup_note logger-history 1; return 1; }
+    fi
+    startup_note logger-quiescence 0
+    logger_quiescent || return 1
     rm -f "$LOGGERFILE" || { startup_note logger-remove 1; return 1; }
     startup_capture
     startup_note logger-spawn 0
@@ -1117,6 +1229,10 @@ start_logger() {
 }
 
 stop_logger() {
+    record_state "$LOGGERFILE"; logger_stop_state=$?
+    if [ "$logger_stop_state" -ne 2 ] && [ -n "$record_pid" ]; then
+        logger_remember_previous || { startup_note logger-history 1; return 1; }
+    fi
     stop_record "$LOGGERFILE"
 }
 
@@ -1429,7 +1545,7 @@ start_locked_body() {
             return 1
         }
     done
-    rm -f "$PIDFILE" "$IDENTITYFILE" "$APPFILE" "$LOGGERFILE" || return 1
+    rm -f "$PIDFILE" "$IDENTITYFILE" "$APPFILE" || return 1
     printf "Starting $DAEMON: "
 
     rm -f "$STOPFILE"
