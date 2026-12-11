@@ -5,7 +5,7 @@
 #include "Hardware/DisplayPanel.h"
 #include "Ui/Utils/UiColorMode.h"
 
-/* Colours that depend on the LCD fitted ("Display/Panel", see
+/* Colours that depend on the LCD fitted (DisplayPanel::configuredPanel(), see
    Hardware/DisplayPanel.h, the same source the SPI driver uses). The
    red/black/white panel shows pure red; the mono panel's driver turns red
    into black, so drawing in alertColor() degrades to plain black there. Only

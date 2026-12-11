@@ -8,13 +8,24 @@
 #include <cstdlib>
 #ifdef __ARMEL__
 #include "Hardware/HardwareManager.h"
+#include "OneXHardwareConfig.h"
 #endif
 
 struct PlatformBootstrap::State {};
 PlatformBootstrap::PlatformBootstrap() = default;
 PlatformBootstrap::~PlatformBootstrap() = default;
 
-bool PlatformBootstrap::validateRuntime() { return true; }
+bool PlatformBootstrap::validateRuntime()
+{
+#ifdef __ARMEL__
+    /* First, before QApplication and any LCD component: an invalid
+       /etc/onex/hardware.conf ends the process here with
+       OneX::HardwareConfigExitCode, so the SPI device, the GPIO lines and the
+       panel are never touched. */
+    OneX::requireHardwareConfig();
+#endif
+    return true;
+}
 bool PlatformBootstrap::configure(const QStringList &)
 {
     OneX::launchProvenance();

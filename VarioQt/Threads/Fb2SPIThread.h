@@ -123,8 +123,9 @@ private:
     // checked (St7306::buildCompactShadow).
     uint32_t luTable[St7306::LutEntries];
 
-    /* Two ST7306 panels are supported, chosen by the "Display/Panel" setting
-       (Hardware/DisplayPanel.h):
+    /* Two ST7306 panels are supported, chosen by PANEL in the validated
+       /etc/onex/hardware.conf (Hardware/DisplayPanel.h; the process has
+       already ended if it is invalid, so no LCD access is possible):
          mono  300x400 black/white, 1 bit/pixel        = 15000-byte frame
          rbw   YDP420H003-V3 red/black/white: every pixel is two side-by-side
                sub-pixels (black/white + black/red), so 2 bits/pixel

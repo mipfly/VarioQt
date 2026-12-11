@@ -4,10 +4,13 @@
 #include <QString>
 #include <QVariant>
 
-/* The LCD fitted to this OneX unit, from the "Display/Panel" setting (the BRW
-   contract): "mono" for the 300x400 black/white ST7306 panel, "rbw" for the
-   300x400 red/black/white ST7306 panel (YDP420H003-V3). Anything else, or no
-   setting at all, means mono. There is no hardware detection.
+/* The LCD panel: "mono" for the 300x400 black/white ST7306 panel, "rbw" for
+   the 300x400 red/black/white ST7306 panel (YDP420H003-V3). There is no
+   hardware detection. On OneX (ARM) it is PANEL from the validated
+   /etc/onex/hardware.conf (Platforms/OneX/OneXHardwareConfig.h); an invalid
+   file ends the process before any LCD access, and Display/Panel is neither
+   read nor written. Desktop and Simulator keep the local "Display/Panel"
+   setting (the BRW contract): exactly "rbw" means rbw, anything else mono.
 
    This is the single source for both the SPI driver (Threads/Fb2SPIThread)
    and the colour roles (Ui/Utils/DisplayColors.h): both read it once per
@@ -44,7 +47,7 @@ inline int parseDiagnosticsInterval(const QVariant &value)
     return qBound(DiagnosticsIntervalMin, v, DiagnosticsIntervalMax);
 }
 
-// Exact, case-sensitive match, as in BRW; every other value selects mono.
+// Desktop only. Exact, case-sensitive match, as in BRW; every other value selects mono.
 inline DisplayPanelType parsePanel(const QVariant &value)
 {
     return value.toString() == QLatin1String("rbw") ? DisplayPanelType::Rbw
@@ -60,7 +63,7 @@ inline float parseNeutralWhite(const QVariant &value)
     return qBound(0.0f, v, 1.0f);
 }
 
-// Read once from VarioQSettings and cached for the life of the process.
+// Fixed for the life of the process; all but the OneX panel come from VarioQSettings.
 DisplayPanelType configuredPanel();
 float configuredNeutralWhite();
 bool configuredDiagnostics();

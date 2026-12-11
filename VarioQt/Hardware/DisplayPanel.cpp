@@ -1,14 +1,22 @@
 #include "Hardware/DisplayPanel.h"
 
 #include "Application/VarioQSettings.h"
+#ifdef __ARMEL__
+#include "Platforms/OneX/OneXHardwareConfig.h"
+#endif
 
 namespace DisplayPanel {
 
 DisplayPanelType configuredPanel()
 {
+#ifdef __ARMEL__
+    // OneX: the validated /etc/onex/hardware.conf only, never settings.ini.
+    return OneX::requireHardwareConfig().panel;
+#else
     static const DisplayPanelType panel =
             parsePanel(VarioQSettings().value(PanelKey, QStringLiteral("mono")));
     return panel;
+#endif
 }
 
 float configuredNeutralWhite()
