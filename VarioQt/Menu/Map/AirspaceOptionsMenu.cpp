@@ -12,7 +12,7 @@ AirspaceOptionsMenu::AirspaceOptionsMenu(MenuListModel *parentMenu, QObject *par
 int AirspaceOptionsMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 11;
+    return 12;
 }
 
 const QString AirspaceOptionsMenu::captionForIndex(int index) const
@@ -70,6 +70,8 @@ const QString AirspaceOptionsMenu::captionForIndex(int index) const
     case ClearIgnored:
         return QString(tr("Clear ignored (%1)"))
                 .arg(AirspaceManager::instance().airspaceThread.ignoredAirspaces().count());
+    case SilentOnGround:
+        return tr("Silent On Ground - %1").arg(AirspaceManager::instance().airspaceThread.silentOnGround() ? tr("On") : tr("Off"));
     case MenuBack:
         return QString(tr("Back"));
 
@@ -95,6 +97,10 @@ void AirspaceOptionsMenu::execAtIndex(int index, MenuDialog &menuDialog)
     Q_UNUSED ( menuDialog )
 
     switch (index) {
+    case SilentOnGround:
+        AirspaceManager::instance().airspaceThread.setSilentOnGround(!AirspaceManager::instance().airspaceThread.silentOnGround());
+        emit dataChanged(QModelIndex(), QModelIndex());
+        break;
     case VNear:
     {
         NumericInput *ni = new NumericInput;
@@ -242,6 +248,8 @@ MenuListModel *AirspaceOptionsMenu::modelForIndex(int index)
 const QString AirspaceOptionsMenu::descAtIndex(int index) const
 {
     switch(index) {
+    case SilentOnGround:
+        return tr("Suppress periodic airspace repetitions during eligible ground operation");
     case VNear:
         return QString(tr("Set vertical separation to airspace for warning"));
     case HNear:

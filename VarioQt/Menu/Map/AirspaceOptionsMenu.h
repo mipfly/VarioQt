@@ -33,6 +33,7 @@ protected:
         IgnoreClassG,
         IgnoreTmz,
         ClearIgnored,
+        SilentOnGround,
         MenuBack
     };
 };

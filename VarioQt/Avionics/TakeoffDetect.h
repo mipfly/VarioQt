@@ -65,6 +65,8 @@ private slots:
     void timerTick();
 
 signals:
+    void takeoffCandidate();
+    void automaticLandingCompleted();
     void takeoff();
     void landed();
 };

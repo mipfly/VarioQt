@@ -99,6 +99,13 @@ public:
     };
     Evaluation evaluation() const;
     QList<AirspaceViolation> violatedAirspaces();
+    bool silentOnGround() const;
+    void setSilentOnGround(bool enabled);
+    void groundCandidateRevoked();
+    void groundInputsLost();
+    void flightConfirmed();
+    void automaticGroundConfirmed(bool qualified);
+    void initializeGroundEligibility(bool initialBoot);
     void bindNavigation(FlightDataRouter &router, class NmeaParser &parser);
     void barometricLinkLost();
 
@@ -136,6 +143,11 @@ private:
     void calculate(const NavigationInput &input, FlightWarningToken producer);
     void publishEvaluation(const NavigationInput &input, FlightWarningToken producer,
                            AirspaceWarningPolicy::Conflicts conflicts, QList<AirspaceViolation> violations);
+    bool mSilentOnGround = false;
+    bool mGroundPending = false;
+    bool mGroundEstablished = false;
+    bool mTakeoffRearm = false;
+    quint64 mGroundGeneration = 0;
     mutable QMutex mInputMutex;
     NavigationInput mInput;
     std::shared_ptr<FlightWarningToken::InputValidity> mInputValidity;

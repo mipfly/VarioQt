@@ -21,6 +21,7 @@
 #include "IGC/Igc.h"
 #include "Avionics/FlightLogManager.h"
 #include "Airspace/AirspaceManager.h"
+#include "Platforms/OneX/OneXLaunchProvenance.h"
 #include "NavigationWaypoint/TaskManager.h"
 #include "Connectivity/BtServerManager.h"
 #include "Connectivity/Ble/BleUuids.h"
@@ -391,7 +392,27 @@ void HardwareManager::connectTakeoffSignals()
 void HardwareManager::connectAirspaceThreadSignals()
 {
     auto &airspace = AirspaceManager::instance().airspaceThread;
-    airspace.bindNavigation(FlightDataRouter::instance(), NmeaParserManager::instance().parser);
+    auto &router = FlightDataRouter::instance();
+    auto &detector = AircraftManager::instance().takeoffDetect;
+#ifdef __ARMEL__
+    airspace.initializeGroundEligibility(OneX::launchProvenance() == OneX::LaunchProvenance::InitialBootLaunch);
+#else
+    airspace.initializeGroundEligibility(false);
+#endif
+    airspace.bindNavigation(router, NmeaParserManager::instance().parser);
+    connect(&detector, &TakeoffDetect::takeoffCandidate, &airspace, &AirSpaceThread::groundCandidateRevoked);
+    connect(&detector, &TakeoffDetect::takeoff, &airspace, &AirSpaceThread::flightConfirmed);
+    connect(&detector, &TakeoffDetect::landed, &airspace, &AirSpaceThread::groundCandidateRevoked);
+    connect(&detector, &TakeoffDetect::automaticLandingCompleted, &airspace, [&airspace, &router] {
+        using F = FlightDataRouter::Field;
+        airspace.automaticGroundConfirmed(router.available(F::Fix) && router.available(F::GroundSpeed)
+                                         && router.available(F::VerticalSpeed));
+    });
+    connect(&router, &FlightDataRouter::sourceFieldUnavailable, &airspace, [&airspace](int field) {
+        using F = FlightDataRouter::Field;
+        if (field == int(F::GroundSpeed) || field == int(F::VerticalSpeed))
+            airspace.groundInputsLost();
+    });
     connect(&varioServ, &LocalServerConnection::linkLost, &airspace, &AirSpaceThread::barometricLinkLost,
             Qt::DirectConnection);
 }

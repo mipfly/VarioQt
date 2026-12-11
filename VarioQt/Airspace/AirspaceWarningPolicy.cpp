@@ -2,7 +2,7 @@
 #include <algorithm>
 
 AirSpaceDistanceType AirspaceWarningPolicy::evaluate(Conflicts conflicts,
-                                                     FlightWarningToken producer, qint64 nowMs)
+                                                     FlightWarningToken producer, qint64 nowMs, bool suppressPeriodic)
 {
     if (!producer.current())
         return OK;
@@ -17,7 +17,7 @@ AirSpaceDistanceType AirspaceWarningPolicy::evaluate(Conflicts conflicts,
         return OK;
     }
 
-    bool warningDue = mLastWarningMs < 0 || nowMs - mLastWarningMs >= RepetitionMs;
+    bool warningDue = mLastWarningMs < 0 || (!suppressPeriodic && nowMs - mLastWarningMs >= RepetitionMs);
     AirSpaceDistanceType highest = OK;
     for (auto conflict = conflicts.cbegin(); conflict != conflicts.cend(); ++conflict) {
         highest = std::max(highest, conflict.value());

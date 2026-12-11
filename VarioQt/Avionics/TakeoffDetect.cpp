@@ -125,6 +125,7 @@ void TakeoffDetect::timerTick()
                 if (mFlightCycle == landingCycle && !mFlying) {
                     mFlightActive = false;
                     mLandingCompleted = true;
+                    emit automaticLandingCompleted();
                 }
             }
         }
@@ -159,6 +160,7 @@ void TakeoffDetect::timerTick()
         }
         if (speed.toKilometersPerHour() > 10.0 && NmeaParserManager::instance().gpsDataGood()) {
             mCount++;
+            if (mCount == 1) emit takeoffCandidate();
             if (mCount >= mTakeoffLimit && qAbs(vSpeed.value()) > mVSpeedLimit) {
                 mCount = 0;
                 mFlying = true;

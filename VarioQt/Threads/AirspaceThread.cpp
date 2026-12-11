@@ -34,6 +34,7 @@ AirSpaceThread::AirSpaceThread(MonotonicNow now) : mWarningNow(std::move(now))
         mWarningNow = [this] { return mWarningClock.elapsed(); };
 
     VarioQSettings settings;
+    mSilentOnGround = settings.value("navigation/airspaceSilentOnGround", false).toBool();
 
     double lat = settings.value("AircraftManager/LastLat", 42.21).toDouble();
     double lon = settings.value("AircraftManager/LastLon", 21.42).toDouble();
@@ -80,6 +81,61 @@ AirSpaceThread::~AirSpaceThread()
     saveSettings();
 }
 
+bool AirSpaceThread::silentOnGround() const
+{
+    QMutexLocker lock(&mInputMutex);
+    return mSilentOnGround;
+}
+
+void AirSpaceThread::setSilentOnGround(bool enabled)
+{
+    QMutexLocker lock(&mInputMutex);
+    mSilentOnGround = enabled;
+    VarioQSettings settings;
+    settings.setValue("navigation/airspaceSilentOnGround", enabled);
+}
+
+void AirSpaceThread::initializeGroundEligibility(bool initialBoot)
+{
+    QMutexLocker lock(&mInputMutex);
+    mGroundGeneration = FlightDataSession::instance().generation();
+    mGroundPending = initialBoot;
+    mGroundEstablished = false;
+}
+
+void AirSpaceThread::groundCandidateRevoked()
+{
+    QMutexLocker lock(&mInputMutex);
+    mGroundPending = false;
+    mGroundEstablished = false;
+}
+
+void AirSpaceThread::groundInputsLost()
+{
+    QMutexLocker lock(&mInputMutex);
+    if (mGroundEstablished) {
+        mGroundEstablished = false;
+        mGroundPending = false;
+    }
+}
+
+void AirSpaceThread::flightConfirmed()
+{
+    QMutexLocker lock(&mInputMutex);
+    mGroundPending = false;
+    mGroundEstablished = false;
+    mGroundGeneration = FlightDataSession::instance().generation();
+    mTakeoffRearm = mSilentOnGround;
+}
+
+void AirSpaceThread::automaticGroundConfirmed(bool qualified)
+{
+    QMutexLocker lock(&mInputMutex);
+    mGroundGeneration = FlightDataSession::instance().generation();
+    mGroundPending = qualified && mInputValidity && mInputValidity->current();
+    mGroundEstablished = mGroundPending;
+}
+
 void AirSpaceThread::bindNavigation(FlightDataRouter &router, NmeaParser &parser)
 {
     using F = FlightDataRouter::Field;
@@ -111,6 +167,10 @@ void AirSpaceThread::bindNavigation(FlightDataRouter &router, NmeaParser &parser
 
 void AirSpaceThread::retireEvaluation()
 {
+    if (mGroundEstablished) {
+        mGroundEstablished = false;
+        mGroundPending = false;
+    }
     if (mInputValidity)
         mInputValidity->deadlineNs.store(0);
     mInputValidity.reset();
@@ -146,6 +206,8 @@ void AirSpaceThread::refreshInputValidity()
     if (!mInputValidity)
         mInputValidity = std::make_shared<FlightWarningToken::InputValidity>();
     mInputValidity->deadlineNs.store(mInput.positionDeadline.deadlineNSecs());
+    if (mGroundPending && mGroundGeneration == mInput.source.generation)
+        mGroundEstablished = true;
 }
 
 void AirSpaceThread::acceptPosition(FlightWarningToken source, const Coord *position, QDeadlineTimer deadline)
@@ -227,6 +289,8 @@ void AirSpaceThread::resetNavigation()
     {
         QMutexLocker lock(&mInputMutex);
         retireEvaluation();
+        mGroundPending = false;
+        mTakeoffRearm = false;
         mInput = NavigationInput();
     }
     emit evaluationChanged();
@@ -547,7 +611,18 @@ void AirSpaceThread::publishEvaluation(const NavigationInput &input, FlightWarni
             mEvaluation.state = conflicts.isEmpty() ? Evaluation::State::Clear : Evaluation::State::Conflict;
             mEvaluation.violations = std::move(violations);
             mEvaluationProducer = producer;
-            warning = mWarningPolicy.evaluate(std::move(conflicts), producer, mWarningNow());
+            if (mGroundGeneration != producer.generation) {
+                mGroundPending = false;
+                mGroundEstablished = false;
+                mTakeoffRearm = false;
+            }
+            if (mGroundPending) mGroundEstablished = true;
+            if (mTakeoffRearm) {
+                mWarningPolicy.reset();
+                mTakeoffRearm = false;
+            }
+            warning = mWarningPolicy.evaluate(std::move(conflicts), producer, mWarningNow(),
+                                             mSilentOnGround && mGroundEstablished);
         }
     }
     emit evaluationChanged();

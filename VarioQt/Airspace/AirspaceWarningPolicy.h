@@ -12,7 +12,7 @@ public:
 
     // Each entry is an active conflict, keyed by the existing file/name key.
     // The caller supplies monotonic elapsed milliseconds.
-    AirSpaceDistanceType evaluate(Conflicts conflicts, FlightWarningToken producer, qint64 nowMs);
+    AirSpaceDistanceType evaluate(Conflicts conflicts, FlightWarningToken producer, qint64 nowMs, bool suppressPeriodic = false);
     void reset();
 
 private:
