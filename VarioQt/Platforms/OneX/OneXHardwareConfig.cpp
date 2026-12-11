@@ -160,6 +160,9 @@ const char *describe(HardwareConfigStatus status)
     return "invalid";
 }
 
+const char PanelContractCapability[] __attribute__((used)) =
+    "\nONEX-CAPABILITY panel-hwconf=1\n";
+
 const HardwareConfig &requireValid(const HardwareConfig &config, const char *path)
 {
     if (!config.valid()) {
@@ -177,6 +180,8 @@ const HardwareConfig &requireValid(const HardwareConfig &config, const char *pat
 
 const HardwareConfig &requireHardwareConfig()
 {
+    // Keeps the capability text in the linked executable under section GC.
+    (void)*static_cast<const volatile char *>(PanelContractCapability);
     static const HardwareConfig config = readHardwareConfig(HardwareConfigPath, 0);
     return requireValid(config, HardwareConfigPath);
 }

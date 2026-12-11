@@ -23,6 +23,18 @@ MIPFLY_MNT="/mnt/mipfly"
 VARIOQT_BIN="$MIPFLY_MNT/VarioQt"
 LOGGER_BIN="$MIPFLY_MNT/MipFlyLogger"
 
+# Panel contract (PANEL-2A): the only physical panel authority, owner root.
+# VarioQt refuses an invalid file itself, before any LCD access, with exit
+# HW_CONF_EXIT; the supervisor checks it first and never counts that as a crash.
+HW_CONF="/etc/onex/hardware.conf"
+HW_CONF_UID=0
+HW_CONF_EXIT=78
+# Line embedded by executables implementing that contract. Found by text search
+# before admission: an executable is never run to learn what it supports.
+PANEL_CAPABILITY='ONEX-CAPABILITY panel-hwconf=1'
+# Boot-local, overwritten reason of the last inhibited admission.
+ADMISSIONFILE="/var/run/varioqt.admission"
+
 CRASH_DIR="$MIPFLY_MNT/crash"
 CRASH_LOG="$CRASH_DIR/crashes.log"
 # Two exit-log generations, each at most 64 KiB plus one exit record.
@@ -512,6 +524,106 @@ exe_valid() {
     [ $(( vq_shoff + vq_shnum * 40 )) -le "$vq_size" ]
 }
 
+# --- application admission (PANEL-2C) ---------------------------------------
+# hardware.conf file and content rules, the same as S80spi-setup (OneX-System
+# splash) and the VarioQt parser: regular file, not a link, owned by
+# HW_CONF_UID, not group/world-writable, at most 4096 bytes.
+hw_conf_safe() {
+    [ -f "$1" ] && [ ! -L "$1" ] || return 1
+    set -- $(ls -ln "$1" 2>/dev/null)
+    case "$1" in
+        -????w*|-???????w*) return 1 ;;
+        -*) ;;
+        *) return 1 ;;
+    esac
+    [ "$3" = "$HW_CONF_UID" ] && [ -n "$5" ] && [ "$5" -le 4096 ] 2>/dev/null
+}
+
+# Read, never executed or sourced. Prints PANEL, or "!reason" and fails.
+hw_conf_panel() {
+    tr '\000' '\001' < "$1" | LC_ALL=C awk '
+        function reject(why) { print "!" why " at line " NR; bad = 1; exit 1 }
+        {
+            sub(/\r$/, "")
+            line = $0
+            sub(/^[ \t]+/, "", line)
+            sub(/[ \t]+$/, "", line)
+            if (line == "" || substr(line, 1, 1) == "#") next
+            eq = index(line, "=")
+            if (eq <= 1) reject("malformed line")
+            k = substr(line, 1, eq - 1)
+            v = substr(line, eq + 1)
+            if (k !~ /^[A-Z][A-Z0-9_]*$/) reject("malformed line")
+            if (v == "" || v ~ /[^!-~]/ || v ~ /["'\''`$;]/) reject("malformed line")
+            if (k in seen) reject("duplicate key")
+            seen[k] = 1
+            if (k == "PANEL") {
+                if (v != "mono" && v != "rbw") reject("invalid PANEL or RECOVERY_ENABLED value")
+                panel = v
+            } else if (k == "RECOVERY_ENABLED") {
+                if (v != "0" && v != "1") reject("invalid PANEL or RECOVERY_ENABLED value")
+            }
+        }
+        END {
+            if (bad) exit 1
+            if (panel == "") { print "!no PANEL"; exit 1 }
+            print panel
+        }'
+}
+
+# Prints the panel, or the reason the configuration is invalid, and fails.
+hw_conf_check() {
+    if [ ! -e "$HW_CONF" ] && [ ! -L "$HW_CONF" ]; then
+        echo missing; return 1
+    fi
+    hw_conf_safe "$HW_CONF" || { echo 'unsafe file (symlink, type, owner, permissions or size)'; return 1; }
+    [ -r "$HW_CONF" ] || { echo unreadable; return 1; }
+    hw_panel=$(hw_conf_panel "$HW_CONF" 2>/dev/null)
+    case "$hw_panel" in mono|rbw) echo "$hw_panel"; return 0 ;; esac
+    hw_panel=${hw_panel#!}
+    echo "${hw_panel:-unreadable}"
+    return 1
+}
+
+# A structurally valid executable that declares the panel contract. Like
+# exe_valid, a compatibility declaration, not authenticity.
+vq_capable() {
+    exe_valid "$1" && LC_ALL=C grep -Fqx "$PANEL_CAPABILITY" "$1" 2>/dev/null
+}
+
+# Admission of executable $1, required before every launch: valid hardware.conf
+# and a capable executable. On refusal ADMISSION_REASON says why.
+admission_check() {
+    hw_result=$(hw_conf_check) || { ADMISSION_REASON="$HW_CONF: $hw_result"; return 1; }
+    vq_capable "$1" || {
+        ADMISSION_REASON="${1##*/}: missing, invalid or without the panel capability"
+        return 1
+    }
+}
+
+# Not a crash: no fast-failure count, no fallback, no promotion. USB, recovery
+# and maintenance services are separate and stay available.
+admission_inhibit() {
+    echo "VarioQt admission inhibited: $1"
+    if [ -L "$ADMISSIONFILE" ] || { [ -e "$ADMISSIONFILE" ] && [ ! -f "$ADMISSIONFILE" ]; }; then
+        log_error 'unsafe admission status destination'
+        return 1
+    fi
+    (umask 077; printf 'inhibited: %s\n' "$1" > "$ADMISSIONFILE") 2>/dev/null ||
+        log_error "admission inhibited: $1"
+}
+
+# Read-only report for maintenance tools (the settings migration requires it).
+admission_status() {
+    vq_names
+    if admission_check "$VARIOQT_BIN"; then
+        echo "admitted: panel=$hw_result"
+        return 0
+    fi
+    echo "inhibited: $ADMISSION_REASON"
+    return 1
+}
+
 # --- startup-stability marker -------------------------------------------------
 # VarioQt.ok holds "onex-vq-ok1 <md5>" for the one executable that has been seen
 # running for MIN_RUN_S seconds. It proves startup stability only, not correctness.
@@ -564,11 +676,14 @@ vq_free_kb() {
     echo "${4:-0}"
 }
 
-# The recovery executable is trusted only when it is valid and the data
-# partition does not also hold files of the legacy numbered scheme
-# (VarioQt.2, VarioQt.3, ...), in which VarioQt.1 was the OLDEST backup.
+# The recovery executable is trusted only when it is valid, declares the panel
+# contract, is not a copy of the current executable (two copies are not an
+# independent recovery pair) and the data partition does not also hold files
+# of the legacy numbered scheme (VarioQt.2, ...), in which VarioQt.1 was the
+# OLDEST backup. An incompatible VarioQt.1 stays on disk as a rollback archive.
 vq_fallback_ok() {
-    exe_valid "$VQ_FB" || return 1
+    vq_capable "$VQ_FB" || return 1
+    [ "$(vq_hash "$VQ_FB")" != "$(vq_hash "$VARIOQT_BIN")" ] || return 1
     for vq_f in "$MIPFLY_MNT"/VarioQt.[0-9]*; do
         [ -e "$vq_f" ] || continue
         case "${vq_f##*/}" in
@@ -640,6 +755,13 @@ vq_commit() {
                 return 2
             fi
         fi
+        # Also when resuming a transaction begun by an earlier supervisor.
+        if ! vq_capable "$VQ_NEW"; then
+            vq_note "upgrade does not declare the panel contract; transaction abandoned, installed files untouched"
+            [ "$(vq_hash "$VQ_UPG")" != "$TX_NEW" ] || mv -f "$VQ_UPG" "$VQ_REJ"
+            vq_abort_tx
+            return 2
+        fi
         if [ "$TX_CUR" != none ] && [ "$(vq_hash "$VQ_FB")" != "$TX_CUR" ] &&
            [ "$(vq_hash "$VQ_FBNEW")" != "$TX_CUR" ]; then
             if [ "$vq_hc" = "$TX_CUR" ]; then
@@ -706,7 +828,7 @@ handle_upgrade() {
     apply_binary_upgrade
     upgrade_result=$?
     if ! exe_valid "$VARIOQT_BIN"; then
-        if [ ! -e "$VQ_TX" ] && [ ! -L "$VQ_TX" ] && vq_fallback_ok; then
+        if [ ! -e "$VQ_TX" ] && [ ! -L "$VQ_TX" ] && hw_conf_check >/dev/null && vq_fallback_ok; then
             vq_note "current executable missing or invalid: promoting VarioQt.1"
             mv -f "$VQ_FB" "$VARIOQT_BIN" && sync || return 1
         else
@@ -719,8 +841,8 @@ handle_upgrade() {
 apply_binary_upgrade() {
     [ -e "$VQ_UPG" ] || [ -L "$VQ_UPG" ] || return 0
     vq_note "upgrade found"
-    if ! exe_valid "$VQ_UPG"; then
-        vq_note "rejected: VarioQt.upg is not a valid executable; kept as VarioQt.upg.rejected"
+    if ! vq_capable "$VQ_UPG"; then
+        vq_note "rejected: VarioQt.upg is not a valid executable declaring the panel contract; kept as VarioQt.upg.rejected"
         mv -f "$VQ_UPG" "$VQ_REJ"
         sync
         return 1
@@ -918,6 +1040,7 @@ inhibit_action() {
 
 # Return protocol shared by main and fallback: 0=ordinary/resumable,
 # 20=terminal request delivered (not completed), 21=failed/uncertain; inhibit.
+# The fallback also returns 22: admission inhibited by its exit HW_CONF_EXIT.
 dispatch_action() {
     [ ! -f "$STOPFILE" ] && [ ! -e "$ACTIONFILE" ] && [ ! -L "$ACTIONFILE" ] || return 21
     case "$1" in
@@ -1045,7 +1168,11 @@ run_fallback_versions() {
     vq_names
     echo "Running fallback version..."
     if ! vq_fallback_ok; then
-        echo "No usable fallback version (VarioQt.1 missing, invalid or ambiguous)"
+        echo "No usable fallback version (VarioQt.1 missing, invalid, incompatible or ambiguous)"
+        return 0
+    fi
+    if ! admission_check "$VQ_FB"; then
+        echo "Fallback not admitted: $ADMISSION_REASON"
         return 0
     fi
     [ ! -f "$STOPFILE" ] && [ ! -e "$ACTIONFILE" ] && [ ! -L "$ACTIONFILE" ] || return 21
@@ -1058,6 +1185,10 @@ run_fallback_versions() {
     record_application_exit "$retcode" " (fallback .1)"
 
     [ ! -f "$STOPFILE" ] || return 21
+    if [ "$retcode" -eq "$HW_CONF_EXIT" ]; then
+        admission_inhibit "VarioQt.1 refused $HW_CONF (exit $HW_CONF_EXIT)"
+        return 22
+    fi
     dispatch_action "$retcode"
     action_result=$?
     [ "$action_result" -eq 0 ] || return "$action_result"
@@ -1094,6 +1225,13 @@ run_varioqt() {
             return 0
         fi
 
+        # Every launch: boot, restart, after Mass Storage and after a fallback.
+        if ! admission_check "$VARIOQT_BIN"; then
+            admission_inhibit "$ADMISSION_REASON"
+            return 0
+        fi
+        [ ! -e "$ADMISSIONFILE" ] || rm -f "$ADMISSIONFILE"
+
         RUN_BINSUM=$(md5sum "$VARIOQT_BIN" 2>/dev/null | cut -c1-8)
         BEFORE=$(now_s)
         echo "Running VarioQt..."
@@ -1110,6 +1248,10 @@ run_varioqt() {
 
         if [ -f "$STOPFILE" ]; then
             echo "Stopped by request"
+            return 0
+        fi
+        if [ "$exitcode" -eq "$HW_CONF_EXIT" ]; then
+            admission_inhibit "VarioQt refused $HW_CONF (exit $HW_CONF_EXIT)"
             return 0
         fi
 
@@ -1129,7 +1271,7 @@ run_varioqt() {
             if [ "$FAILS" -ge "$MAX_FAST_FAILS" ]; then
                 run_fallback_versions
                 case $? in
-                    20) return 0 ;;
+                    20|22) return 0 ;;
                     21) return 1 ;;
                 esac
                 FAILS=0
@@ -1265,8 +1407,11 @@ case "$1" in
     restart|reload)
         restart
         ;;
+    admission)
+        admission_status
+        ;;
     *)
-        echo "Usage: $0 {start|stop|restart}"
+        echo "Usage: $0 {start|stop|restart|admission}"
         exit 1
 esac
 

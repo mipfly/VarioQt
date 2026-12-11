@@ -40,6 +40,13 @@ static const long MaxHardwareConfigBytes = 4096;
    any LCD access (EX_CONFIG, sysexits.h): for the supervisor's admission. */
 static const int HardwareConfigExitCode = 78;
 
+/* Capability declaration read by the supervisor before it admits an executable
+   (plain text search, never by running it): this build takes the panel only
+   from hardware.conf and refuses an invalid one with HardwareConfigExitCode.
+   The text is a line of its own between newlines; change the version only
+   with the supervisor admission contract. */
+extern const char PanelContractCapability[];
+
 HardwareConfig parseHardwareConfig(const char *data, long size);
 HardwareConfig readHardwareConfig(const char *path, uid_t requiredOwner);
 const char *describe(HardwareConfigStatus status);
