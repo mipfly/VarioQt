@@ -44,14 +44,14 @@ private:
     int course;
     QString unit;
     QString display = "none";
-    int blinkPostscale;
+    int blinkPostscale = 0;
     void requestRepaint();
 
     AirSpaceThread *airSpaceThreadP;
-    void paintSideView(QPainter &paint, QPainter &paintBlack, bool evaluationAvailable);
+    void paintSideView(QPainter &paint, QPainter &paintBlack, bool hasConflict);
 
     void paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainter &painter, QPainter &painterBlack,
-                           bool evaluationAvailable);
+                           bool hasConflict);
     void paintAirspaceLocal();
 protected:
     void timerEvent(QTimerEvent *event) Q_DECL_OVERRIDE;

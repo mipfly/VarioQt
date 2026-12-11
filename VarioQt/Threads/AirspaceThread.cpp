@@ -477,8 +477,12 @@ void AirSpaceThread::calculate(const NavigationInput &input, FlightWarningToken 
             continue;
         }
 
-        if (!as.isDrawable() && !drawAssert)
+        if (!as.isDrawable() && !drawAssert) {
+            // An unavailable cycle can update drawability while leaving distance cached.
+            if (evaluate)
+                as.setDistance(OK);
             continue;
+        }
 
         AirSpaceDistanceType severity = OK;
         for (const AirSpacePrimitive &prim : as.aPrimitives) {

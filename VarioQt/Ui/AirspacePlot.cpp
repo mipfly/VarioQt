@@ -58,6 +58,7 @@ AirSpacePlot::AirSpacePlot(UiElementDescriptor uiDescriptor, QWidget *parent, De
     double lon = settings.value("AircraftManager/LastLon", 21.42).toDouble();
 
     airSpaceThreadP = &(AirspaceManager::instance().airspaceThread);
+    connect(airSpaceThreadP, &AirSpaceThread::evaluationChanged, this, &AirSpacePlot::requestRepaint);
     startTimer(200);
 
     mapCenter.setLat(lat);
@@ -117,7 +118,7 @@ void AirSpacePlot::timerEvent(QTimerEvent *event)
 {
     Q_UNUSED ( event )
     requestRepaint();
-    blinkPostscale++;
+    blinkPostscale = (blinkPostscale + 1) % 5;
 }
 
 void AirSpacePlot::paintEvent(QPaintEvent *event)
@@ -134,8 +135,10 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     bool airspaceFrontUp = AirspaceManager::instance().airspaceThread.getAirspaceFrontUp();
 
     QMutexLocker geometryLock(&airSpaceThreadP->accessible);
-    const bool evaluationAvailable = airSpaceThreadP->evaluation().state
-        != AirSpaceThread::Evaluation::State::Unavailable;
+    using EvaluationState = AirSpaceThread::Evaluation::State;
+    const auto evaluationState = airSpaceThreadP->evaluation().state;
+    const bool evaluationAvailable = evaluationState != EvaluationState::Unavailable;
+    const bool hasConflict = evaluationState == EvaluationState::Conflict;
     _p = airSpaceThreadP->_p;
     if (!_p) {
         painter.drawText(rect(), Qt::AlignCenter, tr("Airspace unavailable"));
@@ -210,29 +213,26 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         paint.drawPath(mapped);
         paint.restore();
     }
-    //if warning period print first near airspaces followed by violated airspaces
-    if(evaluationAvailable && blinkPostscale%5==0)
+    // Keep violations above proximity fills where airspaces overlap.
+    if (hasConflict && blinkPostscale == 0)
     {
-        for(i=0;i<_p->airSpaceUnits.count();i++)
-        {
-            if(!_p->airSpaceUnits[i].isDrawable() ||
-                    _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit() ||
-                    _p->airSpaceUnits[i].getDistance()!=AirSpaceDistanceType::NEAR ||
-                    _p->airSpaceUnits[i].getDistance()!=AirSpaceDistanceType::VERYNEAR)continue;
-            QPainterPath pp = _p->airSpaceUnits[i].path.translated(translateX,translateY);
-            QTransform t;
-            if(airspaceFrontUp)t.rotate(-course);
-            paint.fillPath(t.map(pp).translated(width()/2,height()/2),QBrush(Qt::blue));
-        }
-        for(i=0;i<_p->airSpaceUnits.count();i++)
-        {
-            if(!_p->airSpaceUnits[i].isDrawable() ||
-                    _p->airSpaceUnits[i].getALowMeters() > airSpaceThreadP->getDrawHLimit() ||
-                    _p->airSpaceUnits[i].getDistance()!=AirSpaceDistanceType::VIOLATED)continue;
-            QPainterPath pp = _p->airSpaceUnits[i].path.translated(translateX,translateY);
-            QTransform t;
-            if(airspaceFrontUp)t.rotate(-course);
-            paint.fillPath(t.map(pp).translated(width()/2,height()/2),QBrush(Qt::black));
+        QTransform rotation;
+        if (airspaceFrontUp)
+            rotation.rotate(-course);
+        for (const bool violations : {false, true}) {
+            const QBrush brush(violations ? Qt::black : Qt::blue);
+            for (const AirSpace &airspace : qAsConst(_p->airSpaceUnits)) {
+                if (!airspace.isDrawable() || airspace.getALowMeters() > airSpaceThreadP->getDrawHLimit())
+                    continue;
+                const auto level = airspace.getDistance();
+                const bool matches = violations ? level == AirSpaceDistanceType::VIOLATED
+                                                 : (level == AirSpaceDistanceType::NEAR ||
+                                                    level == AirSpaceDistanceType::VERYNEAR);
+                if (!matches)
+                    continue;
+                const auto path = airspace.path.translated(translateX, translateY);
+                paint.fillPath(rotation.map(path).translated(W / 2, H / 2), brush);
+            }
         }
     }
 
@@ -277,7 +277,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
 
     if(display=="side")
     {
-        paintSideView(paint,paintBlack,evaluationAvailable);
+        paintSideView(paint,paintBlack,hasConflict);
     }
 
 
@@ -355,7 +355,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     painter.setPen(QColor("white"));
 
     const QBrush violationBar(violationCol);
-    if(evaluationAvailable && display=="violated")
+    if(hasConflict && display=="violated")
     {
         int violationNumber = 1;
         //painter.fillRect(1,height()-10*violationNumber,width(),10,QBrush("black"));
@@ -462,7 +462,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
 
 }
 
-void AirSpacePlot::paintSideView(QPainter &paint,QPainter &paintBlack, bool evaluationAvailable)
+void AirSpacePlot::paintSideView(QPainter &paint,QPainter &paintBlack, bool hasConflict)
 {
     //painter.drawImage(0,0,image);
     int i;
@@ -492,7 +492,7 @@ void AirSpacePlot::paintSideView(QPainter &paint,QPainter &paintBlack, bool eval
             {
                 if(xMin != 10000 || xMax != -10000)
                 {
-                    paintAirspaceSide(i,xMin,xMax,paint,paintBlack,evaluationAvailable);
+                    paintAirspaceSide(i,xMin,xMax,paint,paintBlack,hasConflict);
                     xMin = 10000;
                     xMax = -10000;
                 }
@@ -505,7 +505,7 @@ void AirSpacePlot::paintSideView(QPainter &paint,QPainter &paintBlack, bool eval
         }
         if(xMin != 10000 || xMax != -10000)
         {
-            paintAirspaceSide(i,xMin,xMax,paint,paintBlack,evaluationAvailable);
+            paintAirspaceSide(i,xMin,xMax,paint,paintBlack,hasConflict);
         }
     }
 
@@ -525,7 +525,7 @@ void AirSpacePlot::setDisplay(const QString &value)
 }
 
 void AirSpacePlot::paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainter &painter,
-                                    QPainter &painterBlack, bool evaluationAvailable)
+                                    QPainter &painterBlack, bool hasConflict)
 {
     const int W = width();
     const int H = height();
@@ -535,7 +535,7 @@ void AirSpacePlot::paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainte
     int bottom = _p->airSpaceUnits[airspaceId].getALowMeters()/div;
     if(top>80)top = 80;
     if(bottom>80)bottom=80;
-    if(evaluationAvailable && _p->airSpaceUnits[airspaceId].getDistance()==VIOLATED)
+    if(hasConflict && _p->airSpaceUnits[airspaceId].getDistance()==VIOLATED)
     {
         painter.setPen(QPen(QBrush(Qt::black),4));
         painter.drawRect(xMin+offsetX+2,H-top+2,xMax-xMin-4,top-bottom-4);
