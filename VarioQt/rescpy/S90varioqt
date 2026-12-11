@@ -294,6 +294,18 @@ spawn_owned() {
                 if [ "$initial_launch" = 1 ] && register_initial_launch "$spawned_pid" "$spawned_token"; then
                     set -- "$@" --onex-initial-boot-launch
                 fi
+                if [ "$spawn_file" = "$LOGGERFILE" ] && [ "${CAPTURE_READY:-0}" = 1 ]; then
+                    if [ "$(cat "$STARTUP_DIR/ready" 2>/dev/null)" = "$STARTUP_CAPTURE_ID" ]; then
+                        if command exec 2>"$STARTUP_DIR/pipe"; then
+                            (umask 077; printf 'enabled\n' > "$STARTUP_DIR/capture-state")
+                        else
+                            (umask 077; printf 'unavailable\n' > "$STARTUP_DIR/capture-state")
+                        fi
+                    else
+                        (umask 077; printf 'unavailable\n' > "$STARTUP_DIR/capture-state")
+                    fi
+                    exec 7>&- 8>&-
+                fi
                 exec "$@"
                 exit 127
             fi
@@ -991,16 +1003,117 @@ log_exit() {
     return 0
 }
 
+# Boot-local, fixed-size diagnostics. Unknown stderr is never retained verbatim.
+STARTUP_DIR=/run/varioqt.startup
+STARTUP_ACTIVE=0
+
+startup_begin() {
+    STARTUP_ACTIVE=0 CAPTURE_STARTED=0
+    if [ ! -e "$STARTUP_DIR" ] && [ ! -L "$STARTUP_DIR" ]; then
+        (umask 077; mkdir "$STARTUP_DIR") 2>/dev/null || return 0
+    fi
+    [ -d "$STARTUP_DIR" ] && [ ! -L "$STARTUP_DIR" ] || return 0
+    set -- $(ls -ldn "$STARTUP_DIR" 2>/dev/null)
+    [ "$1" = drwx------ ] && [ "$3" = "$(id -u)" ] || return 0
+    STARTUP_SEQUENCE=$((${STARTUP_SEQUENCE:-0}+1))
+    STARTUP_CAPTURE_ID="$$:$STARTUP_SEQUENCE"
+    STARTUP_ACTIVE=1 STARTUP_PHASE=acquire STARTUP_CHILD_STATUS=unknown STARTUP_CAUSE_RC=unknown STARTUP_CAUSE_PHASE=none STARTUP_HARDWARE_RC=unknown
+    startup_note acquire 0
+}
+
+startup_note() {
+    [ "${STARTUP_ACTIVE:-0}" = 1 ] || return 0
+    STARTUP_PHASE=$1
+    if [ "$2" -ne 0 ] && [ "${STARTUP_CAUSE_RC:-unknown}" = unknown ]; then STARTUP_CAUSE_RC=$2; STARTUP_CAUSE_PHASE=$1; fi
+    # Only caller-supplied phase names, numeric codes and wait status: no argv.
+    (
+        umask 077; set -C
+        printf 'phase=%s rc=%s child_status=%s cause_rc=%s cause_phase=%s hardware_rc=%s\n' "$1" "$2" "${STARTUP_CHILD_STATUS:-unknown}" "${STARTUP_CAUSE_RC:-unknown}" "${STARTUP_CAUSE_PHASE:-none}" "${STARTUP_HARDWARE_RC:-unknown}" > "$STARTUP_DIR/next.$$"
+    ) 2>/dev/null && mv -f "$STARTUP_DIR/next.$$" "$STARTUP_DIR/latest" 2>/dev/null || { rm -f "$STARTUP_DIR/next.$$"; return 0; }
+    if [ "$2" -ne 0 ]; then
+        (umask 077; set -C; cat "$STARTUP_DIR/latest" > "$STARTUP_DIR/failure.$$" && mv -f "$STARTUP_DIR/failure.$$" "$STARTUP_DIR/last-failure") 2>/dev/null || rm -f "$STARTUP_DIR/failure.$$"
+        if [ "${CAPTURE_STARTED:-0}" = 1 ]; then
+            # Pin the bounded inode; an already-open drain may still finish it.
+            ln "$STARTUP_DIR/stderr" "$STARTUP_DIR/failure-stderr.$$" 2>/dev/null &&
+                mv -f "$STARTUP_DIR/failure-stderr.$$" "$STARTUP_DIR/stderr.failure" 2>/dev/null ||
+                rm -f "$STARTUP_DIR/failure-stderr.$$"
+        fi
+    fi
+    return 0
+}
+
+startup_capture() {
+    CAPTURE_READY=0
+    [ "${STARTUP_ACTIVE:-0}" = 1 ] || return 0
+    # Rotating names are safe inside the verified private directory. Readers
+    # retain their open inode, so an earlier drain cannot overwrite a new file.
+    rm -f "$STARTUP_DIR/pipe" "$STARTUP_DIR/ready" "$STARTUP_DIR/capture-state" "$STARTUP_DIR/stderr.previous" || return 0
+    if [ -f "$STARTUP_DIR/stderr" ] && [ ! -L "$STARTUP_DIR/stderr" ]; then
+        mv "$STARTUP_DIR/stderr" "$STARTUP_DIR/stderr.previous" || return 0
+    fi
+    [ ! -e "$STARTUP_DIR/stderr" ] && [ ! -L "$STARTUP_DIR/stderr" ] || return 0
+    (umask 077; mkfifo "$STARTUP_DIR/pipe") 2>/dev/null || return 0
+    # The temporary read/write descriptor prevents a FIFO open from blocking.
+    command exec 8<>"$STARTUP_DIR/pipe" || return 0
+    (umask 077; set -C; : > "$STARTUP_DIR/stderr") 2>/dev/null || { exec 8>&-; return 0; }
+    command exec 7>"$STARTUP_DIR/stderr" || { exec 8>&-; return 0; }
+    (
+        exec 9<&-
+        exec 4<"$STARTUP_DIR/pipe"
+        exec 8>&-
+        (umask 077; printf '%s\n' "$STARTUP_CAPTURE_ID" > "$STARTUP_DIR/ready")
+        od -An -v -tu1 <&4 | LC_ALL=C awk '
+            BEGIN { print "capture=sanitized limit=4096" }
+            {
+                for (i=1; i<=NF; i++) {
+                    if (n >= 4096) continue
+                    n++
+                    if (!redacted) { print "stderr=redacted"; redacted=1 }
+                    if ($i == 10) {
+                        if (!singleton && line ~ /Deamon is already running/) {
+                            print "reason=singleton-refused"; singleton=1
+                        }
+                        line=""
+                    } else if (length(line)<256) line=line sprintf("%c", $i)
+                }
+                fflush()
+            }
+            END {
+                if (!singleton && line ~ /Deamon is already running/) print "reason=singleton-refused"
+                print "capture=closed"
+            }' >&7
+    ) </dev/null >/dev/null 2>&1 &
+    CAPTURE_READY=1 CAPTURE_STARTED=1
+}
+
+startup_capture_close() {
+    [ "${CAPTURE_READY:-0}" = 1 ] || return 0
+    exec 7>&- 8>&-
+    CAPTURE_READY=0
+}
+
 # Start MipFlyLogger
 start_logger() {
-    [ -x "$LOGGER_BIN" ] || { log_error 'logger missing or not executable'; return 1; }
+    startup_note logger-check 0
+    [ -x "$LOGGER_BIN" ] || { startup_note logger-executable 1; log_error 'logger missing or not executable'; return 1; }
     record_state "$LOGGERFILE"; logger_state=$?
-    [ "$logger_state" -eq 1 ] || return 1
-    rm -f "$LOGGERFILE" || return 1
-    spawn_owned "$LOGGERFILE" "$LOGGER_BIN" || return 1
+    [ "$logger_state" -eq 1 ] || { startup_note logger-prior "$logger_state"; return 1; }
+    rm -f "$LOGGERFILE" || { startup_note logger-remove 1; return 1; }
+    startup_capture
+    startup_note logger-spawn 0
+    spawn_owned "$LOGGERFILE" "$LOGGER_BIN"; logger_spawn_rc=$?
+    startup_capture_close
+    [ "$logger_spawn_rc" -eq 0 ] || { startup_note logger-spawn "$logger_spawn_rc"; return 1; }
+    logger_child=$spawned_child logger_token=$spawned_start
     sleep 2
-    # Liveness only, not proof of sensor readiness or recording durability.
-    record_state "$LOGGERFILE"
+    # Preserve the original liveness result and wait only for our proven dead child.
+    record_state "$LOGGERFILE"; logger_state=$?
+    if [ "$logger_state" -eq 1 ] && [ -f "$LOGGERFILE" ] && [ ! -L "$LOGGERFILE" ] &&
+       [ "$(cat "$LOGGERFILE")" = "$logger_child:$logger_token" ]; then
+        wait "$logger_child"; STARTUP_CHILD_STATUS=$?
+    fi
+    startup_note logger-liveness "$logger_state"
+    return "$logger_state"
 }
 
 stop_logger() {
@@ -1284,6 +1397,14 @@ run_varioqt() {
 }
 
 start_locked() {
+    startup_note preflight 0
+    start_locked_body "$@"; startup_rc=$?
+    if [ "$startup_rc" -eq 0 ]; then startup_note complete 0
+    else startup_note "$STARTUP_PHASE" "$startup_rc"; fi
+    return "$startup_rc"
+}
+
+start_locked_body() {
     [ ! -L "$STOPFILE" ] && { [ ! -e "$STOPFILE" ] || [ -f "$STOPFILE" ]; } || return 1
     if [ -e "$ACTIONFILE" ] || [ -L "$ACTIONFILE" ] || [ -s "$STOPFILE" ]; then
         echo "VarioQt inhibited: inspect $ACTIONFILE, $STOPFILE and system/storage state before recovery"
@@ -1313,24 +1434,32 @@ start_locked() {
 
     rm -f "$STOPFILE"
 
-    setup_hardware
+    startup_note hardware 0
+    setup_hardware; STARTUP_HARDWARE_RC=$?
 
+    startup_note mount 0
     mount_mipfly || {
+        startup_note mount "$?"
         echo "FAIL"
         return 1
     }
 
     # Before anything else runs from the data partition.
+    startup_note script-upgrade 0
     install_script_upgrade
+    startup_note binary-upgrade 0
     handle_upgrade
 
     start_logger || return 1
 
     sleep 3
 
-    supervisor_main "${1:-}" </dev/null >/dev/null 2>&1 &
+    startup_note supervisor-spawn 0
+    STARTUP_ACTIVE=0 supervisor_main "${1:-}" </dev/null >/dev/null 2>&1 &
     child_pid=$!
+    startup_note supervisor-token 0
     child_token=$(process_token "$child_pid") || return 1
+    startup_note supervisor-publish 0
     if ! (umask 077; printf '%s:%s\n' "$child_pid" "$child_token" > "$IDENTITYFILE" &&
           printf '%s\n' "$child_pid" > "$PIDFILE"); then
         log_error 'cannot publish supervisor identity'
@@ -1375,16 +1504,19 @@ lifecycle_transition() {
     # Cover acquisition/publication too; cleanup still requires local proof.
     trap 'lifecycle_cleanup 2>/dev/null || :' EXIT
     trap 'exit 1' HUP INT TERM
+    case "$1" in start|restart) startup_begin ;; *) STARTUP_ACTIVE=0 ;; esac
     if ! lifecycle_acquire; then
+        startup_note acquire 1
         trap - EXIT HUP INT TERM
         return 1
     fi
     case "$1" in
         start) start_locked "${2:-}"; transition_result=$? ;;
         stop) stop_locked; transition_result=$? ;;
-        restart) stop_locked && start_locked; transition_result=$? ;;
+        restart) startup_note stop 0; stop_locked && start_locked; transition_result=$?
+                 [ "$transition_result" -eq 0 ] || startup_note "$STARTUP_PHASE" "$transition_result" ;;
     esac
-    lifecycle_release || transition_result=1
+    lifecycle_release || { transition_result=1; startup_note release 1; }
     trap - EXIT HUP INT TERM
     return "$transition_result"
 }
