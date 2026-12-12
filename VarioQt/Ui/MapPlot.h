@@ -51,6 +51,20 @@ private:
     MbtilesElevation mElevation;
     QVector<qint16>  mElevBuf;   // 768×768 elevation cache; reloaded on tile change only
     int mElevXTile = INT_MAX, mElevYTile = INT_MAX;
+    int mElevScale = 1;   // screen px per elevation sample (>1 when over-zoomed)
+
+    /* Terrain style, "Map/Terrain" setting: hillshade (default) shades
+       slopes by their angle to the light; height maps elevation to grey. */
+    bool mHillShade = true;
+    // Tuning, from settings so it can be adjusted on the unit:
+    float mHsZFactor = 3.0f;   // Map/HillshadeZ: vertical exaggeration
+    float mHsFull = 0.5f;      // Map/HillshadeFull: shadow depth drawn full black
+    float mHsCurve = 0.75f;    // Map/HillshadeCurve: <1 shows faint shadows more
+    bool mOrderedDither = true;   // Map/Dither: ordered (default) or diffusion
+    QVector<float> mShade;        // grey terrain (0 black .. 255 white), before dithering
+    int mShadeW = 0, mShadeH = 0;
+    void ditherOrdered();
+    void hillShade(float *fbuf, int BW, int BH, int gx0, int gy0, double latDeg) const;
 
     QImage mDithered;     // (W+2*PAD)×(H+2*PAD) B/W dithered terrain
     QImage mBackground;   // widget-sized off-screen composite (terrain + raster)

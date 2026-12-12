@@ -8,6 +8,7 @@
 #include <cmath>
 
 #include "Maps/MapUtils.h"
+#include "Application/VarioQSettings.h"
 #include "Avionics/AircraftManager.h"
 
 #if defined(__ARM_NEON__) || defined(__ARM_NEON)
@@ -100,6 +101,15 @@ MapPlot::MapPlot(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiEle
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);
     resize(uiDescriptor.with, mUiElementDescriptor.height);
+    {
+        VarioQSettings settings;
+        mHillShade = settings.value("Map/Terrain", "hillshade").toString() != "height";
+        mHsZFactor = settings.value("Map/HillshadeZ", 3.0).toFloat();
+        mHsFull    = qMax(0.05f, settings.value("Map/HillshadeFull", 0.5).toFloat());
+        mHsCurve   = qBound(0.2f, settings.value("Map/HillshadeCurve", 0.75).toFloat(), 2.0f);
+        // Ordered (Bayer) dithering by default; "diffusion" for the old look.
+        mOrderedDither = settings.value("Map/Dither", "ordered").toString() != "diffusion";
+    }
 
     connect(&AircraftManager::instance().aircraft, &Aircraft::coordChanged, this, &MapPlot::setCenter);
     connect(&AircraftManager::instance().aircraft, &Aircraft::courseChanged, this, &MapPlot::setHeading);
@@ -132,6 +142,101 @@ void MapPlot::timerEvent(QTimerEvent *event)
 // dithering.  Result stored in mDithered (768×768, Format_RGB32).
 // mDithered pixel (0,0) = top-left of tile (xTile-1, yTile-1).
 // ---------------------------------------------------------------------------
+/* Hill shading (Horn's method), lit from the north-west at 45 degrees.
+   On a 1-bit screen a classic hillshade turns flat ground mid-grey and the
+   whole map into dot noise, so only the shadow side is drawn: ground that
+   is flat or faces the light stays white, and slopes darken the further
+   they turn away from it. Writes 0 (black) .. 255 (white) into fbuf. */
+void MapPlot::hillShade(float *fbuf, int BW, int BH, int gx0, int gy0, double latDeg) const
+{
+    static constexpr int SZ = 3 * MbtilesElevation::TILE_PX;
+    static constexpr double PI = 3.14159265358979323846;
+
+    // Ground size of one screen pixel (256-px Web Mercator tiles).
+    const double metersPerPx = 156543.03392 * cos(latDeg * PI / 180.0) / double(1 << zoomLevel);
+    /* Elevation is interpolated when over-zoomed, so a step of half a
+       source sample keeps small ridges while staying clear of the facets. */
+    const int s = qMax(1, mElevScale / 2);
+    // Vertical exaggeration, so gentle hills (e.g. the plains' edge) still show.
+    const float k = mHsZFactor / float(8.0 * s * metersPerPx);
+
+    const float zenith = float(45.0 * PI / 180.0);
+    const float azimuth = float((360.0 - 315.0 + 90.0) * PI / 180.0);   // 315 deg compass
+    const float cosZen = cosf(zenith), sinZen = sinf(zenith);
+    const float flat = cosZen;              // illumination of level ground
+
+    const qint16 *E = mElevBuf.constData();
+    auto at = [&](int gx, int gy, float fallback) -> float {
+        if (gx < 0 || gy < 0 || gx >= SZ || gy >= SZ)
+            return fallback;
+        const qint16 v = E[gy * SZ + gx];
+        return (v == MbtilesElevation::NO_DATA || v <= 0) ? fallback : float(v);
+    };
+
+    for (int by = 0; by < BH; by++)
+    {
+        const int gy = gy0 + by;
+        float *out = fbuf + by * BW;
+        for (int bx = 0; bx < BW; bx++)
+        {
+            const int gx = gx0 + bx;
+            const float z = at(gx, gy, -1.0f);
+            if (z < 0.0f)
+            {
+                out[bx] = 255.0f;           // no data or sea: white
+                continue;
+            }
+            const float a = at(gx - s, gy - s, z), b = at(gx, gy - s, z), c = at(gx + s, gy - s, z);
+            const float d = at(gx - s, gy,     z),                         f = at(gx + s, gy,     z);
+            const float g = at(gx - s, gy + s, z), h = at(gx, gy + s, z), i = at(gx + s, gy + s, z);
+
+            const float dzdx = ((c + 2 * f + i) - (a + 2 * d + g)) * k;
+            const float dzdy = ((g + 2 * h + i) - (a + 2 * b + c)) * k;
+            const float slope = atanf(sqrtf(dzdx * dzdx + dzdy * dzdy));
+            const float aspect = atan2f(dzdy, -dzdx);
+            const float lit = cosZen * cosf(slope) + sinZen * sinf(slope) * cosf(azimuth - aspect);
+
+            /* Shadow depth 0..1 (mHsFull and beyond = black), then a curve
+               so faint shadows still get a visible scatter of dots. */
+            const float shadow = qMin(1.0f, qMax(0.0f, flat - lit) / mHsFull);
+            out[bx] = 255.0f * (1.0f - powf(shadow, mHsCurve));
+        }
+    }
+}
+
+/* Ordered (Bayer 8x8) dithering of mShade into mDithered, black and white:
+   a regular fine pattern that reads as an even grey, where error diffusion
+   leaves speckle and worms in light tones. */
+void MapPlot::ditherOrdered()
+{
+    static const uint8_t bayer[8][8] = {
+        { 0,32, 8,40, 2,34,10,42}, {48,16,56,24,50,18,58,26},
+        {12,44, 4,36,14,46, 6,38}, {60,28,52,20,62,30,54,22},
+        { 3,35,11,43, 1,33, 9,41}, {51,19,59,27,49,17,57,25},
+        {15,47, 7,39,13,45, 5,37}, {63,31,55,23,61,29,53,21}};
+    const int BW = mShadeW, BH = mShadeH;
+    if (BW <= 0 || BH <= 0 || mShade.size() < BW * BH)
+        return;
+    if (mDithered.width() != BW || mDithered.height() != BH)
+        mDithered = QImage(BW, BH, QImage::Format_RGB32);
+
+    // Per grey level 0..255: the share of black as a 0..64 cut-off on the Bayer index.
+    uint8_t cutBlack[256];
+    for (int v = 0; v < 256; v++)
+        cutBlack[v] = uint8_t(qBound(0.0f, (1.0f - v / 255.0f) * 64.0f + 0.5f, 64.0f));
+
+    for (int py = 0; py < BH; py++)
+    {
+        QRgb *dstRow = reinterpret_cast<QRgb *>(mDithered.scanLine(py));
+        const float *src = mShade.constData() + py * BW;
+        for (int px = 0; px < BW; px++)
+        {
+            const int v = int(qBound(0.0f, src[px], 255.0f) + 0.5f);
+            dstRow[px] = bayer[py & 7][px & 7] < cutBlack[v] ? 0xFF000000 : 0xFFFFFFFF;
+        }
+    }
+}
+
 void MapPlot::buildDithered(int xTile, int yTile, int xOffset, int yOffset)
 {
     static constexpr int SZ = 3 * MbtilesElevation::TILE_PX; // 768
@@ -143,6 +248,7 @@ void MapPlot::buildDithered(int xTile, int yTile, int xOffset, int yOffset)
     if (xTile != mElevXTile || yTile != mElevYTile)
     {
         mElevBuf.fill(MbtilesElevation::NO_DATA, SZ * SZ);
+        mElevScale = 1;
 
         for (int dy = -1; dy <= 1; dy++)
         {
@@ -155,27 +261,47 @@ void MapPlot::buildDithered(int xTile, int yTile, int xOffset, int yOffset)
                     continue;
 
                 const int scale = MbtilesElevation::TILE_PX / osub;
+                mElevScale = qMax(mElevScale, scale);
                 const int bx0 = (dx + 1) * MbtilesElevation::TILE_PX;
                 const int by0 = (dy + 1) * MbtilesElevation::TILE_PX;
 
-                for (int sy = 0; sy < osub; sy++)
+                /* Over-zoomed tiles give osub x osub samples for this tile's
+                   256 x 256 pixels. Interpolate bilinearly rather than
+                   repeating each sample as a block: blocks turn into stair
+                   steps once hill shading takes slopes from them. Samples
+                   just past the sub-region still come from the parent tile,
+                   which keeps the seams between tiles smooth. */
+                const float inv = 1.0f / float(scale);
+                for (int py = 0; py < MbtilesElevation::TILE_PX; py++)
                 {
-                    for (int sx = 0; sx < osub; sx++)
+                    const float fy = qBound(0.0f, (py + 0.5f) * inv - 0.5f + osy,
+                                            float(MbtilesElevation::TILE_PX - 1));
+                    const int y0 = int(fy);
+                    const int y1 = qMin(y0 + 1, MbtilesElevation::TILE_PX - 1);
+                    const float wy = fy - y0;
+                    qint16 *row = mElevBuf.data() + (by0 + py) * SZ + bx0;
+                    for (int px = 0; px < MbtilesElevation::TILE_PX; px++)
                     {
-                        const qint16 v = td[(osy + sy) * MbtilesElevation::TILE_PX + (osx + sx)];
-                        for (int ky = 0; ky < scale; ky++)
+                        const float fx = qBound(0.0f, (px + 0.5f) * inv - 0.5f + osx,
+                                                float(MbtilesElevation::TILE_PX - 1));
+                        const int x0 = int(fx);
+                        const int x1 = qMin(x0 + 1, MbtilesElevation::TILE_PX - 1);
+                        const float wx = fx - x0;
+                        const qint16 v00 = td[y0 * MbtilesElevation::TILE_PX + x0];
+                        const qint16 v10 = td[y0 * MbtilesElevation::TILE_PX + x1];
+                        const qint16 v01 = td[y1 * MbtilesElevation::TILE_PX + x0];
+                        const qint16 v11 = td[y1 * MbtilesElevation::TILE_PX + x1];
+                        if (v00 == MbtilesElevation::NO_DATA || v10 == MbtilesElevation::NO_DATA ||
+                            v01 == MbtilesElevation::NO_DATA || v11 == MbtilesElevation::NO_DATA ||
+                            v00 <= 0 || v10 <= 0 || v01 <= 0 || v11 <= 0)
                         {
-                            const int by = by0 + sy * scale + ky;
-                            if (by >= SZ)
-                                continue;
-                            qint16 *row = mElevBuf.data() + by * SZ;
-                            for (int kx = 0; kx < scale; kx++)
-                            {
-                                const int bx = bx0 + sx * scale + kx;
-                                if (bx < SZ)
-                                    row[bx] = v;
-                            }
+                            // coast or missing data: nearest sample, no smearing into the sea
+                            row[px] = td[int(fy + 0.5f) * MbtilesElevation::TILE_PX + int(fx + 0.5f)];
+                            continue;
                         }
+                        const float top = v00 + (v10 - v00) * wx;
+                        const float bot = v01 + (v11 - v01) * wx;
+                        row[px] = qint16(top + (bot - top) * wy + 0.5f);
                     }
                 }
             }
@@ -194,6 +320,15 @@ void MapPlot::buildDithered(int xTile, int yTile, int xOffset, int yOffset)
     const int gx0 = 256 - xOffset - DITHER_PAD;
     const int gy0 = 256 - yOffset - DITHER_PAD;
 
+    QVector<float> fbuf(BW * BH);
+    if (mHillShade)
+    {
+        hillShade(fbuf.data(), BW, BH, gx0, gy0, mapCenter.getLat().toDouble());
+        qDebug() << "  hillshade:" << t.elapsed() << "ms";
+        t.restart();
+    }
+    else
+    {
     // --- 2. Min/max over padded viewport region of the cached buffer ---
     qint16 minE = 32767, maxE = -32767;
     for (int by = 0; by < BH; by++)
@@ -226,7 +361,6 @@ void MapPlot::buildDithered(int xTile, int yTile, int xOffset, int yOffset)
     const float invRange = 255.0f / float(maxE > minE ? maxE - minE : 1);
     const float minEf = float(minE);
 
-    QVector<float> fbuf(BW * BH);
     for (int by = 0; by < BH; by++)
     {
         const int gy = gy0 + by;
@@ -243,9 +377,25 @@ void MapPlot::buildDithered(int xTile, int yTile, int xOffset, int yOffset)
     }
     qDebug() << "  normalise:" << t.elapsed() << "ms";
     t.restart();
+    }
 
-    // --- 4. Floyd-Steinberg dithering ---
+    // --- 4. Dithering ---
     mDithered = QImage(BW, BH, QImage::Format_RGB32);
+
+    /* Ordered (Bayer 8x8) dithering by default: a regular fine pattern that
+       reads as an even grey, where error diffusion leaves speckle and worms
+       in light tones. Map/Dither=diffusion brings the old look back. */
+    mShade = fbuf;
+    mShadeW = BW;
+    mShadeH = BH;
+    if (mOrderedDither)
+    {
+        ditherOrdered();
+        qDebug() << "  dither (ordered):" << t.elapsed() << "ms";
+    }
+    else
+    {
+    // Floyd-Steinberg error diffusion (Map/Dither=diffusion)
 
     for (int py = 0; py < BH; py++)
     {
@@ -276,6 +426,7 @@ void MapPlot::buildDithered(int xTile, int yTile, int xOffset, int yOffset)
         }
     }
     qDebug() << "  dither:" << t.elapsed() << "ms";
+    }
 
     mDitheredXTile = xTile;
     mDitheredYTile = yTile;
