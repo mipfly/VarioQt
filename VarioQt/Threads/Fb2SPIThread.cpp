@@ -81,7 +81,13 @@ static const uint8_t ST7306_OSCSET = 0xD8;
 
 static uint8_t spi_mode = SPI_MODE_0;  // Mode 0 for ST7306
 static uint8_t spi_bits = 8;
-static uint32_t spi_speed = 33000000; // 33 MHz
+/* SPI clock. The bus radiates lines at multiples of the clock and of its
+   half and quarter; 29.54 MHz (audio PLL 1536 MHz / 52) is the fastest the
+   T113 makes whose clock and half-clock lines all stay over 2 MHz clear of
+   the GNSS bands (BDS B1I, GPS L1 / Galileo E1, GLONASS L1), and whose
+   quarter-clock lines miss GPS/Galileo and BDS. 32-33 MHz put lines on
+   GLONASS (1600), BDS (1560) and GPS L1 (1576 MHz). */
+static uint32_t spi_speed = 29538461;
 static uint16_t spi_delay = 0;
 
 static_assert(ST7306_CASET == St7306::CmdCaset && ST7306_RASET == St7306::CmdRaset &&
@@ -501,8 +507,9 @@ void Fb2SPIThread::st7306_init_rbw()
 
     const uint8_t osc_data[] = {0xA6, 0xE9};
     st7306_write_cmd_with_data(ST7306_OSCSET, osc_data, 2);
-    // HPM 32 Hz, LPM 1 Hz
-    const uint8_t fr_data[] = {0x12};
+    /* HPM 16 Hz, LPM 1 Hz. Not the vendor's 32 Hz (0x12): at 32 Hz, and worse
+       at 51 Hz, fast moving lines sweep across the red areas of this panel. */
+    const uint8_t fr_data[] = {0x02};
     st7306_write_cmd_with_data(ST7306_FRCTRL, fr_data, 1);
 
     const uint8_t hpm_eq[] = {0xE5, 0xF6, 0x17, 0x77, 0x77, 0x77, 0x77, 0x77, 0x77, 0x71};
