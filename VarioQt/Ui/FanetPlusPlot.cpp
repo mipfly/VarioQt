@@ -38,7 +38,10 @@ void FanetPlusPlot::paintEvent(QPaintEvent *event)
     painter.drawEllipse(center,4,4);
 
     Coord myCoord = AircraftManager::instance().aircraft.coord();
-    Angle myCourse = AircraftManager::instance().aircraft.course();
+    // Track-up while moving; north-up when (nearly) still, where the GPS
+    // course is only noise and would spin the picture (e.g. a ground test).
+    const bool moving = AircraftManager::instance().aircraft.speed().toKilometersPerHour() > 5;
+    Angle myCourse = moving ? AircraftManager::instance().aircraft.course() : Angle::fromDegrees(0);
     int myHeightMeters = AircraftManager::instance().aircraft.mslHeight().toMeters();
 
     double distanceMax = 0;
@@ -58,7 +61,10 @@ void FanetPlusPlot::paintEvent(QPaintEvent *event)
                   trackedCraft.verticalSpeed(),
                   trackedCraft.mslHeight().toMeters() > myHeightMeters
                       ? trafficAboveCol
-                      : QColor(Qt::white) // M7D (BRW): traffic above is red on RBW
+                      : QColor(Qt::white), // M7D (BRW): traffic above is red on RBW
+                  // A pilot on the ground asking for help matters more than
+                  // the name.
+                  trackedCraft.needsHelp() ? QString("HELP") : trackedCraft.name().left(8)
                   );
     }
 
@@ -83,19 +89,23 @@ void FanetPlusPlot::paintEvent(QPaintEvent *event)
     if(distanceMax>height()/2-10)
     {
         //decrease draw size by decreaseing metersToPixels
-        _metersToPixels-=0.005;
-        if(_metersToPixels<0.02)_metersToPixels=0.02;
+        // Proportional steps, so it zooms out to tens of km in a few frames.
+        _metersToPixels*=0.95;
+        if(_metersToPixels<0.003)_metersToPixels=0.003;
     }
     if(distanceMax<height()/2-15)
     {
         //increase draw size by increaseing metersToPixels
-        _metersToPixels+=0.005;
+        _metersToPixels*=1.03;
         if(_metersToPixels>0.2)_metersToPixels=0.2;
     }
 }
 
-void FanetPlusPlot::drawCraft(QPainter &painter, QPoint cartezian, Angle heading, Height height, Speed vSpeed, QColor fillColor)
+void FanetPlusPlot::drawCraft(QPainter &painter, QPoint cartezian, Angle heading, Height height, Speed vSpeed, QColor fillColor, const QString &label)
 {
+    if(!label.isEmpty())
+        PixelStr::drawStr(cartezian.x()+14,cartezian.y()-37,label,14,painter);
+
     painter.setPen(QPen(QBrush(Qt::black),1));
     painter.drawLine(cartezian,cartezian-QPoint(-14,14));
     painter.drawLine(cartezian-QPoint(-14,14),cartezian-QPoint(-34,14));

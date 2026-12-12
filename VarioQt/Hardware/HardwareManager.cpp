@@ -6,6 +6,7 @@
 #include "Application/TakeoffLocationService.h"
 #include "HardwareManager.h"
 #include "Avionics/SourceTransitionCoordinator.h"
+#include <QDateTime>
 
 #include "MipFlyOne.h"
 #include "Threads/Fb2SPIThread.h"
@@ -29,6 +30,8 @@
 #include "Hardware/VarioPower.h"
 #include "Hardware/BatteryRuntime.h"
 #include "Ui/Warning.h"
+#include "Application/VarioQSettings.h"
+#include "DataSources/FanetPlusManager.h"
 
 
 HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
@@ -172,6 +175,50 @@ HardwareManager::HardwareManager(QObject *parent) : QObject(parent),
             &LocalServerConnection::dataReady,
             this,
             &HardwareManager::varioDataReceived);
+
+    //ADS-L: feed the vario board's ESP32 our fix, take its traffic==============================
+    /* Straight from the GNSS socket, not from the parser: replays push data
+       through the parser too, and a replayed position must never be
+       broadcast. LocalReplay deactivates gpsServ, which stops this as well. */
+    mAdslTransmit = VarioQSettings().value("Adsl/Transmit", false).toBool();
+    // Until FANET had its own switch, the ADS-L one covered both.
+    mFanetTransmit = VarioQSettings().value("Fanet/Transmit", mAdslTransmit).toBool();
+    mRadioReceive = VarioQSettings().value("Radio/Receive", true).toBool();
+    sendRadioConfig();
+    connect(&gpsServ,
+            &LocalServerConnection::dataReady,
+            this,
+            &HardwareManager::forwardGpsToVario);
+    connect(&varioServ,
+            &LocalServerConnection::dataReady,
+            this,
+            &HardwareManager::logAdsl);
+    connect(&varioServ,
+            &LocalServerConnection::dataReady,
+            this,
+            &HardwareManager::logSensors);
+
+    /* Bench hook: the vario socket takes a single client (VarioQt), so
+       commands for the ESP32 cannot be injected from a shell directly.
+       Instead, $ST... lines written to /tmp/varioqt.cmd are sent on and the
+       file removed, e.g.  echo '$STRAW,30' > /tmp/varioqt.cmd  */
+    connect(&mCommandFileTimer, &QTimer::timeout, this, &HardwareManager::pollCommandFile);
+    mCommandFileTimer.start(1000);
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fanetTrafficReceived,
+            this,
+            [](const FanetPlusCraft &craft){ FanetPlusManager::instance().processCraft(craft); });
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::fanetNameReceived,
+            this,
+            [](quint32 address, const QString &name){
+                FanetPlusManager::instance().processName(FanetPlusCraft::AddrFanet, address, name);
+            });
+    sendPilotName();
+    connect(&NmeaParserManager::instance().parser,
+            &NmeaParser::adslTrafficReceived,
+            this,
+            [](const FanetPlusCraft &craft){ FanetPlusManager::instance().processCraft(craft); });
 
     //route external BLE serial lines into the NMEA parser========================================
     if(mBleCentral != nullptr)
@@ -422,6 +469,177 @@ FanetPlusInterface& HardwareManager::fanetPlusInterface()
     return mFanetPlusInterface;
 }
 
+void HardwareManager::setAdslTransmit(bool enabled)
+{
+    mAdslTransmit = enabled;
+    VarioQSettings().setValue("Adsl/Transmit", mAdslTransmit);
+    sendRadioConfig();
+}
+
+void HardwareManager::setFanetTransmit(bool enabled)
+{
+    mFanetTransmit = enabled;
+    VarioQSettings().setValue("Fanet/Transmit", mFanetTransmit);
+    sendRadioConfig();
+}
+
+void HardwareManager::setRadioReceive(bool enabled)
+{
+    mRadioReceive = enabled;
+    VarioQSettings().setValue("Radio/Receive", mRadioReceive);
+    sendRadioConfig();
+}
+
+void HardwareManager::sendRadioConfig()
+{
+    sendVarioCommand(QString("$STTX,%1,%2").arg(mAdslTransmit ? 1 : 0).arg(mFanetTransmit ? 1 : 0));
+    sendVarioCommand(QString("$STRX,%1").arg(mRadioReceive ? 1 : 0));
+}
+
+QString HardwareManager::fanetName() const
+{
+    return VarioQSettings().value("Fanet/Name", "").toString();
+}
+
+void HardwareManager::setFanetName(const QString &name)
+{
+    VarioQSettings().setValue("Fanet/Name", name.trimmed());
+    sendPilotName();
+}
+
+void HardwareManager::sendPilotName()
+{
+    // Printable ASCII only, without the NMEA delimiters, at most 32 chars.
+    QString name;
+    for(const QChar c : fanetName().trimmed())
+    {
+        if(c.unicode() < 0x20 || c.unicode() > 0x7E) continue;
+        name += (c == ',' || c == '*' || c == '$') ? QChar('_') : c;
+    }
+    name = name.left(32);
+    if(name.isEmpty())
+        return;
+    varioServ.sendMessage(QString("\r$STNAME,%1\r\n").arg(name).toLatin1());
+}
+
+void HardwareManager::startSensorDump(int seconds)
+{
+    sendVarioCommand(QString("$STRAW,%1").arg(seconds));
+}
+
+void HardwareManager::sendVarioCommand(const QString &command)
+{
+    // The leading \r ends any partial line on the ESP32 side; it discards it.
+    varioServ.sendMessage(("\r" + command + "\r\n").toLatin1());
+}
+
+void HardwareManager::pollCommandFile()
+{
+    QFile cmd("/tmp/varioqt.cmd");
+    if(!cmd.exists() || !cmd.open(QFile::ReadOnly | QFile::Text))
+        return;
+    const QStringList lines = QString::fromLatin1(cmd.readAll()).split('\n');
+    cmd.close();
+    cmd.remove();
+    for(const QString &raw : lines)
+    {
+        const QString line = raw.trimmed();
+        if(line.startsWith("$ST"))
+            varioServ.sendMessage(("\r" + line + "\r\n").toLatin1());
+    }
+}
+
+/* $PRAW lines (raw sensor dump) and $PCAL lines (IMU calibration) go to sensors.log next to the binary with
+   the SOM's UTC time. Truncated on start and past 4 MB: a 600 s dump at
+   10 lines/s is about 1 MB. */
+void HardwareManager::logSensors(QString msg)
+{
+    if(!msg.startsWith("$PRAW") && !msg.startsWith("$PCAL"))
+        return;
+    if(!mSensorLog.isOpen() || mSensorLog.size() > 4*1024*1024)
+    {
+        mSensorLog.close();
+        mSensorLog.setFileName("sensors.log");
+        mSensorLog.open(QFile::WriteOnly | QFile::Truncate | QFile::Text);
+    }
+    if(mSensorLog.isOpen())
+    {
+        mSensorLog.write((QDateTime::currentDateTimeUtc().toString("hh:mm:ss.zzz ")
+                          + msg.trimmed() + "\n").toLatin1());
+        mSensorLog.flush();
+    }
+}
+
+/* Every $PADSL line from the ESP32 goes to adsl.log next to the binary,
+   stamped with the SOM's clock, so bench tests can be read back over ssh.
+   Truncated on start and again past 2 MB. */
+void HardwareManager::logAdsl(QString msg)
+{
+    if(!msg.startsWith("$PADSL") && !msg.startsWith("$PFNT"))
+        return;
+    const QString line = msg.trimmed();
+    if(line.startsWith("$PADSL,I,") || line.startsWith("$PFNT,I,"))
+    {
+        mRadioStatusAge.start();
+        emit radioStatusUpdated();
+    }
+    if(line.startsWith("$PFNT,I,"))
+        sendRadioConfig();
+    if(line.startsWith("$PADSL,I,"))
+    {
+        mAdslStatus = line;
+        /* "$PADSL","I" + 14 fields on old firmware (16 tokens); new firmware
+           appends <adsl_tx>,<fanet_tx>,<rx> as tokens 16-18. */
+        const QStringList t = line.left(line.lastIndexOf('*')).split(",");
+        mBoardSwitchesKnown = t.count() >= 19;
+        if(mBoardSwitchesKnown)
+        {
+            mBoardAdslTx = t.at(16) == "1";
+            mBoardFanetTx = t.at(17) == "1";
+            mBoardRx = t.at(18) == "1";
+        }
+    }
+    if(line.startsWith("$PFNT,I,"))
+    {
+        mFanetStatus = line;
+        /* $PFNT,I,<addr>,<name_set>,... -- the board may have booted after
+           us, or been reflashed with an empty NVS: send the name again. The
+           line comes every 10 s, which bounds the retry rate. */
+        const QStringList tokens = line.split(",");
+        if(tokens.count() > 3 && tokens.at(3) == "0")
+            sendPilotName();
+    }
+
+    if(!mAdslLog.isOpen() || mAdslLog.size() > 2*1024*1024)
+    {
+        mAdslLog.close();
+        mAdslLog.setFileName("adsl.log");
+        mAdslLog.open(QFile::WriteOnly | QFile::Truncate | QFile::Text);
+    }
+    if(mAdslLog.isOpen())
+    {
+        mAdslLog.write((QDateTime::currentDateTimeUtc().toString("hh:mm:ss.zzz ")
+                        + line + "\n").toLatin1());
+        mAdslLog.flush();
+    }
+}
+
+/* The ESP32 wants RMC and GGA unchanged, one line at a time, within ~300 ms
+   of the fix's UTC second (ADS-L's 500 ms data-age limit), with GGA's geoid
+   separation present. It stops transmitting 3 s after the last fix. */
+void HardwareManager::forwardGpsToVario(QString msg)
+{
+    /* Without a fix the board transmits nothing, so this is also the off
+       switch for firmware that predates $STTX. */
+    if(!mAdslTransmit && !mFanetTransmit)
+        return;
+    if(!msg.startsWith("$GNRMC") && !msg.startsWith("$GNGGA")
+            && !msg.startsWith("$GPRMC") && !msg.startsWith("$GPGGA"))
+        return;
+    varioServ.sendMessage(msg.trimmed().toLatin1() + "\r\n");
+}
+
+
 LocalServerConnection::CommandResult HardwareManager::enableReceive()
 {
     const auto result = loggerServ.sendCommand("$CRECEN\r\n");
@@ -488,39 +706,6 @@ void HardwareManager::requestSerialNumber()
     qDebug()<<"$STOM,1\n";
     QThread::usleep(20000);
     varioServ.sendMessage("\r$STID,1\r\n");
-    qDebug()<<"$STID,1\n";
-    varioServ.sendMessage("\r$STOM,0\r\n");
-    qDebug()<<"$STOM,0\n";
-}
-
-void HardwareManager::requestXCal()
-{
-    varioServ.sendMessage("\r$STOM,1\r\n");
-    qDebug()<<"$STOM,1\n";
-    QThread::usleep(20000);
-    varioServ.sendMessage("\r$STXCAL,1\r\n");
-    qDebug()<<"$STID,1\n";
-    varioServ.sendMessage("\r$STOM,0\r\n");
-    qDebug()<<"$STOM,0\n";
-}
-
-void HardwareManager::requestYCal()
-{
-    varioServ.sendMessage("\r$STOM,1\r\n");
-    qDebug()<<"$STOM,1\n";
-    QThread::usleep(20000);
-    varioServ.sendMessage("\r$STYCAL,1\r\n");
-    qDebug()<<"$STID,1\n";
-    varioServ.sendMessage("\r$STOM,0\r\n");
-    qDebug()<<"$STOM,0\n";
-}
-
-void HardwareManager::requestZCal()
-{
-    varioServ.sendMessage("\r$STOM,1\r\n");
-    qDebug()<<"$STOM,1\n";
-    QThread::usleep(20000);
-    varioServ.sendMessage("\r$STZCAL,1\r\n");
     qDebug()<<"$STID,1\n";
     varioServ.sendMessage("\r$STOM,0\r\n");
     qDebug()<<"$STOM,0\n";

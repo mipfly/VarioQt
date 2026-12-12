@@ -14,6 +14,7 @@
 #include "UnitsUtils/Degree.h"
 #include "UnitsUtils/Speed.h"
 #include "UnitsUtils/Height.h"
+#include "DataSources/FanetPlusManager.h"
 
 class NmeaParser : public QObject
 {
@@ -61,6 +62,18 @@ private:
     void processGVER(QString msg);
     void processGSN(QString msg);
     void processGBAT(QString msg);
+    void processPADSL(QString msg);
+    void processPFNT(QString msg);
+
+    /* Geoid separation from our own last GGA, used to bring ADS-L targets
+       (reported against the WGS84 ellipsoid) to mean sea level. */
+    float mGeoidSeparation = 0.0f;
+    bool mGeoidSeparationValid = false;
+
+public:
+    /* True when the sentence has a well-formed *hh trailer matching the XOR
+       of the characters between '$' and '*'. */
+    static bool nmeaChecksumOk(const QString &msg);
 
 signals:
     void receiverDataLost(); // no current RMC: silence or lost receiver link
@@ -102,6 +115,20 @@ signals:
     void fixGeoidSeparationReceived(float meters);
 
     void varioDinamicPressureChanged(float mBar);
+
+    /* An aircraft heard by the vario board's ADS-L radio ($PADSL,T). */
+    void adslTrafficReceived(const FanetPlusCraft &craft);
+
+    /* An aircraft or ground station heard by the vario board's FANET
+       receiver ($PFNT,T / $PFNT,G). */
+    void fanetTrafficReceived(const FanetPlusCraft &craft);
+
+    /* $PFNT,N: pilot name for a FANET address (manufacturer << 16 | id). */
+    void fanetNameReceived(quint32 address, const QString &name);
+
+    /* $PCAL (IMU calibration progress from the vario board), checksum
+       verified, split on commas without the *hh trailer. */
+    void pcalReceived(const QStringList &fields);
 
     void rawDataReceived(SensorData sensorData);
 

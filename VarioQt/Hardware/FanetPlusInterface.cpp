@@ -249,7 +249,11 @@ void FanetPlusInterface::processFanetMessage(QString msg)
         {
             FanetPlusCraft craft;
             binParser.parseTrackingMessage(&craft);
-            craft.setFlarmId(tokens.at(1)+tokens.at(2));
+            // FANET address: 8-bit manufacturer and 16-bit device id.
+            craft.setSource(FanetPlusCraft::SourceFanet);
+            craft.setAddress(FanetPlusCraft::AddrFanet,
+                             (tokens.at(1).toUInt(nullptr,16) << 16)
+                             | (tokens.at(2).toUInt(nullptr,16) & 0xFFFF));
             FanetPlusManager::instance().processCraft(craft);
         }
     }
@@ -262,7 +266,8 @@ void FanetPlusInterface::processFanetMessage(QString msg)
         emit fanetMessageReceived(msg);
 
         FanetPlusCraft craft;
-        craft.setFlarmId(tokens.at(2));
+        craft.setSource(FanetPlusCraft::SourceFlarm);
+        craft.setAddress(FanetPlusCraft::AddrFlarm, tokens.at(2).toUInt(nullptr,16));
         craft.setCoord(Coord(tokens.at(5).toDouble(),tokens.at(6).toDouble()));
 
         /* The module reports altitude against the WGS84 ellipsoid. The plot

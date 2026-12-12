@@ -31,6 +31,7 @@
 #include "Ui/TaskPlot.h"
 #include "Ui/TrianglePlot.h"
 #include "Ui/FanetPlusPlot.h"
+#include "Ui/TrafficList.h"
 #include "Ui/AltitudePlot.h"
 #include "Ui/Gpsstat.h"
 #include "Application/ApplicationManager.h"
@@ -1133,6 +1134,11 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
     if(type == "FanetPlusPlot")
     {
         el = new FanetPlusPlot(descriptor,mParent);
+    }
+
+    if(type == "TrafficList")
+    {
+        el = new TrafficList(descriptor,mParent);
     }
 
     if(el != nullptr)

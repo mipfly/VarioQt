@@ -160,6 +160,7 @@ SOURCES += \
     Utils/PowerOffManager.cpp \
     Ui/Warning.cpp \
     Ui/ChangeLog.cpp \
+    Ui/ImuCalibration.cpp \
     Ui/AboutDialog.cpp \
     Ui/CaptionBox.cpp \
     Ui/ChooseInput.cpp \
@@ -330,6 +331,7 @@ SOURCES += \
     DataSources/FanetPlusBinaryParser.cpp \
     DataSources/FanetPlusManager.cpp \
     Ui/FanetPlusPlot.cpp \
+    Ui/TrafficList.cpp \
     Application/VarioQSettings.cpp \
     Menu/Task/TaskOptionsMenu.cpp \
     Menu/Task/TaskInfo.cpp \
@@ -499,6 +501,7 @@ HEADERS += \
     Utils/PowerOffManager.h \
     Ui/Warning.h \
     Ui/ChangeLog.h \
+    Ui/ImuCalibration.h \
     Ui/AboutDialog.h \
     Ui/CaptionBox.h \
     Ui/LabelBox.h \
@@ -680,6 +683,7 @@ HEADERS += \
     DataSources/FanetPlusBinaryParser.h \
     DataSources/FanetPlusManager.h \
     Ui/FanetPlusPlot.h \
+    Ui/TrafficList.h \
     Application/VarioQSettings.h \
     Menu/Task/TaskOptionsMenu.h \
     Menu/Task/TaskInfo.h \

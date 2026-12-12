@@ -380,7 +380,12 @@ void NmeaParser::processGGA(QString msg)
     {
         bool ok = false;
         const float geoid = tokens.at(11).toFloat(&ok);
-        if (ok && std::isfinite(geoid)) emit fixGeoidSeparationReceived(geoid);
+        if (ok && std::isfinite(geoid)) {
+            // Kept for ADS-L traffic, whose altitude is above the ellipsoid.
+            mGeoidSeparation = geoid;
+            mGeoidSeparationValid = true;
+            emit fixGeoidSeparationReceived(geoid);
+        }
         else emit flightFieldUnavailable(int(FlightDataRouter::Field::Geoid));
     }
 
@@ -579,6 +584,157 @@ void NmeaParser::processGBAT(QString msg)
     logBatteryToRawBat(loggedVoltage,loggedLevel,loggedCharging);   // TEMPORARY
 }
 
+bool NmeaParser::nmeaChecksumOk(const QString &msg)
+{
+    const QString line = msg.trimmed();
+    const int star = line.lastIndexOf('*');
+    if(!line.startsWith('$') || star < 1 || star + 3 != line.length())
+        return false;
+    bool ok = false;
+    const int expected = line.mid(star + 1, 2).toInt(&ok, 16);
+    if(!ok)
+        return false;
+    const QByteArray body = line.mid(1, star - 1).toLatin1();
+    unsigned char sum = 0;
+    for(char c : body)
+        sum ^= static_cast<unsigned char>(c);
+    return sum == expected;
+}
+
+/* $PADSL,T,<amt>,<addr>,<lat>,<lon>,<alt>,<gs>,<trk>,<climb>,<cat>,<fstate>,
+          <emerg>,<ts>,<hfom>,<vfom>,<vacc>,<relay>,<rssi>,<freq>*hh
+   One line per ADS-L traffic packet received by the vario board's own
+   SX1262 (the ESP32 firmware does all of ADS-L; see MipFlyOne
+   docs/SOM_UART_ADSL.md). An empty field means "not available".
+   Units: degrees, metres above the WGS84 ellipsoid, m/s, degrees true.
+   ts is a quarter-second slot within a 15 s cycle, not a clock time, so the
+   receive time is used for "last seen".
+   $PADSL,S (status) lines carry nothing the instrument displays. */
+void NmeaParser::processPADSL(QString msg)
+{
+    if(!nmeaChecksumOk(msg))
+        return;
+    const QString line = msg.trimmed();
+    QStringList tokens = line.left(line.lastIndexOf('*')).split(",");
+    if(tokens.count() < 20 || tokens.at(1) != "T")
+        return;
+
+    bool okType = false, okAddr = false, okLat = false, okLon = false;
+    const int addressType = tokens.at(2).toInt(&okType);
+    const quint32 address = tokens.at(3).toUInt(&okAddr, 16);
+    const double lat = tokens.at(4).toDouble(&okLat);
+    const double lon = tokens.at(5).toDouble(&okLon);
+    // Without identity or position there is nothing to place on the plot.
+    if(!okType || !okAddr || !okLat || !okLon)
+        return;
+
+    FanetPlusCraft craft;
+    craft.setSource(FanetPlusCraft::SourceAdsl);
+    craft.setAddress(addressType, address);
+    craft.setCoord(Coord(lat, lon));
+
+    bool ok = false;
+    const float altitudeWgs84 = tokens.at(6).toFloat(&ok);
+    if(ok)
+    {
+        // A target within radio range shares our geoid closely enough.
+        craft.setGpsHeight(Height::fromMeters(altitudeWgs84));
+        craft.setMslHeight(Height::fromMeters(
+                               altitudeWgs84 - (mGeoidSeparationValid ? mGeoidSeparation : 0.0f)));
+    }
+    const float groundSpeed = tokens.at(7).toFloat(&ok);
+    if(ok) craft.setSpeed(Speed(groundSpeed));
+    const float track = tokens.at(8).toFloat(&ok);
+    if(ok) craft.setCourse(Angle::fromDegrees(track));
+    const float climb = tokens.at(9).toFloat(&ok);
+    if(ok) craft.setVerticalSpeed(Speed(climb));
+    const int category = tokens.at(10).toInt(&ok);
+    if(ok) craft.setAdslCategory(category);
+    const float rssi = tokens.at(18).toFloat(&ok);
+    if(ok) craft.setRssi(qRound(rssi));
+
+    emit adslTrafficReceived(craft);
+}
+
+/* FANET, received by the same SX1262 on the vario board (MipFlyOne
+   docs/SOM_UART_ADSL.md):
+   $PFNT,T,<addr>,<lat>,<lon>,<alt>,<gs>,<trk>,<climb>,<actype>,<online>,<rssi>,<snr>
+   $PFNT,G,<addr>,<lat>,<lon>,<state>,<online>,<rssi>,<snr>
+   $PFNT,N,<addr>,<name>
+   addr is the 24-bit FANET address (manufacturer + id). Unlike ADS-L, FANET
+   altitude is already above mean sea level. $PFNT,I (diagnostics) is
+   handled by HardwareManager. */
+void NmeaParser::processPFNT(QString msg)
+{
+    if(!nmeaChecksumOk(msg))
+        return;
+    const QString line = msg.trimmed();
+    const QStringList tokens = line.left(line.lastIndexOf('*')).split(",");
+    if(tokens.count() < 4)
+        return;
+
+    bool okAddr = false;
+    const quint32 address = tokens.at(2).toUInt(&okAddr, 16);
+    if(!okAddr)
+        return;
+
+    if(tokens.at(1) == "N")
+    {
+        // The name may itself have been split if it ever carried a comma;
+        // the sender replaces those, but rejoin to be safe.
+        emit fanetNameReceived(address, tokens.mid(3).join(",").trimmed());
+        return;
+    }
+
+    const bool tracking = tokens.at(1) == "T" && tokens.count() >= 13;
+    const bool ground = tokens.at(1) == "G" && tokens.count() >= 9;
+    if(!tracking && !ground)
+        return;
+
+    bool okLat = false, okLon = false;
+    const double lat = tokens.at(3).toDouble(&okLat);
+    const double lon = tokens.at(4).toDouble(&okLon);
+    if(!okLat || !okLon)
+        return;
+
+    FanetPlusCraft craft;
+    craft.setSource(FanetPlusCraft::SourceFanet);
+    craft.setAddress(FanetPlusCraft::AddrFanet, address);
+    craft.setCoord(Coord(lat, lon));
+
+    bool ok = false;
+    if(tracking)
+    {
+        const float alt = tokens.at(5).toFloat(&ok);
+        if(ok)
+        {
+            craft.setMslHeight(Height::fromMeters(alt));
+            craft.setGpsHeight(Height::fromMeters(
+                                   alt + (mGeoidSeparationValid ? mGeoidSeparation : 0.0f)));
+        }
+        const float gs = tokens.at(6).toFloat(&ok);
+        if(ok) craft.setSpeed(Speed(gs));
+        const float trk = tokens.at(7).toFloat(&ok);
+        if(ok) craft.setCourse(Angle::fromDegrees(trk));
+        const float climb = tokens.at(8).toFloat(&ok);
+        if(ok) craft.setVerticalSpeed(Speed(climb));
+        const int type = tokens.at(9).toInt(&ok);
+        if(ok) craft.setFanetType(type);
+    }
+    else
+    {
+        const int state = tokens.at(5).toInt(&ok);
+        craft.setGroundState(ok ? state : 0);
+    }
+    // <rssi>,<snr> are the last two fields of both T and G.
+    const int rssiField = tracking ? 11 : 7;
+    const float rssi = tokens.at(rssiField).toFloat(&ok);
+    if(ok) craft.setRssi(qRound(rssi));
+    const float snr = tokens.at(rssiField + 1).toFloat(&ok);
+    if(ok) craft.setSnr(qRound(snr));
+    emit fanetTrafficReceived(craft);
+}
+
 void NmeaParser::parseMessage(QString msg)
 {
     parseAcquisition({FlightDataRouter::Token{}, msg});
@@ -694,5 +850,18 @@ void NmeaParser::parseSentence(const FlightAcquisitionItem &item)
     if(msg.startsWith("$GBAT"))
     {
         processGBAT(msg);
+    }
+    if(msg.startsWith("$PADSL"))
+    {
+        processPADSL(msg);
+    }
+    if(msg.startsWith("$PFNT"))
+    {
+        processPFNT(msg);
+    }
+    if(msg.startsWith("$PCAL") && nmeaChecksumOk(msg))
+    {
+        const QString line = msg.trimmed();
+        emit pcalReceived(line.left(line.lastIndexOf('*')).split(","));
     }
 }

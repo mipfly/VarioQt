@@ -1,49 +1,44 @@
 #include "FanetPlusMenu.h"
 #include "Hardware/HardwareManager.h"
 #include "DataSources/FanetPlusManager.h"
-#include <QtConcurrent/QtConcurrent>
 #include "Ui/Warning.h"
+#include "Ui/TextInput.h"
 
 FanetPlusMenu::FanetPlusMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent)
 {
-    connect(&HardwareManager::instance().fanetPlusInterface(),
-            &FanetPlusInterface::statusUpdated,
-            this,
-            &FanetPlusMenu::updateData);
+    connect(&HardwareManager::instance(), &HardwareManager::radioStatusUpdated,
+            this, &FanetPlusMenu::updateData);
+    connect(&mRefresh, &QTimer::timeout, this, &FanetPlusMenu::updateData);
+    mRefresh.start(5000);
 }
 
 int FanetPlusMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 6;
+    return MenuBack + 1;
 }
 
 const QString FanetPlusMenu::captionForIndex(int index) const
 {
     switch (index) {
-    case PowerEnabled:
+    case RadioStatus:
+        return HardwareManager::instance().radioPresent()
+                ? QString(tr("Radio: present"))
+                : QString(tr("Radio: not detected"));
+    case AdslTransmit:
+        return tr("ADS-L TX - ") + switchText(HardwareManager::instance().adslTransmit(),
+                          HardwareManager::instance().boardAdslTransmit());
+    case FanetTransmit:
+        return tr("FANET TX - ") + switchText(HardwareManager::instance().fanetTransmit(),
+                          HardwareManager::instance().boardFanetTransmit());
+    case Receive:
+        return tr("FANET RX - ") + switchText(HardwareManager::instance().radioReceive(),
+                                              HardwareManager::instance().boardReceive());
+    case FanetName:
     {
-        if(HardwareManager::instance().fanetPlusInterface().enabled())
-            return QString(tr("Power Enabled - On"));
-        else
-            return QString(tr("Power Enabled - Off"));
+        const QString name = HardwareManager::instance().fanetName();
+        return tr("Name: ") + (name.isEmpty() ? tr("(none)") : name);
     }
-    case ReceiveEnabled:
-    {
-        if(HardwareManager::instance().fanetPlusInterface().receiveEnabled())
-            return QString(tr("FANET Rx - On"));
-        else
-            return QString(tr("FANET Rx - Off"));
-    }
-    case FlarmEnabled:
-    {
-        if(HardwareManager::instance().fanetPlusInterface().flarmEnabled())
-            return QString(tr("FLARM - On"));
-        else
-            return QString(tr("FLARM - Off"));
-    }
-    case FlashFirmware:
-        return QString(tr("Flash Fw."));
     case About:
         return QString(tr("About"));
     case MenuBack:
@@ -54,115 +49,106 @@ const QString FanetPlusMenu::captionForIndex(int index) const
     return QString();
 }
 
+/* The setting, plus what the radio says it is running when the two differ:
+   right after a toggle until its acknowledgement, or when the board did not
+   take the command. */
+QString FanetPlusMenu::switchText(bool wanted, bool onBoard) const
+{
+    const QString text = wanted ? tr("On") : tr("Off");
+    const HardwareManager &hw = HardwareManager::instance();
+    if(hw.radioPresent() && hw.radioReportsSwitches() && wanted != onBoard)
+        return text + tr(" (radio: %1)").arg(onBoard ? tr("On") : tr("Off"));
+    return text;
+}
+
 void FanetPlusMenu::updateData()
 {
     emit dataChanged(QModelIndex(),QModelIndex());
 }
 
-void FanetPlusMenu::firmwareUpdateFinished()
-{
-    Warning::showWarning(tr("Info!"),tr("Upd. Success!"));
-}
-
-void FanetPlusMenu::firmwareUpdateProgress(int prc)
-{
-    Warning::showWarning(tr("Info!"),QString::number(prc)+"%");
-}
-
 MenuListModel::MenuType FanetPlusMenu::typeForIndex(int index) const
 {
     if(index == MenuBack)return Back;
+    if(index == RadioStatus)return Caption;
     return Choice;
-}
-
-void FanetPlusMenu::before(MenuDialog &menuDialog)
-{
-    Q_UNUSED ( menuDialog )
 }
 
 void FanetPlusMenu::execAtIndex(int index, MenuDialog &menuDialog)
 {
+    Q_UNUSED ( menuDialog )
     switch (index) {
-    case PowerEnabled:
-        HardwareManager::instance().fanetPlusInterface().setEnabled(
-                    !HardwareManager::instance().fanetPlusInterface().enabled());
+    case AdslTransmit:
+        HardwareManager::instance().setAdslTransmit(
+                    !HardwareManager::instance().adslTransmit());
         break;
-    case ReceiveEnabled:
-        HardwareManager::instance().fanetPlusInterface().setReceiveEnabled(
-                    !HardwareManager::instance().fanetPlusInterface().receiveEnabled());
+    case FanetTransmit:
+        HardwareManager::instance().setFanetTransmit(
+                    !HardwareManager::instance().fanetTransmit());
         break;
-    case FlarmEnabled:
-        HardwareManager::instance().fanetPlusInterface().setFlarmEnabled(
-                    !HardwareManager::instance().fanetPlusInterface().flarmEnabled());
+    case Receive:
+        HardwareManager::instance().setRadioReceive(
+                    !HardwareManager::instance().radioReceive());
         break;
-    case FlashFirmware:
-        if(future.isRunning())
-        {
-            Warning::showWarning(tr("Error!"),tr("In Progress"));
-        }
-        else
-        {
-            if(true)//HardwareManager::instance().fanetPlusInterface().flarmDetected())
-            {
-                future=QtConcurrent::run(&HardwareManager::instance().fanetPlusInterface(),&FanetPlusInterface::flash);
-                Warning::showWarning(tr("Info!"),tr("Upd. Start!"));
-                connect(&HardwareManager::instance().fanetPlusInterface(),&FanetPlusInterface::updateFinished,this,&FanetPlusMenu::firmwareUpdateFinished);
-                connect(&HardwareManager::instance().fanetPlusInterface(),&FanetPlusInterface::updateProgress,this,&FanetPlusMenu::firmwareUpdateProgress);
-            }
-            else
-            {
-                Warning::showWarning(tr("Error!"),tr("No Module"));
-            }
-        }
+    case FanetName:
+    {
+        TextInput *ti = new TextInput;
+        ti->setCaption(tr("FANET name"));
+        ti->setValue(HardwareManager::instance().fanetName());
+        ti->setMixt();
+        ti->exec();
+        if(ti->accepted())
+            HardwareManager::instance().setFanetName(ti->value());
+        delete ti;
         break;
+    }
     default:
         break;
     }
     emit dataChanged(QModelIndex(),QModelIndex());
-    Q_UNUSED ( menuDialog )
 }
 
-MenuListModel *FanetPlusMenu::modelForIndex(int index)
+/* What a pilot wants to know: whether the radio is there and what this unit
+   is called on air -- the address others see it under. */
+QString FanetPlusMenu::aboutText() const
 {
-    Q_UNUSED ( index )
-    return nullptr;
+    QString ret;
+    HardwareManager &hw = HardwareManager::instance();
+
+    // $PFNT,I,<addr>,<name_set>,<rx_ok>,<rx_crc>,<tx_track>,<tx_name>,<neighbors>,<airtime>
+    const QString st = hw.fanetStatus();
+    const QStringList f = st.left(st.lastIndexOf('*')).split(",");
+    if(f.count() >= 10)
+    {
+        ret += tr("ID: %1\n").arg(f.at(2));
+        ret += f.at(3) == "1" ? tr("Pilot name sent\n") : tr("No pilot name set\n");
+        ret += tr("FANET neighbours: %1\n").arg(f.at(8));
+        ret += tr("Airtime: %1 %\n").arg(f.at(9).toInt() / 100.0, 0, 'f', 2);
+    }
+    else
+    {
+        ret += tr("No status from the radio yet\n");
+    }
+    ret += tr("Targets: %1\n").arg(FanetPlusManager::instance().trackedCrafts().count());
+    if(hw.radioPresent() && !hw.radioReportsSwitches())
+        ret += tr("Radio firmware too old for the TX/RX switches\n");
+    return ret;
 }
 
 const QString FanetPlusMenu::descAtIndex(int index) const
 {
     switch (index) {
-    case PowerEnabled:
-        return QString(tr("Enable or disable module power."));
-    case ReceiveEnabled:
-        return QString(tr("FANET reception. Off still lets the module beacon."));
-    case FlarmEnabled:
-        return QString(tr("FLARM traffic. Off stops reception and transmission."));
-    case FlashFirmware:
-        return QString(tr("Flash firmware. FLARM stops at the expiry date."));
+    case RadioStatus:
+        return QString(tr("ADS-L and FANET radio on the vario board."));
+    case AdslTransmit:
+        return QString(tr("Send this unit's position over ADS-L, once a second."));
+    case FanetTransmit:
+        return QString(tr("Send this unit's position and pilot name over FANET."));
+    case Receive:
+        return QString(tr("Receive FANET traffic. ADS-L is only sent, not received."));
+    case FanetName:
+        return QString(tr("Name other pilots see over FANET, max 32 characters."));
     case About:
-    {
-        QString ret;
-        if(HardwareManager::instance().fanetPlusInterface().flarmDetected())
-        {
-            const QDate expiry = HardwareManager::instance().fanetPlusInterface().flarmExpiration();
-
-            ret+=tr("Module detected \n");
-            ret+=tr("ID=")+HardwareManager::instance().fanetPlusInterface().id() + "\n";
-            ret+=tr("Targets: ")+QString::number(FanetPlusManager::instance().trackedCrafts().count()) + "\n";
-            ret+=tr("Flarm expiration:\n")+expiry.toString("yyyy.MM.dd") + "\n";
-
-            // Past the expiry date the module answers commands but will not
-            // work FLARM at all, which is worth saying before a pilot flies.
-            if(expiry.isValid() && expiry < QDate::currentDate())
-                ret+=tr("EXPIRED - flash fw.\n");
-
-            return ret;
-        }
-        else
-        {
-            return QString(tr("Module not installed!"));
-        }
-    }
+        return aboutText();
     default:
         break;
     }

@@ -126,6 +126,7 @@ void requestFlashStandard()
 }
 }
 #endif
+#include "Ui/ImuCalibration.h"
 
 BootloaderMenu::BootloaderMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent)
 {
@@ -134,7 +135,7 @@ BootloaderMenu::BootloaderMenu(MenuListModel *parentMenu, QObject *parent) : Men
 int BootloaderMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 6;
+    return MenuBack + 1;
 }
 
 const QString BootloaderMenu::captionForIndex(int index) const
@@ -142,17 +143,26 @@ const QString BootloaderMenu::captionForIndex(int index) const
     if (index == FlashStandard) {
         return QString(tr("Flash Std."));
     }
-    if (index == CalibrateZ) {
-        return QString(tr("Calibrate Z"));
+    if (index == GyroCal) {
+        return QString(tr("Gyro calibration"));
     }
-    if (index == CalibrateY) {
-        return QString(tr("Calibrate Y"));
+    if (index == AccelCal) {
+        return QString(tr("Accel. calibration"));
     }
-    if (index == CalibrateX) {
-        return QString(tr("Calibrate X"));
+    if (index == ShowCal) {
+        return QString(tr("Show calibration"));
+    }
+    if (index == ResetGyroCal) {
+        return QString(tr("Reset gyro cal."));
+    }
+    if (index == ResetAccelCal) {
+        return QString(tr("Reset accel. cal."));
     }
     if (index == CalibrateMag) {
         return QString(tr("Calibrate Mag."));
+    }
+    if (index == SensorDump) {
+        return QString(tr("Sensor dump 30s"));
     }
     return QString(tr("Back"));
 }
@@ -168,16 +178,14 @@ MenuListModel::MenuType BootloaderMenu::typeForIndex(int index) const
     if (index == FlashStandard) {
         return Choice;
     }
-    if (index == CalibrateZ) {
-        return Choice;
-    }
-    if (index == CalibrateY) {
-        return Choice;
-    }
-    if (index == CalibrateX) {
+    if (index == GyroCal || index == AccelCal || index == ShowCal
+            || index == ResetGyroCal || index == ResetAccelCal) {
         return Choice;
     }
     if (index == CalibrateMag) {
+        return Choice;
+    }
+    if (index == SensorDump) {
         return Choice;
     }
     if(FirmwareUpdateController::anyActive())return Choice; // menu cannot be left while flashing
@@ -203,20 +211,16 @@ void BootloaderMenu::execAtIndex(int index, MenuDialog &menuDialog)
     {
         requestFlashStandard();
     }
-    if(index == CalibrateZ)
+    // Run by the vario board itself; see Ui/ImuCalibration.h.
+    if(index == GyroCal)       ImuCalibration::open(ImuCalibration::Gyro);
+    if(index == AccelCal)      ImuCalibration::open(ImuCalibration::Accel);
+    if(index == ShowCal)       ImuCalibration::open(ImuCalibration::Show);
+    if(index == ResetGyroCal)  ImuCalibration::open(ImuCalibration::ResetGyro);
+    if(index == ResetAccelCal) ImuCalibration::open(ImuCalibration::ResetAccel);
+    if(index == SensorDump)
     {
-        Warning::showWarning("INFO","Calibrate Z");
-        HardwareManager::instance().requestZCal();
-    }
-    if(index == CalibrateY)
-    {
-        Warning::showWarning("INFO","Calibrate Y");
-        HardwareManager::instance().requestYCal();
-    }
-    if(index == CalibrateX)
-    {
-        Warning::showWarning("INFO","Calibrate X");
-        HardwareManager::instance().requestXCal();
+        HardwareManager::instance().startSensorDump(30);
+        Warning::showWarning("INFO","Sensor dump 30s");
     }
     if(index == CalibrateMag)
     {
@@ -247,14 +251,20 @@ const QString BootloaderMenu::descAtIndex(int index) const
     switch(index) {
     case FlashStandard:
         return QString(tr("Load the standard firmware"));
-    case CalibrateZ:
-        return QString(tr("Lay the device flat on the back and calibrate"));
-    case CalibrateY:
-        return QString(tr("Lay the device flat on the left side and calibrate"));
-    case CalibrateX:
-        return QString(tr("Lay the device flat on the bottom (string side) and calibrate"));
+    case GyroCal:
+        return QString(tr("Lay the unit on a table and leave it untouched for 30 s"));
+    case AccelCal:
+        return QString(tr("Rest the unit still on each of its 6 sides, in any order"));
+    case ShowCal:
+        return QString(tr("Show the gyro and accelerometer calibration stored in the sensor board"));
+    case ResetGyroCal:
+        return QString(tr("Erase the gyro calibration"));
+    case ResetAccelCal:
+        return QString(tr("Erase the accelerometer calibration"));
     case CalibrateMag:
         return QString(tr("Start magnetometer calibration and rotate your device arround all axis for 1 minute to gather data"));
+    case SensorDump:
+        return QString(tr("Raw sensor data for 30 s, saved to sensors.log"));
     default:
         return QString();
     }

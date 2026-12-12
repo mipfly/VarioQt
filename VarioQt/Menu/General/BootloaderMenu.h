@@ -29,10 +29,13 @@ protected:
     enum
     {
         FlashStandard,
-        CalibrateZ,
-        CalibrateY,
-        CalibrateX,
+        GyroCal,
+        AccelCal,
+        ShowCal,
+        ResetGyroCal,
+        ResetAccelCal,
         CalibrateMag,
+        SensorDump,
         MenuBack
     };
 private:

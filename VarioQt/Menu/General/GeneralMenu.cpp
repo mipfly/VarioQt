@@ -118,9 +118,9 @@ const QString GeneralMenu::descAtIndex(int index) const
     case MenuSize:
         return QString(tr("Set the text size used by the menus"));
     case Bootloader:
-        return QString(tr("Bootload new or different firmware"));
+        return QString(tr("Bootload new or different firmware, calibrate the sensors"));
     case FanetPlus:
-        return QString(tr("Manage Fanet + Flarm related settings"));
+        return QString(tr("ADS-L and FANET traffic radio"));
     case Update:
         return QString(tr("Update to latest VarioQt version"));
     default:

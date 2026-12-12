@@ -18,7 +18,7 @@ public:
 private:
     UiElementDescriptor mUiElementDescriptor;
     void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
-    void drawCraft(QPainter &painter, QPoint cartezian, Angle heading, Height height, Speed vSpeed, QColor fillColor);
+    void drawCraft(QPainter &painter, QPoint cartezian, Angle heading, Height height, Speed vSpeed, QColor fillColor, const QString &label = QString());
 
     QTimer mUpdateTimer;
     static float _metersToPixels;
