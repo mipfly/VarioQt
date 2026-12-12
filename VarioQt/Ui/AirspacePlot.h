@@ -52,7 +52,7 @@ private:
 
     void paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainter &painter, QPainter &painterBlack,
                            bool hasConflict);
-    void paintAirspaceLocal();
+    void paintAirspaceLocal(QPainter &painter);
 protected:
     void timerEvent(QTimerEvent *event) Q_DECL_OVERRIDE;
 

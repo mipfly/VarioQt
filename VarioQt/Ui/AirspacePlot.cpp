@@ -389,7 +389,9 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         ButtonHints::drawZoomHints(this, painter);
 
 
-    QPainter painter2(this);
+    painter.save();
+    painter.setPen(Qt::black);
+    painter.setBrush(Qt::NoBrush);
     int _xc = width() / 2;
     int _yc = height() / 2;
 
@@ -405,7 +407,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         lineOffsetX = 600 * sin(0 * M_PI / 180);
         lineOffsetY = 600 * cos(0 * M_PI / 180);
     }
-    painter2.drawLine(width()/2,
+    painter.drawLine(width()/2,
                       height()/2,
                       width()/2+lineOffsetX,
                       height()/2-lineOffsetY
@@ -435,21 +437,23 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         pt.setY(y + _yc);
     }
 
-    painter2.setBrush(Qt::white);
-    painter2.drawEllipse(QPoint(width()/2,height()/2),9,9);
+    painter.setBrush(Qt::white);
+    painter.drawEllipse(QPoint(width()/2,height()/2),9,9);
 
-    painter2.setPen(QPen(gliderCol, 2));
-    painter2.drawPolygon(arrPts, 4);
+    painter.setPen(QPen(gliderCol, 2));
+    painter.drawPolygon(arrPts, 4);
+
+    painter.restore();
 
     MapScaleIndicator mapScale(this);
     mapScale.setMetersToPixels(_metersToPixels);
     mapScale.setUnit(unit);
     mapScale.setTargetWidth(50);
-    mapScale.paint(5,0);
+    mapScale.paint(painter,5,0);
 
     if(display=="side" && evaluationAvailable)
     {
-        paintAirspaceLocal();
+        paintAirspaceLocal(painter);
     }
 
     if (!evaluationAvailable) {
@@ -554,10 +558,10 @@ void AirSpacePlot::paintAirspaceSide(int airspaceId, int xMin, int xMax, QPainte
     //painter.drawRect(xMin,320-top,xMax-xMin,top-bottom);
 }
 
-void AirSpacePlot::paintAirspaceLocal()
+void AirSpacePlot::paintAirspaceLocal(QPainter &paint)
 {
     //draw local
-    QPainter paint(this);
+    paint.save();
     paint.fillRect(0,height()-80,10,80,Qt::white);
     float maxDrawCeiling = airSpaceThreadP->getDrawHLimit();
     float myHeight = AircraftManager::instance().aircraft.mslHeight().toMeters();
@@ -576,6 +580,7 @@ void AirSpacePlot::paintAirspaceLocal()
     paint.fillPath(path,Qt::black);
     paint.setPen(QPen(QBrush(Qt::black),2));
     paint.drawLine(p.x(),p.y(),p10km.x(),p10km.y());
+    paint.restore();
 }
 
 QString AirSpacePlot::getUnit() const
@@ -680,7 +685,6 @@ void AirSpacePlot::paintDemo()
     if (!s.courseValid) painter.drawText(5,45,"Heading --");
     if (display=="violated") painter.drawText(5,height()-20,"Warnings --");
     if (gotFocus) ButtonHints::drawZoomHints(this,painter);
-    painter.end();
     MapScaleIndicator mapScale(this); mapScale.setMetersToPixels(_metersToPixels);
-    mapScale.setUnit(unit); mapScale.setTargetWidth(50); mapScale.paint(5,0);
+    mapScale.setUnit(unit); mapScale.setTargetWidth(50); mapScale.paint(painter,5,0);
 }

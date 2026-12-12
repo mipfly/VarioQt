@@ -34,11 +34,16 @@ void MapScaleIndicator::setTargetWidth(int value)
 
 void MapScaleIndicator::paint(int x, int y)
 {
+    QPainter painter(parent);
+    paint(painter, x, y);
+}
+
+void MapScaleIndicator::paint(QPainter &painter, int x, int y)
+{
+    painter.save();
     //scalesInMeters must end with 0 value to mark the end
     int scalesInMeters[] = {100,200,500,1000,2000,5000,10000,20000,50000,0};
     int scalesInTousandOfAMile[] = {100,200,500,1000,2000,5000,10000,20000,50000,0};
-    QPainter painter(parent);
-
     if(unit == "mi")
     {
         //determine scale to be used
@@ -79,6 +84,7 @@ void MapScaleIndicator::paint(int x, int y)
         painter.setPen(Qt::black);
         PixelStr::drawStr(x+barWidth+1,y,scaleStr,14,painter);
     }
+    painter.restore();
 }
 
 void MapScaleIndicator::setMetersToPixels(float value)

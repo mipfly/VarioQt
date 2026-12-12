@@ -21,6 +21,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QWidget>
 
+class QPainter;
+
 class MapScaleIndicator : public QWidget
 {
     Q_OBJECT
@@ -29,6 +31,7 @@ public:
 
     void setTargetWidth(int value);
     void paint(int x, int y);
+    void paint(QPainter &painter, int x, int y);
     void setMetersToPixels(float value);
 
     QString getUnit() const;
