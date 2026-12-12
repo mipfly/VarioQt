@@ -19,6 +19,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Ui/Utils/ButtonHints.h"
 #include "Ui/Utils/BoxColourScheme.h"
 #include "Ui/Utils/DisplayColors.h"
+
+namespace {
+// Paints a violated airspace's band in the off-screen image: blue enough to take
+// the dither path of the pixel pass, with green set to tell it apart there.
+const QColor ViolatedBandMark(0, 200, 255);
+}
 #include "AirspacePlot.h"
 #include "Application/SimulationPolicy.h"
 #include "Airspace/OpenAirParser.h"
@@ -213,26 +219,44 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
         paint.drawPath(mapped);
         paint.restore();
     }
-    // Keep violations above proximity fills where airspaces overlap.
+    // Proximity conflicts flash their whole interior dotted, one frame in five.
     if (hasConflict && blinkPostscale == 0)
     {
         QTransform rotation;
         if (airspaceFrontUp)
             rotation.rotate(-course);
-        for (const bool violations : {false, true}) {
-            const QBrush brush(violations ? Qt::black : Qt::blue);
-            for (const AirSpace &airspace : qAsConst(_p->airSpaceUnits)) {
-                if (!airspace.isDrawable() || airspace.getALowMeters() > airSpaceThreadP->getDrawHLimit())
-                    continue;
-                const auto level = airspace.getDistance();
-                const bool matches = violations ? level == AirSpaceDistanceType::VIOLATED
-                                                 : (level == AirSpaceDistanceType::NEAR ||
-                                                    level == AirSpaceDistanceType::VERYNEAR);
-                if (!matches)
-                    continue;
-                const auto path = airspace.path.translated(translateX, translateY);
-                paint.fillPath(rotation.map(path).translated(W / 2, H / 2), brush);
-            }
+        for (const AirSpace &airspace : qAsConst(_p->airSpaceUnits)) {
+            if (!airspace.isDrawable() || airspace.getALowMeters() > airSpaceThreadP->getDrawHLimit())
+                continue;
+            const auto level = airspace.getDistance();
+            if (level != AirSpaceDistanceType::NEAR && level != AirSpaceDistanceType::VERYNEAR)
+                continue;
+            const auto path = airspace.path.translated(translateX, translateY);
+            paint.fillPath(rotation.map(path).translated(W / 2, H / 2), QBrush(Qt::blue));
+        }
+    }
+    // Violated airspaces: their dotted edge band flashes a red overlay, on the
+    // same beat as the proximity fill (drawn last so it stays on top where
+    // airspaces overlap). The band is marked with ViolatedBandMark here and
+    // turned into red-under-the-dots in the pixel pass below.
+    if (hasConflict && blinkPostscale == 0)
+    {
+        for (const AirSpace &airspace : qAsConst(_p->airSpaceUnits)) {
+            if (!airspace.isDrawable() || airspace.getALowMeters() > airSpaceThreadP->getDrawHLimit()
+                    || airspace.getDistance() != AirSpaceDistanceType::VIOLATED)
+                continue;
+            QTransform t;
+            if (airspaceFrontUp) t.rotate(-course);
+            const QPainterPath mapped = t.map(airspace.path.translated(translateX, translateY))
+                                            .translated(width() / 2, height() / 2);
+            QPen bandPen(ViolatedBandMark, kBandPx);
+            bandPen.setJoinStyle(Qt::RoundJoin);
+            paint.save();
+            paint.setClipPath(mapped);
+            paint.setPen(bandPen);
+            paint.setBrush(Qt::NoBrush);
+            paint.drawPath(mapped);
+            paint.restore();
         }
     }
 
@@ -285,16 +309,17 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     const uchar* rgbBlack = imageBlack.constBits();
     uint32_t* rgbResult = (uint32_t*)imageResult.constBits();
 
-    const bool hasRed = DisplayColors::builtInRed();
     const QColor violationCol = BoxColours::resolveIndicatorColor(
         mUiElementDescriptor.violationColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode, true);
     const QColor airspaceCol = BoxColours::resolveIndicatorColor(
         mUiElementDescriptor.airspaceColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
     const QColor gliderCol = BoxColours::resolveIndicatorColor(
         mUiElementDescriptor.gliderColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
-    const bool useChromaticBand = (mUiElementDescriptor.violationColor == UiElementDescriptor::BoxColour::Unset)
-        ? hasRed
-        : UiColorPolicy::xmlChromaticAllowed(mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
+    // Airspace interior: black dots on every panel by default; a solid band only
+    // when the UI file asks for a violationColor. (What red is used for here is
+    // still to be decided.)
+    const bool useChromaticBand = (mUiElementDescriptor.violationColor != UiElementDescriptor::BoxColour::Unset)
+        && UiColorPolicy::xmlChromaticAllowed(mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
 
     for(int x=0;x<W;x++)
     {
@@ -313,10 +338,16 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
                 rgbResult[pixelOffset/4]=0;
                 continue;
             }
+            else if(rgb[pixelOffset+1] > 100)
+            {
+                // Violated band (ViolatedBandMark): the usual dots, red in between.
+                // Red is black on the mono panel, so there the band is solid black.
+                rgbResult[pixelOffset/4] = ((x+y)%2) ? 0 : DisplayColors::alertColor().rgb();
+                continue;
+            }
             else if(useChromaticBand)
             {
-                // M7D (BRW): the band is solid red (or configured violationColor) where the LCD can show it;
-                // mono keeps the dither below.
+                // A configured violationColor gives a solid band; otherwise the dither below.
                 rgbResult[pixelOffset/4]=violationCol.rgb();
                 continue;
             }
@@ -622,9 +653,11 @@ void AirSpacePlot::paintDemo()
         mUiElementDescriptor.airspaceColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
     const QColor gliderCol = BoxColours::resolveIndicatorColor(
         mUiElementDescriptor.gliderColor, mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
-    const bool useChromaticBand = (mUiElementDescriptor.violationColor == UiElementDescriptor::BoxColour::Unset)
-        ? DisplayColors::builtInRed()
-        : UiColorPolicy::xmlChromaticAllowed(mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
+    // Airspace interior: black dots on every panel by default; a solid band only
+    // when the UI file asks for a violationColor. (What red is used for here is
+    // still to be decided.)
+    const bool useChromaticBand = (mUiElementDescriptor.violationColor != UiElementDescriptor::BoxColour::Unset)
+        && UiColorPolicy::xmlChromaticAllowed(mUiElementDescriptor.colourPanel, mUiElementDescriptor.colorMode);
 
     for (AirSpace space : spaces) {
         if (airSpaceThreadP->getIgnoreClass(space.aClass)
@@ -634,7 +667,7 @@ void AirSpacePlot::paintDemo()
         const auto path = rotation.map(space.path).translated(width()/2,height()/2);
         painter.save(); painter.setClipPath(path);
         QPen band(Qt::black,bandPx,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin);
-        // M7D: solid red band (or configured violationColor) on RBW, as the live view; mono keeps the dither.
+        // As the live view: solid band only for a configured violationColor, else the dither.
         band.setBrush(useChromaticBand ? QBrush(violationCol)
                                        : QBrush(Qt::black,Qt::Dense4Pattern));
         painter.setPen(band); painter.setBrush(Qt::NoBrush); painter.drawPath(path);
