@@ -43,9 +43,9 @@ struct WifiTiming
 
 /* Every WiFi operation of the application, off the GUI thread.
 
-   The radio is never switched on by itself: only setRadio(true), which stands
-   for an explicit user action, does that. State always comes from
-   NetworkManager.
+   The radio is switched on at application start (radioOnAtStart) and by the
+   user (setRadio); the five minute policy switches it off when nothing
+   connects. State always comes from NetworkManager.
 
    One instance outlives the menus, so an operation started from a menu that is
    gone still completes, and a new one waits its turn instead of overlapping it.
@@ -92,7 +92,14 @@ public:
        is already under way. */
     bool setRadio(bool on);
 
-    /* Periodic: apply the five minute policy. */
+    /* Application start: switch the radio on, so that every start-up tries the
+       known networks again. Not a user action: nothing is reported, and the
+       five minute policy below switches it off again when nothing connects. */
+    void radioOnAtStart();
+
+    /* Periodic: apply the five minute policy. While the radio is on but not
+       connected, also reconnect a saved network that moved to another access
+       point (see WiFiManager::reconnectMovedNetwork). */
     void checkIdle();
 
     /* The application is quitting: stop nmcli and wait for the workers. */

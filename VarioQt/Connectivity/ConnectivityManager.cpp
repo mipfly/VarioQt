@@ -18,7 +18,9 @@ void ConnectivityManager::applicationReady()
     if (mWifiIdleTimer.isActive())
         return;
 
-    mWifiService.refresh();
+    // Every start-up tries the known networks again, even if the five minute
+    // policy switched the radio off before (NetworkManager keeps that state).
+    mWifiService.radioOnAtStart();
     mWifiIdleTimer.start();
 #endif
 }

@@ -243,6 +243,14 @@ void WifiService::scanAfter(bool waitForInterface, const QString &okMessage)
     });
 }
 
+void WifiService::radioOnAtStart()
+{
+    if (mActivity == Activity::TurningOn)
+        return;
+
+    switchRadio(true, false);
+}
+
 bool WifiService::setRadio(bool on)
 {
     if (mActivity == (on ? Activity::TurningOn : Activity::TurningOff))
@@ -366,7 +374,28 @@ void WifiService::checkIdle()
             emit connectedObserved();
         // A WiFi that finds no known network scans forever, and this module has
         // no powersave. The combo chip stays powered for Bluetooth.
-        if (expired)
+        if (expired) {
             switchRadio(false, false);
+            return;
+        }
+
+        // On but not connected: a saved network may be back on another access
+        // point. A failed attempt does not restart the five minute interval.
+        if (link.radio && !link.connected && mActivity == Activity::Idle) {
+            mActivity = Activity::Connecting;
+            emit changed();
+            const unsigned gen = *mGeneration;
+            launch<WiFiManager::Result>(this, mOperationPool, []() {
+                return WiFiManager().reconnectMovedNetwork();
+            }, [this, gen](const WiFiManager::Result &result) {
+                if (gen != *mGeneration)
+                    return;
+                mActivity = Activity::Idle;
+                if (result.ok)
+                    mIdle.restart(mClock());
+                emit changed();
+                refresh();
+            });
+        }
     });
 }

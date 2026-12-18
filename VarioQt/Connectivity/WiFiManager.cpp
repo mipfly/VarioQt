@@ -545,6 +545,38 @@ WiFiManager::Result WiFiManager::connectSavedProfile(const QString &ssid) const
     return failure(QString());
 }
 
+WiFiManager::Result WiFiManager::reconnectMovedNetwork() const
+{
+    QMutexLocker lock(&profileMutex);
+
+    bool listed = false;
+    const QStringList saved = savedProfiles(&listed);
+    if (!listed)
+        return failure(QString());
+
+    for (const QString &ssid : saved) {
+        QString pinned;
+        if (!profileValue(ssid, BssidProperty, pinned) || pinned.isEmpty())
+            continue;   // unpinned: NetworkManager auto-connects it as it stands
+
+        const QList<AccessPoint> aps = accessPoints(ssid, pinned);
+        if (aps.isEmpty())
+            continue;   // the network is not on the air
+
+        bool pinnedVisible = false;
+        for (const AccessPoint &ap : aps)
+            pinnedVisible = pinnedVisible || ap.bssid.compare(pinned, Qt::CaseInsensitive) == 0;
+        if (pinnedVisible)
+            continue;   // NetworkManager connects to the pinned access point by itself
+
+        const Result result = connectSavedProfile(ssid);
+        if (result.ok)
+            return result;
+    }
+
+    return failure(QStringLiteral("No moved network"));
+}
+
 WiFiManager::Result WiFiManager::connectWithPassword(const QString &ssid,
                                                      const QString &password) const
 {

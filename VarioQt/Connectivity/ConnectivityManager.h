@@ -28,9 +28,8 @@ public:
 signals:
 
 public slots:
-    /* The event loop is running: begin monitoring. The radio is not touched:
-       the system boots with it off and only the user turns it on. Repeated
-       calls do nothing. */
+    /* The event loop is running: switch the WiFi radio on and begin monitoring.
+       Repeated calls do nothing. */
     void applicationReady();
 
 private:

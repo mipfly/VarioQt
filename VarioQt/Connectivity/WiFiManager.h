@@ -69,6 +69,14 @@ public:
        A failed attempt never changes the profile on disk. */
     Result connectSaved(const QString &ssid) const;
 
+    /* Not connected: look for a saved, pinned network whose name is on the air
+       but whose pinned access point is not (another router with the same name,
+       or a phone hotspot that came back with a new MAC address). Connect to it
+       as connectSaved() does, which re-pins the profile on success and leaves
+       it untouched on failure. Networks whose pinned access point is visible
+       are left to NetworkManager, which connects to those by itself. */
+    Result reconnectMovedNetwork() const;
+
     /* Connect using this password. An empty password means an open network. A
        stored profile is replaced only after the new password has connected. */
     Result connectWithPassword(const QString &ssid, const QString &password) const;
