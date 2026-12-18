@@ -182,7 +182,21 @@ const HardwareConfig &requireHardwareConfig()
 {
     // Keeps the capability text in the linked executable under section GC.
     (void)*static_cast<const volatile char *>(PanelContractCapability);
-    static const HardwareConfig config = readHardwareConfig(HardwareConfigPath, 0);
+    static const HardwareConfig config = [] {
+        HardwareConfig c = readHardwareConfig(HardwareConfigPath, 0);
+        /* No file at all: a unit still on the old system image, which never
+           had one. It has the black/white panel; start with that, so the
+           application -- and the system update it brings -- can run. An
+           existing file that is invalid is still refused below. */
+        if (c.status == HardwareConfigStatus::Missing) {
+            std::fprintf(stderr, "OneX: %s missing; assuming PANEL=mono\n", HardwareConfigPath);
+            std::fflush(stderr);
+            c.status = HardwareConfigStatus::Valid;
+            c.panel = DisplayPanelType::Mono;
+            c.line = 0;
+        }
+        return c;
+    }();
     return requireValid(config, HardwareConfigPath);
 }
 

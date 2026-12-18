@@ -54,7 +54,8 @@ const char *describe(HardwareConfigStatus status);
 const HardwareConfig &requireValid(const HardwareConfig &config, const char *path);
 
 /* The unit's configuration, read once from HardwareConfigPath (owner root)
-   and fixed for the life of the process. Returns it only when valid;
+   and fixed for the life of the process. A missing file (old system images
+   never had one) means PANEL=mono. Returns it only when valid;
    otherwise writes one diagnostic line to stderr and ends the process with
    HardwareConfigExitCode, so no caller ever sees an invalid panel. */
 const HardwareConfig &requireHardwareConfig();
