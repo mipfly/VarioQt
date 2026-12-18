@@ -62,6 +62,14 @@ public:
     St7306::IoError displayFailure() const { return mStatus.lastFailure(); }
     uint32_t displayFailureCount() const { return mStatus.failureCount(); }
 
+    /* LCD frame sync (TE on PE5) as last seen by the display thread, readable
+       from any thread: Unknown until the first frame, Present while edges
+       arrive, Missing after TeMissAfter waits in a row without one (the
+       driver then paces frames on a timer, see waitForTE()). */
+    enum class TeStatus { Unknown, Present, Missing, NoLine };
+    static TeStatus teStatus() { return TeStatus(sTeStatus.load(std::memory_order_relaxed)); }
+    static uint32_t teEdges() { return sTeEdges.load(std::memory_order_relaxed); }
+
 protected:
     void run() Q_DECL_OVERRIDE;
 
@@ -176,6 +184,17 @@ private:
     // Display-thread state of the frame being built.
     St7306::LutOrientation mLut{false};
     St7306::EventThrottle mTeTimeouts{60000};
+    /* TE fallback: after TeMissAfter consecutive 200 ms waits without an
+       edge the line is treated as dead and each wait becomes a pacing delay
+       of TeFallbackPeriodUs since the previous frame, still ending early on
+       an edge, which restores normal TE sync. */
+    static const int TeMissAfter = 3;
+    static const int64_t TeFallbackPeriodUs = 60000;
+    int mTeMisses = 0;
+    int64_t mLastTeWaitEndUs = 0;
+    static std::atomic<int> sTeStatus;
+    static std::atomic<uint32_t> sTeEdges;
+    void setTeStatus(TeStatus s) { sTeStatus.store(int(s), std::memory_order_relaxed); }
     std::chrono::steady_clock::time_point mStarted;
     int64_t elapsedMs() const;
 

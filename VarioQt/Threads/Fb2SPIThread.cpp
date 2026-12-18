@@ -28,6 +28,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <cstring>
 #include <cerrno>
 #include <new>
+#include <algorithm>
 
 #include "Utils/spidev.h"
 #include "Hardware/DisplayPanel.h"
@@ -575,51 +576,89 @@ bool Fb2SPIThread::computeLuTable(bool rotate)
     return true;
 }
 
+std::atomic<int> Fb2SPIThread::sTeStatus{int(Fb2SPIThread::TeStatus::Unknown)};
+std::atomic<uint32_t> Fb2SPIThread::sTeEdges{0};
+
+/* Waits for the next TE rising edge before a frame is sent. While TE works
+   this syncs the transfer to the panel's refresh. When TeMissAfter waits in
+   a row end without an edge (an open or stuck TE line), each further call
+   only paces frames: it waits for whatever remains of TeFallbackPeriodUs
+   since the previous call, and any edge seen meanwhile restores TE sync. */
 bool Fb2SPIThread::waitForTE()
 {
 #ifdef __ARMEL__
-    // ── Mode 1: kernel edge events (zero CPU) ────────────────────────────────
-    if (line_te) {
-        struct gpiod_line_event event;
-        struct timespec zero = {0, 0};
-        while (gpiod_line_event_wait(line_te, &zero) == 1) {
-            gpiod_line_event_read(line_te, &event);
+    if (!line_te && !line_te_poll) {
+        // No TE line could be requested: pace on the timer only.
+        setTeStatus(TeStatus::NoLine);
+        const int64_t waitUs = TeFallbackPeriodUs - (monotonicUs() - mLastTeWaitEndUs);
+        if (waitUs > 0) {
+            struct timespec s = {0, long(waitUs) * 1000};
+            nanosleep(&s, nullptr);
         }
-
-        struct timespec timeout = {0, 200000000};
-        if (gpiod_line_event_wait(line_te, &timeout) == 1) {
-            gpiod_line_event_read(line_te, &event);
-            return true;
-        }
+        mLastTeWaitEndUs = monotonicUs();
         return false;
     }
+    const bool fallback = mTeMisses >= TeMissAfter;
+    int64_t timeoutUs = 200000;
+    if (fallback)
+        timeoutUs = std::max<int64_t>(0, TeFallbackPeriodUs - (monotonicUs() - mLastTeWaitEndUs));
 
-    // ── Mode 2: polling fallback (1 ms granularity) ──────────────────────────
-    if (line_te_poll) {
-        // Wait up to 200 ms for a low→high transition
-        const int timeout_ms = 200;
+    bool edge = false;
+    if (line_te) {
+        // ── Mode 1: kernel edge events (zero CPU) ────────────────────────────
+        struct gpiod_line_event event;
+        struct timespec zero = {0, 0};
+        int stale = 0;
+        while (gpiod_line_event_wait(line_te, &zero) == 1) {
+            gpiod_line_event_read(line_te, &event);
+            ++stale;
+        }
+        if (fallback && stale > 0) {
+            edge = true;    // TE came back since the previous frame
+        } else {
+            struct timespec timeout = {time_t(timeoutUs / 1000000), long(timeoutUs % 1000000) * 1000};
+            if (gpiod_line_event_wait(line_te, &timeout) == 1) {
+                gpiod_line_event_read(line_te, &event);
+                edge = true;
+            }
+        }
+    } else {
+        // ── Mode 2: polling fallback (1 ms granularity) ──────────────────────
+        const int timeout_ms = int(timeoutUs / 1000);
         int elapsed = 0;
-
-        // Skip any existing high level (wait for it to go low first)
+        // Skip any existing high level (wait for it to go low first), then
+        // wait for the rising edge.
         while (gpiod_line_get_value(line_te_poll) == 1 && elapsed < timeout_ms) {
             struct timespec s = {0, 1000000};
             nanosleep(&s, nullptr);
             elapsed++;
         }
-        // Now wait for the rising edge
         while (gpiod_line_get_value(line_te_poll) == 0 && elapsed < timeout_ms) {
             struct timespec s = {0, 1000000};
             nanosleep(&s, nullptr);
             elapsed++;
         }
-        if (elapsed < timeout_ms)
-            return true;
-
-        return false;
+        edge = elapsed < timeout_ms;
     }
-#endif
-    // ── No TE available ───────────────────────────────────────────────────────
+    mLastTeWaitEndUs = monotonicUs();
+
+    if (edge) {
+        if (fallback)
+            report(QtWarningMsg, "ST7306: TE frame sync is back; frames follow TE again");
+        mTeMisses = 0;
+        sTeEdges.fetch_add(1, std::memory_order_relaxed);
+        setTeStatus(TeStatus::Present);
+        return true;
+    }
+    if (mTeMisses < TeMissAfter && ++mTeMisses == TeMissAfter) {
+        setTeStatus(TeStatus::Missing);
+        report(QtWarningMsg, QString("ST7306: no TE frame sync on PE5; pacing frames every %1 ms until it returns")
+               .arg(TeFallbackPeriodUs / 1000));
+    }
     return false;
+#else
+    return false;
+#endif
 }
 
 void Fb2SPIThread::buildFrameBuffer(bool darkTheme)
@@ -884,7 +923,9 @@ St7306::FrameResult Fb2SPIThread::renderFrame(const St7306::FrameState &state)
         bool waitForTE()
         {
             const bool gotTe = d.waitForTE();
-            if (!gotTe) {
+            // In timer fallback a missing edge is expected; waitForTE() reports the change once.
+            const Fb2SPIThread::TeStatus te = Fb2SPIThread::teStatus();
+            if (!gotTe && te != Fb2SPIThread::TeStatus::Missing && te != Fb2SPIThread::TeStatus::NoLine) {
                 // TE timeouts: the first is reported, then at most one summary a minute.
                 if (const uint32_t n = d.mTeTimeouts.note(d.elapsedMs()))
                     d.report(QtWarningMsg, QString("ST7306: TE signal not seen (%1 x 200 ms timeout)").arg(n));
