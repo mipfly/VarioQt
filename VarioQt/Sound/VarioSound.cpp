@@ -366,6 +366,15 @@ void VarioSound::idleStream()
     const int err = snd_pcm_drop(handle);
     if(err < 0)
         qWarning() << "VarioSound: snd_pcm_drop failed:" << snd_strerror(err);
+#ifndef VARIOQT_DESKTOP
+    /* Dropping stops only this client: dmix keeps the hardware PCM, and with
+       it BCLK/LRCLK, the audio PLL, the I2S DMA and the amplifier, running
+       until the last client closes (measured: about 4.5 mA at 4.2 V). VarioQt
+       is the only client, so closing here really stops the clocks. */
+    snd_pcm_close(handle);
+    handle = nullptr;
+    mPcmClosed = true;
+#endif
     mStreamIdle = true;
 #endif
 }
@@ -384,6 +393,18 @@ void VarioSound::resumeStream()
         mStreamIdle = false;
         return;
     }
+#ifndef VARIOQT_DESKTOP
+    if(mPcmClosed)
+    {
+        // A freshly opened and configured PCM is already prepared. If the
+        // open fails the stream stays idle and the next sound tries again.
+        if(!openDevicePcm())
+            return;
+        mPcmClosed = false;
+        mStreamIdle = false;
+        return;
+    }
+#endif
     const int err = snd_pcm_prepare(handle);
     if(err < 0)
     {
@@ -429,26 +450,37 @@ void VarioSound::varioSoundInit()
     computeSineWave1Hz(mSquare);
 #else
     qDebug()<<"Initialising sound!";
-    // ERROR HANDLING
-    int err;
     mDevice = "default";
-    if((err = snd_pcm_open(&handle, mDevice, SND_PCM_STREAM_PLAYBACK, 0)) < 0) {
-        printf("Playback open error: %s\n", snd_strerror(err));
+    if(!openDevicePcm())
         exit(EXIT_FAILURE);
-    }
-    mPcmIsFile = (snd_pcm_type(handle) == SND_PCM_TYPE_FILE);
     if(mPcmIsFile)
         qDebug() << "Sound: ALSA default is the file plugin (simulator capture)";
-
-
-    if((err = snd_pcm_set_params(
-             handle, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 1, BUFFER_LEN, 1, 100000)) < 0) {
-        printf("Playback open error: %s\n", snd_strerror(err));
-        exit(EXIT_FAILURE);
-    }
     computeSineWave1Hz(mSquare);
 #endif
 }
+
+#if !defined(VARIOQT_DESKTOP) && !defined(Q_OS_WIN)
+/* Opens and configures the instrument's PCM (mDevice); on failure nothing is
+   left open and handle is null. Used at start-up and after an idle close. */
+bool VarioSound::openDevicePcm()
+{
+    int err;
+    if((err = snd_pcm_open(&handle, mDevice, SND_PCM_STREAM_PLAYBACK, 0)) < 0) {
+        printf("Playback open error: %s\n", snd_strerror(err));
+        handle = nullptr;
+        return false;
+    }
+    mPcmIsFile = (snd_pcm_type(handle) == SND_PCM_TYPE_FILE);
+    if((err = snd_pcm_set_params(
+             handle, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED, 1, BUFFER_LEN, 1, 100000)) < 0) {
+        printf("Playback open error: %s\n", snd_strerror(err));
+        snd_pcm_close(handle);
+        handle = nullptr;
+        return false;
+    }
+    return true;
+}
+#endif
 
 void VarioSound::playFile(const QString filenameToPlay)
 {
@@ -751,6 +783,10 @@ bool VarioSound::serviceReplayQuiescence(QMutexLocker *lock) {
 #ifdef Q_OS_WIN
     error=-ENODEV;
 #else
+#ifndef VARIOQT_DESKTOP
+    if (mPcmClosed) error=0;   // closed while idle: the hardware is already stopped
+    else
+#endif
     if (!handle) error=-ENODEV;
     else if (mPcmIsFile) error=-ENOTSUP; // file/FIFO flushing cannot attest a drop
     else {

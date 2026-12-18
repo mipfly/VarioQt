@@ -173,6 +173,14 @@ private:
     void generateCompleteBeep(int frequency, int toneMs, int totalMs, QMutexLocker *stateLock);
     void idleStream();
     void resumeStream();
+#if !defined(VARIOQT_DESKTOP) && !defined(Q_OS_WIN)
+    /* The instrument's PCM goes through dmix, which keeps the I2S hardware
+       running (and filling silence) while any client holds the PCM open, even
+       after snd_pcm_drop(). So an idle stream is closed, not only dropped,
+       and reopened on the next sound. True while it is closed that way. */
+    bool mPcmClosed = false;
+    bool openDevicePcm();
+#endif
     void varioSoundInit();
     void varioSoundTask();
 };
