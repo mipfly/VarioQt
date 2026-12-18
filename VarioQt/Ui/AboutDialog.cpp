@@ -33,6 +33,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Application/Version.h"
 #include "Connectivity/AccountConnectionManager.h"
 #include "Hardware/HardwareManager.h"
+#include "Hardware/MagnetometerManager.h"
 #ifdef __ARMEL__
 #include "Threads/Fb2SPIThread.h"
 #endif
@@ -250,6 +251,40 @@ QString AboutDialog::diagnosticsText(const Diag &d)
             baro = tr("FAIL");
     }
     l << tr("Baro check: %1").arg(baro);
+
+    // Compass (magnetometer on the vario board)
+    l << QString() << tr("Compass");
+    const MagnetometerManager &mag = MagnetometerManager::instance();
+    if (!mag.infoKnown()) {
+        l << tr("Magnetometer: %1").arg(noData);
+    } else {
+        l << tr("Magnetometer: %1 %2, %3/s").arg(mag.sensorName(), mag.sensorOk() ? tr("OK") : tr("FAIL"))
+                 .arg(mag.samplesPerS());
+        if (fresh(d.rawAge) && mag.utPerLsb() > 0) {
+            const double k = mag.utPerLsb();
+            l << tr("Raw uT: %1 %2 %3").arg(d.mag[0] * k, 0, 'f', 1).arg(d.mag[1] * k, 0, 'f', 1)
+                                       .arg(d.mag[2] * k, 0, 'f', 1);
+        }
+        l << tr("Calibrated: %1").arg(mag.boardCalibrated() ? tr("yes") : tr("NO"));
+        QString state;
+        switch (mag.headingState()) {
+        case MagnetometerManager::Ok: state = tr("OK"); break;
+        case MagnetometerManager::Disturbed: state = tr("disturbed (gyro)"); break;
+        case MagnetometerManager::NoCalibration: state = tr("not calibrated"); break;
+        case MagnetometerManager::NoSensor: state = tr("no sensor"); break;
+        case MagnetometerManager::Vertical: state = tr("unit vertical"); break;
+        case MagnetometerManager::Settling: state = tr("settling"); break;
+        default: state = noData; break;
+        }
+        if (mag.headingAvailable())
+            l << tr("Heading: %1 true (%2 mag)").arg(mag.trueHeadingDeg(), 0, 'f', 0)
+                     .arg(mag.magneticHeadingDeg(), 0, 'f', 0);
+        l << tr("Heading state: %1").arg(state);
+        if (mag.boardCalibrated())
+            l << tr("Field %1%, dip %2 deg").arg(mag.fieldPct()).arg(mag.dipDeg(), 0, 'f', 1);
+        if (mag.declinationKnown())
+            l << tr("Declination: %1 deg").arg(mag.declinationDeg(), 0, 'f', 1);
+    }
 
     l << QString() << tr("Timing");
 #ifdef __ARMEL__

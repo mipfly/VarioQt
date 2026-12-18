@@ -129,6 +129,11 @@ signals:
     /* $PCAL (IMU calibration progress from the vario board), checksum
        verified, split on commas without the *hh trailer. */
     void pcalReceived(const QStringList &fields);
+    /* $PMAG (magnetometer: info, calibration samples, stored calibration)
+       and $PHDG (heading, 10 Hz) from the vario board, checksum verified,
+       split like $PCAL. See Hardware/MagnetometerManager.h. */
+    void pmagReceived(const QStringList &fields);
+    void phdgReceived(const QStringList &fields);
 
     void rawDataReceived(SensorData sensorData);
 

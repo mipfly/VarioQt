@@ -79,9 +79,10 @@ FirmwareUpdateController &firmwareUpdate()
     return *controller;
 }
 
+void startFlash(const QByteArray &firmware);
+
 void requestFlashStandard()
 {
-    FirmwareUpdateController &controller = firmwareUpdate();
     if (FirmwareUpdateController::anyActive()) return;
     static LiveFirmwareUpdateHost probe;
     const QString blocked = probe.blockReason();
@@ -103,7 +104,12 @@ void requestFlashStandard()
     confirm.setChouse3(fwTr("Ok"));
     confirm.exec();
     if (confirm.choice() != 3 || FirmwareUpdateController::anyActive()) return;
+    startFlash(firmware);
+}
 
+void startFlash(const QByteArray &firmware)
+{
+    FirmwareUpdateController &controller = firmwareUpdate();
     QPointer<Warning> busy = new Warning();
     busy->setTimeout(0);
     busy->setIgnoreGpio(true);
@@ -125,8 +131,27 @@ void requestFlashStandard()
     if (!controller.start(firmware) && busy) { busy->hide(); busy->deleteLater(); }
 }
 }
+
+/* Bench hook ("flashmcu" in /tmp/varioqt.cmd): Flash Std. with the same
+   checks, without the confirmation. */
+QString BootloaderMenu::flashFromBench()
+{
+    if (FirmwareUpdateController::anyActive()) return QStringLiteral("busy");
+    static LiveFirmwareUpdateHost probe;
+    const QString blocked = probe.blockReason();
+    if (!blocked.isEmpty()) return blocked;
+    QByteArray firmware;
+    QString error;
+    if (!FirmwareUpdateController::loadFirmware(QStringLiteral("MipFlyOne.binenc"), &firmware, &error))
+        return error;
+    startFlash(firmware);
+    return QString();
+}
+#else
+QString BootloaderMenu::flashFromBench() { return QStringLiteral("desktop"); }
 #endif
 #include "Ui/ImuCalibration.h"
+#include "Ui/MagCalibration.h"
 
 BootloaderMenu::BootloaderMenu(MenuListModel *parentMenu, QObject *parent) : MenuListModel(parentMenu, parent)
 {
@@ -159,18 +184,12 @@ const QString BootloaderMenu::captionForIndex(int index) const
         return QString(tr("Reset accel. cal."));
     }
     if (index == CalibrateMag) {
-        return QString(tr("Calibrate Mag."));
+        return QString(tr("Compass calibration"));
     }
     if (index == SensorDump) {
         return QString(tr("Sensor dump 30s"));
     }
     return QString(tr("Back"));
-}
-
-void BootloaderMenu::handleCompensation(const  Eigen::Vector3f &hardIronOffset, const Eigen::Matrix3f &softIronMatrix)
-{
-    Warning::showWarning("INFO","Mag.Cal. Finished!");
-    HardwareManager::instance().sendMagCal(hardIronOffset,softIronMatrix);
 }
 
 MenuListModel::MenuType BootloaderMenu::typeForIndex(int index) const
@@ -222,21 +241,7 @@ void BootloaderMenu::execAtIndex(int index, MenuDialog &menuDialog)
         HardwareManager::instance().startSensorDump(30);
         Warning::showWarning("INFO","Sensor dump 30s");
     }
-    if(index == CalibrateMag)
-    {
-        Warning::showWarning("INFO","Calibrate mag");
-        HardwareManager::instance().requestMagCal();
-        connect(&NmeaParserManager::instance().parser,
-                &NmeaParser::rawDataReceived,
-                &magComp,
-                &MagnetometerCompensation::onNewSensorData
-                );
-        connect(&magComp,
-                &MagnetometerCompensation::compensationCalculated,
-                this,
-                &BootloaderMenu::handleCompensation);
-        magComp.test();
-    }
+    if(index == CalibrateMag)  MagCalibration::start();
 #endif
 }
 
@@ -262,7 +267,7 @@ const QString BootloaderMenu::descAtIndex(int index) const
     case ResetAccelCal:
         return QString(tr("Erase the accelerometer calibration"));
     case CalibrateMag:
-        return QString(tr("Start magnetometer calibration and rotate your device arround all axis for 1 minute to gather data"));
+        return QString(tr("Calibrate the compass: hold the unit upright, then turn it slowly in every direction, away from metal"));
     case SensorDump:
         return QString(tr("Raw sensor data for 30 s, saved to sensors.log"));
     default:

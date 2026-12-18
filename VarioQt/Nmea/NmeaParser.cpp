@@ -864,4 +864,13 @@ void NmeaParser::parseSentence(const FlightAcquisitionItem &item)
         const QString line = msg.trimmed();
         emit pcalReceived(line.left(line.lastIndexOf('*')).split(","));
     }
+    if((msg.startsWith("$PMAG") || msg.startsWith("$PHDG")) && nmeaChecksumOk(msg))
+    {
+        const QString line = msg.trimmed();
+        const QStringList fields = line.left(line.lastIndexOf('*')).split(",");
+        if(msg.startsWith("$PMAG"))
+            emit pmagReceived(fields);
+        else
+            emit phdgReceived(fields);
+    }
 }

@@ -1,3 +1,4 @@
+#include "Hardware/MagnetometerManager.h"
 #include "Hardware/ButtonInputTrace.h"
 #include "Ui/ChangeLog.h"
 #include <QTimer>
@@ -82,6 +83,7 @@ mainui::mainui(QWidget *parent) :
 #endif
     connect(&UpdateManager::instance(),&UpdateManager::newMessage,this,&mainui::displayMessage);
     connect(&UpdateManager::instance(),&UpdateManager::success,this,&mainui::updateSuccessfullProcess);
+    MagnetometerManager::instance(); // compass: forward vector, calibration copy, declination
     connect(&OsUpdateManager::instance(),&OsUpdateManager::newMessage,this,&mainui::displayMessage);
     connect(&OsUpdateManager::instance(),&OsUpdateManager::stepAvailable,this,&mainui::osUpdateAvailableProcess);
     connect(&OsUpdateManager::instance(),&OsUpdateManager::installed,this,&mainui::updateSuccessfullProcess);

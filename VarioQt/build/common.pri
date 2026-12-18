@@ -68,9 +68,9 @@ SOURCES += \
     Ui/GpsStatView.cpp \
     Nmea/SatelliteState.cpp \
     Ui/VarioScaleUi.cpp \
-    Utils/MagnetometerCompensation.cpp \
+    Utils/MagCalibrationFit.cpp \
+    Utils/Wmm.cpp \
     Utils/UiFileList.cpp \
-    Utils/magneto.c \
         main.cpp \
         mainui.cpp \
     NavigationUtils/Geo.cpp \
@@ -161,6 +161,8 @@ SOURCES += \
     Ui/Warning.cpp \
     Ui/ChangeLog.cpp \
     Ui/ImuCalibration.cpp \
+    Ui/MagCalibration.cpp \
+    Hardware/MagnetometerManager.cpp \
     Ui/AboutDialog.cpp \
     Ui/CaptionBox.cpp \
     Ui/ChooseInput.cpp \
@@ -397,10 +399,11 @@ HEADERS += \
     Nmea/SatelliteState.h \
     Nmea/NmeaChecksum.h \
     Ui/VarioScaleUi.h \
-    Utils/MagnetometerCompensation.h \
+    Utils/MagCalibrationFit.h \
+    Utils/Wmm.h \
+    Utils/WmmCoefficients.h \
     Utils/Matrix3X3.h \
     Utils/UiFileList.h \
-    Utils/magneto.h \
         mainui.h \
     NavigationUtils/Geo.h \
     UnitsUtils/Distance.h \
@@ -503,6 +506,8 @@ HEADERS += \
     Ui/Warning.h \
     Ui/ChangeLog.h \
     Ui/ImuCalibration.h \
+    Ui/MagCalibration.h \
+    Hardware/MagnetometerManager.h \
     Ui/AboutDialog.h \
     Ui/CaptionBox.h \
     Ui/LabelBox.h \

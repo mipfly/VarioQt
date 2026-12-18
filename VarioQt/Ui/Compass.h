@@ -2,6 +2,7 @@
 #define COMPASS_H
 
 #include "BasicUiElement.h"
+#include <QElapsedTimer>
 #include "Utils/UiElementDescriptor.h"
 #include "Utils/ChamferUtils.h"
 
@@ -33,6 +34,14 @@ private:
     void resetCachedIndicators();
 
     bool mCourseValid = false;
+    // Calibrated magnetometer: a north triangle inside the course-up dial
+    bool mMagHeading = false;
+    double mMagHeadingRad = 0.0;
+    bool dialValid() const { return mCourseValid; }
+    // Drift = course - heading, smoothed (~2 s); shown when moving
+    double mDriftDeg = 0.0;
+    bool mDriftValid = false, mDriftHave = false;
+    QElapsedTimer mDriftClock;
     bool mLiveWaypointAvailable = false;
     bool mLiveOptimizedAvailable = false;
     bool mLiveLiftAvailable = false;
@@ -71,6 +80,8 @@ private:
     void drawCircles(QPainter &painter);
     void drawLetters(QPainter &painter, const QVector<LocalChamfer> &lc);
     void drawArrow(QPainter &painter);
+    void drawNorthArrow(QPainter &painter);
+    void drawDrift(QPainter &painter);
     void drawTaskArrow(QPainter &painter);
     QColor indicatorColor(UiElementDescriptor::BoxColour color) const;
 protected:

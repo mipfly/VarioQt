@@ -56,6 +56,7 @@ private:
     bool mBoardRx = false;
     QFile mAdslLog;
     QFile mSensorLog;
+    bool mLogHeading = false;
     QTimer mCommandFileTimer;
     QString mAdslStatus;
     QString mFanetStatus;
@@ -96,8 +97,6 @@ public:
     void reportRecordingCommand(const char *command, LocalServerConnection::CommandResult result);
     bool lastStopRecordingDispatched() const { return mLastStopRecordingDispatched; }
     void requestSerialNumber();
-    void requestMagCal();
-    void sendMagCal(const Eigen::Vector3f &hardIronOffset, const Eigen::Matrix3f &softIronMatrix);
 
     FanetPlusInterface &fanetPlusInterface();
 

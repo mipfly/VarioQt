@@ -5,6 +5,9 @@
 #include "Avionics/FlightDataSession.h"
 #include "Application/TakeoffLocationService.h"
 #include "HardwareManager.h"
+#include "Menu/General/BootloaderMenu.h"
+#include "Ui/AboutDialog.h"
+#include "Ui/MagCalibration.h"
 #include "Avionics/SourceTransitionCoordinator.h"
 #include <QDateTime>
 
@@ -546,15 +549,28 @@ void HardwareManager::pollCommandFile()
         const QString line = raw.trimmed();
         if(line.startsWith("$ST"))
             varioServ.sendMessage(("\r" + line + "\r\n").toLatin1());
+        else if(line == "flashmcu")
+        {
+            const QString why = BootloaderMenu::flashFromBench();
+            logSensors("$BENCH,flashmcu," + (why.isEmpty() ? QStringLiteral("started") : why));
+        }
+        else if(line.startsWith("loghdg "))
+            mLogHeading = line.endsWith('1');
+        else if(line == "magcal")
+            MagCalibration::start();
+        else if(line == "diag")
+            AboutDialog::showAbout();
     }
 }
 
-/* $PRAW lines (raw sensor dump) and $PCAL lines (IMU calibration) go to sensors.log next to the binary with
+/* $PRAW lines (raw sensor dump), $PCAL lines (IMU calibration) and $PMAG lines
+   (magnetometer; $PHDG too after "loghdg 1" in /tmp/varioqt.cmd) go to sensors.log next to the binary with
    the SOM's UTC time. Truncated on start and past 4 MB: a 600 s dump at
    10 lines/s is about 1 MB. */
 void HardwareManager::logSensors(QString msg)
 {
-    if(!msg.startsWith("$PRAW") && !msg.startsWith("$PCAL"))
+    if(!msg.startsWith("$PRAW") && !msg.startsWith("$PCAL") && !msg.startsWith("$PMAG") && !msg.startsWith("$PPERF")
+            && !msg.startsWith("$BENCH") && !(mLogHeading && msg.startsWith("$PHDG")))
         return;
     if(!mSensorLog.isOpen() || mSensorLog.size() > 4*1024*1024)
     {
@@ -707,58 +723,6 @@ void HardwareManager::requestSerialNumber()
     QThread::usleep(20000);
     varioServ.sendMessage("\r$STID,1\r\n");
     qDebug()<<"$STID,1\n";
-    varioServ.sendMessage("\r$STOM,0\r\n");
-    qDebug()<<"$STOM,0\n";
-}
-
-void HardwareManager::requestMagCal()
-{
-    varioServ.sendMessage("\r$STOM,1\r\n");
-    qDebug()<<"$STOM,1\n";
-    QThread::usleep(20000);
-    varioServ.sendMessage("\r$MAGCALR,600\r\n");
-    qDebug()<<"$STID,1\n";
-    varioServ.sendMessage("\r$STOM,0\r\n");
-    qDebug()<<"$STOM,0\n";
-}
-
-void HardwareManager::sendMagCal(const Eigen::Vector3f &hardIronOffset, const Eigen::Matrix3f &softIronMatrix)
-{
-    varioServ.sendMessage("\r$STOM,1\r\n");
-    qDebug()<<"$STOM,1\n";
-    QThread::usleep(20000);
-    // Prepare the NMEA message
-    QString message = "$MAGCALS,";
-
-    // Append hard iron offset values
-    message += QString::number(hardIronOffset.x(), 'f', 6) + ",";
-    message += QString::number(hardIronOffset.y(), 'f', 6) + ",";
-    message += QString::number(hardIronOffset.z(), 'f', 6) + ",";
-
-    // Append soft iron matrix values
-    for (int i = 0; i < 3; ++i) {
-        for (int j = 0; j < 3; ++j) {
-            message += QString::number(softIronMatrix(i, j), 'f', 6) + ",";
-        }
-    }
-
-    // Remove the last comma
-    message.chop(1);
-
-    // Add a checksum
-    quint8 checksum = 0;
-    for (int i = 1; i < message.length(); ++i) {
-        checksum ^= message.at(i).toLatin1();
-    }
-
-    message += QString::asprintf("*%02X", checksum);
-    message = "\r"+ message + "\r\n";
-
-    // Send the message
-    QByteArray br = message.toUtf8();
-    qDebug()<<br;
-    varioServ.sendMessage(br);
-
     varioServ.sendMessage("\r$STOM,0\r\n");
     qDebug()<<"$STOM,0\n";
 }

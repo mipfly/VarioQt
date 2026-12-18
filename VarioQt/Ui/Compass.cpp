@@ -14,6 +14,12 @@
 #include "Application/ApplicationManager.h"
 #include "Avionics/WindManager.h"
 #include "NavigationWaypoint/TaskManager.h"
+#include "Hardware/MagnetometerManager.h"
+
+namespace {
+const double DriftMinKmh = 10.0;
+const double DriftSmoothMs = 2000.0;
+}
 
 namespace {
 bool validCoord(const Coord &c)
@@ -72,6 +78,8 @@ Compass::Compass(UiElementDescriptor uiDescriptor, QWidget *parent) : BasicUiEle
     move(mUiElementDescriptor.possition);
     resize(uiDescriptor.with,mUiElementDescriptor.height);
 
+    connect(&MagnetometerManager::instance(), &MagnetometerManager::headingChanged,
+            this, [this] { update(); });
     connect(&AircraftManager::instance().aircraft,&Aircraft::courseChanged,
             this, &Compass::setCourse);
     connect(&AircraftManager::instance().aircraft,&Aircraft::coordChanged,
@@ -209,8 +217,34 @@ void Compass::refreshLiveState()
         mCourseStr = "--";
     }
 
+    // Calibrated magnetometer: where north is relative to where the unit points
+    const MagnetometerManager &mag = MagnetometerManager::instance();
+    mMagHeading = mag.headingAvailable();
+    if (mMagHeading)
+        mMagHeadingRad = mag.trueHeadingDeg() * M_PI / 180.0;
+
+    // Drift: where the glider goes (course) against where it points (heading).
+    // Course from the GNSS is noise when crawling, so only from 10 km/h.
+    mDriftValid = false;
+    if (mMagHeading && courseAvail && aircraft.available(F::GroundSpeed)
+            && aircraft.speed().toKilometersPerHour() >= DriftMinKmh) {
+        const double raw = std::remainder(course.toDegrees() - mag.trueHeadingDeg(), 360.0);
+        const qint64 dt = mDriftClock.isValid() ? mDriftClock.restart() : -1;
+        if (!mDriftClock.isValid()) mDriftClock.start();
+        if (!mDriftHave || dt < 0 || dt > 5000) {
+            mDriftDeg = raw;
+        } else {
+            const double a = 1.0 - std::exp(-double(dt) / DriftSmoothMs);
+            mDriftDeg = std::remainder(mDriftDeg + a * std::remainder(raw - mDriftDeg, 360.0), 360.0);
+        }
+        mDriftHave = true;
+        mDriftValid = true;
+    } else {
+        mDriftHave = false;
+    }
+
     auto &wind = WindManager::instance();
-    if (mCourseValid && wind.available() && std::isfinite(wind.windSpeed().value()) && wind.windSpeed().value() >= 0) {
+    if (dialValid() && wind.available() && std::isfinite(wind.windSpeed().value()) && wind.windSpeed().value() >= 0) {
         setWindSpeed(wind.windSpeed());
         Angle windDir = wind.windDir();
         if (wind.windSpeed().value() > 0 && std::isfinite(windDir.toRadians()) && std::isfinite(windDir.toDegrees())) {
@@ -226,7 +260,7 @@ void Compass::refreshLiveState()
 
     const Coord own = aircraft.coord();
     const bool posAvail = aircraft.available(F::Coordinate) && validCoord(own);
-    if (!mCourseValid || !posAvail) {
+    if (!dialValid() || !posAvail) {
         mThermalDirectionRad = 0.0f;
         return;
     }
@@ -261,19 +295,19 @@ bool Compass::waypointAvailable(bool optimized) const {
     if (DesktopIgc::requested()) return desktopReplayContext()
         && (optimized ? mDesktopOptimizedAvailable : mDesktopWaypointAvailable);
 #endif
-    return mCourseValid && (optimized ? mLiveOptimizedAvailable : mLiveWaypointAvailable);
+    return dialValid() && (optimized ? mLiveOptimizedAvailable : mLiveWaypointAvailable);
 }
 bool Compass::liftAvailable() const {
 #ifdef VARIOQT_DESKTOP_IGC
     if (DesktopIgc::requested()) return desktopReplayContext() && mDesktopLiftAvailable;
 #endif
-    return mCourseValid && mLiveLiftAvailable;
+    return dialValid() && mLiveLiftAvailable;
 }
 bool Compass::windDirectionAvailable() const {
 #ifdef VARIOQT_DESKTOP_IGC
     if (DesktopIgc::requested()) return desktopReplayContext() && mDesktopWindDirectionAvailable;
 #endif
-    return mCourseValid && mLiveWindDirectionAvailable;
+    return dialValid() && mLiveWindDirectionAvailable;
 }
 
 void Compass::resizeEvent(QResizeEvent *event) {
@@ -480,6 +514,56 @@ void Compass::paintEvent(QPaintEvent *event) {
     drawLetters(painter, lc);
     drawArrow(painter);
     drawTaskArrow(painter);
+    drawNorthArrow(painter);
+    drawDrift(painter);
+}
+
+/* Drift on the course-up dial: a thick arc on the outer ring from the top
+   (where the glider goes) to a tick where it points (heading). The arc opens
+   towards the side the wind comes from: nose left of the track = wind from
+   the left. Pointing into the wind, it closes. */
+void Compass::drawDrift(QPainter &painter) {
+    if (!mDriftValid) return;
+    const QColor color = indicatorColor(mUiElementDescriptor.windColor);
+    const double r = _r1 - 3;
+    const QRectF ring(_xc - r, _yc - r, 2 * r, 2 * r);
+    const QPen savedPen = painter.pen();
+    painter.setBrush(Qt::NoBrush);
+    if (std::fabs(mDriftDeg) >= 1.0) {
+        painter.setPen(QPen(QBrush(color), 5, Qt::SolidLine, Qt::FlatCap));
+        // Qt: 1/16 deg, counter-clockwise from 3 o'clock; drift > 0 = nose left
+        painter.drawArc(ring, 90 * 16, int(std::lround(mDriftDeg * 16)));
+    }
+    // Heading tick across the ring
+    const double a = M_PI_2 + mDriftDeg * M_PI / 180.0;
+    painter.setPen(QPen(QBrush(color), 3, Qt::SolidLine, Qt::FlatCap));
+    painter.drawLine(QPointF(_xc + (_r2 - 2) * qCos(a), _yc - (_r2 - 2) * qSin(a)),
+                     QPointF(_xc + (_r1 + 1) * qCos(a), _yc - (_r1 + 1) * qSin(a)));
+    painter.setPen(savedPen);
+}
+
+/* North from the magnetometer: a small filled triangle inside the inner
+   circle, its tip on the circle, and a hollow one opposite (south). The dial stays course-up, so the angle between this and
+   the dial's N is the drift: zero flying straight into still air, large in a
+   strong crosswind, opposite when the wind blows the glider backwards. */
+void Compass::drawNorthArrow(QPainter &painter) {
+    if (!mMagHeading) return;
+    // Seen from the unit, north is at -heading; drawn like the dial's letters.
+    // Filled towards north, hollow towards south, like a compass needle.
+    const double tip = _r2 - 1, base = _r2 - 13, half = 6;
+    painter.setPen(QPen(QBrush("black"), 1));
+    for (int end = 0; end < 2; ++end) {
+        const double a = mMagHeadingRad + M_PI_2 + end * M_PI;
+        const double c = qCos(a), s = qSin(a);
+        const QPointF pts[3] = {
+            QPointF(_xc + tip * c, _yc - tip * s),
+            QPointF(_xc + base * c - half * s, _yc - base * s - half * c),
+            QPointF(_xc + base * c + half * s, _yc - base * s + half * c),
+        };
+        painter.setBrush(end == 0 ? QBrush(Qt::black) : QBrush(Qt::white));
+        painter.drawPolygon(pts, 3);
+    }
+    painter.setBrush(Qt::NoBrush);
 }
 
 void Compass::drawCircles(QPainter &painter) {
