@@ -16,6 +16,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "Ui/Utils/PixelStr.h"
 #include "Battery.h"
 #include <QPainter>
 #include <QtDebug>
@@ -60,7 +61,7 @@ void Battery::paintEvent(QPaintEvent *event) {
         const QColor ink = alert ? DisplayColors::alertColor() : QColor(Qt::black);
         painter.setPen(ink);
         painter.drawRect(0,0,width()-3,height()-1);
-        if (!battery.percentageValid) painter.drawText(rect(),Qt::AlignCenter,"?");
+        if (!battery.percentageValid) PixelStr::drawCentered(rect(), "?", painter, 14);
         else painter.fillRect(1,1,(width()-5)*battery.percentage/100,height()-2,ink);
         return;
     }

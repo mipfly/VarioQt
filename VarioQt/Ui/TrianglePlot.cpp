@@ -102,7 +102,7 @@ void TrianglePlot::paintEvent(QPaintEvent *event)
     if (mDemoHistory && mDemoHistory->demoActive()) { paintDemo(); return; }
     QPainter painter(this);
     if (!AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()) {
-        painter.drawText(rect(), Qt::AlignCenter, "--"); return;
+        PixelStr::drawCentered(rect(), "--", painter); return;
     }
     Coord center = pTask->getCenter();
 
@@ -286,7 +286,7 @@ void TrianglePlot::paintDemo()
 {
     const auto s=mDemoHistory->snapshot();
     QPainter painter(this); painter.fillRect(rect(),Qt::white);
-    if (!s.positionValid) { painter.drawText(rect(),Qt::AlignCenter,"--"); return; }
+    if (!s.positionValid) { PixelStr::drawCentered(rect(), "--", painter); return; }
     Coord center; center.setLat(s.latitude); center.setLon(s.longitude);
     QPolygonF poly;
     if (s.olcAvailable) {

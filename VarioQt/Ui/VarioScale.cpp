@@ -95,14 +95,14 @@ void VarioScale::paintEvent(QPaintEvent *event)
 {
     if ((mDemo && mDemo->demoActive())) {
         if (!mDemo->snapshot().verticalSpeedValid) {
-            QPainter painter(this); painter.drawText(rect(),Qt::AlignCenter,"--"); return;
+            QPainter painter(this); PixelStr::drawCentered(rect(), "--", painter); return;
         }
         VarioScaleUi::paintEvent(event); return;
     }
     const Aircraft &aircraft = AircraftManager::instance().aircraft;
     if ((aircraft.sourceStateWasReset() || aircraft.usingTypedCompatibility()) &&
         (!aircraft.available(FlightDataRouter::Field::VerticalSpeed) || !VarioAverageManager::instance().available())) {
-        QPainter painter(this); painter.drawText(rect(), Qt::AlignCenter, "--"); return;
+        QPainter painter(this); PixelStr::drawCentered(rect(), "--", painter); return;
     }
     VarioScaleUi::paintEvent(event);
 }

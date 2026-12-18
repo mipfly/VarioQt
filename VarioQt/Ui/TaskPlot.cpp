@@ -106,7 +106,7 @@ void TaskPlot::paintEvent(QPaintEvent *event)
     if(pTask == nullptr)return;
     QPainter painter(this);
     if (!AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()) {
-        painter.drawText(rect(), Qt::AlignCenter, "--"); return;
+        PixelStr::drawCentered(rect(), "--", painter); return;
     }
     Coord center;
     // Until take-off is detected, put the instrument on the optimised start

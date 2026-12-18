@@ -24,6 +24,7 @@
 #include "Ui/GpsStatus.h"
 #include "Ui/BnepStatus.h"
 #include "Ui/TermalCentering.h"
+#include "Airspace/AirspaceManager.h"
 #include "Ui/ThermalFft.h"
 #include "Ui/ThermalCenterFft.h"
 #include "Ui/MapPlot.h"
@@ -248,6 +249,7 @@ void DynamicUi::hideElements()
         el->deleteLater();
     }
     mFocusable = false;
+    mOtherFocusable = false;
     mAirspaceFocusable = false;
     taskPlot = nullptr;
     trianglePlot = nullptr;
@@ -572,6 +574,13 @@ void DynamicUi::keyEnter()
         {
             mFunctionSet = false;
             removeFocusFromElements();
+        }
+        else if(mAirspaceFocusable && !mOtherFocusable
+                && AirspaceManager::instance().airspaceThread._p == nullptr)
+        {
+            /* The airspace plot is the only map here and no airspace is loaded:
+               zoom mode would show nothing while buttons 2/3 stopped changing
+               pages, which looked like a hang. Stay out of it. */
         }
         else
         {
@@ -1093,6 +1102,7 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
         connect(this,&DynamicUi::unFocus,static_cast<MapPlot*>(el),&MapPlot::unfocus);
         connect(this,&DynamicUi::shortPressed,static_cast<MapPlot*>(el),&MapPlot::shortPress);
         mFocusable = true;
+        mOtherFocusable = true;
     }
     if(type == "AirspacePlot" || type == "AirSpacePlot")
     {
@@ -1112,6 +1122,7 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
         connect(this,&DynamicUi::shortPressed,static_cast<TrianglePlot*>(el),&TrianglePlot::shortPress);
         trianglePlot = el;
         mFocusable = true;
+        mOtherFocusable = true;
     }
 
     if(type == "TaskPlot")
@@ -1122,6 +1133,7 @@ void DynamicUi::showElement(QString type, int x, int y, int width, int height, i
         connect(this,&DynamicUi::shortPressed,static_cast<TaskPlot*>(el),&TaskPlot::shortPress);
         taskPlot = el;
         mFocusable = true;
+        mOtherFocusable = true;
     }
 
     if(type == "GpsStat")

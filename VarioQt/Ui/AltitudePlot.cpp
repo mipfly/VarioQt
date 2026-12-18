@@ -42,7 +42,7 @@ void AltitudePlot::paintEvent(QPaintEvent *event) {
     Q_UNUSED ( event )
     QPainter painter(this);
     if (!AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()) {
-        painter.drawText(rect(), Qt::AlignCenter, "--"); return;
+        PixelStr::drawCentered(rect(), "--", painter); return;
     }
 
     const QList<FlightTrailPoint> &trail = AircraftManager::instance().flightTrail.trail();

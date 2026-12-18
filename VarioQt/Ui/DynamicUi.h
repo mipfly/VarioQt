@@ -66,6 +66,8 @@ private:
     // For it, Enter (btn 4) toggles focus/zoom mode and the F key (btn 1) opens
     // the airspace menu — see keyEnter()/keyF().
     bool mAirspaceFocusable = false;
+    // A zoomable plot other than the airspace one is on this page.
+    bool mOtherFocusable = false;
     // Bound invalid-typography diagnostics across repeated page loads.
     int mTypographyWarnings = 0;
     int mColourWarnings = 0;

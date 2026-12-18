@@ -262,3 +262,8 @@ void prepareOffsets(int height, const int font)
         break;
     }
 }
+
+void PixelStr::drawCentered(const QRect &rect, const QString &str, QPainter &painter, int height)
+{
+    drawStr(rect.center().x() + 1, rect.center().y() + 1 - height / 2, str, height, painter, Qt::AlignHCenter);
+}

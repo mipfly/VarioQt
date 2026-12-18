@@ -27,7 +27,7 @@ void FanetPlusPlot::paintEvent(QPaintEvent *event)
     Q_UNUSED ( event )
     QPainter painter(this);
     if (!AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()) {
-        painter.drawText(rect(), Qt::AlignCenter, "--"); return;
+        PixelStr::drawCentered(rect(), "--", painter); return;
     }
     QPoint center(width()/2,height()/2);
     const QColor gliderCol = BoxColours::resolveIndicatorColor(

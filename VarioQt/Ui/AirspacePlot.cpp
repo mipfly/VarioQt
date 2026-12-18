@@ -132,7 +132,7 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     Q_UNUSED ( event )
     if (mDemoHistory && mDemoHistory->demoActive()) { paintDemo(); return; }
     if (!AircraftManager::instance().aircraft.legacyFlightOutputsAllowed()) {
-        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
+        QPainter unavailable(this); PixelStr::drawCentered(rect(), "--", unavailable); return;
     }
     const auto &aircraft = AircraftManager::instance().aircraft;
     course = aircraft.course().toDegrees();
@@ -147,7 +147,11 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     const bool hasConflict = evaluationState == EvaluationState::Conflict;
     _p = airSpaceThreadP->_p;
     if (!_p) {
-        painter.drawText(rect(), Qt::AlignCenter, tr("Airspace unavailable"));
+        // Nothing loaded (no airspace file selected). In the bitmap font, and
+        // with the zoom hints whenever zoom mode is on, so it never looks hung.
+        PixelStr::drawCentered(rect(), tr("No airspace"), painter);
+        if (gotFocus)
+            ButtonHints::drawZoomHints(this, painter);
         return;
     }
     mapCenter = aircraft.available(FlightDataRouter::Field::Coordinate) ? aircraft.coord()
@@ -488,11 +492,11 @@ void AirSpacePlot::paintEvent(QPaintEvent *event)
     }
 
     if (!evaluationAvailable) {
-        const int labelHeight = painter.fontMetrics().height() + 4;
+        const int labelHeight = 18;
         const QRect label(0, height() - labelHeight, width(), labelHeight);
         painter.fillRect(label, Qt::white);
         painter.setPen(Qt::black);
-        painter.drawText(label, Qt::AlignCenter, tr("Airspace unavailable"));
+        PixelStr::drawCentered(label, tr("Airspace unavailable"), painter, 14);
     }
 
 }
@@ -631,7 +635,7 @@ void AirSpacePlot::paintDemo()
     const auto s = mDemoHistory->snapshot();
     QPainter painter(this);
     painter.fillRect(rect(),Qt::white);
-    if (!s.positionValid) { painter.drawText(rect(),Qt::AlignCenter,"--"); return; }
+    if (!s.positionValid) { PixelStr::drawCentered(rect(), "--", painter); return; }
     Coord center; center.setLat(s.latitude); center.setLon(s.longitude);
     if (!airSpaceThreadP->accessible.tryLock()) {
         painter.drawText(rect(),Qt::AlignCenter,"Airspace --"); return;
