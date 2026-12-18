@@ -29,6 +29,7 @@ protected:
         MenuSize,
         Bootloader,
         Update,
+        SystemUpdate,
         FanetPlus,
         MenuBack
     };

@@ -15,6 +15,7 @@
 #include "Hardware/HardwareManager.h"
 #include "Application/ApplicationManager.h"
 #include "Application/UpdateManager.h"
+#include "Application/OsUpdateManager.h"
 #include "Avionics/AircraftManager.h"
 #include "Utils/PowerOffManager.h"
 #include "Application/VarioQSettings.h"
@@ -81,6 +82,9 @@ mainui::mainui(QWidget *parent) :
 #endif
     connect(&UpdateManager::instance(),&UpdateManager::newMessage,this,&mainui::displayMessage);
     connect(&UpdateManager::instance(),&UpdateManager::success,this,&mainui::updateSuccessfullProcess);
+    connect(&OsUpdateManager::instance(),&OsUpdateManager::newMessage,this,&mainui::displayMessage);
+    connect(&OsUpdateManager::instance(),&OsUpdateManager::stepAvailable,this,&mainui::osUpdateAvailableProcess);
+    connect(&OsUpdateManager::instance(),&OsUpdateManager::installed,this,&mainui::updateSuccessfullProcess);
 
     mEndFlightDialog.setRootMenu(&mEndFlightMenu);
     mEndFlightDialog.setCloseOnRootBack(true);
@@ -304,6 +308,20 @@ void mainui::updateAvailableProcess()
     if(ci->choice() == 3)UpdateManager::instance().setLatestInstalled();
     if(ci->choice() == 2)return;
     if(ci->choice() == 1)UpdateManager::instance().update();
+}
+
+void mainui::osUpdateAvailableProcess(const QString &from, const QString &to)
+{
+    if(AircraftManager::instance().flying())return;
+    ChooseInput *ci = new ChooseInput;
+    ci->setCaption(tr("System update"));
+    ci->setValue(from + " > " + to);
+    ci->setChouse1(tr("Update"));
+    ci->setChouse3(tr("Later"));
+    ci->exec();
+    const int choice = ci->choice();
+    delete ci;
+    if(choice == 1)OsUpdateManager::instance().install();
 }
 
 void mainui::updateSuccessfullProcess()

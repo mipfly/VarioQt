@@ -223,6 +223,7 @@ SOURCES += \
     Hardware/FirmwareUpdateController.cpp \
     Menu/General/BootloaderMenu.cpp \
     Application/UpdateManager.cpp \
+    Application/OsUpdateManager.cpp \
     Utils/IgcFileList.cpp \
     Utils/Exec.cpp \
     Menu/Avionics/AlgorithmsMenu.cpp \
@@ -566,6 +567,7 @@ HEADERS += \
     Hardware/FirmwareUpdateController.h \
     Menu/General/BootloaderMenu.h \
     Application/UpdateManager.h \
+    Application/OsUpdateManager.h \
     Utils/IgcFileList.h \
     Utils/Exec.h \
     Menu/Avionics/AlgorithmsMenu.h \

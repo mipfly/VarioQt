@@ -5,6 +5,7 @@
 #include "BootloaderMenu.h"
 #include "LocalizationMenu.h"
 #include "Application/UpdateManager.h"
+#include "Application/OsUpdateManager.h"
 #include "Connectivity/NetStatsManager.h"
 #include "FanetPlusMenu.h"
 #include "MenuSizeMenu.h"
@@ -22,7 +23,7 @@ void GeneralMenu::before(MenuDialog &menuDialog)
 int GeneralMenu::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED ( parent )
-    return 8;
+    return 9;
 }
 
 const QString GeneralMenu::captionForIndex(int index) const
@@ -40,6 +41,8 @@ const QString GeneralMenu::captionForIndex(int index) const
         return QString(tr("Bootloader"));
     case Update:
         return QString(tr("Update"));
+    case SystemUpdate:
+        return QString(tr("System update"));
     case FanetPlus:
         return QString(tr("Traffic"));
     case MenuBack:
@@ -80,7 +83,11 @@ void GeneralMenu::execAtIndex(int index, MenuDialog &menuDialog)
         {
             UpdateManager::instance().forceUpdate();
         }
+        break;
     }
+    case SystemUpdate:
+        OsUpdateManager::instance().check(true);
+        break;
     default:
         break;
     }
@@ -123,6 +130,9 @@ const QString GeneralMenu::descAtIndex(int index) const
         return QString(tr("ADS-L and FANET traffic radio"));
     case Update:
         return QString(tr("Update to latest VarioQt version"));
+    case SystemUpdate:
+        return QString(tr("Update the system of the card (now %1). Online, or from a package copied to the osupdate folder")
+                       .arg(OsUpdateManager::currentVersion()));
     default:
         return QString();
     }

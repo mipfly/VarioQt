@@ -44,6 +44,7 @@ public slots:
     void displayMessage(QString caption, QString message);
     void updateAvailableProcess();
     void updateSuccessfullProcess();
+    void osUpdateAvailableProcess(const QString &from, const QString &to);
     void showNavMenu(BasicUiElement* taskPlot);
     void showFAIMenu(BasicUiElement* trianglePlot);
     void showAirspaceMenu();
