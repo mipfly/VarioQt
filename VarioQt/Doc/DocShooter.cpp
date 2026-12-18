@@ -41,6 +41,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "Application/ApplicationManager.h"
 #include "Application/VarioQSettings.h"
 #include "GlobalDefines.h"
+#include "Hardware/MagnetometerManager.h"
+#include <cmath>
 #include "Hardware/HardwareManager.h"
 #include "NavigationWaypoint/TaskManager.h"
 #include "Airspace/AirspaceManager.h"
@@ -243,6 +245,17 @@ void DocShooter::pushSentence(const QString &body)
     HardwareManager::instance().gpsServ.pushFakeData(body + "*" + checksum + "\r\n");
 }
 
+/* Air vector (speed, course) plus the wind ("wind" verb); without wind the
+   ground vector is the air vector, as before. */
+void DocShooter::groundVector(double *kmh, double *deg) const
+{
+    const double a = qDegreesToRadians(mCourseDeg), w = qDegreesToRadians(mWindFromDeg);
+    const double e = mSpeedKmh * qSin(a) - mWindKmh * qSin(w);
+    const double n = mSpeedKmh * qCos(a) - mWindKmh * qCos(w);
+    *kmh = std::sqrt(e * e + n * n);
+    *deg = *kmh > 0.01 ? std::fmod(qRadiansToDegrees(std::atan2(e, n)) + 360.0, 360.0) : mCourseDeg;
+}
+
 void DocShooter::pushGps()
 {
     /* A fix walks its clock forward a second at a time so elapsed-time and
@@ -255,10 +268,12 @@ void DocShooter::pushGps()
     const QString lon = nmeaLon(mLon) + "," + (mLon >= 0 ? "E" : "W");
 
     // RMC first: GGA is ignored until a valid fix has been seen.
+    double groundKmh, groundDeg;
+    groundVector(&groundKmh, &groundDeg);
     pushSentence(QString("$GNRMC,%1,A,%2,%3,%4,%5,%6,,,A")
                      .arg(hms, lat, lon)
-                     .arg(mSpeedKmh / 1.852, 0, 'f', 2)
-                     .arg(mCourseDeg, 0, 'f', 1)
+                     .arg(groundKmh / 1.852, 0, 'f', 2)
+                     .arg(groundDeg, 0, 'f', 1)
                      .arg(date));
 
     pushSentence(QString("$GNGGA,%1,%2,%3,1,11,0.8,%4,M,42.0,M,,")
@@ -404,6 +419,18 @@ void DocShooter::feedTick()
                                   .arg(int(mClimbMs * 100))
                                   .arg(int(mAltM)));
 
+    // Magnetometer heading at 10 Hz, as the vario board sends it ($PHDG is
+    // magnetic: take the declination the instrument will add back off)
+    if (mHeadingMode != 0) {
+        double trueHdg = mHeadingMode == 1 ? mHeadingDeg : (mHeadingMode == 3 ? mCourseDeg : mCourseDeg - mDriftDeg);
+        const MagnetometerManager &mag = MagnetometerManager::instance();
+        double magHdg = std::fmod(trueHdg - (mag.declinationKnown() ? mag.declinationDeg() : 0.0) + 720.0, 360.0);
+        const QString body = QString("$PHDG,%1,1,100,630").arg(int(std::lround(magHdg * 10)) % 3600);
+        quint8 sum = 0;
+        for (int i = 1; i < body.size(); ++i) sum ^= body.at(i).toLatin1();
+        hw.varioServ.pushFakeData(body + QString("*%1\r\n").arg(sum, 2, 16, QChar('0')).toUpper());
+    }
+
     if (++mTick % FixEveryTicks) return;
 
     /* One second of flight. Dead-reckoning the track rather than restating a
@@ -412,8 +439,10 @@ void DocShooter::feedTick()
        been sitting at one coordinate shows dashes in half its boxes. */
     if (mHaveFix) {
         const double dtSec = (FeedMs * FixEveryTicks) / 1000.0;
-        const double metres = (mSpeedKmh / 3.6) * dtSec;
-        const double rad = qDegreesToRadians(mCourseDeg);
+        double groundKmh, groundDeg;
+        groundVector(&groundKmh, &groundDeg);
+        const double metres = (groundKmh / 3.6) * dtSec;
+        const double rad = qDegreesToRadians(groundDeg);
         const double dLat = (metres * qCos(rad)) / 111320.0;
         const double cosLat = qCos(qDegreesToRadians(mLat));
         const double dLon = qFuzzyIsNull(cosLat)
@@ -589,6 +618,26 @@ void DocShooter::step()
     } else if (c.verb == "turn") {
         // Degrees per second; a paraglider thermalling turns at roughly 20.
         mTurnDegPerSec = c.args.value(0).toDouble();
+
+    } else if (c.verb == "heading") {
+        // True heading from the magnetometer: fixed, "air" (where the glider
+        // points: course flown through the air, see "wind"), or "off"
+        const QString a = c.args.value(0);
+        mHeadingMode = a == "off" ? 0 : (a == "air" ? 3 : 1);
+        mHeadingDeg = a.toDouble();
+        startFeed();
+
+    } else if (c.verb == "wind") {
+        // Wind <from deg> <km/h>: speed/course become the air vector, the
+        // fixes carry the ground track the wind makes of it
+        mWindFromDeg = c.args.value(0).toDouble();
+        mWindKmh = c.args.value(1).toDouble();
+
+    } else if (c.verb == "drift") {
+        // Heading follows the course, offset: drift = course - heading
+        mHeadingMode = 2;
+        mDriftDeg = c.args.value(0).toDouble();
+        startFeed();
 
     } else if (c.verb == "alt") {
         mAltM = c.args.value(0).toDouble();

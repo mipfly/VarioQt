@@ -104,6 +104,10 @@ private:
     double mSpeedKmh = 0, mCourseDeg = 0;
     double mClimbMs = 0;
     double mTurnDegPerSec = 0;   // circling rate; 0 flies straight
+    int mHeadingMode = 0;      // 0 none, 1 fixed heading, 2 course - drift
+    double mHeadingDeg = 0, mDriftDeg = 0;
+    double mWindFromDeg = 0, mWindKmh = 0;
+    void groundVector(double *kmh, double *deg) const;
     int mBatteryPct = 82;
     int mFixSeconds = 0;
     int mTick = 0;
