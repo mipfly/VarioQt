@@ -54,9 +54,9 @@ TermalCentering::TermalCentering(UiElementDescriptor uiDescriptor, QWidget *pare
     mSourceRouter = aircraft.flightDataRouter();
     if (mSourceRouter) {
         connect(mSourceRouter, &FlightDataRouter::sourceResetRequired, this,
-                [this](quint64) { resetVisualState(); update(); }, Qt::DirectConnection);
+                [this](quint64) { resetVisualState(); mCourseKnown = false; update(); }, Qt::DirectConnection);
         connect(mSourceRouter, &QObject::destroyed, this,
-                [this] { resetVisualState(); update(); }, Qt::DirectConnection);
+                [this] { resetVisualState(); mCourseKnown = false; update(); }, Qt::DirectConnection);
     }
     mUiElementDescriptor = uiDescriptor;
     move(mUiElementDescriptor.possition);
@@ -90,16 +90,19 @@ void TermalCentering::paintEvent(QPaintEvent *event)
     const qint64 now = demo ? state.utcMs : ThermalMap::instance().elapsedMs();
     const bool qualified = demo ? state.positionValid && state.courseValid && state.verticalSpeedValid
         : sourceAircraft.flightProcessingAllowed() && sourceAircraft.available(F::Coordinate)
-            && sourceAircraft.available(F::Course) && sourceAircraft.available(F::VerticalSpeed);
+            && mCourseKnown && sourceAircraft.available(F::VerticalSpeed);
     const int startPoint = visibleStart(trail, now,
         qint64(ApplicationManager::instance().termalCenteringUiSettings.pathLengthSeconds()) * 1000);
-    if (!qualified || startPoint >= trail.size()) {
-        painter.drawText(rect(), Qt::AlignCenter, "--"); return;
-    }
+    /* As it always was: the frame, the circle and the wind block are drawn
+       whatever the data, before a fix too; only the trail needs a position,
+       a course and the climb. (No "--" in Qt's smoothed system font, which
+       comes out blurred on this LCD.) */
+    const bool drawTrail = qualified && startPoint < trail.size();
     const double metersToPixels = demo ? mDemoMetersToPixels : mMetersToPixels;
     Coord center = sourceAircraft.coord();
     if (demo) { center.setLat(state.latitude); center.setLon(state.longitude); }
-    const double courseRadians = demo ? Angle::fromDegrees(state.courseDegrees).value() : sourceAircraft.course().value();
+    // Live: the last real course (mCourse), also while the GNSS reports none.
+    const double courseRadians = demo ? Angle::fromDegrees(state.courseDegrees).value() : mCourse.value();
     const bool windAvailable = !demo && WindManager::instance().available();
     painter.setPen(QColor(Qt::black));
     //painter.fillRect(0, 0, width(), height(), Qt::white);
@@ -114,19 +117,16 @@ void TermalCentering::paintEvent(QPaintEvent *event)
 
     painter.drawEllipse(QPoint(static_cast<int>(width()/2),static_cast<int>(height()/2)),static_cast<int>(metersToPixels*100),static_cast<int>(metersToPixels*100));
 
-    if (windAvailable) {
+    {
     painter.save();
-    //draw wind start
-    if(mUiElementDescriptor.unit=="mi/h")
-    {
-        PixelStr::drawStr(45,1,QString::number(WindManager::instance().windSpeed().toMilesPerHour(),'f',0),22,painter);
-        PixelStr::drawStr(2,21,"mi/h",14,painter);
-    }
-    else
-    {
-        PixelStr::drawStr(45,1,QString::number(WindManager::instance().windSpeed().toKilometersPerHour(),'f',0),22,painter);
-        PixelStr::drawStr(2,21,"km/h",14,painter);
-    }
+    //draw wind start: sock, speed and units always, in the pixel font;
+    //"--" until a wind estimate exists
+    const bool mph = mUiElementDescriptor.unit=="mi/h";
+    const QString windSpeed = !windAvailable ? QStringLiteral("--")
+        : QString::number(mph ? WindManager::instance().windSpeed().toMilesPerHour()
+                              : WindManager::instance().windSpeed().toKilometersPerHour(),'f',0);
+    PixelStr::drawStr(45,1,windSpeed,22,painter);
+    PixelStr::drawStr(2,21,mph ? "mi/h" : "km/h",14,painter);
 
     painter.drawPixmap(QPoint(1,1),mWindSockImg);
 
@@ -137,7 +137,7 @@ void TermalCentering::paintEvent(QPaintEvent *event)
     //int h1 = 5, h2 = 3, h3 = 5, wd = 3;
     QPoint arrPts[] { {_xc, _yc-h1}, {_xc-wd, _yc+h3}, {_xc, _yc+h2}, {_xc+wd, _yc+h3} };
 
-    float angleRad = WindManager::instance().windDir().value()-AircraftManager::instance().aircraft.course().value()+M_PI;
+    float angleRad = WindManager::instance().windDir().value()-courseRadians+M_PI;
 
     for  (QPoint &pt : arrPts) {
         qreal oldX = qreal(pt.x() - _xc);
@@ -152,15 +152,18 @@ void TermalCentering::paintEvent(QPaintEvent *event)
     painter.setBrush(Qt::white);
     painter.drawEllipse(QPoint(31,10),9,9);
 
-
-    painter.setPen(QPen(QBrush("black"),2));
-    painter.drawPolygon(arrPts, 4);
+    // The arrow is relative to the heading: it needs the wind and a course.
+    if (windAvailable && (demo || mCourseKnown)) {
+        painter.setPen(QPen(QBrush("black"),2));
+        painter.drawPolygon(arrPts, 4);
+    }
     painter.setBrush(Qt::black);
     //draw wind end
     painter.restore();
-    } else {
-        painter.drawText(QRect(0,0,100,20), Qt::AlignLeft, "Wind --");
     }
+
+    if (!drawTrail)
+        return;
 
     int i;
     Speed vSpeedMax = -1; //negative speeds are not taken into account
@@ -304,13 +307,16 @@ void TermalCentering::refreshSource()
     const auto &aircraft = AircraftManager::instance().aircraft;
     using F = FlightDataRouter::Field;
     if (!aircraft.flightProcessingAllowed() || !aircraft.available(F::Coordinate)
-            || !aircraft.available(F::Course) || !aircraft.available(F::VerticalSpeed)) {
+            || !aircraft.available(F::VerticalSpeed)) {
         resetVisualState(); update(); return;
     }
     if (mSourceRouter && mSourceGeneration != mSourceRouter->transitionToken().generation) {
-        resetVisualState(); mSourceGeneration = mSourceRouter->transitionToken().generation;
+        resetVisualState(); mCourseKnown = false;
+        mSourceGeneration = mSourceRouter->transitionToken().generation;
     }
-    mCourse = aircraft.course();
+    // No course (slow or stopped): keep the last one instead of disappearing.
+    if (aircraft.available(F::Course)) { mCourse = aircraft.course(); mCourseKnown = true; }
+    if (!mCourseKnown) { update(); return; }
     observeVisuals(AircraftManager::instance().flightTrail.trail(), aircraft.coord(),
                    ThermalMap::instance().elapsedMs(), false);
     update();
@@ -328,12 +334,17 @@ void TermalCentering::refreshDemo()
             mCourse = Angle::fromDegrees(state.courseDegrees); mDemoGpsUtc = state.utcMs;
             observeVisuals(demoTrail(state), center, state.utcMs, true);
         } else resetVisualState();
-    } else resetVisualState();
+    } else {
+        // Demo over: mCourse may hold a demo course; the live view waits for a real one.
+        resetVisualState();
+        mCourseKnown = false;
+    }
     update();
 }
 
 void TermalCentering::pushCourse(Angle course)
 {
     mCourse = course;
+    mCourseKnown = true;
     refreshSource();
 }

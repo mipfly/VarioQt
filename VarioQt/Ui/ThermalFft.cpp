@@ -1,7 +1,9 @@
+#include "Ui/Utils/PixelStr.h"
 #include "ThermalFft.h"
 
 #include <QPainter>
 #include <QtMath>
+#include <cmath>
 
 #include "Avionics/AircraftManager.h"
 #include "Avionics/ThermalMap.h"
@@ -23,6 +25,9 @@ ThermalFft::ThermalFft(UiElementDescriptor uiDescriptor, QWidget *parent)
 
     connect(&mRefresh, &QTimer::timeout, this, [this] { update(); });
     mRefresh.start(500);
+    if (FlightDataRouter *router = AircraftManager::instance().aircraft.flightDataRouter())
+        connect(router, &FlightDataRouter::sourceResetRequired, this,
+                [this](quint64) { mCourseKnown = false; update(); }, Qt::DirectConnection);
 
     update();
 }
@@ -33,9 +38,13 @@ void ThermalFft::paintEvent(QPaintEvent *event)
     QPainter painter(this);
     const Aircraft &sourceAircraft = AircraftManager::instance().aircraft;
     using F = FlightDataRouter::Field;
+    if (sourceAircraft.available(F::Course)) {
+        mLastCourseDeg = sourceAircraft.course().toDegrees();
+        mCourseKnown = std::isfinite(mLastCourseDeg);
+    }
     if (!sourceAircraft.flightProcessingAllowed() || !sourceAircraft.available(F::Coordinate)
-            || !sourceAircraft.available(F::Course) || ThermalMap::instance().cells().isEmpty()) {
-        painter.drawText(rect(), Qt::AlignCenter, "--"); return;
+            || !mCourseKnown || ThermalMap::instance().cells().isEmpty()) {
+        PixelStr::drawCentered(rect(), "--", painter); return;
     }
 
     const int w = width();
@@ -59,7 +68,7 @@ void ThermalFft::paintEvent(QPaintEvent *event)
     if (!me.isValid())
         return;
 
-    const double courseDeg = AircraftManager::instance().aircraft.course().toDegrees();
+    const double courseDeg = mLastCourseDeg;   // last real course, also while stopped
 
     double sum[Sectors]   = {0.0};
     int    count[Sectors] = {0};

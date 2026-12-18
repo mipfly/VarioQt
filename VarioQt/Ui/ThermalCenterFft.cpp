@@ -1,3 +1,4 @@
+#include "Ui/Utils/PixelStr.h"
 #include "ThermalCenterFft.h"
 
 #include <QPainter>
@@ -22,9 +23,9 @@ ThermalCenterFft::ThermalCenterFft(UiElementDescriptor uiDescriptor, QWidget *pa
     mSourceRouter = aircraft.flightDataRouter();
     if (mSourceRouter) {
         connect(mSourceRouter, &FlightDataRouter::sourceResetRequired, this,
-                [this](quint64) { mWind.reset(); update(); }, Qt::DirectConnection);
+                [this](quint64) { mWind.reset(); mCourseKnown = false; update(); }, Qt::DirectConnection);
         connect(mSourceRouter, &QObject::destroyed, this,
-                [this] { mWind.reset(); update(); }, Qt::DirectConnection);
+                [this] { mWind.reset(); mCourseKnown = false; update(); }, Qt::DirectConnection);
     }
     connect(&aircraft, &Aircraft::coordChanged, this, [this](Coord) { refreshSource(); });
     connect(&aircraft, &Aircraft::courseChanged, this, [this](Angle) { refreshSource(); });
@@ -49,9 +50,10 @@ void ThermalCenterFft::paintEvent(QPaintEvent *event)
     QPainter painter(this);
     const Aircraft &sourceAircraft = AircraftManager::instance().aircraft;
     using F = FlightDataRouter::Field;
+    noteCourse();
     if (!sourceAircraft.flightProcessingAllowed() || !sourceAircraft.available(F::Coordinate)
-            || !sourceAircraft.available(F::Course) || ThermalMap::instance().rawSamples().isEmpty()) {
-        painter.drawText(rect(), Qt::AlignCenter, "--"); return;
+            || !mCourseKnown || ThermalMap::instance().rawSamples().isEmpty()) {
+        PixelStr::drawCentered(rect(), "--", painter); return;
     }
 
     const int w = width();
@@ -72,7 +74,7 @@ void ThermalCenterFft::paintEvent(QPaintEvent *event)
     if (!me.isValid())
         return;
 
-    const double courseDeg = AircraftManager::instance().aircraft.course().toDegrees();
+    const double courseDeg = mLastCourseDeg;   // last real course, also while stopped
 
     // Air flows toward windDir + 180 deg (windDir is the meteorological "from").
     const bool windComp = WindManager::instance().available()
@@ -149,8 +151,9 @@ void ThermalCenterFft::refreshSource()
     const auto &aircraft = AircraftManager::instance().aircraft;
     using F = FlightDataRouter::Field;
     const auto &map = ThermalMap::instance();
+    noteCourse();
     if (!aircraft.flightProcessingAllowed() || !aircraft.available(F::Coordinate)
-            || !aircraft.available(F::Course) || map.rawSamples().isEmpty()) mWind.reset();
+            || !mCourseKnown || map.rawSamples().isEmpty()) mWind.reset();
     else {
         if (mWind.atMs >= 0 && map.rawSamples().first().tMs > mWind.atMs) mWind.reset();
         const bool available = WindManager::instance().available();
@@ -158,4 +161,16 @@ void ThermalCenterFft::refreshSource()
             available ? WindManager::instance().windDir().toRadians() : 0, 250);
     }
     update();
+}
+
+void ThermalCenterFft::noteCourse()
+{
+    const auto &aircraft = AircraftManager::instance().aircraft;
+    if (!aircraft.available(FlightDataRouter::Field::Course))
+        return;
+    const double deg = aircraft.course().toDegrees();
+    if (std::isfinite(deg)) {
+        mLastCourseDeg = deg;
+        mCourseKnown = true;
+    }
 }

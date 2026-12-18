@@ -201,9 +201,11 @@ void Compass::refreshLiveState()
         mCourseStr = QString::number(course.toDegrees(), 'f', 0);
         mHeadingRad = course.toRadians();
     } else {
+        // The GNSS drops the course whenever the glider stops moving: keep the
+        // dial at the last heading instead of snapping it back to North, as
+        // the compass always did. Only a source change or reset
+        // (resetCachedIndicators) returns it to North.
         mCourseValid = false;
-        mHeadingDegrees = 0;
-        mHeadingRad = 0.0f; // Deterministic North-up dial baseline when course is unavailable.
         mCourseStr = "--";
     }
 
@@ -404,9 +406,8 @@ void Compass::setCourse(Angle course) {
     const double rad = course.toRadians();
     const double deg = course.toDegrees();
     if (!std::isfinite(rad) || !std::isfinite(deg)) {
+        // No usable course: keep the dial at the last heading (see refreshLiveState).
         mCourseValid = false;
-        mHeadingRad = 0.0f;
-        mHeadingDegrees = 0;
         mCourseStr = "--";
         update();
         return;
@@ -443,13 +444,13 @@ void Compass::paintEvent(QPaintEvent *event) {
 #ifdef VARIOQT_DESKTOP_IGC
         desktopReplayContext();
     if (DesktopIgc::requested() && !recorded) {
-        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
+        QPainter unavailable(this); PixelStr::drawCentered(rect(), "--", unavailable); return;
     }
 #else
         false;
 #endif
     if (sourceAircraft.usingTypedCompatibility() && !recorded) {
-        QPainter unavailable(this); unavailable.drawText(rect(), Qt::AlignCenter, "--"); return;
+        QPainter unavailable(this); PixelStr::drawCentered(rect(), "--", unavailable); return;
     }
     if (!recorded) {
         refreshLiveState();

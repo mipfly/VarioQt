@@ -21,6 +21,10 @@ private:
     void refreshDemo();
     UiElementDescriptor mUiElementDescriptor;
     Angle mCourse;
+    /* mCourse holds a real course. The GNSS drops the course whenever the
+       glider is slow or stops; the assistant then keeps drawing with the last
+       course instead of disappearing. Cleared only on a source reset/change. */
+    bool mCourseKnown = false;
     Speed mVerticalSpeed;
 
     double mMetersToPixels = 0.5;

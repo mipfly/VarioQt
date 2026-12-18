@@ -21,6 +21,11 @@ private:
     UiElementDescriptor mUiElementDescriptor;
     QTimer              mRefresh;
 
+    /* Last real course: the GNSS drops it when slow or stopped, and the band
+       keeps using it instead of disappearing. Cleared on a source reset. */
+    double mLastCourseDeg = 0.0;
+    bool   mCourseKnown = false;
+
     void paintEvent(QPaintEvent *event) override;
 };
 
