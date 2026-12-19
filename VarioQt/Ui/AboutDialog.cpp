@@ -95,13 +95,19 @@ QString AboutDialog::systemText()
 }
 
 namespace {
-// Vario board scales: ICM-42688/45686 at +-8 g and +-1000 dps.
+// Vario board scales at +-8 g and +-1000 dps: ICM-42688/45686 32.8 counts/dps,
+// LSM6DSR 35 mdps/count (28.57 counts/dps); 4096 counts/g for all of them.
 const double AccCountsPerG = 4096.0;
-const double GyroCountsPerDps = 32.8;
+double gyroCountsPerDps(const QString &imuName)
+{
+    return imuName.startsWith("LSM6", Qt::CaseInsensitive) ? 1000.0 / 35.0 : 32.8;
+}
 const qint64 StaleMs = 3000;          // 10 Hz/1 Hz lines older than this are "no data"
 const qint64 StatusStaleMs = 25000;   // $PADSL,I comes every 10 s
 
 bool fresh(const QElapsedTimer &t, qint64 ms = StaleMs) { return t.isValid() && t.elapsed() < ms; }
+// BMP390 operating range (300-1100 hPa): sea level to about 9000 m
+bool baroPressurePlausible(double pa) { return pa >= 30000 && pa <= 110000; }
 
 QStringList fields(const QString &line)
 {
@@ -147,7 +153,14 @@ void AboutDialog::parseVarioLine(Diag &d, const QString &line)
         d.imuName  = f.at(2);
         d.imuOk    = f.at(3) == "1";
         d.baroInit = f.at(4).toInt();
-        d.baroOk   = f.at(5) == "1";
+        d.baroBootPa = f.size() > 6 ? f.at(6).toDouble() : 0;
+        /* The board's own bmp_ok also requires 975-1030 hPa at boot, which
+           fails above about 300 m. Judge it here: init OK and a boot pressure
+           within the BMP390's range, the same window as the live check. */
+        if (d.baroBootPa > 0)
+            d.baroOk = d.baroInit == 0 && baroPressurePlausible(d.baroBootPa);
+        else
+            d.baroOk = f.at(5) == "1";
         d.infoSeen = true;
     } else if (line.startsWith("$PPERF,")) {
         // $PPERF,window_s,loop_avg_us,loop_max_us,overruns,frames_per_s,max_frames,radio,radio_cpu,polls
@@ -203,8 +216,12 @@ QString AboutDialog::diagnosticsText(const Diag &d)
     // Boot-time sensor checks, as the board reports them
     if (d.infoSeen) {
         l << tr("IMU: %1 %2").arg(d.imuName, d.imuOk ? tr("OK") : tr("FAIL"));
-        l << (d.baroOk ? tr("Baro: OK")
-                       : tr("Baro: FAIL (init %1)").arg(d.baroInit));
+        if (d.baroOk)
+            l << tr("Baro: OK");
+        else if (d.baroInit != 0 || d.baroBootPa <= 0)
+            l << tr("Baro: FAIL (init %1)").arg(d.baroInit);
+        else
+            l << tr("Baro: FAIL (boot %1 hPa)").arg(d.baroBootPa / 100.0, 0, 'f', 1);
     } else {
         l << tr("IMU/Baro check: %1").arg(noData);
     }
@@ -213,9 +230,10 @@ QString AboutDialog::diagnosticsText(const Diag &d)
         const double ax = d.acc[0] / AccCountsPerG, ay = d.acc[1] / AccCountsPerG, az = d.acc[2] / AccCountsPerG;
         l << tr("Acc g: %1 %2 %3").arg(ax, 0, 'f', 2).arg(ay, 0, 'f', 2).arg(az, 0, 'f', 2);
         l << tr("|Acc|: %1 g").arg(std::sqrt(ax * ax + ay * ay + az * az), 0, 'f', 2);
-        l << tr("Gyro dps: %1 %2 %3").arg(d.gyro[0] / GyroCountsPerDps, 0, 'f', 1)
-                                     .arg(d.gyro[1] / GyroCountsPerDps, 0, 'f', 1)
-                                     .arg(d.gyro[2] / GyroCountsPerDps, 0, 'f', 1);
+        const double gs = gyroCountsPerDps(d.imuName);
+        l << tr("Gyro dps: %1 %2 %3").arg(d.gyro[0] / gs, 0, 'f', 1)
+                                     .arg(d.gyro[1] / gs, 0, 'f', 1)
+                                     .arg(d.gyro[2] / gs, 0, 'f', 1);
         l << tr("Mag: %1 %2 %3").arg(d.mag[0]).arg(d.mag[1]).arg(d.mag[2]);
         l << tr("Pressure: %1 hPa").arg(d.pressurePa / 100.0, 0, 'f', 2);
         l << tr("Baro temp: %1 C").arg(d.temperatureC, 0, 'f', 1);
@@ -241,7 +259,7 @@ QString AboutDialog::diagnosticsText(const Diag &d)
     } else {
         double lo = d.pressureHistory.first(), hi = lo;
         for (double p : d.pressureHistory) { lo = qMin(lo, p); hi = qMax(hi, p); }
-        if (d.pressurePa < 30000 || d.pressurePa > 110000)
+        if (!baroPressurePlausible(d.pressurePa))
             baro = tr("OUT OF RANGE");
         else if (hi == lo)
             baro = tr("STUCK");

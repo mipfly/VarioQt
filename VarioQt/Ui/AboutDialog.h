@@ -62,6 +62,7 @@ public:
         QString imuName;
         bool imuOk = false, baroOk = false;
         int baroInit = -1;
+        double baroBootPa = 0;             // first pressure after boot, 0 if not reported
         // $PRAW,D: raw sensors, 10 Hz while streaming
         QElapsedTimer rawAge;
         int acc[3] = {0, 0, 0}, gyro[3] = {0, 0, 0}, mag[3] = {0, 0, 0};
